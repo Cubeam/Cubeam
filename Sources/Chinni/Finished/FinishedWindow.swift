@@ -111,13 +111,13 @@ struct FinishedView: View {
             if finished.isList {
                 offers(o)
                 deeds {
-                    deed(tr("Tozala · \(Format.size(w.freed))")) { finished.yes() }.disabled(w.freed == 0)
+                    deed(tr("Tozalaş · \(Format.size(w.freed))")) { finished.yes() }.disabled(w.freed == 0)
                     deed(tr("Keyinroq"), isQuiet: true) { finished.later() }
                 }
             } else {
                 RoomGauge(now: free, after: free + w.freed, limit: finished.limitBytes).padding(.top, 13)
                 deeds {
-                    deed(tr("Tozala")) { finished.yes() }
+                    deed(tr("Tozalaş")) { finished.yes() }
                     deed(tr("Köriş"), isQuiet: true) { finished.isList = true }
                     deed(tr("Keyinroq"), isQuiet: true) { finished.later() }
                 }
@@ -158,7 +158,7 @@ struct FinishedView: View {
         return page(w.title, w.line) {
             if works.count == 1 {
                 deeds {
-                    deed(tr("Ha, öçir")) { finished.yes() }
+                    deed(tr("Butunlay öçiriş")) { finished.yes() }
                     deed(tr("Hozir emas"), isQuiet: true) { finished.later() }
                 }
                 Always { finished.always() }.frame(maxWidth: .infinity).padding(.top, 10)
@@ -166,7 +166,7 @@ struct FinishedView: View {
                 let size = works.filter { finished.chosen.contains($0.path) }.reduce(0) { $0 + ($1.size ?? 0) }
                 rows(works.count) { ForEach(works) { tick($0, $0.size) } }
                 deeds {
-                    deed(tr("Ha, öçir · \(Format.size(size))")) { finished.yes() }.disabled(finished.chosen.isEmpty)
+                    deed(tr("Öçiriş · \(Format.size(size))")) { finished.yes() }.disabled(finished.chosen.isEmpty)
                     deed(tr("Hozir emas"), isQuiet: true) { finished.later() }
                 }
             }
@@ -177,8 +177,8 @@ struct FinishedView: View {
         let w = FinishedText.onlyHere(work)
         return page(w.title, w.line) {
             deeds {
-                deed(tr("Joyida qolsin")) { finished.later() }
-                deed(tr("Baribir öçir"), isQuiet: true) { finished.yes() }
+                deed(tr("Joyida qoldiriş")) { finished.later() }
+                deed(tr("Baribir öçiriş"), isQuiet: true) { finished.yes() }
             }
         }
     }

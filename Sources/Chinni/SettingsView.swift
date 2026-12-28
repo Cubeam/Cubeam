@@ -438,7 +438,7 @@ private struct Worktrees: View {
     /// Where GitHub says nothing, neither a question nor a merge can come.
     private var silent: String? {
         let all = finished.silent, some = all.prefix(3).joined(separator: ", ")
-        return all.isEmpty ? nil : tr("GitHub javob bermadi: \(all.count > 3 ? tr("\(some) va yana \(all.count - 3) ta") : some). Ularda faqat joy kam qolganda aytadi")
+        return all.isEmpty ? nil : tr("GitHub javob bermadi: \(all.count > 3 ? tr("\(some) va yana \(all.count - 3) ta") : some). Ular haqida faqat joy kam qolganda xabar beriladi")
     }
     private func look() { let store = BarStore(); (isBarOn, startsAtLogin) = (store.wanted, store.startsAtLogin) }
 
@@ -450,7 +450,7 @@ private struct Worktrees: View {
                 if finished.isLooking { ProgressView().controlSize(.small) }
                 Toggle(tr("Tugagan worktreeʼlarni öçiriş"), isOn: $finished.isOn).labelsHidden()
             }
-            mode($finished.tellsRoom, tr("Joy kam qolganda ayt"), tr("Böş joy çegaradan kamaysa, nimani öçirsa bölişini körsatadi")) {
+            mode($finished.tellsRoom, tr("Joy kam qolganda xabar beriş"), tr("Böş joy çegaradan kamaysa, öçiriş mumkin bölganlar körsatiladi")) {
                 HStack(spacing: 12) {
                     Text(verbatim: "5").font(.ui(.note)).foregroundStyle(.soft).accessibilityHidden(true)
                     Slider(value: Binding(get: { Double(finished.limit) }, set: { finished.limit = Int($0.rounded()) }), in: 5...50).controlSize(.small).accessibilityLabel(tr("Çegara")).accessibilityValue(Format.size(finished.limitBytes))
@@ -463,11 +463,11 @@ private struct Worktrees: View {
                     Text(tr("Hozir \(Format.size(free)) böş. Finder köproq körsatadi: u tozalanadigan joyni ham qöşadi.")).font(.ui(.small)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 5)
                 }
             }
-            mode($finished.asks, tr("PR yuborilişi bilan söra"), tr("Hamma commit GitHubʼda bölişi bilan bitta savol çiqadi"), isPossible: knows) {}
-            mode($finished.goesWhenMerged, tr("Merge bölganini söramay öçir"), tr("Bir soat heç kim tegmagan bölsa, jimgina öçiradi"), isPossible: knows) {}
+            mode($finished.asks, tr("PR yuborilganda söraş"), tr("Hamma commit GitHubʼda bölişi bilan bitta savol çiqadi"), isPossible: knows) {}
+            mode($finished.goesWhenMerged, tr("Merge bölganini söramasdan öçiriş"), tr("Bir soat davomida tegilmagan bölsa, xabarsiz öçiriladi"), isPossible: knows) {}
         }
         Card {
-            Row(symbol: "key", title: "GitHub", isOn: knows, note: knows ? silent ?? tr("PR va mergeʼni gh dasturi orqali biladi") : finished.link == .missing ? tr("gh topilmadi. Usiz faqat joy kam qolganda aytadi") : tr("gh hisobga kirmagan. Usiz faqat joy kam qolganda aytadi")) {
+            Row(symbol: "key", title: "GitHub", isOn: knows, note: knows ? silent ?? tr("PR va mergeʼni gh dasturi orqali biladi") : finished.link == .missing ? tr("gh topilmadi. Usiz faqat joy kam qolganda xabar beriladi") : tr("gh hisobga kirmagan. Usiz faqat joy kam qolganda xabar beriladi")) {
                 if knows { Given(text: tr("Ulangan")) } else {
                     Button(tr("Qanday ulanadi?")) { explains = true }
                         .popover(isPresented: $explains, arrowEdge: .bottom) { ConnectingGitHub(link: finished.link) }
