@@ -80,6 +80,18 @@ Shu nom bilan birinchi versiya chiqqanda (har biri alohida ruxsat bilan): README
 - Yangilanish sahifasi shu yoʻl bilan sinalgan (2026-12-28): yuklash yarmida uzildi, "Qayta uriniş" (klaviaturadan) oxirigacha olib bordi, 0.91.0 oʻzi ochilib "örnatildi" dedi. Imzosi notoʻgʻri zip ikki marta rad etildi, eski nusxa butun qoldi. Sparkle bu sababni ikki qavat ichkarida (`NSUnderlyingErrorKey`, 4005 → 4005 → 3002) beradi. Server ilovadan oldin tursin: birinchi soʻrov javobsiz qolsa, Sparkle jim turadi.
 - Sinov nusxasida Sparkleʼning `Updater.app` iga ham `LSBackgroundOnly` qoʻy: oʻrnatish choʻzilsa, u oldinga chiqadi.
 
+## Yangi versiya chiqarish (`scripts/release.sh`)
+Har versiyaga egasining oʻz roziligi kerak. `--publish` shu tartibda ishlaydi:
+1. `git push origin HEAD`, keyin yangiliklar matni AI imzosiga tekshiriladi.
+2. `Cubeam/Cubeam` da reliz: `Cubeam.dmg`, `Cubeam.zip`, `Chinni.zip`, `appcast.xml`. Sayt va README tugmalari `releases/latest` ni oladi.
+3. `gh-pages` dagi `appcast.xml` almashadi (`https://cubeam.app/appcast.xml`). Shundan keyingina 0.21.0 dan yangi nusxalarga xabar chiqadi. Sayt faylni 10 daqiqagacha eski holda berishi mumkin.
+4. Eski `AlbatrosPromotions/Cubeam` da oxirgi reliz hali 0.21.0 boʻlsa, shu fayllar u yerga ham qoʻyiladi. Bu bir marta boʻladi: 0.21.0 gacha nusxalar shu versiyaga oʻtib, keyin cubeam.app dan soʻraydi.
+
+- Chiqargandan keyin qaraladi: `cubeam.app/appcast.xml` va eski `chinni/releases/latest/download/appcast.xml` yangi versiyani aytadimi, `sign_update --account chinni --verify` ikkalasini qabul qiladimi, ikkala repodagi `latest/download/Cubeam.dmg` ochiladimi.
+- Eski repo, uning relizlari va undagi `appcast.xml` **oʻchirilmaydi**, repo yopiq yoki arxiv qilinmaydi: yangilanmagan nusxalar yoʻlsiz qoladi. Pull requestlari ataylab yopilgan. Bu faqat egasining alohida qarori bilan oʻzgaradi.
+- Yarmida toʻxtasa, `--publish` boshidan yurgizilmaydi (u fayllarni qayta yigʻadi, imzo ham boshqa boʻladi). Qolgan qadam skriptdagi buyruq bilan qoʻlda qilinadi.
+- 2–4-qadamlar haqiqiy chiqarishda hali ishlatilmagan (2026-12-29). 0.21.0 → keyingi versiya → undan keyingisi yoʻli sinov nusxasida oʻtgan.
+
 ## Oʻrnatish oynasi (`Cubeam.dmg`)
 - Birinchi marta yuklab oluvchilar uchun: ikki marta bosilsa, bezatilgan oyna ochiladi, Cubeam oʻngdagi Applications ustiga sudraladi. Yangilanish unga tegmaydi: Sparkle avvalgidek `Cubeam.zip` ni oladi, shuning uchun zip har relizda qoladi.
 - `scripts/make-dmg.sh` yigʻadi, `release.sh` uni oʻzi chaqiradi. Oyna tartibini (`.DS_Store`) `scripts/dmg-layout.py` yozadi: Finder ochilmaydi, ekranga hech narsa chiqmaydi.
