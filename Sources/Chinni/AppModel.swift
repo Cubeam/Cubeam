@@ -589,7 +589,7 @@ final class AppModel {
         assistant.app = self
         updates.isAppBusy = { [weak self] in (self?.working ?? 0) > 0 }
         updates.settle = { [weak self] in if let self, !isWelcome, current != .home { current = .home } }
-        ledger = TrashLedger.load(TrashLedger.file(in: workspace, id: BarControl.mainID))
+        ledger = TrashLedger.load(in: workspace, id: BarControl.mainID)
         if workspace.trashOverride == nil { Task.detached { Asking.finishMoving() } }
         // macOS tells of every program that comes or goes this way, also of one without a window.
         openWatch = NSWorkspace.shared.observe(\.runningApplications, options: [.initial]) { [weak self] _, _ in
@@ -1259,6 +1259,9 @@ final class AppModel {
             if again { outcome.erased = false }
             if let free { outcome.room = .init(before: free, after: free) }
             let known = outcome.failures.count
+            // Should somebody turn the Mac off in the middle, the next start still knows what lies in the Trash.
+            let notes = TrashLedger.Notes(in: workspace, id: BarControl.mainID)
+            for r in outcome.trashed { notes.add(r) }
             // Things that went but for a part, apps that would not go, and the places that are empty now.
             var partly = 0, staying: [String: any Error] = [:], emptied: Set<String> = []
             for id in await close(for: items, meter) { staying[id] = SafetyError.notClosed }
@@ -1282,6 +1285,7 @@ final class AppModel {
                         r = try (asked?[item.id] ?? .failure(SafetyError.missing)).get()
                     } else { r = try await Task.detached(priority: .userInitiated) { try await remover.moveToTrash(item) }.value }
                     outcome.removed.append(r)
+                    notes.add(r)
                     gone.insert(item.id)
                     if case .trace = item.kind { emptied.formUnion(r.moves.map(\.from.path)) }
                     if let left = r.refused { outcome.failures.append(left); partly += 1 }
@@ -1331,6 +1335,7 @@ final class AppModel {
             model.meter = nil
             model.phase = .done
             refresh()
+            notes.end()
             // Stopped halfway, it waits in the Trash like after any other clean-up.
             guard forGood, !meter.wasStopped else { return }
             if outcome.trashed.isEmpty { if !outcome.removed.isEmpty { watchRoom(section) } } else { eraseTrashed(section, atOnce: true) }
