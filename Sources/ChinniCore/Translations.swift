@@ -2551,6 +2551,14 @@ Bölim: %@
 Раздел: %1
 Section: %1
 
+Kub harakati: %@ kadr/s, eng uzun töxtaş %@ ms
+Движение куба: %1 кадр/с, самая долгая пауза %2 мс
+Cube motion: %1 fps, longest pause %2 ms
+
+Texnik maʼlumot qöşilsin
+Приложить технические данные
+Include technical details
+
 Töliq disk ruxsati bor
 Полный доступ к диску есть
 Has full disk access
@@ -3002,6 +3010,10 @@ Temperature
 Yangilanişni tekşiriş
 Проверить обновления
 Check for updates
+
+Kalit uçun haq provayderning özida tölanadi
+Ключ оплачивается у самого провайдера
+The key is paid for at the provider
 
 Kalitlar faqat şu Macʼda saqlanadi
 Ключи хранятся только на этом Mac

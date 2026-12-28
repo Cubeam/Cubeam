@@ -617,11 +617,16 @@ private struct Keys: View {
         Card {
             ForEach(AIProvider.allCases) { p in
                 let isOn = app.assistant.connected.contains(p)
-                Row(symbol: isOn ? "key.fill" : "key", title: p.name, isOn: isOn, help: tr("Murakkab savollar uçun Claude, OpenAI yoki Gemini kaliti kerak")) {
+                Row(symbol: isOn ? "key.fill" : "key", title: p.name, isOn: isOn, help: tr("Murakkab savollar uçun Claude, OpenAI yoki Gemini kaliti kerak"), note: isOn ? "" : ProviderRow.short(p)) {
                     if isOn {
                         Given(text: tr("Ulangan"))
                         Button { parting = p } label: { Image(systemName: "trash") }.help(tr("Kalitni öçiriş…")).accessibilityLabel(tr("Kalitni öçiriş…"))
                     } else {
+                        // Whoever has no key yet cannot connect anything.
+                        Button { NSWorkspace.shared.open(p.keysPage) } label: {
+                            HStack(spacing: 4) { Text(tr("Kalit oliş")); Image(systemName: "arrow.up.right").font(.system(size: 9, weight: .bold)) }
+                        }
+                        .buttonStyle(.words).font(.ui(.body)).help(ProviderRow.terms(p)).accessibilityLabel("\(p.name), \(tr("Kalit oliş"))").accessibilityHint(ProviderRow.terms(p))
                         Button(tr("Ulaş")) {
                             app.current = .assistant
                             app.assistant.addKey()
@@ -632,7 +637,11 @@ private struct Keys: View {
             }
         }
         .modifier(PartingKey(provider: $parting))
-        Label(tr("Kalitlar faqat şu Macʼda saqlanadi"), systemImage: "lock").font(.ui(.note)).foregroundStyle(.soft)
+        Grid(alignment: .leading, horizontalSpacing: 7, verticalSpacing: 5) {
+            GridRow { Image(systemName: "creditcard").gridColumnAlignment(.center); Text(tr("Kalit uçun haq provayderning özida tölanadi")) }
+            GridRow { Image(systemName: "lock"); Text(tr("Kalitlar faqat şu Macʼda saqlanadi")) }
+        }
+        .font(.ui(.note)).foregroundStyle(.soft)
     }
 
     private func answer(_ section: Section, _ share: CGFloat) -> some View {

@@ -40,7 +40,7 @@ final class FeedbackModel {
     var hasLeftPictures: Bool { isSent && !pictures.isEmpty }
 
     func open(at section: Section, access: FullAccess) {
-        facts = Feedback.facts(version: Updates.current, section: section.title, access: access)
+        facts = Feedback.facts(version: Updates.current, section: section.title, access: access, flow: CubeSurface.flow.summary)
         // Those left over belong to a message that has gone.
         if isSent { pictures = [] }
         stage = .writing
@@ -283,9 +283,11 @@ private struct MessageCard: View {
             Button { f.hasFacts.toggle() } label: {
                 HStack(alignment: .top, spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
-                        ForEach(f.facts, id: \.self) { Text($0).font(.ui(.note)).foregroundStyle(.soft) }
+                        Text(tr("Texnik maʼlumot qöşilsin")).font(.ui(.body))
+                        // Exactly the lines that go.
+                        Group { ForEach(f.facts, id: \.self) { Text($0).font(.ui(.note)).foregroundStyle(.soft) } }
+                            .opacity(f.hasFacts ? 1 : 0.45)
                     }
-                    .opacity(f.hasFacts ? 1 : 0.45)
                     Spacer(minLength: 12)
                     Tick(isOn: f.hasFacts)
                 }
