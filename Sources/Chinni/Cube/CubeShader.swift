@@ -29,7 +29,7 @@ struct Box {
     float4 more;          // x faces that look inwards (bits), y light on the edge of the slit, z which side it comes from, w own light
     float4 mark;          // x which sign or -1, yzw its colour
     float4 cut;           // x how large the sign is, y how far from the middle; z first of the boxes near it, w how many
-    float4 frame;         // x 1 when it belongs to the opened piece, 2 when to a layer that turns; y how high its sign stands
+    float4 frame;         // x 1 when it belongs to the opened piece, 2 when to a layer that turns; y how high its sign stands, z 1 when that lies on its lid and nowhere else
     float4 seam;          // xyz where its middle lies in the whole cube, w how much of the light between the pieces falls on it
 };
 struct Near { float4 at, half_; }; // what stands near, for contact shade
@@ -160,8 +160,8 @@ fragment float4 boxFragment(Solid in [[stage_in]], constant Box* b [[buffer(1)]]
     // The sign of the section, cut into its outer faces. How fast it runs is asked before the edge of the sign, or a thin line would show there.
     if (o.mark.x >= 0 && !inner) {
         bool side = in.face < 2; float2 q = in.face == 4 ? in.p.xy : in.face == 0 ? float2(-in.p.z, in.p.y) : in.face == 1 ? float2(in.p.z, in.p.y) : in.face == 5 ? float2(-in.p.x, in.p.y) : float2(in.p.x, -in.p.z);
-        float size = o.cut.x; if (kind == 3) { size = 0.6; if (in.face == 2) { q = float2(q.x - q.y, q.x + q.y) * 0.70711; size = 0.62; } } else q.x -= side ? o.cut.y : -o.cut.y;
-        q.y -= o.frame.y; q = q / size; float2 dx = dfdx(q), dy = dfdy(q); if (all(abs(q) < 0.5) && (kind == 3 || in.face != 2)) {
+        float size = o.cut.x; bool lid = o.frame.z > 0.5; if (kind == 3 || lid) { if (kind == 3) size = 0.6; if (in.face == 2) { q = (lid ? float2(q.x + q.y, q.y - q.x) : float2(q.x - q.y, q.x + q.y)) * 0.70711; size = 0.62; } } else q.x -= side ? o.cut.y : -o.cut.y;
+        q.y -= o.frame.y; q = q / size; float2 dx = dfdx(q), dy = dfdy(q); if (all(abs(q) < 0.5) && (lid ? in.face == 2 : kind == 3 || in.face != 2)) {
             constexpr sampler t(filter::linear, mip_filter::linear, max_anisotropy(8)); float m = signs.sample(t, float2(q.x + 0.5, 0.5 - q.y), uint(o.mark.x), gradient2d(dx, dy)).r;
             c = mix(c, o.mark.yzw * s.night.y, m);
         }

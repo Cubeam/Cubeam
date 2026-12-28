@@ -764,7 +764,10 @@ struct CubeKit: @unchecked Sendable {
             } else if s.spot == .ice {
                 add(s.top, ink(isDark ? 0x7fb4ea : 0xb8dcff), Stuff.ice, .zero)
             } else {
-                add(s.top, shell, Stuff.shell, [side(false, false), 0, 0, 0], o.isLocked ? [Float(CubeSign.lock.rawValue), lit.x, lit.y, lit.z] : [-1, 0, 0, 0], [0.62, 0, 0, 0])
+                // What stays has its sign on the lid, because the pieces in front hide its sides.
+                let sign: CubeSign? = o.isLocked ? .lock : s.spot == .rest ? .rest : nil
+                add(s.top, shell, Stuff.shell, [side(false, false), 0, 0, 0], [sign.map { Float($0.rawValue) } ?? -1, lit.x, lit.y, lit.z], [0.62, 0, 0, 0])
+                if sign == .rest { boxes[boxes.count - 1].frame.z = 1 }
             }
             if let l = s.light, l.half.y > 0.003 {
                 lamps.append(Lamp(place: at(l.at), size: [l.half.x * 2, l.half.y, l.half.z * 2, Light.even], at: [0, 0, 0, l.half.y], act: [s.act, 0, 0, 0]))
@@ -886,7 +889,7 @@ struct CubeKit: @unchecked Sendable {
 /// What a piece is about.
 enum CubeSign: Int, CaseIterable {
     case crossed, spark, large, code, flake
-    case again, lines, check, talk, stack, glass, build, pack, dead, clock, record, copies, tray, month, lock
+    case again, lines, check, talk, stack, glass, build, pack, dead, clock, record, copies, tray, month, lock, rest
 }
 
 /// Thin signs, all of one hand, to be cut into the pieces. Drawn on a field of 24 by 24, as signs of this kind usually are.
@@ -962,6 +965,8 @@ enum CubeSigns {
         case .lock:
             box(4.5, 10.5, 15, 11, 2.4)
             p.move(to: CGPoint(x: 7.8, y: 10.5)); p.addLine(to: CGPoint(x: 7.8, y: 7)); p.addArc(center: CGPoint(x: 12, y: 7), radius: 4.2, startAngle: .pi, endAngle: 0, clockwise: false); p.addLine(to: CGPoint(x: 16.2, y: 10.5))
+        // There is more of it.
+        case .rest: ring(12, 12, 9); for x in [7.8, 12, 16.2] { ring(x, 12, 0.5) }
         // A flake of snow.
         case .flake:
             for k in 0..<6 {

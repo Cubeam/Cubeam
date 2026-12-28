@@ -7,6 +7,9 @@
 - "Katta fayllar": boʻsh saralash soʻzi koʻrsatilmaydi. Umuman hech narsa boʻlmasa, "Katta fayllar yöq" deyiladi, ustun nomlari va "Savatga" tugmasi turmaydi.
 - "Keraksiz fayllar aniqlanmadi" ostida qolgan joyning sababi yoziladi: "462 MB qoladi. Içida iş maʼlumotlari bölişi mumkin". Oldin "jami 462 MB" deyilib, sarlavhaga zid koʻrinardi.
 - AI agentlar roʻyxatidagi ogohlantirish qisqa va toʻliq koʻrinadi: "2 ta suhbat, qayta tiklab bölmaydi". Oldin aynan oxirgi, muhim soʻzi kesilib qolardi.
+- Boʻlim ichidagi "Qolgani" ustuniga belgi qoʻyildi: bosilishi koʻrinib turadi.
+- Disk sahifasida sichqon ostidagi boʻlakning nomi ajralib turadi, yuqoridagi katta raqam ham shu boʻlakniki boʻladi. Oldin u boʻsh joyni koʻrsatib turaverardi.
+- Disk sahifasidagi Finder haqidagi gap tugallanmagan ishga oʻxshamaydi: "Finderʼda 96 GB körsatiladi: yana 18 GB joyni macOS kerak bölganda özi böşatadi".
 
 ## 0.22.0 (2026-12-29)
 - Repo `github.com/Cubeam/Cubeam` ga koʻchdi. Ilova yangilanishni `cubeam.app` dan soʻraydi, oldin GitHubdagi relizdan olardi. Eski nusxalar eski manzildan shu versiyaga oʻtadi.
