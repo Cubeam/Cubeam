@@ -96,10 +96,14 @@ private struct Row<End: View>: View {
     var help = ""
     /// A second line, only where the name alone would leave a doubt.
     var note = ""
+    /// How much brighter its tile is than usual, up to 1.
+    var glow = 0.0
     @ViewBuilder let end: End
     var body: some View {
         HStack(spacing: 12) {
             SettingTile(symbol: symbol, isOn: isOn)
+                .brightness(glow * 0.3)
+                .animation(.easeOut(duration: 0.15), value: glow)
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).font(.ui(.body, .medium)).lineLimit(1)
                 if !note.isEmpty { Text(note).font(.ui(.note)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true) }
@@ -225,14 +229,52 @@ private struct General: View {
                     if let page = sharing { ShareSheet(page) { sharing = nil }.font(.ui(.body)).presentationBackground(.dialog) }
                 }
             }
-            Row(symbol: "arrow.down.circle", title: "Cubeam \(Updates.current)") {
-                Button(tr("Yangilanişni tekşiriş")) {
-                    openWindow(id: "main")
-                    updates.check()
-                }
-                .disabled(!updates.canCheck || app.working > 0 || updates.stage.isHolding)
-            }
+            VersionRow()
         }
+    }
+}
+
+private struct VersionRow: View {
+    @Environment(AppModel.self) private var app
+    @Environment(Updates.self) private var updates
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismiss) private var dismiss
+    @State private var presses = QuickPresses()
+    @State private var count = 0
+    var body: some View {
+        Row(symbol: "arrow.down.circle", title: "Cubeam \(Updates.current)", glow: Double(count) / Double(DawnCall.presses)) {
+            Button(tr("Yangilanişni tekşiriş")) {
+                openWindow(id: "main")
+                updates.check()
+            }
+            .disabled(!updates.canCheck || app.working > 0 || updates.stage.isHolding)
+        }
+        .onTapGesture(perform: press)
+        .task(id: count) {
+            guard count > 0 else { return }
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            count = 0
+            DawnCall.shared.forget()
+        }
+    }
+    private func press() {
+        guard app.isCalm else {
+            presses.forget()
+            return count = 0
+        }
+        count = presses.press(at: ProcessInfo.processInfo.systemUptime)
+        if count == DawnCall.early {
+            DawnCall.shared.prepare(app.language)
+            Music.shared.dawnIsNear(true)
+        }
+        guard count >= DawnCall.presses else { return }
+        presses.forget()
+        count = 0
+        DawnCall.shared.ask(app.language)
+        dismiss()
+        openWindow(id: "main")
+        if app.current != .home { app.goHome() }
     }
 }
 

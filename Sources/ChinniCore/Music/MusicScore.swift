@@ -25,12 +25,14 @@ public enum MusicEnding: Sendable, CaseIterable {
 public enum MusicSound: Hashable, Sendable {
     /// The finished piece as a whole, for "Musiqani eşitiş". It is over sharply, and what rings after it is `last`.
     case piece, last
+    /// The quiet part, the question and the light in one, for `CubeDawn`.
+    case dawn
     /// The music of a clean-up is played from these.
     case part(MusicPart)
     /// What rings on where a part is left before its bar `bar + 1`.
     case ring(MusicPart, bar: Int)
 
-    static let files = ["Cubeam", "Cubeam-asar"]
+    static let files = ["Cubeam", "Cubeam-asar", "Cubeam-mayin"]
     /// Where it is, in frames. In the second file everything lies one after another on steps of a sixteenth of a bar, with one step between any two.
     /// Parts and rings are read from a moment (`MusicScore.seam`) before their first frame, and rise from nothing in it.
     var place: (file: String, from: Int, long: Int) {
@@ -38,6 +40,7 @@ public enum MusicSound: Hashable, Sendable {
         switch self {
         case .piece: return ("Cubeam", 0, 72 * MusicWalk.bar * MusicScore.step)
         case .last: return at(1381, 45)
+        case .dawn: return ("Cubeam-mayin", 0, 289 * MusicScore.step)
         case .part(let part):
             return switch part {
             case .answer: at(1, 27)
@@ -67,6 +70,8 @@ public enum MusicSound: Hashable, Sendable {
         switch self {
         case .piece, .last: 0.631 // −4 dB
         case .part, .ring: 0.708 // −3 dB
+        // As loud on the whole as the finished piece.
+        case .dawn: 0.9
         }
     }
 }
@@ -132,7 +137,7 @@ public struct MusicScore: Sendable {
         // Rings and parts that are over lie under what comes next, but not under a new clean-up, and the whole piece under nothing.
         for i in voices.indices {
             let sound = voices[i].sound, isPlaying = walk.isPlaying && voices[i].id == current
-            if sound == .piece || sound == .last || work != .erase && !isPlaying { fade(i, now, 0.3) }
+            if sound == .piece || sound == .last || sound == .dawn || work != .erase && !isPlaying { fade(i, now, 0.3) }
         }
         if work == .erase { walk.erase() } else { walk.clean() }
         (isWorking, isForGood, way) = (true, work == .forGood, [])
@@ -223,6 +228,13 @@ public struct MusicScore: Sendable {
         voices[voices.count - 1].isTaken = true
         add(.last, end, from: -Self.seam)
         voices[voices.count - 1].rises = true
+    }
+
+    /// The music of the light, and the frame of its first bar.
+    public mutating func playDawn(_ now: Int) -> Int {
+        leave(now, 0.15)
+        add(.dawn, now + Self.first)
+        return now + Self.first
     }
 
     /// Nothing is about to be played. In a long clean-up that may take a while.
