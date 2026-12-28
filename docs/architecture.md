@@ -604,6 +604,13 @@ Bosh sahifaning oʻzi ("Boş sahifa", 0.20.4 gacha "Umumiy"). Yon menyu bu yerda
 Maʼnosi oʻzgarmaydi: nur faqat belgilangan narsa; katta fayllar bitta nur, belgilangan sari yorugʻroq, asosiy raqamga oʻzi qoʻshilmaydi; disk ostidagi nur joy rostdan boʻshaguncha turadi (`trashSize`). "Boʻshadi" faqat macOS koʻproq boʻsh joy sanaganda aytiladi.
 Tozalash paytida roʻyxatlar oxirida oʻzgaradi, shuning uchun allaqachon Savatga oʻtganlar `AppModel.leaving` da turadi, sekundiga koʻpi bilan 8 marta yangilanadi.
 Oʻlchov (M1 Pro, 1120×740): tinch turganda protsessorning bitta yadrosidan 2–3 %, grafikadan 2–3 %; harakatda 10–13 % va 17–19 %; uxlaganda va yopiq oynada nol. Yangi effekt qoʻshsangiz, shu raqamlarni qayta oʻlchang.
+Boʻlimga kirish va qaytish (2026-12-29, M1 Pro, 1728×1050 @2x, har boʻlimda 1500 qator, eski va yangi yigʻma navbatma-navbat, 7 boʻlim, 126 martadan). Bosilgandan keyin kub yangi kadrsiz turgan vaqt, oʻrtachasi (mediana): 76 ms edi, 37 ms boʻldi; Katta fayllar 117 → 44, Ilovalar 105 → 40. Chizish aybdor emas edi (bitta kadr 3–5 ms): kub ham, SwiftUI sahifasi ham asosiy oqimda, yangi sahifa yozuvlari yasalguncha kub chizilmaydi. Shuning uchun:
+- Kub koʻrsatadigan yigʻindilar roʻyxat yoki belgi oʻzgargandagina qayta sanaladi (`CubeSums`).
+- Katta fayllar va Ilovalar qatorlari bittadan qoʻshiladi (`FlatListView.grown`), sahifa hali koʻrinmaydigan 0,45 soniya ichida.
+- Sahifa 0 dan emas, 0,001 shaffoflikdan boshlanadi: 0 da macOS yozuvlarni chizmaydi va hammasini keyin, harakat oʻrtasida chizadi.
+- Bitta kadr kechiksa, harakat oldinga sakramaydi, oxirgi koʻringan joyidan davom etadi (`CubeSurface.step`).
+Kub yoniga yangi sahifa qoʻshilganda birinchi lahzada yasaladigan yozuv kam boʻlsin.
+
 Yangilanish sahifasi (2026-12-28, debug, band Mac): harakatda 7–14 % va 7–12 %, 60 kadr, bitta kadrga asosiy oqimda 0,5 ms; tinch turganda nol.
 
 ### Ichki sahifalar: kub ichida kub

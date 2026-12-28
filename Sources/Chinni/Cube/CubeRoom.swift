@@ -82,11 +82,16 @@ struct CubeRoom: View {
     }
 }
 
+private struct Faint: ViewModifier {
+    let share: Double
+    func body(content: Content) -> some View { content.opacity(share) }
+}
 
 private extension AnyTransition {
     /// The words of the next page come when the pieces have nearly found their places.
+    /// They are never quite away: macOS draws words only when they can be seen, and all of them at once would hold the pieces up on their way.
     static var words: AnyTransition {
-        .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.35).delay(0.45)), removal: .opacity.animation(.easeIn(duration: 0.15)))
+        .asymmetric(insertion: .modifier(active: Faint(share: 0.001), identity: Faint(share: 1)).animation(.easeOut(duration: 0.35).delay(0.45)), removal: .opacity.animation(.easeIn(duration: 0.15)))
     }
 }
 

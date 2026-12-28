@@ -19,10 +19,10 @@ extension AppModel {
     func flat(_ p: CubePart) -> FlatList {
         let query = inside.query.trimmingCharacters(in: .whitespaces), models = lists(p).map { self[$0] }, order = main(p).order
         let key = FlatKey(part: p, only: inside.only, query: query, order: order, spots: models.map(\.spot), stamps: models.map(\.stamp), language: language)
-        if let known = inside.flat, known.key == key { return known.list }
+        if let known = inside.flat[p], known.key == key { return known.list }
         let list = p == .apps ? FlatList(apps: main(p).apps, only: key.only, query: query, order: order, isNear: { i in models.contains { $0.isAtSpot(i) } })
             : FlatList(files: models.flatMap { m in m.piles.flatMap(\.items) + m.rest.items }, only: key.only, query: query, order: order, isNear: { i in models.contains { $0.isAtSpot(i) } })
-        inside.flat = (key, list)
+        inside.flat[p] = (key, list)
         return list
     }
 
@@ -55,6 +55,9 @@ struct FlatListView: View {
     let stage: CubeStage
     let at: CubeLayout
     @Environment(AppModel.self) private var app
+    /// How many rows are there. They come one by one while the words of the page cannot be seen yet: all of them at once would hold up the cube on its way.
+    @State private var grown = 0
+    private static let screenful = 24
 
     /// Another word or another order starts at the top.
     private struct Top: Hashable { let only: Reason?, order: ListOrder }
@@ -86,6 +89,14 @@ struct FlatListView: View {
         .allowsHitTesting(isOpen)
         .accessibilityHidden(!isOpen)
         .modifier(Looks(sections: app.lists(part)))
+        .task {
+            while grown < Self.screenful {
+                try? await Task.sleep(for: .milliseconds(12))
+                if Task.isCancelled { return }
+                grown += 1
+            }
+            grown = .max
+        }
     }
 
     @ViewBuilder private func rows(_ all: FlatList, _ only: Reason?) -> some View {
@@ -108,7 +119,7 @@ struct FlatListView: View {
     }
 
     private func list(_ all: FlatList) -> some View {
-        let isOpen = opensGone(all)
+        let isOpen = opensGone(all), near = min(all.near, grown), far = grown - near
         return ScrollView {
             LazyVStack(spacing: 0) {
                 FindLarge(part: part).frame(maxWidth: .infinity)
@@ -121,10 +132,10 @@ struct FlatListView: View {
                         Text(tr("Tanlangan papka: \(spot.lastPathComponent)")).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).truncationMode(.middle)
                             .padding(.horizontal, 20).frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
                     }
-                    FlatRows(apps: all.apps.prefix(all.near), files: all.files.prefix(all.near))
+                    FlatRows(apps: all.apps.prefix(near), files: all.files.prefix(near))
                     Rectangle().fill(CubeInk.soft).opacity(0.18).frame(height: 1).padding(.horizontal, 20).padding(.vertical, 6)
                 }
-                FlatRows(apps: all.apps.dropFirst(all.near), files: all.files.dropFirst(all.near))
+                FlatRows(apps: all.apps.dropFirst(all.near).prefix(far), files: all.files.dropFirst(all.near).prefix(far))
             }
             // The last row can be brought above the button.
             .padding(.bottom, 64)
