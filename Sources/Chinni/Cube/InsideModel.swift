@@ -37,7 +37,7 @@ final class InsideModel {
     }
 
     @ObservationIgnored fileprivate var kept: (key: RowsKey, rows: [InsideGroup])?
-    @ObservationIgnored var flat: (key: FlatKey, list: FlatList)?
+    @ObservationIgnored var flat: [CubePart: (key: FlatKey, list: FlatList)] = [:]
 }
 
 /// What is left of one reason, as the cube shows it.

@@ -1,6 +1,6 @@
 # Tarix
 
-## Keyingi versiya
+## 0.22.0 (2026-12-29)
 - Repo `github.com/Cubeam/Cubeam` ga koʻchdi. Ilova yangilanishni `cubeam.app` dan soʻraydi, oldin GitHubdagi relizdan olardi. Eski nusxalar eski manzildan shu versiyaga oʻtadi.
 - Yangilanish alohida oyna emas, bosh oynaning oʻz sahifasi. Har yangilik qatorida fakt, belgi va kim topgani turadi, kub har hazilni oʻzi oʻynab koʻrsatadi. Bu koʻrinishni foydalanuvchi keyingi yangilanishda koʻradi: sahifani eski versiya chizadi.
 - Yuklash, tekshirish va oʻrnatish kub nurida koʻrinadi: yuklanganicha nur koʻtariladi, tekshirilayotganda kubdan oʻtadi, oʻrnatilayotganda kub yopilib aylanadi. Internet uzilsa, "Qayta uriniş" chiqadi, oldin sahifani yopib, boshidan boshlash kerak edi. Qayta ochilgandan keyin bir marta "Cubeam X örnatildi" yoziladi.
@@ -25,6 +25,7 @@
 - Yordamchidagi "N GB kerak" javobida gap ham, chiziq ham faqat belgilanganini sanaydi va belgi oʻzgarsa, birga oʻzgaradi. Oldin bitta sahifada ikki xil hisob turardi.
 - Disk tarixi kunning jamini ham hisobga oladi: "Bugun 2,3 GB qöşildi, turli joylarga". Oldin hech kim yakka oʻzi 1 GB olmagan kuni "katta özgariş aniqlanmadi" deyilardi.
 - Kub sichqonchaga ergashadi: bosib tortilsa, ozgina buriladi va qoʻyilganda joyiga qaytadi. Bosish avvalgidek boʻlimni ochadi.
+- Boʻlimga kirganda va undan qaytganda kub qotib, keyin sakrab ketmaydi. Kub toʻxtab turadigan vaqt ikki baravar qisqardi, Katta fayllar va Ilovalarda ikki baravardan ham koʻp.
 - Yopilgan fayl git ishga tushayotgan lahzada "band" deb chiqmaydi, disk tarixi ham oʻsha lahzada oʻqishni bekorga oʻtkazib yubormaydi.
 - Oʻchirish yoki qaytarish oʻxshamasa, asl sababi aytiladi: diskda joy yetmadi, diskka yozish mumkin emas, bu diskda Savat yoʻq yoki xato raqami. Oldin hammasi "macOS ruxsat bermadi" deyilib, odam keraksiz joyga, ruxsat sozlamalariga yuborilardi.
 - Tugagan worktreeʼlarni oʻchirish qismi rasmiy ohangda gapiradi. "Fikr" hamma sahifada bir joyda turadi, fikr oynasida eski "#chinni" belgisi koʻrinmaydi.

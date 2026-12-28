@@ -81,7 +81,7 @@ class CubeSurface: NSView {
 
     let metal = CAMetalLayer()
     private lazy var next = NextPicture(metal)
-    private var link: CADisplayLink?, last = 0.0, isQuick = true, isPaced = false, isAsking = false
+    private var link: CADisplayLink?, last = 0.0, wasLate = false, isQuick = true, isPaced = false, isAsking = false
     private(set) var touched = 0.0
     private var observer: (any NSObjectProtocol)?
 
@@ -187,8 +187,10 @@ class CubeSurface: NSView {
         isAsking = false
         let picture = next.take()
         guard let link, !link.isPaused else { return }
-        let now = CACurrentMediaTime(), dt = last == 0 ? 1 / 60 : min(0.1, now - last)
-        last = now
+        // While the words of the next page are made no picture is drawn. Whatever moves then goes on from where it was seen last, and does not leap ahead.
+        // Where every picture is late the clock is kept, or all would go slower.
+        let now = CACurrentMediaTime(), late = isQuick && now - last > 0.04, dt = last == 0 || late && !wasLate ? 1 / 60 : min(0.1, now - last)
+        (last, wasLate) = (now, late)
         let motion = advance(Float(dt)), isDrawn = draw(on: picture)
         // What has come to rest has to be seen at rest.
         if motion == .still, isDrawn { return sleep() }
