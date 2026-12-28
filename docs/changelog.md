@@ -11,6 +11,8 @@
 - Disk sahifasida sichqon ostidagi boʻlakning nomi ajralib turadi, yuqoridagi katta raqam ham shu boʻlakniki boʻladi. Oldin u boʻsh joyni koʻrsatib turaverardi.
 - Disk sahifasidagi Finder haqidagi gap tugallanmagan ishga oʻxshamaydi: "Finderʼda 96 GB körsatiladi: yana 18 GB joyni macOS kerak bölganda özi böşatadi".
 - Trekpadda ikki barmoq bilan oʻngga surilsa, bir sahifa orqaga qaytiladi, brauzerdagi kabi. macOS sozlamasidagi "Swipe between pages" ga boʻysunadi.
+- Sozlamalar, "Yordamçi": "Ulaş" yonida kalit olinadigan sahifaga havola, har provayder ostida toʻlov sharti, pastda haq provayderning oʻzida toʻlanishi yoziladi.
+- Fikr oynasida "Texnik maʼlumot qöşilsin" belgisi nima yuborilishini nomi bilan aytadi, qatorlariga kub harakatining ravonligi qoʻshildi (`Feedback.notice` 4). **Versiya chiqishidan oldin saytdagi "Maxfiylik siyosati" sahifasiga shu ham yozilishi shart.**
 
 ## 0.22.0 (2026-12-29)
 - Repo `github.com/Cubeam/Cubeam` ga koʻchdi. Ilova yangilanishni `cubeam.app` dan soʻraydi, oldin GitHubdagi relizdan olardi. Eski nusxalar eski manzildan shu versiyaga oʻtadi.

@@ -217,7 +217,7 @@ private struct Step: View {
 }
 
 /// Opens the page where that company gives out keys.
-private struct ProviderRow: View {
+struct ProviderRow: View {
     let provider: AIProvider
     let isMatch: Bool
     @State private var hovering = false
@@ -228,7 +228,7 @@ private struct ProviderRow: View {
                 SettingTile(symbol: isMatch ? "key.fill" : "key", isOn: isMatch, size: 26)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(provider.name).font(.ui(.body, .semibold))
-                    Text(short).font(.ui(.small)).foregroundStyle(.soft)
+                    Text(Self.short(provider)).font(.ui(.small)).foregroundStyle(.soft)
                 }
                 .lineLimit(1).fixedSize()
                 Spacer(minLength: 0)
@@ -253,8 +253,9 @@ private struct ProviderRow: View {
         let all = provider.models.map(\.usual)
         return Format.money(all.min()!, to: all.max()!)
     }
-    private var short: String {
-        switch provider {
+    /// Who pays for a key, in two words.
+    static func short(_ p: AIProvider) -> String {
+        switch p {
         case .claude: tr("Max obunasida bor")
         case .openai: tr("Alohida tölanadi")
         case .gemini: tr("Bepul tarifi bor")
