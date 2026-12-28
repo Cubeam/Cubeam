@@ -88,7 +88,8 @@ import Testing
     }
 
     /// While the app starts a git, that one has a copy of all the app had open. It is not at work on it, and no lock is waited for on its account.
-    @Test func aProgramBeingStartedHoldsNothing() async throws {
+    /// The address sanitizer cannot be forked while other tests run: its own lock is never given back.
+    @Test(.enabled(if: dlsym(UnsafeMutableRawPointer(bitPattern: -2), "__asan_init") == nil)) func aProgramBeingStartedHoldsNothing() async throws {
         let s = try Sandbox(), film = try s.file("Movies/film.mov"), lock = s.workspace.home.appending(path: "qulf")
         // Halfway for as long as the test wants, or half a minute should nobody end it.
         typealias Fork = @convention(c) () -> pid_t
