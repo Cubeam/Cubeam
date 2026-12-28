@@ -42,8 +42,6 @@ extension AppModel {
 struct CubeBar<Words: View>: View {
     let page: CubePage
     var list: InsideModel.List? = nil
-    /// How much lower the right side stands. A field to write in would touch the edge of the window.
-    var drop: CGFloat = 0
     @ViewBuilder let words: Words
     @Environment(AppModel.self) private var app
     var body: some View {
@@ -55,7 +53,6 @@ struct CubeBar<Words: View>: View {
                     if FeedbackModel.address != nil { FeedbackButton() }
                 }
                 .fixedSize()
-                .padding(.top, drop)
             }
             .padding(.leading, 78)
             .padding(.trailing, 14)

@@ -22,6 +22,7 @@
 - Yordamchidagi "N GB kerak" javobida gap ham, chiziq ham faqat belgilanganini sanaydi va belgi oʻzgarsa, birga oʻzgaradi. Oldin bitta sahifada ikki xil hisob turardi.
 - Disk tarixi kunning jamini ham hisobga oladi: "Bugun 2,3 GB qöşildi, turli joylarga". Oldin hech kim yakka oʻzi 1 GB olmagan kuni "katta özgariş aniqlanmadi" deyilardi.
 - Oʻchirish yoki qaytarish oʻxshamasa, asl sababi aytiladi: diskda joy yetmadi, diskka yozish mumkin emas, bu diskda Savat yoʻq yoki xato raqami. Oldin hammasi "macOS ruxsat bermadi" deyilib, odam keraksiz joyga, ruxsat sozlamalariga yuborilardi.
+- Tugagan worktreeʼlarni oʻchirish qismi rasmiy ohangda gapiradi. "Fikr" hamma sahifada bir joyda turadi, fikr oynasida eski "#chinni" belgisi koʻrinmaydi.
 - Savat boʻsh boʻlsa, panel "Böş" deydi. Oldin Finderʼning xizmat faylini ham sanab, "549 KB" deb turar, Savat ochilsa ichida hech narsa koʻrinmasdi. Yordamchi ham Savatni savol berilgan paytda oʻlchaydi, oldin disk tarixidagi eskiroq raqamni aytardi.
 
 ## 0.21.0 (2026-12-28)

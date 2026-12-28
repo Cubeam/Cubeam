@@ -121,12 +121,15 @@ struct InsideView: View {
     // MARK: Corners
 
     private func corners(_ stage: CubeStage, _ list: InsideModel.List?) -> some View {
-        CubeBar(page: .part(part), list: list, drop: list == nil ? 0 : 14) {
+        CubeBar(page: .part(part), list: list) {
             if list == nil {
                 if part == .agents { WatchBell().buttonStyle(CubeLinkStyle()).padding(.horizontal, 10) }
                 if part == .disk, stage != .scanning { CubeWord(title: tr("Tarix")) { withAnimation(.easeInOut(duration: 0.35)) { app.showHistory() } } }
                 if stage == .found, hasList { CubeWord(title: tr("Hammasi")) { withAnimation(.easeInOut(duration: 0.35)) { app.inside.show(.all) } } }
-            } else { FindField(text: Bindable(app.inside).query) }
+            } else {
+                // A field to write in would touch the edge of the window, so it alone stands lower. What is beside it stays where it is on every page.
+                FindField(text: Bindable(app.inside).query).padding(.top, 14)
+            }
         }
     }
     private var hasList: Bool {

@@ -15,14 +15,14 @@ enum FinishedText {
         let line = isList ? tr("Belgilangani öçsa, \(after) böladi")
             : n == 0 ? tr("Qayta yaratiladigan keş öçsa, \(after) böladi")
             : hasCaches ? tr("\(n) ta worktree va qayta yaratiladigan keş öçsa, \(after) böladi")
-            : tr("Tugagan \(n) ta worktree bor, öçirsak \(after) böladi")
+            : tr("Tugagan \(n) ta worktree öçirilsa, \(after) böladi")
         return (tr("\(Format.size(free)) joy qoldi"), line, freed)
     }
 
     static func ask(_ works: [FinishedWork]) -> Words {
-        guard works.count == 1, let w = works.first else { return (tr("\(works.count) ta iş yakunlandi"), tr("PRʼlari yuborildi. Worktreeʼlarini öçiraymi?")) }
+        guard works.count == 1, let w = works.first else { return (tr("\(works.count) ta iş yakunlandi"), tr("PRʼlari yuborildi. Worktreeʼlarini öçiriş mumkin.")) }
         let isMerged = w.stage == .merged, room = w.size.map { (isMerged ? " " : "\n") + tr("\(Format.size($0)) böşaydi.") } ?? ""
-        return (isMerged ? tr("\(w.name) merge böldi") : tr("\(w.name) işi yakunlandi"), (isMerged ? tr("Endi worktreeʼni öçiraymi?") : tr("PR yuborildi. Worktreeʼni öçiraymi?")) + room)
+        return (isMerged ? tr("\(w.name) merge böldi") : tr("\(w.name) işi yakunlandi"), (isMerged ? tr("Worktreeʼni öçiriş mumkin.") : tr("PR yuborildi. Worktreeʼni öçiriş mumkin.")) + room)
     }
 
     static func onlyHere(_ w: FinishedWork) -> Words {

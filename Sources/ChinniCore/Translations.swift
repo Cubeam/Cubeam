@@ -4731,11 +4731,11 @@ Claude Code, Codex va Cursor oçganlari, işi GitHubʼga yetib borgan bölsa
 Те, что открыли Claude Code, Codex и Cursor, когда их работа уже на GitHub
 Those opened by Claude Code, Codex and Cursor, once their work is on GitHub
 
-Joy kam qolganda ayt
-Сказать, когда мало места
-Tell me when space runs low
+Joy kam qolganda xabar beriş
+Сообщать, когда мало места
+Notify when space runs low
 
-Böş joy çegaradan kamaysa, nimani öçirsa bölişini körsatadi
+Böş joy çegaradan kamaysa, öçiriş mumkin bölganlar körsatiladi
 Если свободного места меньше порога, покажет, что можно удалить
 Below the limit, it shows what can be removed
 
@@ -4747,40 +4747,40 @@ Hozir %@ böş. Finder köproq körsatadi: u tozalanadigan joyni ham qöşadi.
 Сейчас свободно %1. Finder показывает больше: он прибавляет очищаемое место.
 %1 is free now. Finder shows more because it adds purgeable space.
 
-PR yuborilişi bilan söra
-Спросить, как только отправлен PR
+PR yuborilganda söraş
+Спрашивать, когда отправлен PR
 Ask once the PR is sent
 
 Hamma commit GitHubʼda bölişi bilan bitta savol çiqadi
 Один вопрос, как только все коммиты на GitHub
 One question as soon as every commit is on GitHub
 
-Merge bölganini söramay öçir
+Merge bölganini söramasdan öçiriş
 Удалять слитые без вопроса
 Remove merged ones without asking
 
-Bir soat heç kim tegmagan bölsa, jimgina öçiradi
-Молча удалит, если час никто не трогал
-Quietly, after an hour in which nobody touched it
+Bir soat davomida tegilmagan bölsa, xabarsiz öçiriladi
+Удаляются без уведомления, если час их никто не трогал
+Removed without a notice after an hour in which nobody touched them
 
 PR va mergeʼni gh dasturi orqali biladi
 Узнаёт о PR и слиянии через программу gh
 Learns about PRs and merges through the gh tool
 
-GitHub javob bermadi: %@. Ularda faqat joy kam qolganda aytadi
-GitHub не ответил: %1. Для них скажет только, когда мало места
+GitHub javob bermadi: %@. Ular haqida faqat joy kam qolganda xabar beriladi
+GitHub не ответил: %1. О них сообщается только при нехватке места
 GitHub did not answer: %1. For these, only low space is reported
 
 %@ va yana %@ ta
 %1 и ещё %2
 %1 and %2 more
 
-gh topilmadi. Usiz faqat joy kam qolganda aytadi
-gh не найден. Без него скажет только, когда мало места
+gh topilmadi. Usiz faqat joy kam qolganda xabar beriladi
+gh не найден. Без него сообщается только о нехватке места
 gh was not found. Without it, only low space is reported
 
-gh hisobga kirmagan. Usiz faqat joy kam qolganda aytadi
-gh не вошёл в аккаунт. Без него скажет только, когда мало места
+gh hisobga kirmagan. Usiz faqat joy kam qolganda xabar beriladi
+gh не вошёл в аккаунт. Без него сообщается только о нехватке места
 gh is not signed in. Without it, only low space is reported
 
 Qanday ulanadi?
@@ -4859,9 +4859,9 @@ Without rebuildable caches it will be %1
 Без %1 worktree и восстановимого кэша станет %2
 Without %1 {1:worktree|worktrees} and rebuildable caches it will be %2
 
-Tugagan %@ ta worktree bor, öçirsak %@ böladi
-Есть {1:законченный|законченные|законченные} %1 worktree, без них станет %2
-%1 finished {1:worktree|worktrees} could go, then it will be %2
+Tugagan %@ ta worktree öçirilsa, %@ böladi
+Если удалить %1 {1:законченный|законченных|законченных} worktree, станет %2
+With %1 finished {1:worktree|worktrees} removed it will be %2
 
 %@ joy qoldi
 Осталось %1
@@ -4871,9 +4871,9 @@ Tugagan %@ ta worktree bor, öçirsak %@ böladi
 {1:Закончена|Закончены|Закончено} %1 {1:работа|работы|работ}
 %1 {1:job is|jobs are} done
 
-PRʼlari yuborildi. Worktreeʼlarini öçiraymi?
-Их PR отправлены. Удалить их worktree?
-Their PRs are sent. Remove their worktrees?
+PRʼlari yuborildi. Worktreeʼlarini öçiriş mumkin.
+Их PR отправлены. Их worktree можно удалить.
+Their PRs are sent. Their worktrees can be removed.
 
 %@ böşaydi.
 Освободится %1.
@@ -4887,13 +4887,13 @@ Frees %1.
 %1: работа закончена
 %1 is done
 
-Endi worktreeʼni öçiraymi?
-Удалить теперь worktree?
-Remove the worktree now?
+Worktreeʼni öçiriş mumkin.
+Worktree можно удалить.
+The worktree can be removed.
 
-PR yuborildi. Worktreeʼni öçiraymi?
-PR отправлен. Удалить worktree?
-The PR is sent. Remove the worktree?
+PR yuborildi. Worktreeʼni öçiriş mumkin.
+PR отправлен. Worktree можно удалить.
+The PR is sent. The worktree can be removed.
 
 %@ içidagi %@ va yana %@ tasi, %@.
 %2 и ещё %3 в %1, %4.
@@ -5031,13 +5031,9 @@ It did not come back
 Не удалилось
 It was not removed
 
-Tozala · %@
+Tozalaş · %@
 Очистить · %1
 Clean · %1
-
-Tozala
-Очистить
-Clean
 
 Ikkalasiga umumiy fayllar
 Общие файлы обоих
@@ -5063,10 +5059,6 @@ Tugamagan, tegilmaydi
 Не закончены, их не трогаем
 Not finished, left alone
 
-Ha, öçir
-Да, удалить
-Yes, remove
-
 Hozir emas
 Не сейчас
 Not now
@@ -5075,15 +5067,15 @@ Bu loyihada doim ha
 В этом проекте всегда да
 Always yes in this project
 
-Ha, öçir · %@
-Да, удалить · %1
-Yes, remove · %1
+Öçiriş · %@
+Удалить · %1
+Remove · %1
 
-Joyida qolsin
+Joyida qoldiriş
 Оставить
 Keep it
 
-Baribir öçir
+Baribir öçiriş
 Всё равно удалить
 Remove anyway
 
@@ -5115,9 +5107,9 @@ GitHub hisobingizga kiring
 Войдите в свой аккаунт GitHub
 Sign in to your GitHub account
 
-Keyin şu oynaga qayting, Cubeam özi tanib oladi.
-Потом вернитесь в это окно, Cubeam сам всё увидит.
-Then come back to this window. Cubeam will notice by itself.
+Keyin şu oynaga qayting. Ulaniş avtomatik aniqlanadi.
+Затем вернитесь в это окно. Подключение определится автоматически.
+Then come back to this window. The connection is noticed automatically.
 
 Homebrew bölmasa: cli.github.com
 Если нет Homebrew: cli.github.com
@@ -5131,9 +5123,9 @@ Copy
 {1:Накопился|Накопились|Накопилось} %1 {1:законченный|законченных|законченных} worktree
 %1 finished {1:worktree has|worktrees have} piled up
 
-Bir marta tozalab olsak, %@ böşaydi. Keyin Cubeam özi kuzatib boradi.
-Если очистить один раз, освободится %1. Дальше Cubeam следит сам.
-Cleaning them once frees %1. After that Cubeam keeps watch by itself.
+Öçirilsa, %@ böşaydi. Keyingilari avtomatik kuzatiladi.
+После удаления освободится %1. За новыми Cubeam следит автоматически.
+Removing them frees %1. New ones are watched automatically.
 
 Yana %@ tasining işi tugamagan, ularga tegilmaydi.
 Ещё %1 не закончены, их не трогаем.
@@ -5175,13 +5167,9 @@ Saqlangan fayllarni hozir öçiriş…
 Удалить сохранённые файлы сейчас…
 Delete the kept files now…
 
-Saqlangan fayllar butunlay öçirilsinmi?
-Удалить сохранённые файлы насовсем?
-Delete the kept files for good?
-
-Öçir
-Удалить
-Delete
+Saqlangan fayllar butunlay öçiriladi
+Сохранённые файлы будут удалены безвозвратно
+The kept files will be deleted for good
 
 Worktreeʼni keyin ham qaytarsa böladi, faqat .env kabi fayllarisiz.
 Worktree можно будет вернуть и потом, но уже без файлов вроде .env.
