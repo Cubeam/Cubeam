@@ -127,7 +127,7 @@ public struct ShareKeeper: Sendable {
         try? fm.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let fd = Darwin.open(file.path + ".lock", O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
         guard fd >= 0 else { return }
-        defer { close(fd) }
+        defer { flock(fd, LOCK_UN); close(fd) }
         while flock(fd, LOCK_EX) != 0 { guard errno == EINTR else { return } }
         var s = load()
         let was = s

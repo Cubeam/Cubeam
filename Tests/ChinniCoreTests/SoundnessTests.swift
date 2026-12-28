@@ -87,6 +87,25 @@ import Testing
         try player.close()
     }
 
+    /// While the app starts a git, that one has a copy of all the app had open. It is not at work on it, and no lock is waited for on its account.
+    @Test func aProgramBeingStartedHoldsNothing() async throws {
+        let s = try Sandbox(), film = try s.file("Movies/film.mov"), lock = s.workspace.home.appending(path: "qulf")
+        // Halfway for as long as the test wants, or half a minute should nobody end it.
+        typealias Fork = @convention(c) () -> pid_t
+        let fork = unsafeBitCast(try #require(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "fork")), to: Fork.self)
+        let open = try FileHandle(forUpdating: film)
+        let child = try #require(await DiskDiary.alone(lock) {
+            let pid = fork()
+            if pid == 0 { alarm(30); while true { pause() } }
+            return pid
+        })
+        defer { kill(child, SIGKILL); waitpid(child, nil, 0) }
+        #expect(child > 0 && OpenFiles.now().workOn(film))
+        try open.close()
+        #expect(!OpenFiles.now().touch(film))
+        #expect(await DiskDiary.alone(lock) { true } == true)
+    }
+
     /// The other name keeps every byte of it.
     @Test func aSecondNameIsNoRoom() async throws {
         let s = try Sandbox(), film = try s.file("Movies/film.mov", bytes: Int(LargeFileScanner.minimum) + 1)
