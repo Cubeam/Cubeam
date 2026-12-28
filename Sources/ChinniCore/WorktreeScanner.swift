@@ -12,12 +12,16 @@ public struct WorktreeScanner: Sendable {
     public init(_ workspace: Workspace, git: Git) { self.workspace = workspace; self.git = git }
 
     /// Looks through `repositories`, or through the whole home folder when none are given.
-    public func scan(_ repositories: [URL]? = nil, progress: @escaping ProgressHandler) async throws -> [CleanItem] {
+    /// `known` are the pull requests GitHub told of earlier, by project. Nothing is asked here, and what git cannot say alone stays open.
+    public func scan(_ repositories: [URL]? = nil, known: [String: [Pull]] = [:], progress: @escaping ProgressHandler) async throws -> [CleanItem] {
         let meter = ProgressMeter(progress)
         let repositories = if let repositories { repositories } else { try await findRepositories(meter) }
         let busy = Self.workingDirectories()
         var jobs: [(URL, URL, Git.Listed)] = []
-        for repo in repositories where Self.hasWorktrees(repo) {
+        let judge = FinishedJudge(workspace, git: git, github: nil), projects = repositories.filter(Self.hasWorktrees)
+        let works = try await concurrentMap(projects) { (try? judge.stages(in: $0, known: known[$0.path] ?? [], asks: false, ofAgentsOnly: false)) ?? [] }.flatMap { $0 }
+        let ways = Dictionary(works.map { ($0.path, $0) }, uniquingKeysWith: { a, _ in a })
+        for repo in projects {
             for w in (try? git.linkedWorktrees(of: repo)) ?? [] where FileManager.default.fileExists(atPath: w.path) {
                 jobs.append((repo, URL(filePath: w.path), w))
             }
@@ -26,7 +30,12 @@ public struct WorktreeScanner: Sendable {
             meter.note(path: url.path)
             guard SafetyGuard.isInside(SafetyGuard.canonical(url), workspace.home) else { return [] }
             let measure = try TreeWalker.measure(url)
-            let state = inspect(url, repository: repo, listed: listed, nested: measure.nestedRepositories, busy: busy)
+            var state = inspect(url, repository: repo, listed: listed, nested: measure.nestedRepositories, busy: busy)
+            // Nothing would be lost, and still the work may go on tomorrow: only a merge or a pull request ends it, never a number of days.
+            let way = ways[listed.path]
+            if state.verdict == .safe, way?.hasEnded != true {
+                (state.verdict, state.note) = (.review, way?.pull == nil ? Self.noPull : Self.goesOn)
+            }
             meter.note(path: url.path, bytes: measure.size, items: 1)
             // Work deep inside, or a site that is served from it, shows only in the files themselves.
             let used = max(state.lastActivity, measure.newest)
@@ -62,6 +71,11 @@ public struct WorktreeScanner: Sendable {
         for folder in claudeFolders { if let r = path.range(of: folder) { return String(path[..<r.lowerBound]) } }
         return path
     }
+
+    /// None for these commits, or GitHub has not been asked: a merge that pressed them into one leaves no trace in git.
+    static let noPull: Phrase = "Hammasi serverda, lekin pull request topilmadi"
+    /// A draft, or one that was turned down.
+    static let goesOn: Phrase = "Hammasi serverda, lekin işi tugagani aniq emas"
 
     // MARK: Finding repositories
 

@@ -47,7 +47,7 @@ import Testing
     }
 
     @Test func worktreeWorksAsBefore() async throws {
-        let s = try Sandbox(), repo = try s.repository(), w = try s.worktree("clean", in: repo)
+        let s = try Sandbox(), repo = try s.repository(), w = try s.merged("clean", in: repo)
         let item = try #require(try await s.scanWorktrees()["clean"]), remover = s.remover()
         let removed = try await remover.moveToTrash(item)
         try remover.putBack(removed)
@@ -59,7 +59,7 @@ import Testing
     }
 
     @Test func recordGoesWithTheResultPage() async throws {
-        let s = try Sandbox(), repo = try s.repository(), w = try s.worktree("clean", in: repo)
+        let s = try Sandbox(), repo = try s.repository(), w = try s.merged("clean", in: repo)
         let item = try #require(try await s.scanWorktrees()["clean"]), remover = s.remover()
         let removed = try await remover.moveToTrash(item)
         #expect(try s.git.run(["worktree", "list"], in: repo).contains("/clean"))

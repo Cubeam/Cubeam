@@ -56,8 +56,17 @@ final class Sandbox {
         try git.run(["add", "."], in: url)
         try git.run(["commit", "-qm", "two"], in: url)
     }
-    func scanWorktrees() async throws -> [String: CleanItem] {
-        let items = try await WorktreeScanner(workspace, git: git).scan { _ in }
+    /// One whose work has come to its end: committed, merged and on the server.
+    func merged(_ name: String, in repo: URL) throws -> URL {
+        let url = try worktree(name, in: repo)
+        try commit(in: url)
+        try git.run(["merge", "-q", "--no-ff", "--no-edit", name], in: repo)
+        try git.run(["push", "-q", "origin", "main"], in: repo)
+        return url
+    }
+    func scanWorktrees(known: [Pull] = []) async throws -> [String: CleanItem] {
+        let repo = workspace.home.appending(path: "Projects/repo").path
+        let items = try await WorktreeScanner(workspace, git: git).scan(known: [repo: known]) { _ in }
         return Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0) })
     }
     func age(_ url: URL, days: Double) throws {
@@ -73,8 +82,8 @@ final class Sandbox {
 @Suite struct WorktreeTests {
     @Test func judgesEveryState() async throws {
         let s = try Sandbox(), repo = try s.repository()
-        let clean = try s.worktree("clean", in: repo); try s.file("node_modules/x.js", in: clean); try s.age(clean, days: 10)
-        _ = try s.worktree("fresh", in: repo)
+        let clean = try s.merged("clean", in: repo); try s.file("node_modules/x.js", in: clean); try s.age(clean, days: 10)
+        _ = try s.merged("fresh", in: repo)
         let dirty = try s.worktree("dirty", in: repo); try s.file("note.txt", in: dirty)
         let unpushed = try s.worktree("unpushed", in: repo); try s.commit(in: unpushed)
         let lost = try s.worktree("lost", in: repo, detached: true); try s.commit(in: lost)
@@ -91,6 +100,37 @@ final class Sandbox {
             #expect(r[name]?.verdict == .review && r[name]?.preselected == false, "\(name)")
         }
         for name in ["lost", "locked"] { #expect(r[name]?.verdict == .blocked, "\(name)") }
+    }
+
+    /// Finished is what was merged or sent as a pull request, and no number of quiet days makes up for it.
+    @Test func onlyOnTheServerIsNotFinished() async throws {
+        let s = try Sandbox(), repo = try s.repository(), names = ["yuborilgan", "qoralama", "yopilgan", "ochiq", "siqilgan", "davomi"]
+        var heads: [String: String] = [:]
+        for n in names {
+            let w = try s.worktree(n, in: repo)
+            try s.commit(in: w)
+            heads[n] = try s.git.run(["rev-parse", "HEAD"], in: w).trimmingCharacters(in: .newlines)
+            if n == "davomi" { try s.commit(in: w) }
+            try s.git.run(["push", "-q", "origin", n], in: w); try s.age(w, days: 60)
+        }
+        try s.age(s.worktree("tegilmagan", in: repo), days: 60)
+        func pull(_ n: String, _ state: Pull.State) -> Pull { Pull(number: 1 + names.firstIndex(of: n)!, state: state, head: heads[n]!, branch: n) }
+        let known = [pull("qoralama", .draft), pull("yopilgan", .closed), pull("ochiq", .open), pull("siqilgan", .merged), pull("davomi", .merged)]
+        let r = try await s.scanWorktrees(known: known)
+        #expect(r.count == 7)
+        for n in ["yuborilgan", "tegilmagan", "qoralama", "yopilgan", "davomi"] {
+            let row = try #require(r[n])
+            #expect(row.verdict == .review && !row.preselected && !QuickClean.fits(row) && Reason.of(row) == nil, "\(n)")
+            #expect(row.note == (["qoralama", "yopilgan"].contains(n) ? WorktreeScanner.goesOn : WorktreeScanner.noPull), "\(n)")
+        }
+        for n in ["ochiq", "siqilgan"] { #expect(r[n]?.verdict == .safe && r[n]?.preselected == true, "\(n)") }
+        // Without a word from GitHub nothing is guessed.
+        #expect(try await s.scanWorktrees().values.allSatisfy { $0.verdict == .review && !$0.preselected })
+        // The person may still tick it: nothing would be lost, and it comes back as it was.
+        let removed = try await s.remover().moveToTrash(r["yuborilgan"]!)
+        #expect(!s.exists(r["yuborilgan"]!.url))
+        try s.remover().putBack(removed)
+        #expect(try s.git.run(["status", "--porcelain", "--branch"], in: r["yuborilgan"]!.url).contains("## yuborilgan"))
     }
 
     /// Its work goes on and cannot do without them, however long it has been quiet: a site may be served from there by a program that sits elsewhere.
@@ -113,7 +153,7 @@ final class Sandbox {
 
     /// Nothing at the top changes when somebody works deep inside or a site writes its log there.
     @Test func useDeepInsideCounts() async throws {
-        let s = try Sandbox(), repo = try s.repository(), w = try s.worktree("sayt", in: repo)
+        let s = try Sandbox(), repo = try s.repository(), w = try s.merged("sayt", in: repo)
         let log = try s.file("storage/logs/laravel.log", in: w)
         try "storage/\n".write(to: repo.appending(path: ".git/info/exclude"), atomically: true, encoding: .utf8)
         try s.age(w, days: 10)
@@ -127,7 +167,7 @@ final class Sandbox {
     @Test func whatGitKeepsSilentAboutIsNotSafe() async throws {
         let s = try Sandbox(), repo = try s.repository(), marks = ["skip-worktree", "assume-unchanged"]
         for mark in marks {
-            let w = try s.worktree(mark, in: repo)
+            let w = try s.merged(mark, in: repo)
             try s.git.run(["update-index", "--" + mark, "a.txt"], in: w); try s.age(w, days: 10)
         }
         let before = try await s.scanWorktrees()
@@ -154,7 +194,7 @@ final class Sandbox {
     @Test func ignoredFileCopiedFromMainFolderIsFine() async throws {
         let s = try Sandbox(), repo = try s.repository()
         try s.file(".env", in: repo)
-        let w = try s.worktree("copy", in: repo); try s.file(".env", in: w)
+        let w = try s.merged("copy", in: repo); try s.file(".env", in: w)
         #expect(try await s.scanWorktrees()["copy"]?.verdict == .safe)
     }
 
@@ -163,7 +203,7 @@ final class Sandbox {
         try "Library/\n.claude/\n".write(to: repo.appending(path: ".gitignore"), atomically: true, encoding: .utf8)
         try s.file("game/ProjectSettings/ProjectVersion.txt", in: repo)
         try s.git.run(["add", "."], in: repo); try s.git.run(["commit", "-qm", "unity"], in: repo); try s.git.run(["push", "-q", "origin", "main"], in: repo)
-        try s.file("game/Library/cache.bin", in: s.worktree("unity", in: repo))
+        try s.file("game/Library/cache.bin", in: s.merged("unity", in: repo))
         try s.file("other/Library/only-here.bin", in: s.worktree("plain", in: repo))
         let r = try await s.scanWorktrees()
         #expect(r["unity"]?.verdict == .safe)
@@ -216,7 +256,7 @@ final class Sandbox {
     }
 
     @Test func removesSafeOneAndKeepsRepositoryHealthy() async throws {
-        let s = try Sandbox(), repo = try s.repository(), w = try s.worktree("clean", in: repo)
+        let s = try Sandbox(), repo = try s.repository(), w = try s.merged("clean", in: repo)
         let item = try #require(try await s.scanWorktrees()["clean"])
         let removed = try await s.remover().moveToTrash(item)
         #expect(!s.exists(w) && s.exists(removed.trashed) && s.exists(repo.appending(path: "a.txt")))
@@ -227,7 +267,7 @@ final class Sandbox {
     }
 
     @Test func workAddedAfterScanStopsRemoval() async throws {
-        let s = try Sandbox(), repo = try s.repository(), w = try s.worktree("clean", in: repo)
+        let s = try Sandbox(), repo = try s.repository(), w = try s.merged("clean", in: repo)
         let item = try #require(try await s.scanWorktrees()["clean"])
         try s.file("fresh-work.txt", in: w)
         await #expect(throws: SafetyError.self) { try await s.remover().moveToTrash(item) }

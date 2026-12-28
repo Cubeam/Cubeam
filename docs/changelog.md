@@ -1,5 +1,8 @@
 # Tarix
 
+## Keyingi versiya
+- Hammasi serverda boʻlsa ham, merge boʻlmagan va pull request ochilmagan loyiha nusxasi oʻzi belgilanmaydi va "bexatar" deyilmaydi, qatorida sababi yoziladi. Oldin uch kun tegilmasa belgilanardi.
+
 ## 0.22.0 (2026-12-29)
 - Repo `github.com/Cubeam/Cubeam` ga koʻchdi. Ilova yangilanishni `cubeam.app` dan soʻraydi, oldin GitHubdagi relizdan olardi. Eski nusxalar eski manzildan shu versiyaga oʻtadi.
 - Yangilanish alohida oyna emas, bosh oynaning oʻz sahifasi. Har yangilik qatorida fakt, belgi va kim topgani turadi, kub har hazilni oʻzi oʻynab koʻrsatadi. Bu koʻrinishni foydalanuvchi keyingi yangilanishda koʻradi: sahifani eski versiya chizadi.
