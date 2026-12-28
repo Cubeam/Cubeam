@@ -300,7 +300,7 @@ public struct Freezer: Sendable {
         private let fd: Int32
         init(_ folder: URL) throws {
             fd = open(folder.appending(path: ".qulf").path, O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
-            guard fd >= 0 else { throw SafetyError.noPermission }
+            guard fd >= 0 else { throw SafetyError.of(errno: errno) }
             guard flock(fd, LOCK_EX | LOCK_NB) == 0 else { close(fd); throw FreezeError.busy }
         }
         func release() { flock(fd, LOCK_UN); close(fd) }
@@ -311,9 +311,9 @@ public struct Freezer: Sendable {
         for n in 1...999 {
             let place = n == 1 ? goal : goal.deletingLastPathComponent().appending(path: "\(goal.lastPathComponent) \(n)")
             if renamex_np(folder.path, place.path, UInt32(RENAME_EXCL)) == 0 { return place }
-            guard errno == EEXIST || errno == ENOTEMPTY else { throw errno == ENOSPC ? FreezeError.noRoom : SafetyError.noPermission }
+            guard errno == EEXIST || errno == ENOTEMPTY else { throw errno == ENOSPC ? FreezeError.noRoom : SafetyError.of(errno: errno) }
         }
-        throw SafetyError.noPermission
+        throw SafetyError.placeTaken
     }
 
     private static func flush(_ url: URL) {

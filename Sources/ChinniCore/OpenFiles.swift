@@ -15,7 +15,7 @@ struct OpenFiles: Sendable {
         let bytes = proc_listpids(UInt32(PROC_UID_ONLY), getuid(), &pids, Int32(pids.count * MemoryLayout<pid_t>.size))
         var paths: [String] = [], busy: [String] = [], held: [String] = []
         let me = Bundle.main.executablePath
-        for pid in pids.prefix(max(0, Int(bytes)) / MemoryLayout<pid_t>.size) where pid > 0 {
+        for pid in pids.prefix(max(0, Int(bytes)) / MemoryLayout<pid_t>.size) where pid > 0 && !isNewborn(pid) {
             // A program keeps no open file for its own code, yet needs it to the end.
             var own = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4), name = ""
             if proc_pidpath(pid, &own, UInt32(own.count)) > 0 { name = String(cString: own); paths.append(name); busy.append(name) }
@@ -30,6 +30,14 @@ struct OpenFiles: Sendable {
             }
         }
         return OpenFiles(paths: paths, busy: busy, held: held)
+    }
+
+    /// A git of ours that is just being started. Until it becomes its own program it holds a copy of all we had open, also of what we have closed since.
+    /// `O_CLOEXEC` does not keep it from that. What we still hold is seen with ourselves.
+    private static func isNewborn(_ pid: pid_t) -> Bool {
+        var facts = proc_bsdinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+        return proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &facts, size) == size && facts.pbi_ppid == UInt32(getpid()) && facts.pbi_flags & UInt32(PROC_FLAG_EXEC) == 0
     }
 
     /// The gits this very program has started, and what those have started.
@@ -70,7 +78,8 @@ struct OpenFiles: Sendable {
     /// Before a row of questions about many files: what was seen for somebody else a second ago may miss a program opened since.
     @discardableResult static func anew() -> OpenFiles {
         let at = Date(), files = now()
-        last.withLock { $0 = (at, files) }
+        // Two may look at the same time. What the earlier one saw does not replace what was seen after it.
+        last.withLock { if $0.map({ $0.at < at }) ?? true { $0 = (at, files) } }
         return files
     }
 

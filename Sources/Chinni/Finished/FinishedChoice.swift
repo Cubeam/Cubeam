@@ -180,7 +180,7 @@ struct ConnectingGitHub: View {
             Text(tr("Cubeam PR va mergeʼni GitHubʼning öz dasturi gh orqali biladi. Parol yoki kalit Cubeamʼga berilmaydi.")).font(.ui(.note)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
             if link == .missing { step(1, tr("Terminalda ghʼni örnating"), "brew install gh") }
             step(link == .missing ? 2 : 1, tr("GitHub hisobingizga kiring"), "gh auth login")
-            Text(tr("Keyin şu oynaga qayting, Cubeam özi tanib oladi.")).font(.ui(.note)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
+            Text(tr("Keyin şu oynaga qayting. Ulaniş avtomatik aniqlanadi.")).font(.ui(.note)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
             if link == .missing { Link(tr("Homebrew bölmasa: cli.github.com"), destination: URL(string: "https://cli.github.com")!).font(.ui(.note)).buttonStyle(.words) }
         }
         .padding(18)
@@ -252,7 +252,7 @@ struct PileSheet: View {
     @ViewBuilder private func offer(_ p: FinishedChoice.Pile) -> some View {
         let all = p.projects.flatMap(\.works), kept = p.going.reduce(0) { $0 + $1.small }, room = Format.size(p.freed)
         Text(tr("\(all.count) ta tugagan worktree yiğilib qolgan")).display(.medium).accessibilityAddTraits(.isHeader)
-        Text(tr("Bir marta tozalab olsak, \(room) böşaydi. Keyin Cubeam özi kuzatib boradi.")).font(.ui(.body)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+        Text(tr("Öçirilsa, \(room) böşaydi. Keyingilari avtomatik kuzatiladi.")).font(.ui(.body)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
         SheetList(count: p.projects.count) {
             ForEach(p.projects) { project in
                 let isOn = p.chosen.contains(project.path)
@@ -272,7 +272,7 @@ struct PileSheet: View {
             if p.isBusy { ProgressView().controlSize(.small) }
             ButtonRow(least: 112) {
                 Button(tr("Keyinroq")) { finished.leavePile() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-                Button(tr("Tozala · \(room)")) { finished.cleanPile() }.buttonStyle(GlazeButtonStyle()).disabled(p.going.isEmpty)
+                Button(tr("Tozalaş · \(room)")) { finished.cleanPile() }.buttonStyle(GlazeButtonStyle()).disabled(p.going.isEmpty)
             }
         }
         .disabled(p.isBusy)
@@ -311,8 +311,8 @@ struct GoneSheet: View {
         }
         .padding(26)
         .frame(width: 520, alignment: .leading)
-        .confirmationDialog(tr("Saqlangan fayllar butunlay öçirilsinmi?"), isPresented: $isAsking) {
-            Button(tr("Öçir"), role: .destructive) { finished.forgetFiles() }
+        .confirmationDialog(tr("Saqlangan fayllar butunlay öçiriladi"), isPresented: $isAsking) {
+            Button(tr("Butunlay öçiriş"), role: .destructive) { finished.forgetFiles() }
             Button(tr("Bekor qiliş"), role: .cancel) {}
         } message: { Text(tr("Worktreeʼni keyin ham qaytarsa böladi, faqat .env kabi fayllarisiz.")) }
     }

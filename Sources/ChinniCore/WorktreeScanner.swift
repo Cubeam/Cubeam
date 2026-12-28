@@ -28,22 +28,23 @@ public struct WorktreeScanner: Sendable {
             let measure = try TreeWalker.measure(url)
             let state = inspect(url, repository: repo, listed: listed, nested: measure.nestedRepositories, busy: busy)
             meter.note(path: url.path, bytes: measure.size, items: 1)
-            let quiet = Date().timeIntervalSince(state.lastActivity) > Self.quietPeriod
-            let mayPreselect = quiet && Self.isAgentMade(url)
+            // Work deep inside, or a site that is served from it, shows only in the files themselves.
+            let used = max(state.lastActivity, measure.newest)
             var rows = [CleanItem(
                 url: url, kind: .worktree(repository: repo),
                 name: url.lastPathComponent, group: .plain(repo.lastPathComponent),
-                note: state.note, size: measure.size, lastUsed: state.lastActivity,
+                note: state.note, size: measure.size, lastUsed: used,
                 verdict: state.verdict,
-                preselected: mayPreselect)]
-            // The worktree has to stay, but what tools can rebuild inside it does not.
+                preselected: Date().timeIntervalSince(used) > Self.quietPeriod && Self.isAgentMade(url))]
+            // What tools can rebuild need not stay with it. But the work there goes on and stops without it, however long it has been quiet:
+            // only the person knows, so it is never ticked here nor called safe.
             if state.verdict == .review {
                 let caches = try state.caches.map { ($0, try TreeWalker.measure($0).size) }.filter { $0.1 >= Self.smallestCache }
                 rows += caches.sorted { $0.1 > $1.1 }.map { folder, size in
                     CleanItem(url: folder, kind: .buildCache(worktree: url),
                               name: String(folder.path.dropFirst(url.path.count + 1)), group: .plain(repo.lastPathComponent),
-                              note: "Qayta yiğiladi, nusxa joyida qoladi", size: size, lastUsed: state.lastActivity,
-                              verdict: .safe, preselected: mayPreselect)
+                              note: "Işi tugamagan nusxaga kerak: \(repo.lastPathComponent)", size: size, lastUsed: used,
+                              verdict: .review)
                 }
             }
             return rows

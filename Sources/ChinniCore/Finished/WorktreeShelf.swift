@@ -65,12 +65,12 @@ public struct WorktreeShelf: Sendable {
     func alone<T>(waits: Bool = true, _ work: () throws -> T) throws -> T? {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let lock = open(folder.appending(path: "lock").path, O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
-        guard lock >= 0 else { throw SafetyError.noPermission }
+        guard lock >= 0 else { throw SafetyError.of(errno: errno) }
         // A program being started at this moment has a copy of it for an instant, so closing alone would not free it.
         defer { flock(lock, LOCK_UN); close(lock) }
         while flock(lock, waits ? LOCK_EX : LOCK_EX | LOCK_NB) != 0 {
             if errno == EWOULDBLOCK { return nil }
-            guard errno == EINTR else { throw SafetyError.noPermission }
+            guard errno == EINTR else { throw SafetyError.of(errno: errno) }
         }
         return try work()
     }

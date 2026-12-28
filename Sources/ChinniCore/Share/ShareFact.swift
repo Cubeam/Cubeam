@@ -83,6 +83,8 @@ extension SafetyError {
         case .inUse: "inUse"
         case .placeTaken: "taken"
         case .lockedPlace: "locked"
+        // The table of the server knows no words for these.
+        case .noRoom, .readOnly, .noTrash, .macOSFailed: "other"
         }
     }
 }

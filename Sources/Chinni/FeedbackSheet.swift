@@ -254,7 +254,7 @@ private struct MessageCard: View {
     var body: some View {
         @Bindable var f = app.feedback
         VStack(alignment: .leading, spacing: 0) {
-            Text(f.draft.heading).font(.ui(.note, .semibold)).foregroundStyle(Palette.mark(scheme))
+            Text(f.kind.title.text).font(.ui(.note, .semibold)).foregroundStyle(Palette.mark(scheme))
                 .contentTransition(.opacity)
                 .padding(.horizontal, 16).padding(.top, 14)
             // The hidden text gives the height, and the editor scrolls once it is full.

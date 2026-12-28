@@ -15,7 +15,7 @@ enum IceBlock {
     /// `tick` gets the bytes just read, before they are pressed. `limit` stops the work once the result is too big to be worth it.
     static func pack(_ folder: URL, to file: URL, limit: Int64, room: @escaping @Sendable () -> Int64, halt: Halt, tick: @escaping @Sendable (Int) -> Void) throws {
         let fd = open(file.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
-        guard fd >= 0 else { throw errno == ENOSPC ? FreezeError.noRoom : SafetyError.noPermission }
+        guard fd >= 0 else { throw errno == ENOSPC ? FreezeError.noRoom : SafetyError.of(errno: errno) }
         defer { close(fd) }
         // Past the cache, so that what is read back for checking comes from the disk itself.
         _ = fcntl(fd, F_NOCACHE, 1)
