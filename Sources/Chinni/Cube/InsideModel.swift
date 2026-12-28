@@ -123,10 +123,12 @@ extension AppModel {
     func whole(_ p: CubePart) -> Int64 {
         p == .ice ? (freezer.projects ?? []).reduce(0) { $0 + $1.size } : lists(p).reduce(rest(p).size) { n, s in n + self[s].piles.reduce(0) { $0 + $1.size } }
     }
-    func restName(_ p: CubePart) -> String { p == .junk ? tr("Hozir oçiq ilovalar") : tr("Qolgani") }
+    func restName(_ p: CubePart) -> String { p == .junk && isHeldByApps ? tr("Hozir oçiq ilovalar") : tr("Qolgani") }
+    /// Everything that is not ticked there waits only for its app to be closed. Otherwise a folder with somebody's sign-in in it lies there too.
+    private var isHeldByApps: Bool { main(.junk).rest.items.allSatisfy { $0.whenFree != nil } }
     func restWhy(_ p: CubePart) -> String {
         switch p {
-        case .junk: tr("Avval ilovani yoping")
+        case .junk: isHeldByApps ? tr("Avval ilovani yoping") : tr("Içida iş maʼlumotlari bölişi mumkin")
         case .agents: tr("Işi tugamagan yoki yaqinda oçilgan")
         case .developer: tr("Içida iş maʼlumotlari bölişi mumkin")
         default: tr("Yaqinda işlatilgan")

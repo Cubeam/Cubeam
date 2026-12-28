@@ -80,6 +80,20 @@ extension Sandbox {
         #expect(try await s.scanAgents().count == 2)
     }
 
+    /// A chat that has been quiet for days and is still open goes on with its files. Newer versions name their folder by digits.
+    @Test func temporaryFilesOfAnOpenChatStay() async throws {
+        #expect(AgentScanner.digits(of: "1b2c3d4e-0000-4000-8000-000000000004") == "027705543872" && AgentScanner.digits(of: "1b2c3d4e-0000-4000-8000-000000000001") == "550206841431")
+        let s = try Sandbox(), quiet = "1b2c3d4e-0000-4000-8000-000000000004", new = try s.old("s/027705543872/scratchpad/a", days: 9, in: s.temp), older = try s.old("-p/\(one)/scratchpad/a", days: 9, in: s.temp)
+        let over = try s.old("s/550206841431/scratchpad/a", days: 9, in: s.temp), before = try await s.scanAgents()
+        #expect(before.flatMap(\.places).count == 3)
+        for (n, chat) in [quiet, one].enumerated() { try s.old(".claude/sessions/\(n).json", days: 0, text: "{\"pid\":\(getpid()),\"sessionId\":\"\(chat)\"}") }
+        let folder = over.deletingLastPathComponent().deletingLastPathComponent().path
+        #expect(try await s.scanAgents().flatMap(\.places) == [folder])
+        // Opened after the scan.
+        for item in before { _ = try? await s.remover().moveToTrash(item) }
+        #expect(s.exists(new) && s.exists(older) && !s.exists(over))
+    }
+
     @Test func temporaryFilesGoOnlyWhenForgotten() async throws {
         let s = try Sandbox()
         let forgotten = try s.old("-p/\(one)/scratchpad/a", days: 5, in: s.temp), lately = try s.old("-q/\(two)/scratchpad/a", days: 2, in: s.temp)

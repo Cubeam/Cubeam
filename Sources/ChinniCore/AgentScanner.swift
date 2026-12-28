@@ -1,3 +1,4 @@
+import CryptoKit
 import Darwin
 import Foundation
 
@@ -356,13 +357,18 @@ public struct AgentScanner: Sendable {
 
     static func slug(_ path: String) -> String { String(path.map { $0.isASCII && ($0.isLetter || $0.isNumber) ? $0 : "-" }) }
 
-    /// Chats that a running Claude Code has open, however long ago somebody wrote in them.
+    /// Chats that a running Claude Code has open, however long ago somebody wrote in them, and the names of their temporary folders.
     private func liveSessions() -> Set<String> {
         struct Session: Decodable { var pid: Int32, sessionId: String }
-        return Set(list(".claude/sessions/*.json").compactMap { path in
-            guard let data = FileManager.default.contents(atPath: path), let s = try? JSONDecoder().decode(Session.self, from: data) else { return nil }
-            return kill(s.pid, 0) == 0 || errno == EPERM ? s.sessionId : nil
+        return Set(list(".claude/sessions/*.json").flatMap { path -> [String] in
+            guard let data = FileManager.default.contents(atPath: path), let s = try? JSONDecoder().decode(Session.self, from: data) else { return [] }
+            return kill(s.pid, 0) == 0 || errno == EPERM ? [s.sessionId, Self.digits(of: s.sessionId)] : []
         })
+    }
+    /// Newer versions of Claude Code name the temporary folder of a chat by twelve digits, which they reckon from the chat's own name.
+    static func digits(of chat: String) -> String {
+        let number = SHA256.hash(data: Data(chat.utf8)).prefix(8).reduce(UInt64(0)) { $0 << 8 | UInt64($1) } % 1_000_000_000_000, digits = String(number)
+        return String(repeating: "0", count: 12 - digits.count) + digits
     }
 
     private static func changed(_ path: String) -> Date {
