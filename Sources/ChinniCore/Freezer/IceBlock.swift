@@ -21,10 +21,10 @@ enum IceBlock {
         _ = fcntl(fd, F_NOCACHE, 1)
         let sink = Sink(fd: fd, limit: limit, room: room, halt: halt)
         try guarded(halt) {
-            try ArchiveByteStream.withStream(wrapping: sink) { bottom in
-                try ArchiveByteStream.withCompressionStream(using: .lzfse, writingTo: bottom, blockSize: block) { press in
-                    try ArchiveByteStream.withStream(wrapping: Counter(press, halt: halt, tick: tick)) { counted in
-                        try ArchiveStream.withEncodeStream(writingTo: counted) { out in
+            try with(.customStream(instance: sink)) { bottom in
+                try with(.compressionStream(using: .lzfse, writingTo: bottom, blockSize: block)) { press in
+                    try with(.customStream(instance: Counter(press, halt: halt, tick: tick))) { counted in
+                        try with(.encodeStream(writingTo: counted)) { out in
                             try out.writeDirectoryContents(archiveFrom: FilePath(folder.path), keySet: ArchiveHeader.FieldKeySet(fields)!, selectUsing: { message, path, _ in
                                 if halt.error != nil { return .cancel }
                                 return message == .searchExclude && isMoot(path.string) ? .skip : .ok
@@ -42,7 +42,7 @@ enum IceBlock {
     static func unpack(_ file: URL, to folder: URL, halt: Halt, tick: @escaping @Sendable (Int) -> Void) throws {
         try reading(file, halt: halt, tick: tick) { source in
             // A group that this person may not give is lost only where it gave nothing: `TreeFacts` refuses the others.
-            try ArchiveStream.withExtractStream(extractingTo: FilePath(folder.path), flags: .ignoreOperationNotPermitted) { out in
+            try with(.extractStream(extractingTo: FilePath(folder.path), flags: .ignoreOperationNotPermitted)) { out in
                 _ = try ArchiveStream.process(readingFrom: source, writingTo: out)
             }
         }
@@ -54,14 +54,32 @@ enum IceBlock {
         defer { close(fd) }
         _ = fcntl(fd, F_NOCACHE, 1)
         try guarded(halt) {
-            try ArchiveByteStream.withFileStream(fd: FileDescriptor(rawValue: fd), automaticClose: false) { bottom in
-                try ArchiveByteStream.withDecompressionStream(readingFrom: bottom) { loose in
-                    try ArchiveByteStream.withStream(wrapping: Counter(loose, halt: halt, tick: tick)) { counted in
-                        try ArchiveStream.withDecodeStream(readingFrom: counted) { try body($0) }
+            try with(.fileStream(fd: FileDescriptor(rawValue: fd), automaticClose: false)) { bottom in
+                try with(.decompressionStream(readingFrom: bottom)) { loose in
+                    try with(.customStream(instance: Counter(loose, halt: halt, tick: tick))) { counted in
+                        try with(.decodeStream(readingFrom: counted), body)
                     }
                 }
             }
         }
+    }
+
+    /// Every stream is closed, also when the work breaks off. The library's own `with…` leaves it open then: its threads and some 18 MB stay
+    /// until the app quits, and what still packs in there could write into a file number that by then belongs to another file.
+    private static func with<T>(_ stream: ArchiveByteStream?, _ body: (ArchiveByteStream) throws -> T) throws -> T {
+        guard let stream else { throw ArchiveError.ioError }
+        return try finishing(try body(stream), cancel: stream.cancel, close: stream.close)
+    }
+    private static func with<T>(_ stream: ArchiveStream?, _ body: (ArchiveStream) throws -> T) throws -> T {
+        guard let stream else { throw ArchiveError.ioError }
+        return try finishing(try body(stream), cancel: stream.cancel, close: stream.close)
+    }
+    private static func finishing<T>(_ work: @autoclosure () throws -> T, cancel: () -> Void, close: () throws -> Void) throws -> T {
+        let made: T
+        do { made = try work() } catch { cancel(); try? close(); throw error }
+        // What was held back is written only now, so an error here is an error of the work.
+        try close()
+        return made
     }
 
     /// The library reports every trouble as the same error; the real one was noted on the way.

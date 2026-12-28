@@ -16,6 +16,7 @@
 - Gitʼga "eʼtibor berma" deyilgan fayl oʻzgargan boʻlsa, loyiha nusxasi endi "Hammasi serverda" deyilmaydi va belgilanmaydi.
 - Vaqtincha papkada hisobga kirish maʼlumoti yoki saqlanmagan hujjat yotgan boʻlsa, u belgilanmaydi va sababi yoziladi.
 - Uch kun jim turgan, lekin ochiq Claude suhbatining vaqtincha fayllari taklif qilinmaydi.
+- Muzlatish yoki qaytarish yarmida toʻxtasa ("Toʻxtatish", joy yetmasligi, farq qilgan fayl), band qilingan xotira darhol boʻshaydi. Oldin har toʻxtashda 18 MB atrofida xotira va bir necha ip ilova yopilguncha qolardi.
 - Savat boʻsh boʻlsa, panel "Böş" deydi. Oldin Finderʼning xizmat faylini ham sanab, "549 KB" deb turar, Savat ochilsa ichida hech narsa koʻrinmasdi. Yordamchi ham Savatni savol berilgan paytda oʻlchaydi, oldin disk tarixidagi eskiroq raqamni aytardi.
 
 ## 0.21.0 (2026-12-28)

@@ -220,6 +220,29 @@ extension Sandbox: @unchecked Sendable {
         }
     }
 
+    /// Apple's library leaves its threads and 18 MB behind for every reading that breaks off, unless it is closed by hand.
+    @Test func nothingStaysOpenAfterABreak() async throws {
+        let s = try Sandbox(), repo = try s.nasty(); defer { s.unlock() }
+        let archive = s.root.appending(path: "a.aar"), other = s.root.appending(path: "boshqa")
+        try s.fm.createDirectory(at: other, withIntermediateDirectories: true)
+        func pack(to file: URL, halt: Halt = Halt(), tick: @escaping @Sendable (Int) -> Void = { _ in }) throws {
+            try IceBlock.pack(repo, to: file, limit: 1 << 40, room: { 1 << 50 }, halt: halt, tick: tick)
+        }
+        try pack(to: archive)
+        func threads() -> Int32 { var i = proc_taskinfo(); proc_pidinfo(getpid(), PROC_PIDTASKINFO, 0, &i, Int32(MemoryLayout<proc_taskinfo>.size)); return i.pti_threadnum }
+        let before = threads()
+        for n in 0..<30 {
+            #expect(throws: FreezeError.self) { try IceBlock.compare(archive, other, halt: Halt(), tick: { _ in }) }
+            let a = Halt(), b = Halt(), out = s.root.appending(path: "x\(n)")
+            #expect(throws: FreezeError.stopped) { try pack(to: s.root.appending(path: "b\(n)"), halt: a) { _ in a.stop() } }
+            try s.fm.createDirectory(at: out, withIntermediateDirectories: true)
+            #expect(throws: FreezeError.stopped) { try IceBlock.unpack(archive, to: out, halt: b) { _ in b.stop() } }
+        }
+        // Other tests run at the same time and have threads of their own; these come and go.
+        for _ in 0..<50 where threads() > before + 100 { try await Task.sleep(for: .milliseconds(200)) }
+        #expect(threads() <= before + 100)
+    }
+
     // MARK: Changes and damage
 
     @Test(arguments: [Freezer.Moment.packed, .compared])
