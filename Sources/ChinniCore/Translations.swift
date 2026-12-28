@@ -715,9 +715,9 @@ Yangisidan boşlab
 Сначала новые
 Newest first
 
-Qayta yiğiladi, nusxa joyida qoladi
-Соберётся заново, копия останется
-Rebuilt when needed, the copy stays
+Işi tugamagan nusxaga kerak: %@
+Нужно незаконченной копии: %1
+Needed by an unfinished copy: %1
 
 Git uni qulflab qöygan
 Git его заблокировал

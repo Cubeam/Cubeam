@@ -3,12 +3,14 @@
 ## Worktree qarori (`WorktreeScanner.inspect`)
 - Bloklanadi: ichida ishlayotgan jarayon bor, git qulflagan, commit faqat shu yerda (branch, tag, serverda yoʻq).
 - Koʻrib chiqiladi: saqlanmagan oʻzgarish (git jim turadigani ham: `skip-worktree`, `assume-unchanged` va filtr yashirgani, `Git.editsItWasToldToHide`, `editsAFilterHides`), tugallanmagan merge/rebase, ichida boshqa repozitoriy, gitʼda yoʻq noyob fayl (`.env` kabi, asosiy papkada aynan nusxasi boʻlmasa), yuborilmagan commit.
-- Bexatar: qolgani. Oldindan belgilash uchun yana ikki shart: agent papkasida (`isAgentMade`: Claude, Codex, Cursor, Grok, Windsurf) va 3 kun tegilmagan.
+- Bexatar: qolgani. Oldindan belgilash uchun yana ikki shart: agent papkasida (`isAgentMade`: Claude, Codex, Cursor, Grok, Windsurf) va 3 kun tegilmagan. Oxirgi ish vaqti: git yozuvi, Claude suhbati va ichidagi eng yangi fayl (chuqurdagi tahrir ham, saytning jurnali ham shunda koʻrinadi).
 - Olib tashlashdan oldin hammasi qayta tekshiriladi. Yangi holat paydo boʻlsa, toʻxtaydi.
 - Bexatar worktreeʼning git yozuvi natija sahifasi yopilganda `git worktree remove` bilan olinadi (pastda, "Qaytarish"). Koʻrib chiqiladiganlarda yozuv qoladi, shunda Savatdan qaytarilsa ishlayveradi.
 
 ## Worktree ichidagi kesh (`buildCache`)
 Worktree qolishi kerak boʻlsa, ichidagi qayta yigʻiladigan papkalar alohida taklif qilinadi. Shart: git uni eʼtiborsiz qoldiradi va nomi asbobga xos (`node_modules`) yoki yonida yigʻish fayli bor (`build` + `build.gradle`). Yalangʻoch `out` ishonchsiz: ichida soatlab yaratilgan audio chiqqan.
+
+Doim `.review`: ishi tugamagan, demak `vendor` yoki `node_modules` hozir ham kerak boʻlishi mumkin. Kimdir ishlatayotganini bilib boʻlmaydi: saytni chetdagi server (Laravel Herd) ochsa, na ichida oʻtirgan jarayon, na yangi fayl koʻrinadi. Shuning uchun na belgilanadi, na yordamchining "bexatar" hisobiga, na paneldagi tozalashga kiradi. Qatorda ishi tugamagan nusxaga kerakligi va loyiha nomi yoziladi (`whatUnfinishedWorkNeedsIsNeverTicked`).
 
 ## Hajm
 `BulkMeasure` `ATTR_CMNEXT_PRIVATESIZE` ni oʻqiydi: APFS klonlari bilan umumiy bloklar sanalmaydi. Lekin faqat klon boʻlishi mumkin fayldan (`EF_MAY_SHARE_BLOCKS`) soʻraydi: hammadan soʻralsa, ishning uchdan ikkisi shunga ketadi. macOS siqqan fayllar esa "0" deb javob beradi, vaholanki oʻchirilsa joyi boʻshaydi. Papka oʻqiydigan iplar butun ilovada toʻrttadan oshmaydi (`Readers`): M1 Pro da 8 tasi 4 tasidan ikki barobar sekin. Koʻrsatilgan son kafolatlangan eng kam miqdor. `du` koʻproq koʻrsatadi.

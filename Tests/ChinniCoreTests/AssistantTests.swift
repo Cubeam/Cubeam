@@ -279,7 +279,7 @@ private func item(_ path: String, _ kind: CleanItem.Kind = .junk, group: Phrase 
         let tree = item("Projects/dokon/.claude/worktrees/tolov", .worktree(repository: home.appending(path: "Projects/dokon")), group: .plain("dokon"),
                         note: "Saqlanmagan özgarişlar: \(3) ta fayl", gb: 4, .review)
         let cache = item("Projects/dokon/.claude/worktrees/tolov/node_modules", .buildCache(worktree: tree.url), group: .plain("dokon"),
-                         note: "Qayta yiğiladi, nusxa joyida qoladi", gb: 1.5, ticked: true)
+                         note: "Işi tugamagan nusxaga kerak: \("dokon")", gb: 1.5, .review)
         let busy = item("Projects/dokon/.claude/worktrees/band", .worktree(repository: home.appending(path: "Projects/dokon")), group: .plain("dokon"),
                         note: "Hozir işlatilmoqda", gb: 9, .blocked)
         s.agents = [tree, cache, busy, item("Projects/dokon/.claude/worktrees/env", .worktree(repository: home), group: .plain("dokon"),
@@ -436,9 +436,11 @@ private func item(_ path: String, _ kind: CleanItem.Kind = .junk, group: Phrase 
 
     @Test func wholeWorktreeOrItsCaches() throws {
         let f = facts(source), tree = try #require(f.rows.first { $0.text.contains(#"git worktree "tolov""#) })
-        #expect(f.row("w_safe")?.text.contains("1 together, 1.5 GB, safe") == true)
-        #expect(try #require(Plan.read(answer(step("clean", tree.id, "w_safe")), offer: f.rows)).steps[0].items.map(\.name) == ["tolov"])
-        let other = try #require(Plan.read(answer(step("clean", "w_safe") + "," + step("clean", tree.id)), offer: f.rows))
+        let cache = try #require(f.rows.first { $0.text.contains(#"build cache "node_modules""#) })
+        // Its work is not finished, so nothing in it goes without a look.
+        #expect(cache.text.contains("1.5 GB") && cache.text.contains(", look") && f.row("w_safe") == nil, "\(cache.text)")
+        #expect(try #require(Plan.read(answer(step("clean", tree.id, cache.id)), offer: f.rows)).steps[0].items.map(\.name) == ["tolov"])
+        let other = try #require(Plan.read(answer(step("clean", cache.id) + "," + step("clean", tree.id)), offer: f.rows))
         #expect(other.steps.count == 1 && other.steps[0].items.map(\.name) == ["node_modules"])
     }
 
