@@ -14,6 +14,7 @@ import SwiftUI
         if let i = args.firstIndex(of: "--history") { args.count > i + 1 ? carryOn(URL(filePath: args[i + 1]), seconds: args.count > i + 2 ? Double(args[i + 2]) ?? 60 : 60) : readHistory() }
         if let i = args.firstIndex(of: "--glyphs"), args.count > i + 1 { BarDebug.drawGlyphs(to: URL(filePath: args[i + 1])); exit(0) }
         if args.contains("--inside") { measureInside() }
+        if let i = args.firstIndex(of: "--cube"), args.count > i + 1 { CubeDebug.draw(to: URL(filePath: args[i + 1]), args.dropFirst(i + 2).map { $0 }) }
         if let i = args.firstIndex(of: "--ask"), args.count > i + 2 { ask(Array(args[(i + 2)...]), into: URL(filePath: args[i + 1])) }
     }
 
@@ -430,6 +431,8 @@ import SwiftUI
             if step == "swap", let set = m.groups.flatMap(\.sets).first(where: \.canSwap) { m.keep(set.extras[0], in: set) }
         }
         openList(model, env)
+        // `CHINNI_HAND=1` pulls the cube, throws it and presses things meanwhile, with events of its own window only.
+        if env["CHINNI_HAND"] != nil { await CubeDebug.tryHand(model) }
         guard ["clean", "done", "ask", "erase", "halt", "emptied", "close", "closeall"].contains(step), env["CHINNI_SANDBOX"] != nil else { return }
         if step == "closeall" { model[section].selection = Set(model[section].items.filter { $0.verdict != .blocked }.map(\.id)) }
         // Nothing is ticked by itself in these two.

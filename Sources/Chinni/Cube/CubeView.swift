@@ -1,4 +1,5 @@
 import AppKit
+import ChinniCore
 import Metal
 import QuartzCore
 import simd
@@ -17,7 +18,10 @@ struct CubeView: NSViewRepresentable {
     /// The page of a new version: the cube acts out what is written there.
     let news: CubeNews?
     let hover: CubeHit?
+    /// Whether it gives way to a hand: only where the cube itself is the page, and nothing is being done.
+    let isLoose: Bool
     let hand: CubeHand
+    let touch: CubeTouch
     let press: @MainActor (CubeHit) -> Void
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -30,7 +34,9 @@ struct CubeView: NSViewRepresentable {
 
     func updateNSView(_ view: CubeCanvas, context: Context) {
         view.press = press
+        view.touch = touch
         view.show(facts, inside: inside, days: days, news: news, hover: hover, isDark: scheme == .dark, isStill: reduceMotion)
+        view.isLoose = isLoose && !reduceMotion
     }
 }
 
@@ -221,13 +227,100 @@ final class CubeCanvas: CubeSurface {
 
     /// A press goes to the piece it began on.
     var press: (@MainActor (CubeHit) -> Void)?
+    weak var touch: CubeTouch?
     private var pressed: CubeHit?
+    /// While a button is held: where the hand has been, and where it took hold of the cube.
+    private var trail: HandTrail?, grip: CubeBody.Grip?, isPulling = false
+    var isLoose = false { didSet { if !isLoose, oldValue { settle() } } }
+    /// Watches for a press or a key while the layers turn.
+    private var watcher: Any?
     /// A click that only brings the window forward opens nothing. A test copy never comes forward, so there it has to.
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { CubeSurface.drawsWhenCovered }
-    override func mouseDown(with event: NSEvent) { pressed = point(at: place(event)) }
+    override func mouseDown(with event: NSEvent) {
+        let p = place(event)
+        (trail, grip) = (nil, nil)
+        // This press has only told it to come home.
+        guard let body = renderer?.body, !body.turn.isRunning else { return }
+        pressed = point(at: p)
+        guard pressed != nil, canPull else { return }
+        let camera = body.camera(bounds.size)
+        grip = body.grip(from: camera.eye, along: camera.ray(at: p))
+        trail = HandTrail(at: SIMD2(Float(p.x), Float(p.y)), time: event.timestamp)
+    }
+    override func mouseDragged(with event: NSEvent) {
+        guard trail != nil, let body = renderer?.body else { return }
+        let p = place(event)
+        trail?.add(SIMD2(Float(p.x), Float(p.y)), time: event.timestamp)
+        guard let way = trail?.way, canPull else { return }
+        if !isPulling, simd_length(way) > HandTrail.slip {
+            // From here on it is no press, and nothing opens when it is let go.
+            isPulling = true
+            pressed = nil
+            touch?.point(nil)
+        }
+        guard isPulling else { return }
+        NSCursor.closedHand.set()
+        body.pointer = [Float(p.x / bounds.width) * 2 - 1, Float(p.y / bounds.height) * 2 - 1]
+        body.turn.pull(way)
+        wake()
+    }
     override func mouseUp(with event: NSEvent) {
-        defer { pressed = nil }
-        if let pressed, point(at: place(event)) == pressed { press?(pressed) }
+        let p = place(event)
+        defer { (pressed, trail, grip) = (nil, nil, nil) }
+        guard isPulling else {
+            if let pressed, point(at: p) == pressed { press?(pressed) }
+            return
+        }
+        letLoose()
+        guard var trail, let grip, let body = renderer?.body, canPull else { return }
+        trail.add(SIMD2(Float(p.x), Float(p.y)), time: event.timestamp)
+        #if DEBUG
+        FileHandle.standardError.write(Data("hand: \(Int(trail.end.speed)) points a second, \(Int(simd_length(trail.way))) points\(trail.isThrow ? ", a throw" : "")\n".utf8))
+        #endif
+        if trail.isThrow { fling(body.layer(grip, thrown: trail.end.way), way: trail.end.way) }
+    }
+
+    /// The cube at rest in the middle of its page.
+    private var canPull: Bool {
+        guard isLoose, let r = renderer else { return false }
+        return !r.body.turn.isRunning && r.body.turning == 0 && r.body.gone == 0 && r.body.telling == 0 && r.inside.shown == nil && !r.days.isShown
+    }
+    func fling(_ first: LayerTurn, way: SIMD2<Float>, walk: [LayerTurn]? = nil) {
+        guard canPull else { return }
+        renderer?.body.fling(first, way: way.x < 0 && abs(way.x) > 0.25 * abs(way.y) ? -1 : 1, walk: walk)
+        if watcher == nil {
+            // Whoever presses something wants that and not this. The press goes on to where it was meant for.
+            watcher = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown]) { [weak self] event in
+                MainActor.assumeIsolated { self?.settle() }
+                return event
+            }
+        }
+        wake()
+    }
+    private func letLoose() {
+        guard isPulling else { return }
+        isPulling = false
+        NSCursor.arrow.set()
+        renderer?.body.turn.drop()
+        wake()
+    }
+    /// Home by the shortest way.
+    private func settle() {
+        letLoose()
+        renderer?.body.turn.hurry()
+        wake()
+    }
+    /// The names beside the cube go while it is not where they point.
+    private func tellNames() {
+        let turn = renderer?.body.turn
+        if turn?.isRunning != true, let w = watcher { NSEvent.removeMonitor(w); watcher = nil }
+        if let touch, touch.isAway != (turn?.isAway == true) { touch.isAway = turn?.isAway == true }
+    }
+    override func hasLeft() {
+        super.hasLeft()
+        isPulling = false
+        renderer?.body.turn.home()
+        tellNames()
     }
 
     func show(_ facts: CubeFacts, inside open: InsideFacts?, days: DaysFacts?, news: CubeNews?, hover: CubeHit?, isDark: Bool, isStill: Bool) {
@@ -278,7 +371,7 @@ final class CubeCanvas: CubeSurface {
         }
         r.body.pointer = [Float(p.x / bounds.width) * 2 - 1, Float(p.y / bounds.height) * 2 - 1]
         wake()
-        guard !r.days.isShown else { return nil }
+        guard !r.days.isShown, !isPulling else { return nil }
         let camera = r.body.camera(bounds.size)
         if r.inside.shown != nil { return r.inside.spot(from: camera.eye, along: camera.ray(at: p)).map(CubeHit.spot) }
         return r.body.part(from: camera.eye, along: camera.ray(at: p)).map(CubeHit.piece)
@@ -289,6 +382,7 @@ final class CubeCanvas: CubeSurface {
         guard let body = renderer?.body, let inside = renderer?.inside, let days = renderer?.days else { return .still }
         // Two short steps instead of a long one, so that what falls does not fall through.
         for _ in 0..<2 { step(dt / 2, snap: body.isStill) }
+        tellNames()
         // The days stand still: only the cube breathes.
         if days.isShown { return days.isResting ? .still : .moving }
         let isResting = body.isResting && inside.isResting

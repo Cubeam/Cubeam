@@ -21,6 +21,7 @@
 - Bosh sahifadagi umumiy son "232 MB böşaydi" deb yoziladi. Oldin "keraksiz fayl" deyilgani uchun yonidagi "Keraksiz fayllar" boʻlimining oʻz soni bilan toʻgʻri kelmasdi. Yordamchida ham shunday.
 - Yordamchidagi "N GB kerak" javobida gap ham, chiziq ham faqat belgilanganini sanaydi va belgi oʻzgarsa, birga oʻzgaradi. Oldin bitta sahifada ikki xil hisob turardi.
 - Disk tarixi kunning jamini ham hisobga oladi: "Bugun 2,3 GB qöşildi, turli joylarga". Oldin hech kim yakka oʻzi 1 GB olmagan kuni "katta özgariş aniqlanmadi" deyilardi.
+- Kub sichqonchaga ergashadi: bosib tortilsa, ozgina buriladi va qoʻyilganda joyiga qaytadi. Bosish avvalgidek boʻlimni ochadi.
 - Savat boʻsh boʻlsa, panel "Böş" deydi. Oldin Finderʼning xizmat faylini ham sanab, "549 KB" deb turar, Savat ochilsa ichida hech narsa koʻrinmasdi. Yordamchi ham Savatni savol berilgan paytda oʻlchaydi, oldin disk tarixidagi eskiroq raqamni aytardi.
 
 ## 0.21.0 (2026-12-28)
