@@ -51,6 +51,23 @@ import Testing
         #expect(byName.apps.map(\.app.name) == ["Blender", "Figma", "Notion", "Unzip"] && byName.gone.map(\.app.name) == ["Dia", "Spotify"])
     }
 
+    @Test func turnedRoundTheSmallestIsFirst() {
+        let all = FlatList(apps: apps, order: ListOrder(.size, isReversed: true), now: now), byDay = FlatList(apps: apps, order: ListOrder(.date, isReversed: true), now: now)
+        #expect(all.apps.map(\.app.name) == ["Unzip", "Notion", "Figma", "Blender"] && all.gone.map(\.app.name) == ["Dia", "Spotify"])
+        // The one without a day stays last, and those that are gone have none at all.
+        #expect(byDay.apps.map(\.app.name) == ["Blender", "Notion", "Figma", "Unzip"] && byDay.gone.map(\.app.name) == ["Spotify", "Dia"])
+    }
+
+    @Test func aWordThatLeadsNowhereIsNotThere() {
+        func words(_ found: Set<Reason>, _ chosen: Reason? = nil) -> [Reason?] { FlatList.words(FlatList.fileWords, with: found, chosen: chosen) }
+        #expect(words([]) == [nil] && words([.installers, .untouched]) == [nil, .untouched, .installers])
+        // Whoever has just emptied a word stays on it.
+        #expect(words([.untouched], .recordings) == [nil, .untouched, .recordings])
+        // Half a year is a month too.
+        #expect(FlatList.words(FlatList.appWords, with: [.halfYear], chosen: nil) == [nil, .month, .halfYear])
+        #expect(FlatList.words(FlatList.appWords, with: [.month, .orphans], chosen: nil) == [nil, .month])
+    }
+
     @Test func searchLooksIntoWhatIsGoneAndIntoFolders() {
         let dia = FlatList(apps: apps, query: "dia", now: now)
         #expect(dia.apps.isEmpty && dia.gone.map(\.app.name) == ["Dia"] && dia.size == 7)

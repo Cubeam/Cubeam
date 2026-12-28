@@ -102,7 +102,7 @@ extension Sandbox {
         let items = try await s.scanAgents()
         #expect(items.count == 3 && items.allSatisfy { $0.group == AgentScanner.scratch })
         #expect(items.filter(\.preselected).map(\.url.lastPathComponent) == ["-p"])
-        #expect(items.first { $0.url.lastPathComponent == "-r" }?.note == "Içida repozitoriy bor. Yana bir körib çiqing")
+        #expect(items.first { $0.url.lastPathComponent == "-r" }?.note == "Içida repozitoriy bor, körib çiqing")
         for item in items where item.preselected { _ = try await s.remover().moveToTrash(item) }
         #expect(!s.exists(forgotten) && s.exists(lately) && s.exists(today))
     }

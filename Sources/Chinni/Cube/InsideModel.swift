@@ -135,6 +135,12 @@ extension AppModel {
         }
     }
 
+    /// All there is where nothing has a reason to go: how much, and why it stays.
+    func restLine(_ p: CubePart) -> String {
+        let size = Format.size(rest(p).size)
+        return p == .junk && isHeldByApps ? restName(p) + ", " + size : tr("\(size) qoladi. \(restWhy(p))")
+    }
+
     /// The ticked things, of the whole page or of one list. A file that stays for its copies goes first, and then the copies are not touched.
     func going(_ p: CubePart, in list: InsideModel.List?) -> [(section: Section, items: [CleanItem])] {
         lists(p).compactMap { s in
@@ -304,7 +310,9 @@ extension AppModel {
     func rows(_ p: CubePart, _ list: InsideModel.List) -> [InsideGroup] {
         let query = inside.query.trimmingCharacters(in: .whitespaces)
         if p == .disk {
-            var all = map.things.filter { $0.kind != .free }
+            // What is too small for a row of its own stays under all the others.
+            let things = map.things.filter { $0.kind != .free }
+            var all = main(p).order.sorted(things.filter { $0.kind != .small }) { ($0.size, nil, MapText.name($0)) } + things.filter { $0.kind == .small }
             // They take room without a size, so they stand beside macOS and not in the order of sizes.
             if map.isAtTop, !map.snapshots.isEmpty {
                 all.insert(DiskNode(id: Layer.snapshots, kind: .snapshots, name: MapText.snapshots(map.snapshots), size: 0), at: all.firstIndex { $0.kind == .system }.map { $0 + 1 } ?? all.count)
@@ -313,9 +321,10 @@ extension AppModel {
             return all.isEmpty ? [] : [InsideGroup(id: "disk", title: "", section: .map, nodes: all, size: all.reduce(0) { $0 + $1.size })]
         }
         if p == .ice {
-            let all = (freezer.projects ?? []).filter { query.isEmpty || $0.name.localizedStandardContains(query) || $0.place.localizedStandardContains(query) }.sorted { $0.size > $1.size }
+            let all = (freezer.projects ?? []).filter { query.isEmpty || $0.name.localizedStandardContains(query) || $0.place.localizedStandardContains(query) }
+            let sorted = main(p).order.sorted(all) { ($0.size, $0.lastUsed, $0.name) }
             func group(_ r: Reason?) -> InsideGroup? {
-                let own = all.filter { Reason.of($0) == r }
+                let own = sorted.filter { Reason.of($0) == r }
                 return own.isEmpty ? nil : InsideGroup(id: r?.rawValue ?? "rest", title: r?.title.text ?? restName(p), section: .freezer, projects: own, size: own.reduce(0) { $0 + $1.size }, quick: r == nil ? [] : own.map(\.id))
             }
             return switch list { case .all: [Reason.oldProjects, .idleProjects, nil].compactMap(group); case .reason(let r): [group(r)].compactMap(\.self); case .rest: [group(nil)].compactMap(\.self); case .ice: [] }

@@ -14,6 +14,29 @@ import Testing
         #expect(ListOrder.size.sorted(all).map(\.name) == ["a", "d", "b", "c"])
     }
 
+    @Test func pressedAgainAColumnTurnsRound() {
+        let all = [item("a", 9), item("b", 5, days: 1), item("c", 3, days: 400), item("d", 7, days: 90)]
+        func names(_ o: ListOrder) -> [String] { o.sorted(all).map(\.name) }
+        let small = ListOrder.size.pressed(.size), new = ListOrder.size.pressed(.date).pressed(.date)
+        #expect(names(small) == ["c", "b", "d", "a"] && small.pressed(.size) == .size)
+        // Another column always begins the usual way.
+        #expect(small.pressed(.date) == .date && names(.date) == ["c", "d", "b", "a"])
+        // Nobody knows the day of the first one, so it is not the newest either.
+        #expect(names(new) == ["b", "d", "c", "a"])
+        #expect(names(ListOrder.name.pressed(.name)) == ["d", "c", "b", "a"])
+    }
+
+    @Test func turnedRoundACacheStillStaysUnderItsWorktree() {
+        let b = item("b", 5, days: 9), a = item("a", 9, days: 1)
+        #expect(ListOrder(.size, isReversed: true).sorted([a, item("z", 1, under: a), b, item("0", 2, under: b)]).map(\.name) == ["b", "0", "a", "z"])
+    }
+
+    @Test func theOrderIsKeptUntilTheNextStart() {
+        for c in ListOrder.Column.allCases { for on in [false, true] { let o = ListOrder(c, isReversed: on); #expect(ListOrder(word: o.word) == o) } }
+        // As versions up to 0.22 have written it.
+        #expect(ListOrder(word: "date") == .date && ListOrder(word: "") == nil && ListOrder(word: "-") == nil && ListOrder(word: "kind") == nil)
+    }
+
     @Test func numbersInNamesCountAsNumbers() {
         #expect(ListOrder.name.sorted([item("film 10", 1), item("Film 2", 1), item("arxiv", 1)]).map(\.name) == ["arxiv", "Film 2", "film 10"])
     }

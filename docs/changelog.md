@@ -2,6 +2,11 @@
 
 ## Keyingi versiya
 - Hammasi serverda boʻlsa ham, merge boʻlmagan va pull request ochilmagan loyiha nusxasi oʻzi belgilanmaydi va "bexatar" deyilmaydi, qatorida sababi yoziladi. Oldin uch kun tegilmasa belgilanardi.
+- Roʻyxatda ustun nomi yana bosilsa, tartib teskari boʻladi: kattasi yoki kichigi, eskisi yoki yangisi, nomi boshidan yoki oxiridan. Strelka qaysi tomonga ekanini koʻrsatadi. Muzlatgich va disk roʻyxatini ham ustun boʻyicha saralasa boʻladi, oldin ular faqat hajmi boʻyicha turardi.
+- Qatordagi papka belgisi ustiga borilsa, toʻliq yoʻl chiqadi, hamma sahifada bir xil.
+- "Katta fayllar": boʻsh saralash soʻzi koʻrsatilmaydi. Umuman hech narsa boʻlmasa, "Katta fayllar yöq" deyiladi, ustun nomlari va "Savatga" tugmasi turmaydi.
+- "Keraksiz fayllar aniqlanmadi" ostida qolgan joyning sababi yoziladi: "462 MB qoladi. Içida iş maʼlumotlari bölişi mumkin". Oldin "jami 462 MB" deyilib, sarlavhaga zid koʻrinardi.
+- AI agentlar roʻyxatidagi ogohlantirish qisqa va toʻliq koʻrinadi: "2 ta suhbat, qayta tiklab bölmaydi". Oldin aynan oxirgi, muhim soʻzi kesilib qolardi.
 
 ## 0.22.0 (2026-12-29)
 - Repo `github.com/Cubeam/Cubeam` ga koʻchdi. Ilova yangilanishni `cubeam.app` dan soʻraydi, oldin GitHubdagi relizdan olardi. Eski nusxalar eski manzildan shu versiyaga oʻtadi.

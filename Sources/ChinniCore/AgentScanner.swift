@@ -311,9 +311,9 @@ public struct AgentScanner: Sendable {
         func row(_ id: String, _ name: String, _ all: [Judged]) -> CleanItem {
             let count = all.count, newest = all.map(\.newest).max() ?? .distantPast
             let note: Phrase = switch sort {
-            case .chats: "\(count) ta suhbat 30 kundan beri oçilmagan. Öçirilgaç, davom ettirib bölmaydi"
-            case .helpers: "\(count) ta suhbatga tegişli. Suhbatlarning özi saqlanadi"
-            default: verdict == .safe ? "\(count) ta suhbatdan qolgan, 3 kundan beri işlatilmagan" : all.contains(where: \.hasRepository) ? "Içida repozitoriy bor. Yana bir körib çiqing" : "Yaqinda işlatilgan, suhbat davom etayotgan bölişi mumkin"
+            case .chats: "\(count) ta suhbat, qayta tiklab bölmaydi"
+            case .helpers: "\(count) ta suhbatniki, suhbatlar saqlanadi"
+            default: verdict == .safe ? "\(count) ta suhbatniki, 3 kun işlatilmagan" : all.contains(where: \.hasRepository) ? "Içida repozitoriy bor, körib çiqing" : "Suhbat davom etayotgan bölişi mumkin"
             }
             let title = switch sort { case .chats: Self.chats; case .helpers: Self.helpers; default: Self.scratch }
             return item(URL(filePath: all.max { size([$0]) < size([$1]) }!.folder), .pieces(Pieces(sort, id: "/agents/\(sort.rawValue)/\(verdict)\(all.contains(where: \.hasRepository) ? "/repository" : "")/\(id)", all.flatMap(\.pieces))),
