@@ -44,6 +44,8 @@ public struct FinishedWork: Sendable, Equatable, Codable, Identifiable {
     public var project: String { (repository as NSString).lastPathComponent }
     /// Nothing of it would be lost, as far as this Mac and GitHub can say.
     public var isFinished: Bool { stage != nil && stay == nil }
+    /// Merged, or sent with a pull request. Of the rest git knows only that the server has it.
+    var hasEnded: Bool { stage == .merged || stage == .sent && pull != nil }
     public func quiet(at now: Date = .now) -> TimeInterval { now.timeIntervalSince(lastTouched) }
 
     public init(path: String, repository: String, branch: String?, head: String, pull: Pull? = nil, stage: Stage? = nil, stay: Stay? = nil, size: Int64? = nil) {
@@ -86,11 +88,12 @@ public struct FinishedJudge: Sendable {
     /// The worktrees of agents in one project, each with its pull request when there is one. Reads no files, only what git keeps.
     /// `known` are answers GitHub gave earlier: a merged one never changes, so it is not asked about again while the commit is the same.
     /// Without GitHub, `asks` false or no `gh`, git says what it can: what the main branch on the server holds is merged, what the server has is sent.
-    public func stages(in repository: URL, known: [Pull] = [], asks: Bool = true) throws -> [FinishedWork] {
+    /// `ofAgentsOnly` false takes in those the person has opened.
+    public func stages(in repository: URL, known: [Pull] = [], asks: Bool = true, ofAgentsOnly: Bool = true) throws -> [FinishedWork] {
         guard FileManager.default.fileExists(atPath: repository.path + "/.git/worktrees") else { return [] }
         let listed = try git.linkedWorktrees(of: repository).filter { w in
             let url = SafetyGuard.canonical(URL(filePath: w.path))
-            return WorktreeScanner.isAgentMade(url) && SafetyGuard.isInside(url, workspace.home) && FileManager.default.fileExists(atPath: w.path)
+            return (!ofAgentsOnly || WorktreeScanner.isAgentMade(url)) && SafetyGuard.isInside(url, workspace.home) && FileManager.default.fileExists(atPath: w.path)
         }
         guard !listed.isEmpty else { return [] }
         let sent = Sent(repository, git: git), names = listed.map { branches(of: $0, sent, in: repository) }

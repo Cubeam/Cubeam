@@ -17,6 +17,7 @@
 - Vaqtincha papkada hisobga kirish maʼlumoti yoki saqlanmagan hujjat yotgan boʻlsa, u belgilanmaydi va sababi yoziladi.
 - Uch kun jim turgan, lekin ochiq Claude suhbatining vaqtincha fayllari taklif qilinmaydi.
 - Ishi tugamagan loyiha nusxasining `vendor` va `node_modules` kabi papkalari oʻzi belgilanmaydi va "bexatar" deyilmaydi. Qatorida ishi tugamagan nusxaga kerakligi va qaysi loyihaniki ekani yoziladi. Oldin nusxaga uch kun tegilmagan koʻrinsa belgilanardi, holbuki u yerdan sayt ishlab turgan boʻlishi mumkin.
+- Hammasi serverda boʻlsa ham, merge boʻlmagan va pull request ochilmagan loyiha nusxasi oʻzi belgilanmaydi va "bexatar" deyilmaydi, qatorida sababi yoziladi. Oldin uch kun tegilmasa belgilanardi.
 - Loyiha nusxasi oxirgi marta qachon ishlatilgani ichidagi hamma fayldan bilinadi. Oldin faqat eng ustki papka va git yozuvi qaralardi, chuqurdagi ish koʻrinmasdi.
 - Muzlatish yoki qaytarish yarmida toʻxtasa ("Toʻxtatish", joy yetmasligi, farq qilgan fayl), band qilingan xotira darhol boʻshaydi. Oldin har toʻxtashda 18 MB atrofida xotira va bir necha ip ilova yopilguncha qolardi.
 - Tozalash yarmida uzilsa (Mac oʻchib qolsa), Savatga oʻtgan narsalar unutilmaydi: keyingi ochilishda bosh sahifada turadi.

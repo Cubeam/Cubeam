@@ -751,6 +751,14 @@ Hammasi serverda saqlangan
 Всё сохранено на сервере
 Everything is saved on the server
 
+Hammasi serverda, lekin pull request topilmadi
+Всё на сервере, но pull request не найден
+All on the server, but no pull request found
+
+Hammasi serverda, lekin işi tugagani aniq emas
+Всё на сервере, но работа, возможно, идёт
+All on the server, but work may still go on
+
 Git holatini öqib bölmadi
 Не удалось прочитать состояние git
 Could not read the git state

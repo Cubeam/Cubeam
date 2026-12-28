@@ -969,7 +969,7 @@ final class AppModel {
                 let scanner = WorktreeScanner(workspace, git: git)
                 let repositories = try await scanner.repositories(progress: report)
                 Watch.remember(repositories)
-                worktrees = try await scanner.scan(repositories, progress: report)
+                worktrees = try await scanner.scan(repositories, known: FinishedStore().settledPulls, progress: report)
             }
             target.renew(worktrees + (try await traces))
             if git == nil { target.notice = "Git örnatilmagan. Loyiha nusxalari tekşirilmadi" }

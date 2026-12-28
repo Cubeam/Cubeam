@@ -226,7 +226,7 @@ extension Watch {
         // so then only the repositories seen in the app are visited.
         let known = AppModel.hasFullAccess() || workspace.trashOverride != nil ? nil : Store.repositories.map { URL(filePath: $0) }
         let began = ContinuousClock.now
-        guard let items = try? await WorktreeScanner(workspace, git: git).scan(known, progress: { _ in }) else { return }
+        guard let items = try? await WorktreeScanner(workspace, git: git).scan(known, known: FinishedStore().settledPulls, progress: { _ in }) else { return }
         Store.looked = .now
         let pile = PileWatch.Pile(items)
         UserDefaults.standard.set(Int(pile.bytes), forKey: "watch.pile") // for the menu bar

@@ -33,6 +33,9 @@ struct FinishedStore {
     var book: AskBook { get { read("book") ?? AskBook() } nonmutating set { write(newValue, "book") } }
     var pulls: [String: [Pull]] { get { read("pulls") ?? [:] } nonmutating set { write(newValue, "pulls") } }
 
+    /// What still holds of it. A merged one stays merged; the others are asked about again only while this is on.
+    var settledPulls: [String: [Pull]] { isOn ? pulls : pulls.mapValues { $0.filter { $0.state == .merged } } }
+
     /// Projects GitHub said nothing about at the last look: on another server, not to be seen with this account, or there was no network.
     var silent: [String] { get { d.stringArray(forKey: "finished.silent") ?? [] } nonmutating set { if newValue != silent { d.set(newValue, forKey: "finished.silent") } } }
     func note(_ look: FinishedDesk.Look, of repositories: [String]) {

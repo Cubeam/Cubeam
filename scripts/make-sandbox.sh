@@ -27,9 +27,11 @@ g $r add .; g $r commit -m one; g $r remote add origin $root/server.git; g $r pu
 for n in savat-sahifasi tolov-xatosi yangi-dizayn; do
   g $r worktree add -b $n $r/.claude/worktrees/$n
   fill $r/.claude/worktrees/$n/node_modules/lib.bin 24000000
-  touch -t 202611010000 $r/.claude/worktrees/$n $r/.git/worktrees/$n/{HEAD,index,logs/HEAD}
+  # Two of them are merged, the third is still being worked on
+  if [[ $n == yangi-dizayn ]]; then print ish > $r/.claude/worktrees/$n/yangi.txt
+  else print $n > $r/.claude/worktrees/$n/$n.txt; g $r/.claude/worktrees/$n add .; g $r/.claude/worktrees/$n commit -m $n; g $r merge --no-ff --no-edit $n; g $r push origin main; fi
+  find $r/.claude/worktrees/$n $r/.git/worktrees/$n -exec touch -h -t 202611010000 {} +
 done
-print ish > $r/.claude/worktrees/yangi-dizayn/yangi.txt; touch -t 202611010000 $r/.claude/worktrees/yangi-dizayn
 for a in Eskiz:18 Taqvim:9; do n=${a%:*}; id=uz.sinov.${n:l}
   fill $root/Applications/$n.app/Contents/MacOS/$n ${a#*:}000000
   plutil -create xml1 $root/Applications/$n.app/Contents/Info.plist; plutil -insert CFBundleIdentifier -string $id $root/Applications/$n.app/Contents/Info.plist
