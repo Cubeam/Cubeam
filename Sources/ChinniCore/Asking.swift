@@ -123,7 +123,7 @@ public struct Asking: Sendable {
         return switch (e.domain, e.code) {
         // The window was closed without a password.
         case (NSCocoaErrorDomain, NSUserCancelledError), (NSOSStatusErrorDomain, -128), (NSOSStatusErrorDomain, -60006): .noPassword
-        default: .noPermission
+        default: .of(e)
         }
     }
 }

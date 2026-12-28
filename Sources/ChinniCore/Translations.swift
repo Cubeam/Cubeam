@@ -2115,6 +2115,22 @@ Diskda joy yetmadi
 На диске не хватило места
 Not enough room on the disk
 
+Diskka yoziş mumkin emas
+Запись на диск невозможна
+The disk cannot be written to
+
+Bu diskda Savat yöq
+На этом диске нет Корзины
+This disk has no Trash
+
+macOS amalni bajara olmadi, xato %@
+macOS не удалось выполнить действие, ошибка %1
+macOS could not do this, error %1
+
+Amal yakunlanmadi. Qayta urinib köring
+Действие не завершено. Повторите попытку
+It was not completed. Try again
+
 Jarayon davomida özgargan, muzlatilmadi
 Изменился во время процесса, не заморожен
 It changed during the process and was not frozen

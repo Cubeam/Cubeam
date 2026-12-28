@@ -70,7 +70,8 @@ struct OpenFiles: Sendable {
     /// Before a row of questions about many files: what was seen for somebody else a second ago may miss a program opened since.
     @discardableResult static func anew() -> OpenFiles {
         let at = Date(), files = now()
-        last.withLock { $0 = (at, files) }
+        // Two may look at the same time. What the earlier one saw does not replace what was seen after it.
+        last.withLock { if $0.map({ $0.at < at }) ?? true { $0 = (at, files) } }
         return files
     }
 

@@ -49,14 +49,13 @@ public struct RemovalFailure: Sendable, Equatable {
     public var code = "other"
     public init(item: CleanItem, reason: String, canRetry: Bool = false) { self.item = item; self.reason = reason; self.canRetry = canRetry }
     public init(item: CleanItem, _ error: any Error) {
-        let canRetry = switch error as? SafetyError {
-        case .changedSinceScan, .protectedPlace, .outsideAllowedArea, .notAWorktree, .missing, .placeTaken, .lockedPlace: false
-        case .appIsRunning, .notClosed, .noPermission, .noPassword, .toolFailed, .inUse, nil: true
+        let isForeign = SafetyError.isForeign(error), known = isForeign ? SafetyError.of(error) : error as? SafetyError
+        let canRetry = switch known {
+        case .changedSinceScan, .protectedPlace, .outsideAllowedArea, .notAWorktree, .missing, .placeTaken, .lockedPlace, .readOnly, .noTrash: false
+        case .appIsRunning, .notClosed, .noPermission, .noPassword, .toolFailed, .inUse, .noRoom, .macOSFailed, nil: true
         }
-        // macOS words its own errors in its own language and speaks of file names; what it comes to is that it did not let the app.
-        let isForeign = [NSCocoaErrorDomain, NSPOSIXErrorDomain, NSOSStatusErrorDomain].contains((error as NSError).domain)
-        self.init(item: item, reason: (isForeign ? SafetyError.noPermission : error).localizedDescription, canRetry: canRetry)
-        code = (isForeign ? SafetyError.noPermission : error as? SafetyError)?.code ?? "other"
+        self.init(item: item, reason: (known ?? error).localizedDescription, canRetry: canRetry)
+        code = known?.code ?? "other"
     }
 }
 
@@ -224,7 +223,7 @@ public struct Remover: Sendable {
             }
         } catch {
             for m in done.reversed() { try? fm.moveItem(at: m.from, to: m.to) }
-            throw SafetyError.noPermission
+            throw SafetyError.of(error)
         }
     }
 
@@ -289,7 +288,14 @@ public struct Remover: Sendable {
         }
     }
 
-    private func trash(_ item: URL) async throws -> URL { do { return try await quietly(item) } catch { throw SafetyError.noPermission } }
+    private func trash(_ item: URL) async throws -> URL {
+        do { return try await quietly(item) } catch {
+            let why = SafetyError.of(error)
+            // "No such file" can be said of the Trash too. Only what is really gone counts as gone.
+            guard why == .missing, !Self.isGone(item) else { throw why }
+            throw SafetyError.macOSFailed((error as NSError).code)
+        }
+    }
     /// Nobody is asked anything.
     private func quietly(_ item: URL) async throws -> URL {
         let fm = FileManager.default
@@ -301,7 +307,7 @@ public struct Remover: Sendable {
         }
         var result: NSURL?
         try fm.trashItem(at: item, resultingItemURL: &result)
-        guard let url = result as URL? else { throw SafetyError.noPermission }
+        guard let url = result as URL? else { throw SafetyError.macOSFailed(0) }
         return url
     }
 

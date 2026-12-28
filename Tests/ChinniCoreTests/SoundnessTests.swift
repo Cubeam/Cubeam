@@ -94,4 +94,42 @@ import Testing
         try s.fm.linkItem(at: film, to: s.workspace.home.appending(path: "Movies/yana.mov"))
         #expect(try await LargeFileScanner(s.workspace).scan { _ in }.isEmpty)
     }
+
+    /// As macOS really answered on small disks made for it: a full one, one that is only read, one without a Trash, and a closed folder.
+    @Test(arguments: [
+        Refusal(640, NSPOSIXErrorDomain, 28, .noRoom, true),
+        Refusal(642, NSPOSIXErrorDomain, 30, .readOnly, false),
+        Refusal(3328, NSOSStatusErrorDomain, -120, .noTrash, false),
+        Refusal(513, NSOSStatusErrorDomain, -5000, .noPermission, true),
+        Refusal(4, NSOSStatusErrorDomain, -43, .missing, false),
+        // The outer one says nothing, the inner one does.
+        Refusal(512, NSPOSIXErrorDomain, 16, .inUse, true),
+        Refusal(516, NSPOSIXErrorDomain, 17, .macOSFailed(516), true),
+    ])
+    func theRealReasonIsTold(_ r: Refusal) {
+        let error = NSError(domain: NSCocoaErrorDomain, code: r.code, userInfo: [NSUnderlyingErrorKey: NSError(domain: r.domain, code: r.inner)])
+        let failure = RemovalFailure(item: item("/a", .junk), error)
+        #expect(SafetyError.of(error) == r.why && failure.canRetry == r.canRetry)
+        #expect(failure.reason == r.why.localizedDescription && SafetyError.words(error) == failure.reason)
+    }
+
+    @Test func onlyWhatWasRefusedIsCalledRefused() async throws {
+        let s = try Sandbox(), film = try s.file("Movies/film.mov"), row = item(film.path, .largeFile), folder = film.deletingLastPathComponent()
+        chmod(folder.path, 0o555)
+        await #expect(throws: SafetyError.noPermission) { try await s.remover().moveToTrash(row) }
+        chmod(folder.path, 0o755)
+        // The Trash itself is broken: a file stands in its place. Nobody has refused anything, and the film is not gone.
+        let trash = try #require(s.workspace.trashOverride)
+        try? s.fm.removeItem(at: trash)
+        try Data([1]).write(to: trash)
+        do { _ = try await s.remover().moveToTrash(row); Issue.record("moved") } catch {
+            guard case .macOSFailed = error as? SafetyError else { Issue.record("\(error)"); return }
+        }
+        #expect(s.exists(film))
+    }
+}
+
+struct Refusal: Sendable {
+    let code: Int, domain: String, inner: Int, why: SafetyError, canRetry: Bool
+    init(_ code: Int, _ domain: String, _ inner: Int, _ why: SafetyError, _ canRetry: Bool) { (self.code, self.domain, self.inner, self.why, self.canRetry) = (code, domain, inner, why, canRetry) }
 }

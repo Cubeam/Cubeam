@@ -1378,7 +1378,7 @@ final class AppModel {
                 let turn = isOld ? QuickClean.turn(in: workspace, id: BarControl.mainID) : nil
                 defer { turn?.end() }
                 return removed.reversed().compactMap { r in
-                    do { try remover.putBack(r); return nil } catch { return (r.item.id, error as? SafetyError ?? .noPermission) }
+                    do { try remover.putBack(r); return nil } catch { return (r.item.id, .of(error)) }
                 }
             }.value
             endWork()

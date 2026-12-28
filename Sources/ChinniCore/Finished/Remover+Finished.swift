@@ -37,7 +37,7 @@ extension Remover {
             // Somebody wanted it back. Without a question it does not go a second time until something new was done in it.
             if way == .merged || way == .always, !now.hasBegun, shelf.all().contains(where: { $0.path == work.path && $0.state != .gone }) { throw FinishedError.notFinished }
             var gone = try shelf.keep(now, own, way: way)
-            guard rename(work.url.path, gone.aside.path) == 0 else { shelf.drop(gone.id); throw SafetyError.noPermission }
+            guard rename(work.url.path, gone.aside.path) == 0 else { let why = SafetyError.of(errno: errno); shelf.drop(gone.id); throw why }
             do {
                 guard isAsItWas(gone, since: began), isLeftAlone(gone, way, quiet: now.quiet()) else { throw SafetyError.changedSinceScan("Yana özgarmoqda") }
                 (gone.state, gone.isLeft, gone.at) = (.gone, true, .now)
@@ -101,7 +101,7 @@ extension Remover {
             guard g.mark != nil, FileMark(url) == g.mark, SafetyGuard.isInside(SafetyGuard.canonical(url), workspace.home) else { throw SafetyError.protectedPlace }
             do { try Eraser.remove(url, meter) } catch {
                 Freezer.unlock(url)
-                do { try Eraser.remove(url, meter) } catch { if !Self.isGone(url) { throw SafetyError.noPermission } }
+                do { try Eraser.remove(url, meter) } catch { if !Self.isGone(url) { throw SafetyError.of(error) } }
             }
         }
         g.isLeft = false

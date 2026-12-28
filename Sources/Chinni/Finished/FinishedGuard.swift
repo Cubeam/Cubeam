@@ -394,7 +394,7 @@ final class FinishedGuard {
             let back = out.gone.filter { answer?.back.contains($0.id) == true }
             BarControl.tellChanged()
             if let answer, answer.failed.isEmpty { open(.back(back.map(\.name)), isShown: true) }
-            else { open(.trouble(isBack: true, answer?.failed.values.first ?? tr("macOS ruxsat bermadi")), isShown: true) }
+            else { open(.trouble(isBack: true, answer?.failed.values.first ?? tr("Amal yakunlanmadi. Qayta urinib köring")), isShown: true) }
         }
     }
 
@@ -407,7 +407,7 @@ final class FinishedGuard {
         Task {
             let out = await FinishedWords.erase(order) { n in if self.step != nil { self.step = (n, all) } }
             step = nil
-            guard let out else { return open(.trouble(isBack: false, tr("macOS ruxsat bermadi")), isShown: true) }
+            guard let out else { return open(.trouble(isBack: false, tr("Amal yakunlanmadi. Qayta urinib köring")), isShown: true) }
             for g in out.gone { works[g.path] = nil }
             BarControl.tellChanged()
             // A question about one file for each worktree that has such.

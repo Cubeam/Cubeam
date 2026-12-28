@@ -2,6 +2,7 @@ import Foundation
 
 public enum SafetyError: Error, Equatable, LocalizedError {
     case outsideAllowedArea, protectedPlace, missing, notAWorktree, changedSinceScan(Phrase), appIsRunning, notClosed, noPermission, noPassword, toolFailed, inUse, placeTaken, lockedPlace
+    case noRoom, readOnly, noTrash, macOSFailed(Int)
 
     public var errorDescription: String? {
         switch self {
@@ -18,6 +19,62 @@ public enum SafetyError: Error, Equatable, LocalizedError {
         case .inUse: tr("Hozir işlatilmoqda. Keyinroq qayta urinib köring")
         case .placeTaken: tr("Örnida yangi fayl bor")
         case .toolFailed: tr("Tegişli dastur öçira olmadi")
+        case .noRoom: tr("Diskda joy yetmadi")
+        case .readOnly: tr("Diskka yoziş mumkin emas")
+        case .noTrash: tr("Bu diskda Savat yöq")
+        case .macOSFailed(let code): tr("macOS amalni bajara olmadi, xato \(code)")
+        }
+    }
+
+    /// What an error of macOS comes to. Its own words are in another language and speak of file names, and "not allowed" is said only where it was that:
+    /// whoever reads it goes to the settings, which helps nobody whose disk is full.
+    public static func of(_ error: any Error) -> SafetyError {
+        if let own = error as? SafetyError { return own }
+        var next: NSError? = error as NSError, depth = 0
+        while let e = next, depth < 5 {
+            if let known = known(e) { return known }
+            (next, depth) = (e.userInfo[NSUnderlyingErrorKey] as? NSError, depth + 1)
+        }
+        return .macOSFailed((error as NSError).code)
+    }
+    /// The same for a call that only leaves a number behind.
+    static func of(errno code: Int32) -> SafetyError { of(NSError(domain: NSPOSIXErrorDomain, code: Int(code))) }
+    /// The app's own words, or what the error of macOS comes to.
+    public static func words(_ error: any Error) -> String { (isForeign(error) ? of(error) : error).localizedDescription }
+    static func isForeign(_ error: any Error) -> Bool { [NSCocoaErrorDomain, NSPOSIXErrorDomain, NSOSStatusErrorDomain].contains((error as NSError).domain) }
+
+    private static func known(_ e: NSError) -> SafetyError? {
+        switch e.domain {
+        case NSCocoaErrorDomain:
+            switch CocoaError.Code(rawValue: e.code) {
+            case .fileWriteNoPermission, .fileReadNoPermission: .noPermission
+            case .fileWriteOutOfSpace: .noRoom
+            case .fileWriteVolumeReadOnly: .readOnly
+            case .fileNoSuchFile, .fileReadNoSuchFile: .missing
+            case .fileLocking: .inUse
+            case .featureUnsupported: .noTrash
+            default: nil
+            }
+        case NSPOSIXErrorDomain:
+            switch Int32(e.code) {
+            case EACCES, EPERM: .noPermission
+            case ENOSPC, EDQUOT: .noRoom
+            case EROFS: .readOnly
+            case ENOENT: .missing
+            case EBUSY, ETXTBSY: .inUse
+            default: nil
+            }
+        // Numbers that the Finder and the Trash have had since before macOS.
+        case NSOSStatusErrorDomain:
+            switch e.code {
+            case -5000, -54, -61: .noPermission
+            case -34: .noRoom
+            case -44, -46: .readOnly
+            case -43: .missing
+            case -47: .inUse
+            default: nil
+            }
+        default: nil
         }
     }
 }
