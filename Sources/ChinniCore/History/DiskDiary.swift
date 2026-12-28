@@ -264,7 +264,8 @@ extension DiskDiary {
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         let fd = Darwin.open(file.path + ".lock", O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
         guard fd >= 0 else { return nil }
-        defer { close(fd) }
+        // A program being started at this moment has a copy of it for an instant, so closing alone would not free it.
+        defer { flock(fd, LOCK_UN); close(fd) }
         guard flock(fd, LOCK_EX | LOCK_NB) == 0 else { return nil }
         return try await work()
     }

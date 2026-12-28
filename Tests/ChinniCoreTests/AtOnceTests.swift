@@ -12,10 +12,6 @@ import Testing
             try s.file("Library/Caches/net.sinov.app/\(extra)")
             try Data(text.utf8).write(to: s.workspace.home.appending(path: "Library/Caches/net.sinov.app/\(extra)"))
         }
-        // Tests run side by side in one process, and another may start a program just while these files are written. Until that program begins, it holds
-        // whatever this process had open (seen on a busy Mac: for some milliseconds), and a cache somebody writes to is rightly not called safe.
-        let folder = s.workspace.home.appending(path: "Library/Caches/net.sinov.app")
-        for _ in 0..<100 where OpenFiles.now().workOn(folder) { try await Task.sleep(for: .milliseconds(50)) }
         return try #require(try await JunkScanner(s.workspace, runningApps: []).scan { _ in }.first { $0.url.lastPathComponent == "net.sinov.app" })
     }
 
