@@ -192,9 +192,10 @@ private struct CubeTitle: View {
         switch stage {
         case .start:
             return app.lookedWhen(.home)
-        case .scanning: return pending > 0 ? tr("\(Format.size(pending)) keraksiz fayl") : tr("Tekşirilmoqda")
+        // Of several sections together, so not by the name of the one that is called needless files.
+        case .scanning: return pending > 0 ? tr("\(Format.size(pending)) böşaydi") : tr("Tekşirilmoqda")
         case .found:
-            if pending > 0 { return tr("\(Format.size(pending)) keraksiz fayl") }
+            if pending > 0 { return tr("\(Format.size(pending)) böşaydi") }
             guard app.unlooked.isEmpty else { return tr("Tekşiruv yakunlanmagan") }
             // What only the person can judge is still there, so this is no moment to call it clean.
             return app.undecidedSize > 0 ? tr("\(Format.size(app.undecidedSize)) fayl aniqlandi") : tr("Keraksiz fayllar aniqlanmadi")

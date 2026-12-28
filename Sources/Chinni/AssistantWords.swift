@@ -107,23 +107,17 @@ import Foundation
     private func room(_ p: inout Plan, _ goal: RoomGoal?, _ free: Int64, _ safe: Int64, _ look: Int64) {
         let all = safe + look
         if let goal {
-            let own = Format.size(goal.reserve), want = Format.size(goal.want)
             p.goal = goal
             p.isForGood = true
-            p.answer = goal.headline(free, adding: all)
-            if goal.isMet(free, adding: all) {
-                p.detail = tr("\(want) siz uçun, \(own) macOS uçun. Böş joy qolmasa, Mac sekinlaşadi va yangilanmaydi.")
-            } else if free + all >= goal.want {
-                p.detail = tr("Keyin \(Format.size(free + all - goal.want)) böş qoladi, macOS uçun \(own) kerak.")
-            } else {
-                p.detail = tr("Qolgan joyni disk xaritasidan tanlab böşatiş mumkin.")
-            }
+            p.sum = .words
+            // What needs no thought is ticked from the start.
+            p.answer = p.head(free, ticked: safe, of: all)
         } else {
-            p.answer = safe > 0 ? tr("\(Format.size(safe)) keraksiz fayl") : look > 0 ? tr("\(Format.size(look)) böşaşi mumkin") : tr("Keraksiz fayllar aniqlanmadi")
+            p.answer = all > 0 ? tr("\(Format.size(safe > 0 ? safe : look)) böşaşi mumkin") : tr("Keraksiz fayllar aniqlanmadi")
             p.detail = safe > 0 && look > 0 ? tr("Yana \(Format.size(look)) fayl orasidan tanlaş mumkin.") : ""
         }
         if let behind { p.detail += (p.detail.isEmpty ? "" : " ") + tr("\(behind.name) yopilsa, yana \(Format.size(behind.size)) böşaydi.") }
-        if !self.safe.isEmpty { p.steps.append(clean(0, tr("Keraksiz fayllar"), tr("Qayta yaratiladi yoki serverda saqlangan."), self.safe)) }
+        if !self.safe.isEmpty { p.steps.append(clean(0, tr("Bexatar fayllar"), tr("Qayta yaratiladi yoki serverda saqlangan."), self.safe)) }
         // A few decisions stand each for itself, with what speaks for it. More than that is a list.
         if goal != nil, (1...4).contains(choices.count) {
             for c in choices { p.steps.append(clean(p.steps.count, c.items[0].fullName, Self.why(c), c.items)) }

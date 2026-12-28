@@ -151,6 +151,10 @@ Belgini oliş
 Снять выбор
 Deselect
 
+Bexatar fayllar
+Безопасно удалить
+Safe to delete
+
 Bexatarlarini tanlaş
 Выбрать безопасные
 Select safe ones
@@ -1271,9 +1275,9 @@ Disk qaçon tölişi haqidagi maʼlumotni yiğiş uçun yana kamida %@ kunlik ku
 Для прогноза заполнения диска требуется ещё минимум %1 {1:день|дня|дней} наблюдения.
 At least %1 more {1:day|days} of observation {1:is|are} needed to tell when the disk will fill up.
 
-Oxirgi kunlarda diskda katta özgariş aniqlanmadi.
-За последние дни больших изменений на диске не обнаружено.
-No big changes on the disk in recent days.
+Şu surʼatda disk kamida bir yil tölmaydi.
+При таком темпе диск не заполнится ещё как минимум год.
+At this pace the disk will not fill up for at least a year.
 
 Kuniga örtaça %@ joy egallanmoqda. Disk %@.
 В среднем занимается %1 в день. Места %2.
@@ -2399,9 +2403,17 @@ Oxirgi %@ kunda %@ qöşildi: %@
 За {1:последний|последние|последние} %1 {1:день|дня|дней} +%2: %3
 In the last %1 {1:day|days} %2 was added: %3
 
-Oxirgi kunlarda katta özgariş aniqlanmadi
-За последние дни больших изменений не обнаружено
-No big changes in recent days
+%@ %@ qöşildi, turli joylarga
+%1 прибавилось %2, в разных местах
+%1 %2 was added, in different places
+
+Oxirgi %@ kunda %@ qöşildi, turli joylarga
+За {1:последний|последние|последние} %1 {1:день|дня|дней} +%2, в разных местах
+In the last %1 {1:day|days} %2 was added, in different places
+
+Oxirgi kunlarda disk sezilarli tölmadi
+В последние дни диск заметно не заполнялся
+The disk has not filled up noticeably in recent days
 
 Kuniga örtaça %@ joy egallanmoqda. Disk %@ kundan keyin, %@ kuni töladi.
 В среднем занимается %1 в день. Диск заполнится через %2 {2:день|дня|дней}, %3.
@@ -3943,9 +3955,9 @@ Mac va ekran öçmaydi
 Mac и экран не выключаются
 The Mac and its screen stay on
 
-Oxirgi kunlarda özgariş yöq
-В последние дни без изменений
-No change in recent days
+Bir yil içida tölmaydi
+В ближайший год не заполнится
+Will not fill up within a year
 
 Disk qaçon tölişi haqidagi maʼlumotni yiğiş uçun yana kamida %@ kunlik kuzatuv talab qilinadi
 Для прогноза заполнения диска требуется ещё минимум %1 {1:день|дня|дней} наблюдения

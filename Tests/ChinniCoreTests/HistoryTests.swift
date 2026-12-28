@@ -347,6 +347,16 @@ private let gb: Int64 = 1_000_000_000
         #expect(diary([(998, [(.system, 6 * gb), (xcode, 5 * gb)])]).answer(today: 1000) == .day(998, xcode, 5 * gb))
     }
 
+    /// A tower of 2 GB and "nothing big happened" over it cannot both be right.
+    @Test func aDayOfManySmallThingsIsToldToo() {
+        let many: [DiskOwner] = [xcode, docker, .system, .temporary]
+        #expect(diary([(1000, many.map { ($0, 6 * gb / 10) })]).answer(today: 1000) == .together(24 * gb / 10, day: 1000, days: 7))
+        // Little by little and by everybody.
+        #expect(diary((994...1000).map { ($0, [(xcode, gb / 10), (docker, gb / 10)]) }).answer(today: 1000) == .together(14 * gb / 10, day: nil, days: 7))
+        // One name says more than a sum.
+        #expect(diary([(1000, many.map { ($0, 6 * gb / 10) } + [(.photos, 2 * gb)])]).answer(today: 1000) == .day(1000, .photos, 2 * gb))
+    }
+
     @Test func whatWasCleanedExplainsNothing() {
         var d = diary([(998, [(xcode, 14 * gb), (docker, 3 * gb)])])
         d.note(reading(noon(1000, hour: 13), used: 100 * gb, ["x": (xcode, 20 * gb)]), arrivals: [.init(owner: xcode, day: 998, bytes: 14 * gb), .init(owner: docker, day: 998, bytes: 3 * gb)])

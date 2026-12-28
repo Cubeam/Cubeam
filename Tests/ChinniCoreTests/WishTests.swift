@@ -115,19 +115,37 @@ struct FindingTests {
         func plan(_ head: String, _ gb: Int = 75) throws -> Plan { try #require(Plan.read(#"{"goal_gb":\#(gb),"headline":"\#(head)","answer":"Sababi şu.","steps":[]}"#, offer: [], disk: s.disk)) }
         (s.items, s.apps) = ([], [])
         let short = try plan("75 GB böş böladi").weighed(goal, s)
-        #expect(short.answer == goal.headline(16 * Self.gb, adding: 0) && short.answer.contains("16") && short.answer.contains("60") && !short.answer.contains("75") && short.detail == "Sababi şu.")
+        #expect(short.answer == goal.headline(16 * Self.gb, ticked: 0, of: 0) && short.answer.contains("16") && short.answer.contains("60") && !short.answer.contains("75") && short.detail == "Sababi şu.")
         // They named an amount and it does not fit: a promise in fine words does not stand over that.
         #expect(try plan("Joy bemalol yetadi").weighed(goal, s).answer == short.answer)
         // Nobody named one: what the AI thinks is the answer.
         #expect(try plan("Diskni Xcode töldiryapti").weighed(nil, s).answer == "Diskni Xcode töldiryapti")
         // It fits, but the Mac runs short; and it all fits.
-        #expect(goal.headline(16 * Self.gb, adding: 50 * Self.gb).hasPrefix("60"))
-        #expect(goal.headline(16 * Self.gb, adding: 60 * Self.gb).hasPrefix("75"))
+        #expect(goal.headline(16 * Self.gb, ticked: 50 * Self.gb, of: 50 * Self.gb).hasPrefix("60"))
+        #expect(goal.headline(16 * Self.gb, ticked: 60 * Self.gb, of: 60 * Self.gb).hasPrefix("75"))
         // Only the Mac's own share was wanted, so nothing is said of zero.
-        #expect(RoomGoal(want: 0, reserve: 15 * Self.gb).headline(9 * Self.gb, adding: 0).contains("15"))
+        #expect(RoomGoal(want: 0, reserve: 15 * Self.gb).headline(9 * Self.gb, ticked: 0, of: 0).contains("15"))
         s.disk = DiskSpace(total: 245 * Self.gb, free: 80 * Self.gb)
         let met = try plan("97 GB böş böladi").weighed(goal, s)
         #expect(met.answer.hasPrefix("75") && met.steps.isEmpty)
+    }
+    /// The words over the list and the line under them count the same things: those that are ticked.
+    @Test func theWordsFollowTheTicks() {
+        let goal = RoomGoal(want: 60 * Self.gb, reserve: 15 * Self.gb), l = Language.current
+        func words(_ ticked: Int64, of all: Int64) -> [String] { [goal.headline(16 * Self.gb, ticked: ticked * Self.gb, of: all * Self.gb), goal.detail(16 * Self.gb, ticked: ticked * Self.gb, of: all * Self.gb)] }
+        let few = words(1, of: 3)
+        #expect(few[0].contains(l.size(17 * Self.gb)) && !few[0].contains(l.size(19 * Self.gb)) && few[1].contains(l.size(2 * Self.gb)), "\(few)")
+        // All of it ticked, and still not enough: there is nothing left to choose from here.
+        #expect(words(3, of: 3)[0].contains(l.size(19 * Self.gb)) && !words(3, of: 3)[1].contains { $0.isNumber })
+        // Enough for them once it is ticked, not before.
+        #expect(!words(1, of: 50)[0].hasPrefix("60") && words(50, of: 50)[0].hasPrefix("60") && words(50, of: 50)[1].contains(l.size(6 * Self.gb)))
+        // That it can be reached at all goes by the whole plan, or nobody would learn of it.
+        #expect(words(1, of: 60)[0].hasPrefix("75"))
+        var p = Plan(answer: "Javob")
+        p.detail = "Izoh."
+        #expect(p.head(1, ticked: 0, of: 0) == "Javob" && p.ground(1, ticked: 0, of: 0) == "Izoh.")
+        (p.goal, p.sum) = (goal, .words)
+        #expect(p.head(16 * Self.gb, ticked: Self.gb, of: 3 * Self.gb) == few[0] && p.ground(16 * Self.gb, ticked: Self.gb, of: 3 * Self.gb) == few[1] + " Izoh.")
     }
     @Test func whoIsFillingItIsSaidToo() throws {
         #expect(try Self.answer("32 gb kerak").eater == .init(.owner(.place("~/Movies")), .grown(30 * Self.gb)))
