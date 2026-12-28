@@ -20,6 +20,7 @@ struct Scene {
     float4 skyTop, skyLow, skyGlow; // background, sRGB
     float4 seam;          // light between the pieces: x strength, y up to which height, z where a bright line passes, w how much falls on them
     float4 cleft, cleftAt; // light where a layer turns: xyz which way the cut looks, w strength; xyz a point in it, w half its width
+    float4 night;         // x light that falls on the cube from behind, y how much of the day is left on its signs, z how far the ice is lit from behind, w how much less it lets through
 };
 struct Box {
     float4x4 place;
@@ -100,19 +101,26 @@ static float lit(depth2d<float> map, float4 at) {
     return sum / 81;
 }
 struct Skin { float3 base; float rough, metal, coat, coatRough; float3 own; };
+// Three lamps behind the cube, only there while a light stands behind it.
+constant float4 behind[3] = { float4(-0.9022, 0.3093, -0.3007, 5), float4(-0.3007, 0.3093, -0.9022, 5), float4(-0.6674, -0.3303, -0.6674, 0.3) };
 
 static float3 shade(constant Scene& s, Skin k, float3 n, float3 v, float sunlit, float seen) {
     float nv = clamp(dot(n, v), 0.02, 1.0), nl = saturate(dot(n, s.sun.xyz)); float3 h = normalize(s.sun.xyz + v); float nh = saturate(dot(n, h)), vh = saturate(dot(v, h));
     float rough = max(k.rough, 0.0525), a = rough * rough, ca = k.coatRough * k.coatRough; float3 f0 = mix(float3(0.04), k.base, k.metal), dif = k.base * (1 - k.metal), sun = s.sunColor.rgb * s.sun.w * nl * sunlit;
     float3 c = sun * (dif / M_PI_F + fresnel(f0, vh) * smith(nl, nv, a) * ggx(nh, a));
-    float3 r = reflect(-v, n); float2 e = split(rough, nv);
+    float3 r = reflect(-v, n), glint = 0; float2 e = split(rough, nv);
+    if (s.night.x > 0) for (int i = 0; i < 3; i++) {
+        float3 l = behind[i].xyz, w = normalize(l + v); float bl = saturate(dot(n, l)), bh = saturate(dot(n, w)), bv = saturate(dot(v, w)); float3 beam = float3(0.5520, 0.6867, 1) * (behind[i].w * s.night.x * bl);
+        c += beam * dif / M_PI_F; glint += beam * (fresnel(f0, bv) * smith(bl, nv, a) * ggx(bh, a) + k.coat * fresnel(float3(0.04), bv) * smith(bl, nv, ca) * ggx(bh, ca));
+    }
     c += s.sunColor.w * (dull(s, n) * dif + mirror(s, r, rough) * (f0 * e.x + e.y));
     if (k.coat > 0) {
         float2 ce = split(k.coatRough, nv);
         float3 top = sun * fresnel(float3(0.04), vh) * smith(nl, nv, ca) * ggx(nh, ca) + s.sunColor.w * mirror(s, r, k.coatRough) * (0.04 * ce.x + ce.y);
         c = c * (1 - k.coat * fresnel(float3(0.04), nv).x) + top * k.coat;
     }
-    return c * mix(1.0, seen, 0.78);
+    // What shines on an edge is not dimmed by the piece next to it.
+    return c * mix(1.0, seen, 0.78) + glint;
 }
 
 fragment float4 boxFragment(Solid in [[stage_in]], constant Box* b [[buffer(1)]], constant Scene& s [[buffer(2)]], constant Near* near [[buffer(3)]], depth2d<float> map [[texture(0)]], texture2d_array<float> signs [[texture(1)]]) {
@@ -128,7 +136,7 @@ fragment float4 boxFragment(Solid in [[stage_in]], constant Box* b [[buffer(1)]]
     }
     if (kind == 2) { k.rough = 0.38; k.coat = 0.5; k.coatRough = 0; k.own = float3(0.0284, 0.1746, 1) * o.more.w; }
     if (kind == 4) { k.rough = 0.26; k.coat = 0.8; k.coatRough = 0.1; k.own = float3(0.0284, 0.1746, 1) * o.more.w; }
-    if (kind == 3) { k.rough = 0.15; k.coat = 1; k.coatRough = 0.06; }
+    if (kind == 3) { k.rough = 0.15; k.coat = 1; k.coatRough = 0.06; k.own = float3(0.0284, 0.1329, 0.7913) * s.night.z; }
     k.rough = mix(k.rough, 0.10, edge); k.metal = mix(k.metal, 0.55, edge);
     // what the light in the slit falls on
     if (o.more.y > 0) {
@@ -155,10 +163,10 @@ fragment float4 boxFragment(Solid in [[stage_in]], constant Box* b [[buffer(1)]]
         float size = o.cut.x; if (kind == 3) { size = 0.6; if (in.face == 2) { q = float2(q.x - q.y, q.x + q.y) * 0.70711; size = 0.62; } } else q.x -= side ? o.cut.y : -o.cut.y;
         q.y -= o.frame.y; q = q / size; float2 dx = dfdx(q), dy = dfdy(q); if (all(abs(q) < 0.5) && (kind == 3 || in.face != 2)) {
             constexpr sampler t(filter::linear, mip_filter::linear, max_anisotropy(8)); float m = signs.sample(t, float2(q.x + 0.5, 0.5 - q.y), uint(o.mark.x), gradient2d(dx, dy)).r;
-            c = mix(c, o.mark.yzw, m);
+            c = mix(c, o.mark.yzw * s.night.y, m);
         }
     }
-    float a = kind == 3 ? 0.8 : 1; return float4(c * a, a);
+    float a = kind == 3 ? 0.8 + s.night.w : 1; return float4(c * a, a);
 }
 
 struct Glow { float4 pos [[position]]; float3 l, q, n; uint id [[flat]]; };
@@ -221,4 +229,91 @@ fragment float4 lastFragment(Page in [[stage_in]], constant Scene& s [[buffer(2)
     float2 uv = in.pos.xy / s.window.xy; float4 c = t.read(uint2(in.pos.xy - s.stage.xy)); if (c.a == 0) return float4(around.sample(smooth_, uv).rgb + grain(in.pos.xy), 1);
     return float4(finish(c.rgb + room(s, in.pos.xy) * (1 - c.a) + glow.sample(smooth_, uv).rgb * (s.window.z * s.deep.w)) + grain(in.pos.xy), 1);
 }
+
+// ---------- a light behind the cube: see CubeDawn ----------
+struct Dawn {
+    float4 at;            // xy the light, zw the middle of the cube, in parts of the window from its top left corner
+    float4 light;         // x ring behind the cube, y light over its edge, z how strongly the words shine through, w how dark the whole picture is
+    float4 size;          // x width of the window by its height, y how large the cube is in parts of the height, z seconds, w where the light stands
+    float4 night;         // x how deep it is
+};
+// 1 where the sky is seen past the cube. The ice counts as solid, or the light would shine through it.
+fragment float4 skyFragment(Page in [[stage_in]], constant Scene& s [[buffer(2)]], texture2d<float> t [[texture(0)]]) {
+    float2 uv = (in.uv * s.window.xy - s.stage.xy) / s.stage.zw; if (any(uv < 0) || any(uv > 1)) return 1;
+    return 1 - min(1.0, t.sample(smooth_, uv).a / (0.8 + s.night.w));
+}
+// Rays: everything bright drawn out away from the light, in two goes. The steps shrink by a share and not evenly, or copies of the letters would be seen.
+fragment float4 rayFragment(Page in [[stage_in]], constant Dawn& d [[buffer(4)]], texture2d<float> sky [[texture(0)]], texture2d<float> words [[texture(1)]]) {
+    float2 p = in.uv, c = 0, wide = float2(d.size.x, 1) / d.size.y; float w = 1, n = 0;
+    for (int i = 0; i < 12; i++) {
+        float r = length((p - d.at.xy) * wide), o = length((p - d.at.zw) * wide);
+        c += w * float2(sky.sample(smooth_, p).r * (d.light.x * 1.5 * exp(-o * o * 0.9) + d.light.y * 1.7 * exp(-r * r * 30)), dot(words.sample(smooth_, p).rgb, float3(0.33)));
+        n += w; w *= 0.87; p = d.at.xy + (p - d.at.xy) * 0.93026;
+    }
+    return float4(c / n, 0, 1);
+}
+fragment float4 fineRayFragment(Page in [[stage_in]], constant Dawn& d [[buffer(4)]], texture2d<float> t [[texture(0)]]) {
+    float2 p = in.uv, c = 0; float w = 1, n = 0;
+    for (int i = 0; i < 12; i++) { c += t.sample(smooth_, p).rg * w; n += w; w *= 0.98846; p = d.at.xy + (p - d.at.xy) * 0.994; }
+    return float4(c / n, 0, 1);
+}
+static float seed(float n) { return fract(sin(n) * 43758.5453); }
+static float round_(float a, float n, float from) { float x = (a / 6.2831853 + 0.5) * n, i = floor(x), f = fract(x); f = f * f * (3 - 2 * f); return mix(seed(fmod(i, n) + from), seed(fmod(i + 1, n) + from), f); }
+static float dots(float2 p) { return fract(52.9829189 * fract(dot(p, float2(0.06711056, 0.00583715)))); }
+// All the light in the air. Soft, so half the size is enough.
+fragment float4 airFragment(Page in [[stage_in]], constant Dawn& o [[buffer(4)]], texture2d<float> sky [[texture(0)]], texture2d<float> rays [[texture(1)]]) {
+    const float3 deep = float3(0.05, 0.17, 0.72), mid = float3(0.36, 0.60, 1.35), hot = float3(1.05, 1.18, 1.45); float2 wide = float2(o.size.x, 1), up = float2(1, -1);
+    float v = sky.sample(smooth_, in.uv).r, ring = o.light.x, burst = o.light.y; float2 d = (in.uv - o.at.xy) * wide, m = (in.uv - o.at.zw) * wide * up; float s = length(d) / o.size.y, r = length(m) / o.size.y, a = atan2(m.y, m.x); float3 c = 0;
+    if (ring > 0) {
+        // The ring in long quiet streamers, and a bright line where the cube cuts it off.
+        float st = mix(round_(a + o.size.z * 0.02, 18, 1), round_(a - o.size.z * 0.013, 47, 7), 0.45); st = 0.25 + st * st * 1.5; float h = exp(-r * 1.7) * 1.1 + 0.13 * exp(-r * 0.62) * st, near = 0, far = 0;
+        for (int i = 0; i < 20; i++) { float g = (float(i) + dots(in.pos.xy)) * 0.3141593; float2 at = float2(cos(g) / o.size.x, sin(g)) * o.size.y; near += sky.sample(smooth_, in.uv + at * 0.055).r; far += sky.sample(smooth_, in.uv + at * 0.17).r; }
+        near = 1 - near * 0.05; far = 1 - far * 0.05;
+        c += v * ring * (1 - 0.75 * min(1.0, burst)) * (deep * h * 1.2 + mid * exp(-r * 2.5) * 1.15 + hot * exp(-r * r * 2.2) * 0.8) + v * ring * (hot * near * near * 1.1 + mid * far * far * 0.9) * (0.35 + 0.75 * st);
+    }
+    float2 q = rays.sample(smooth_, in.uv).rg; c += mix(deep, mid, 0.4) * q.r * mix(0.5, 0.4, min(1.0, burst)) + mix(mid, hot, 0.35) * q.g * o.light.z;
+    if (burst > 0) {
+        // The light itself, when it comes over the edge.
+        float x = abs(d.x) / o.size.y, y = abs(d.y) / o.size.y, core = exp(-s * s * 260) * 5 + exp(-s * 9) * 0.8 + exp(-s * 2.6) * 0.12, line = exp(-y * 70) * exp(-x) * 0.6 + exp(-x * 90) * exp(-y * 3.4) * 0.2;
+        c += burst * mix(0.06 * step(0.98, o.size.w), 1.0, v) * (hot * core + mid * line * 1.2);
+    }
+    return float4(c, 1);
+}
+fragment float4 gleamFragment(Page in [[stage_in]], constant Scene& s [[buffer(2)]], constant Dawn& d [[buffer(4)]], texture2d<float> t [[texture(0)]], texture2d<float> air [[texture(1)]], texture2d<float> words [[texture(2)]]) {
+    // In the night all that is brighter than white glows. Edges and strokes are thinner than a point of this picture, so each is asked before they are put together.
+    float3 light = air.sample(smooth_, in.uv).rgb, l = float3(0.299, 0.587, 0.114), c = 0; float high = mix(1.30, 1.06, d.night.x); int2 at = int2(in.pos.xy) * 2 - int2(s.stage.xy);
+    for (int i = 0; i < 4; i++) { int2 q = at + int2(i & 1, i >> 1); float3 x = light + (all(q >= 0) && all(q < int2(s.stage.zw)) ? t.read(uint2(q)).rgb : float3(0)); c += min(x, 60.0) * smoothstep(1.05, high, dot(x, l)) * 0.25; }
+    float4 k = words.sample(smooth_, in.uv); c *= 1 - k.a;
+    return float4(c + k.rgb * smoothstep(1.05, high, dot(k.rgb, l) / max(k.a, 0.001)), 1);
+}
+// The cube before the light. This, the words and the last touch meet on the tiles of the chip, without a copy in memory.
+struct Tile { float4 c [[color(1)]]; };
+fragment Tile dawnFragment(Page in [[stage_in]], constant Scene& s [[buffer(2)]], constant Dawn& d [[buffer(4)]], texture2d<float> t [[texture(0)]], texture2d<float> air [[texture(1)]], texture2d<float> sky [[texture(2)]]) {
+    float2 at = in.pos.xy - s.stage.xy, uv = in.pos.xy / s.window.xy; float4 k = all(at >= 0) && all(at < s.stage.zw) ? t.read(uint2(at)) : float4(0); float day = 1 - d.night.x;
+    // Night falls through blue, not through grey.
+    float3 c = (k.rgb + room(s, in.pos.xy) * day * (1 - k.a)) * mix(float3(1), pow(float3(max(day, 0.0001)), float3(0.9, 0.42, 0)), sky.sample(smooth_, uv).r); return { float4(c + air.sample(smooth_, uv).rgb, 1) };
+}
+fragment float4 dawnLastFragment(Page in [[stage_in]], Tile k, constant Scene& s [[buffer(2)]], constant Dawn& d [[buffer(4)]], texture2d<float> glow [[texture(0)]]) {
+    return float4(finish((k.c.rgb + glow.sample(smooth_, in.pos.xy / s.window.xy).rgb * (s.window.z * s.deep.w)) * (1 - d.light.w)) + grain(in.pos.xy), 1);
+}
+
+struct Letter {
+    float4 at;            // xy its middle, zw its size, in parts of the window from its top left corner
+    float4 ink;           // rgb, w how much of it there is
+    float4 more;          // x how far out of focus, y how much of it the cube covers, z which picture
+};
+struct Ink { float4 pos [[position]]; float2 uv, at; uint id [[flat]]; };
+vertex Ink letterVertex(uint v [[vertex_id]], uint i [[instance_id]], constant Letter* b [[buffer(1)]]) {
+    float2 uv = float2(v & 1, v >> 1), p = b[i].at.xy + (uv - 0.5) * b[i].at.zw; return { float4(p.x * 2 - 1, 1 - p.y * 2, 0, 1), uv, p, i };
+}
+static float4 letter(Ink in, constant Letter& o, texture2d<float> sky, texture2d_array<float> all) {
+    constexpr sampler t(filter::linear, mip_filter::linear, max_anisotropy(4)); uint n = uint(o.more.z); float a = 0, lod = o.more.x;
+    if (lod < 0.02) a = all.sample(t, in.uv, n).r; else {
+        float r = exp2(lod) / 410 * 0.75; for (int i = 0; i < 12; i++) { float g = float(i) * 2.399963, q = sqrt((float(i) + 0.5) / 12) * 1.7; a += all.sample(t, in.uv + float2(cos(g), sin(g)) * q * r, n, level(max(0.0, lod - 0.6))).r; } a /= 12;
+    }
+    a *= o.ink.w * mix(1.0, sky.sample(smooth_, in.at).r, o.more.y); return float4(o.ink.rgb * a, a);
+}
+// For the rays and the glow. A letter that fades covers as much as before, so that it can be seen how bright it still is.
+fragment float4 letterFragment(Ink in [[stage_in]], constant Letter* b [[buffer(1)]], texture2d<float> sky [[texture(0)]], texture2d_array<float> all [[texture(1)]]) { float4 c = letter(in, b[in.id], sky, all); return float4(c.rgb, c.a / max(b[in.id].ink.w, 0.001)); }
+fragment Tile letterTileFragment(Ink in [[stage_in]], constant Letter* b [[buffer(1)]], texture2d<float> sky [[texture(0)]], texture2d_array<float> all [[texture(1)]]) { return { letter(in, b[in.id], sky, all) }; }
 """

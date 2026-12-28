@@ -1,0 +1,7 @@
+{
+  "people": [
+    {"name": {"uz": "Olimjon", "ru": "Олимжон", "en": "Olimjon"}, "role": {"uz": "Yaratuvçi", "ru": "Автор", "en": "Creator"}},
+    {"name": {"uz": "Bobur", "ru": "Бобур", "en": "Bobur"}, "role": {"uz": "Sinovçi", "ru": "Тестировщик", "en": "Tester"}}
+  ],
+  "last": {"uz": "Dunyongiz keng bölsin", "ru": "Пусть ваш мир будет просторным", "en": "May your world be wide"}
+}

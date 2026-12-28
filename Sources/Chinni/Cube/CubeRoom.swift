@@ -9,6 +9,8 @@ final class CubeTouch {
     var key: CubeHit?
     /// The cube is not where its names point.
     var isAway = false
+    /// The light stands behind the cube, and no other words are to be seen.
+    var isAlone = false
     var lit: CubeHit? { key ?? overName ?? overCube }
     var piece: CubePart? { if case .piece(let p) = lit { p } else { nil } }
     var spot: InsideFacts.Spot? { if case .spot(let s) = lit { s } else { nil } }

@@ -36,6 +36,7 @@ struct CubeView: NSViewRepresentable {
         view.press = press
         view.touch = touch
         view.show(facts, inside: inside, days: days, news: news, hover: hover, isDark: scheme == .dark, isStill: reduceMotion)
+        view.isCalm = isLoose
         view.isLoose = isLoose && !reduceMotion
     }
 }
@@ -106,6 +107,8 @@ class CubeSurface: NSView {
     /// Somebody touched it, or something in it changed.
     func stir() {}
     func hasLeft() { renderer?.letGo() }
+    /// Its window lies under others, or is put away.
+    func hasHidden() {}
     func hasCome() {}
 
     // MARK: When it draws
@@ -120,7 +123,12 @@ class CubeSurface: NSView {
         guard let window else { return hasLeft() }
         hasCome()
         observer = NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.canBeSeen == true ? self?.wake() : self?.sleep() }
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if self.canBeSeen { return self.wake() }
+                self.sleep()
+                self.hasHidden()
+            }
         }
         let link = displayLink(target: self, selector: #selector(tick))
         link.isPaused = true
@@ -214,8 +222,12 @@ class CubeSurface: NSView {
 /// The cube of the main window.
 final class CubeCanvas: CubeSurface {
     /// Made once: whoever comes back to the cube finds it as it was left, and at once.
-    private static let shared = CubeRenderer(kit: CubeKit())
+    private static let shared = CubeRenderer(kit: kit)
+    static let kit = CubeKit()
     override var renderer: CubeRenderer? { Self.shared }
+    #if DEBUG
+    static var isFree: Bool { shared?.body.dawn.isBusy != true && shared?.dawn == nil }
+    #endif
     private var hasShown = false
     private var days: DaysFacts?
 
@@ -232,15 +244,20 @@ final class CubeCanvas: CubeSurface {
     /// While a button is held: where the hand has been, and where it took hold of the cube.
     private var trail: HandTrail?, grip: CubeBody.Grip?, isPulling = false
     var isLoose = false { didSet { if !isLoose, oldValue { settle() } } }
-    /// Watches for a press or a key while the layers turn.
+    /// The same, whether or not somebody wants less motion.
+    var isCalm = false { didSet { if !isCalm, oldValue { settle() } } }
+    /// Watches for a press or a key while the layers turn or the light stands behind the cube.
     private var watcher: Any?
+    /// When the first bar of `CubeDawn` is heard, in seconds of uptime, and how long that is waited for.
+    private var begins: Double?, latest = 0.0
+    private var told: CubeDawn.Card?
     /// A click that only brings the window forward opens nothing. A test copy never comes forward, so there it has to.
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { CubeSurface.drawsWhenCovered }
     override func mouseDown(with event: NSEvent) {
         let p = place(event)
         (trail, grip) = (nil, nil)
         // This press has only told it to come home.
-        guard let body = renderer?.body, !body.turn.isRunning else { return }
+        guard let body = renderer?.body, !body.turn.isRunning, !body.dawn.isBusy else { return }
         pressed = point(at: p)
         guard pressed != nil, canPull else { return }
         let camera = body.camera(bounds.size)
@@ -283,19 +300,23 @@ final class CubeCanvas: CubeSurface {
     /// The cube at rest in the middle of its page.
     private var canPull: Bool {
         guard isLoose, let r = renderer else { return false }
-        return !r.body.turn.isRunning && r.body.turning == 0 && r.body.gone == 0 && r.body.telling == 0 && r.inside.shown == nil && !r.days.isShown
+        return !r.body.turn.isRunning && !r.body.dawn.isBusy && r.body.turning == 0 && r.body.gone == 0 && r.body.telling == 0 && r.inside.shown == nil && !r.days.isShown
     }
     func fling(_ first: LayerTurn, way: SIMD2<Float>, walk: [LayerTurn]? = nil) {
         guard canPull else { return }
         renderer?.body.fling(first, way: way.x < 0 && abs(way.x) > 0.25 * abs(way.y) ? -1 : 1, walk: walk)
-        if watcher == nil {
-            // Whoever presses something wants that and not this. The press goes on to where it was meant for.
-            watcher = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown]) { [weak self] event in
-                MainActor.assumeIsolated { self?.settle() }
-                return event
-            }
-        }
+        keepWatch()
         wake()
+    }
+    private func keepWatch() {
+        guard watcher == nil else { return }
+        // Whoever presses something wants that and not this. The press goes on to where it was meant for.
+        watcher = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown]) { [weak self] event in
+            // While the words are away nobody sees which button a key would press.
+            let isBlind = event.type == .keyDown && !event.modifierFlags.contains(.command) && MainActor.assumeIsolated { self?.touch?.isAlone == true }
+            MainActor.assumeIsolated { self?.settle() }
+            return isBlind ? nil : event
+        }
     }
     private func letLoose() {
         guard isPulling else { return }
@@ -308,16 +329,71 @@ final class CubeCanvas: CubeSurface {
     private func settle() {
         letLoose()
         renderer?.body.turn.hurry()
+        if renderer?.body.dawn.isRunning == true {
+            renderer?.body.dawn.end()
+            Music.shared.endDawn()
+        }
         wake()
     }
+
+    // MARK: The light behind it
+
+    private var isAtRest: Bool {
+        guard isCalm, let r = renderer, window?.attachedSheet == nil else { return false }
+        return !r.body.dawn.isBusy && !r.body.turn.isBusy && r.body.isResting && r.body.gone == 0 && r.body.telling == 0 && r.inside.shown == nil && r.inside.isResting && !r.days.isShown
+    }
+    private func begin(_ kit: DawnKit) {
+        guard let r = renderer else { return }
+        r.dawn = kit
+        r.body.dawn.begin(kit.count, isStill: r.body.isStill)
+        (begins, latest, told) = (nil, CACurrentMediaTime() + 0.5, nil)
+        touch?.forget()
+        NSCursor.setHiddenUntilMouseMoves(true)
+        keepWatch()
+        Music.shared.dawn { [weak self] time in
+            guard let self, begins == nil else { return }
+            begins = time ?? CACurrentMediaTime()
+            #if DEBUG
+            FileHandle.standardError.write(Data("dawn: \(time.map { String(format: "music in %.3f s", $0 - CACurrentMediaTime()) } ?? "without music")\n".utf8))
+            #endif
+        }
+    }
+    /// By the clock of the music, so that both stay together however busy the Mac is.
+    private func follow(_ dt: Double, _ r: CubeRenderer) {
+        let now = CACurrentMediaTime()
+        if begins == nil, now > latest {
+            // The loudspeaker takes too long, so it goes on without.
+            begins = now
+            Music.shared.endDawn()
+        }
+        r.body.dawn.step(dt, now: begins.map { max(0, now - $0) } ?? 0)
+        if let card = r.body.dawn.card, card != told, let kit = r.dawn {
+            told = card
+            AccessibilityNotification.Announcement(kit.said(card)).post()
+        }
+        if !r.body.dawn.isBusy { r.dawn = nil }
+    }
+    /// At once, because nobody sees it.
+    private func leave() {
+        DawnCall.shared.forget()
+        guard let r = renderer, r.body.dawn.isBusy else { return }
+        r.body.dawn.leave()
+        r.dawn = nil
+        Music.shared.endDawn()
+        tellNames()
+    }
+    override func hasHidden() { leave() }
+    override func hasCome() { DawnCall.shared.canvas = self }
     /// The names beside the cube go while it is not where they point.
     private func tellNames() {
-        let turn = renderer?.body.turn
-        if turn?.isRunning != true, let w = watcher { NSEvent.removeMonitor(w); watcher = nil }
+        let turn = renderer?.body.turn, dawn = renderer?.body.dawn
+        if turn?.isRunning != true, dawn?.isRunning != true, let w = watcher { NSEvent.removeMonitor(w); watcher = nil }
         if let touch, touch.isAway != (turn?.isAway == true) { touch.isAway = turn?.isAway == true }
+        if let touch, touch.isAlone != (dawn?.isAlone == true) { touch.isAlone = dawn?.isAlone == true }
     }
     override func hasLeft() {
         super.hasLeft()
+        leave()
         isPulling = false
         renderer?.body.turn.home()
         tellNames()
@@ -371,7 +447,7 @@ final class CubeCanvas: CubeSurface {
         }
         r.body.pointer = [Float(p.x / bounds.width) * 2 - 1, Float(p.y / bounds.height) * 2 - 1]
         wake()
-        guard !r.days.isShown, !isPulling else { return nil }
+        guard !r.days.isShown, !isPulling, !r.body.dawn.isBusy else { return nil }
         let camera = r.body.camera(bounds.size)
         if r.inside.shown != nil { return r.inside.spot(from: camera.eye, along: camera.ray(at: p)).map(CubeHit.spot) }
         return r.body.part(from: camera.eye, along: camera.ray(at: p)).map(CubeHit.piece)
@@ -382,7 +458,9 @@ final class CubeCanvas: CubeSurface {
         guard let body = renderer?.body, let inside = renderer?.inside, let days = renderer?.days else { return .still }
         // Two short steps instead of a long one, so that what falls does not fall through.
         for _ in 0..<2 { step(dt / 2, snap: body.isStill) }
+        if body.dawn.isBusy, let r = renderer { follow(Double(dt), r) } else if DawnCall.shared.isAsked, isAtRest, let kit = DawnCall.shared.take() { begin(kit) }
         tellNames()
+        if body.dawn.isBusy || DawnCall.shared.isAsked { return .moving }
         // The days stand still: only the cube breathes.
         if days.isShown { return days.isResting ? .still : .moving }
         let isResting = body.isResting && inside.isResting

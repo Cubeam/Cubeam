@@ -30,6 +30,10 @@ struct CubeHome: View {
             .environment(\.isByTheCube, true)
         }
         .animation(.easeInOut(duration: 0.3), value: stage)
+        .opacity(touch.isAlone ? 0 : 1)
+        .allowsHitTesting(!touch.isAlone)
+        .accessibilityHidden(touch.isAlone)
+        .animation(.easeOut(duration: 0.3), value: touch.isAlone)
         .focusable()
         .focusEffectDisabled()
         .focused($hasKeys)
