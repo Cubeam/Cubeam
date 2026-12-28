@@ -433,8 +433,9 @@ import SwiftUI
         openList(model, env)
         // `CHINNI_HAND=1` pulls the cube, throws it and presses things meanwhile, with events of its own window only.
         // `CHINNI_HAND=dawn` presses the version in the settings.
+        // `CHINNI_HAND=swipe` pushes the page away with two fingers, and scrolls in ways that are no swipe.
         // In a task of its own: that of the window ends when the window is closed.
-        if let hand = env["CHINNI_HAND"] { await Task { hand == "dawn" ? await CubeDebug.tryDawn(model) : await CubeDebug.tryHand(model) }.value }
+        if let hand = env["CHINNI_HAND"] { await Task { hand == "dawn" ? await CubeDebug.tryDawn(model) : hand == "swipe" ? await CubeDebug.trySwipe(model) : await CubeDebug.tryHand(model) }.value }
         guard ["clean", "done", "ask", "erase", "halt", "emptied", "close", "closeall"].contains(step), env["CHINNI_SANDBOX"] != nil else { return }
         if step == "closeall" { model[section].selection = Set(model[section].items.filter { $0.verdict != .blocked }.map(\.id)) }
         // Nothing is ticked by itself in these two.
