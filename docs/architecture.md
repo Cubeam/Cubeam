@@ -324,6 +324,7 @@ Uzoq ochilmagan loyiha bitta Apple Archive fayliga (`.aar`, LZFSE) siqiladi va `
 
 Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME_EXCL)` bilan joyiga qoʻyiladi, yaʼni bor papkaning ustiga hech qachon yozilmaydi (joy band boʻlsa yoniga boshqa nom bilan). Arxiv faqat shundan keyin ketadi.
 - Har fayl uchun SHA-256 arxivning ichida ham bor: LZFSE oʻzi nazorat yigʻindisini saqlamaydi, `muz.json` yoʻqolsa ham buzilgan bayt bilinadi.
+- Apple Archive oqimlari `IceBlock.with` orqali ochiladi, kutubxonaning oʻz `with…` lari bilan emas: ular ish xato bilan uzilsa, oqimni yopmaydi. Iplari va 18 MB atrofidagi xotirasi ilova yopilguncha qoladi (260 uzilishda 1610 ip va 4,8 GB oʻlchangan), siqayotgani esa boshqa faylga oʻtib ketgan raqamga yozishi mumkin edi. Test: `nothingStaysOpenAfterABreak`.
 - Uzilgan ishning qoldigʻi keyingi roʻyxatda `Freezer.tidy()` bilan yigʻishtiriladi. Tasodifiy lahzada `kill -9` bilan sinalgan: har doim bitta butun nusxa bor.
 - Shu nomli papka eski joyda turgani isbot emas. Muzdagi nusxa ortiqcha deb faqat `Remover` ikkalasini baytma-bayt solishtirgandan keyin ketadi (`Freezer.spare`).
 - Hajm: 96 ta tasodifiy boʻlak (hajmga qarab tanlangan) siqib koʻriladi. Koʻrsatilgan raqam taxmin, "~" bilan. Klon fayllar hisobga kirmaydi, chunki ular joy boʻshatmaydi.
