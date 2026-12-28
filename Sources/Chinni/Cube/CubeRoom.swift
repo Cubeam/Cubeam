@@ -62,6 +62,7 @@ struct CubeRoom: View {
             }
         }
         .ignoresSafeArea()
+        .background { SwipeBack { if ![.home, .welcome, .update].contains(app.page) { app.goBack() } }.accessibilityHidden(true) }
         .modifier(FollowedByMusic())
         .onChange(of: page) { touch.forget(); app.inside.asks = false }
         .onChange(of: app.inside.list) { touch.forget() }

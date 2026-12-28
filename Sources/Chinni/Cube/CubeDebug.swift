@@ -82,6 +82,40 @@ import simd
 
     // MARK: A hand
 
+    static func trySwipe(_ model: AppModel) async {
+        guard let window = NSApp.windows.first(where: \.canBecomeMain), let high = NSScreen.screens.first?.frame.height else { return print("no window") }
+        var wrong = 0
+        func check(_ isRight: Bool, _ word: String) { print(isRight ? "ok   " : "WRONG", word); if !isRight { wrong += 1 }; fflush(stdout) }
+        func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+        /// `phase` as Core Graphics counts: 1 begins, 2 goes on, 4 ends, and rolling on ends with 3.
+        func post(_ dx: Double, _ dy: Double, _ phase: Int64, rolls: Bool = false) {
+            guard let c = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: Int32(dy), wheel2: Int32(dx), wheel3: 0) else { return }
+            c.location = CGPoint(x: window.frame.midX, y: high - window.frame.midY)
+            c.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+            c.setIntegerValueField(rolls ? .scrollWheelEventMomentumPhase : .scrollWheelEventScrollPhase, value: phase)
+            for field in [51, 91, 92] { CGEventField(rawValue: UInt32(field)).map { c.setIntegerValueField($0, value: Int64(window.windowNumber)) } }
+            NSEvent(cgEvent: c).map { NSApp.postEvent($0, atStart: false) }
+        }
+        func swipe(_ dx: Double, _ dy: Double, _ n: Int = 16, rolls: Bool = false) async {
+            post(0, 0, 1, rolls: rolls)
+            for _ in 0..<n { post(dx, dy, 2, rolls: rolls); await wait(0.008) }
+            post(0, 0, rolls ? 3 : 4, rolls: rolls)
+            await wait(1.2)
+        }
+        await wait(1.5)
+        func place() -> String { "\(model.current.rawValue)\(model.inside.list == nil ? "" : "/list")" }
+        let from = place()
+        await swipe(1, -12); check(place() == from, "a list is scrolled")
+        await swipe(-14, 0); check(place() == from, "a swipe to the left")
+        await swipe(4, 0, 8); check(place() == from, "a short one")
+        await swipe(14, 0, rolls: true); check(place() == from, "what rolls on")
+        await swipe(14, 1, 60); check(model.current != .home && model.inside.list == nil, "one swipe, however long, is one page: \(from) -> \(place())")
+        await swipe(14, 1); check(model.current == .home, "the next one leads home")
+        await swipe(14, 1); check(model.current == .home, "and there it stays")
+        print(wrong == 0 ? "all right" : "\(wrong) wrong")
+        fflush(stdout)
+    }
+
     static func tryHand(_ model: AppModel) async {
         func find(_ v: NSView?) -> CubeCanvas? { (v as? CubeCanvas) ?? v?.subviews.lazy.compactMap(find).first }
         guard let window = NSApp.windows.first(where: \.canBecomeMain), let canvas = find(window.contentView), let body = canvas.renderer?.body else { return print("no cube") }

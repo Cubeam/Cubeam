@@ -10,6 +10,7 @@
 - Boʻlim ichidagi "Qolgani" ustuniga belgi qoʻyildi: bosilishi koʻrinib turadi.
 - Disk sahifasida sichqon ostidagi boʻlakning nomi ajralib turadi, yuqoridagi katta raqam ham shu boʻlakniki boʻladi. Oldin u boʻsh joyni koʻrsatib turaverardi.
 - Disk sahifasidagi Finder haqidagi gap tugallanmagan ishga oʻxshamaydi: "Finderʼda 96 GB körsatiladi: yana 18 GB joyni macOS kerak bölganda özi böşatadi".
+- Trekpadda ikki barmoq bilan oʻngga surilsa, bir sahifa orqaga qaytiladi, brauzerdagi kabi. macOS sozlamasidagi "Swipe between pages" ga boʻysunadi.
 
 ## 0.22.0 (2026-12-29)
 - Repo `github.com/Cubeam/Cubeam` ga koʻchdi. Ilova yangilanishni `cubeam.app` dan soʻraydi, oldin GitHubdagi relizdan olardi. Eski nusxalar eski manzildan shu versiyaga oʻtadi.
