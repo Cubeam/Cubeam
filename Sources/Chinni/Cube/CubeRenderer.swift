@@ -16,7 +16,11 @@ private struct Scene {
     var seam = F4()
     /// The light where a layer turns: which way the cut looks and how strong it shines, a point in it and half its width.
     var cleft = F4(), cleftAt = F4()
+    /// What `CubeDawn` does to the cube: light from behind, how much of the day is left on its signs, how far the ice is lit and how much less it lets through.
+    var night = F4(0, 1, 0, 0)
 }
+/// The same layout as `Dawn` in `CubeShader`.
+private struct Dawn { var at = SIMD4<Float>(), light = SIMD4<Float>(), size = SIMD4<Float>(), night = SIMD4<Float>() }
 private struct Box {
     var place = matrix_identity_float4x4
     /// Half its size, and how round its edges are.
@@ -56,7 +60,7 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
 /// What it takes to draw the cube. The first time after an update macOS translates the shader, which takes almost half a second,
 /// so whoever must not wait for that has it made elsewhere.
 struct CubeKit: @unchecked Sendable {
-    let device: MTLDevice, queue: MTLCommandQueue
+    let device: MTLDevice, queue: MTLCommandQueue, library: MTLLibrary
     let solid, shadow, light, room, around, bright, small, large, last, ice: MTLRenderPipelineState
     let near, look: MTLDepthStencilState
     let corners, index: MTLBuffer, indexCount: Int
@@ -70,6 +74,7 @@ struct CubeKit: @unchecked Sendable {
         self.queue = queue
         do {
             let library = try device.makeLibrary(source: cubeShaderSource, options: nil)
+            self.library = library
             func pipe(_ vertex: String, _ fragment: String?, _ format: MTLPixelFormat, samples: Int = 1, depth: MTLPixelFormat = .invalid, over: MTLBlendFactor? = nil) throws -> MTLRenderPipelineState {
                 let d = MTLRenderPipelineDescriptor()
                 d.vertexFunction = library.makeFunction(name: vertex)
@@ -175,6 +180,11 @@ struct CubeKit: @unchecked Sendable {
     private var glow: [MTLTexture] = []
     /// How everything stood when the shadow and the glow were drawn last.
     private var stood: [SIMD4<Float>] = []
+    /// Only there while `body.dawn` goes on.
+    var dawn: DawnKit? { didSet { if dawn == nil { (sky, words, rays, fineRays, air, tile) = (nil, nil, nil, nil, nil, nil) } } }
+    private var sky, words, rays, fineRays, air, tile: MTLTexture?
+    /// The sun and the light of the room by day.
+    private var noon = SIMD2<Float>()
     private var scene = Scene(), sunView = matrix_identity_float4x4, sunSide = (x: SIMD3<Float>(), y: SIMD3<Float>())
 
     init?(kit: CubeKit?) {
@@ -198,6 +208,7 @@ struct CubeKit: @unchecked Sendable {
         scene.rim = SIMD4(ink(d ? 0x3a4767 : 0xeef2fb), 1)
         scene.sunColor = SIMD4(ink(0xfff6ea), d ? 0.55 : 0.54)
         scene.sun.w = d ? 2.0 : 2.1
+        noon = [scene.sun.w, scene.sunColor.w]
         scene.paint = SIMD4(ink(d ? 0x8ea4d6 : 0xdbe5fb), 0)
         // By day the light is a deep blue, or it would be lost on white. By night it is nearly white and glows.
         scene.deep = d ? [0.05, 0.3, 1.9, 1] : [0.02, 0.24, 1.7, 1]
@@ -261,6 +272,7 @@ struct CubeKit: @unchecked Sendable {
         (color, resolve, depth, page) = (nil, nil, nil, nil)
         glow = []
         stood = []
+        (sky, words, rays, fineRays, air, tile) = (nil, nil, nil, nil, nil, nil)
     }
 
     private func texture(_ format: MTLPixelFormat, _ w: Int, _ h: Int, samples: Int = 1, onTile: Bool = false) -> MTLTexture? {
@@ -294,6 +306,15 @@ struct CubeKit: @unchecked Sendable {
             resolve = texture(CubeKit.solidFormat, stage.w, stage.h)
             stood = []
         }
+        if dawn != nil, tile?.width != w || tile?.height != h {
+            let (w2, h2) = (w >> 1, h >> 1)
+            sky = texture(.r8Unorm, w2, h2)
+            words = texture(DawnKit.format, w2, h2)
+            air = texture(DawnKit.format, w2, h2)
+            rays = texture(.rg16Float, w2, h2)
+            fineRays = texture(.rg16Float, w2, h2)
+            tile = texture(DawnKit.format, w, h, onTile: true)
+        }
         if page?.width != max(1, w / 2) || page?.height != max(1, h / 2) {
             page = texture(.rgb10a2Unorm, w / 2, h / 2)
             glow = (1...7).compactMap { texture(CubeKit.hdr, w >> $0, h >> $0) }
@@ -304,12 +325,16 @@ struct CubeKit: @unchecked Sendable {
     /// `drawable` is shown as soon as the picture is ready; `isResizing` ties it to the edge of the window that is being pulled.
     func draw(to target: MTLTexture, size: CGSize, drawable: CAMetalDrawable? = nil, isResizing: Bool = false, waits: Bool = false) {
         let w = target.width, h = target.height, camera = body.camera(size), scale = Double(w) / max(1, size.width)
-        let row = days.shown.map { DaysFrame($0, size: size) }
+        let row = days.shown.map { DaysFrame($0, size: size) }, night = body.dawn.isBusy && row == nil ? dawn : nil
         var stage = stage(w, h)
         if let row {
             // Room above for whatever is lifted, and below for what hangs.
             let top = Int((row.room.lowerBound - 40) * scale) & ~1
             stage = (0, top, w, min(h - top, Int((row.room.upperBound - row.room.lowerBound + 72) * scale)) & ~1)
+        } else if night != nil {
+            // The cube comes nearer and rises, so it needs the whole height.
+            let wide = min(w, Int(Double(h) * 0.8)) & ~1
+            stage = ((w - wide) / 2, 0, wide, h)
         } else { follow(&stage, camera, scale) }
         fit(w, h, stage)
         scene.view = row == nil ? camera.view : DaysBody.view(size)
@@ -333,6 +358,8 @@ struct CubeKit: @unchecked Sendable {
         // By night the pieces are dark, and the same light would drown their edges.
         scene.seam = [body.tale.light * body.telling, body.tale.level, body.tale.scan, isDark ? 0.72 : 1]
         scene.cleft = .zero
+        let light = night.map { _ in darken(size, camera) }
+        if night == nil { (scene.sun.w, scene.sunColor.w, scene.night) = (noon.x, noon.y, [0, 1, 0, 0]) }
         let things = row.map(row(_:)) ?? things()
         guard let b = queue.makeCommandBuffer(), let resolve, let color, let depth, let page, let first = glow.first else { return }
 
@@ -348,6 +375,8 @@ struct CubeKit: @unchecked Sendable {
             return at
         }
         let sceneAt = keep([scene]), boxesAt = keep(things.boxes), clearAt = keep(things.clear), lampsAt = keep(things.lamps), nearAt = keep(things.near)
+        let letters = night.map { $0.letters(body.dawn, in: size, sun: SIMD2(Double(light?.at.x ?? 0) * Double(size.width), Double(light?.at.y ?? 0) * Double(size.height))) } ?? []
+        let dawnAt = keep([light ?? Dawn()]), lettersAt = keep(letters)
         func box(_ e: MTLRenderCommandEncoder, _ count: Int) {
             e.drawIndexedPrimitives(type: .triangle, indexCount: kit.indexCount, indexType: .uint16, indexBuffer: kit.index, indexBufferOffset: 0, instanceCount: count)
         }
@@ -355,6 +384,7 @@ struct CubeKit: @unchecked Sendable {
             let p = MTLRenderPassDescriptor()
             p.colorAttachments[0].texture = to
             p.colorAttachments[0].loadAction = load
+            p.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0)
             p.colorAttachments[0].storeAction = .store
             guard let e = b.makeRenderCommandEncoder(descriptor: p) else { return }
             e.setFragmentBuffer(ring, offset: sceneAt, index: 2)
@@ -362,6 +392,15 @@ struct CubeKit: @unchecked Sendable {
             e.endEncoding()
         }
         func fill(_ e: MTLRenderCommandEncoder) { e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3) }
+        func write(_ count: Int, _ pipe: MTLRenderPipelineState, _ k: DawnKit, _ sky: MTLTexture, _ e: MTLRenderCommandEncoder) {
+            guard count > 0 else { return }
+            e.setRenderPipelineState(pipe)
+            e.setVertexBuffer(ring, offset: lettersAt, index: 1)
+            e.setFragmentBuffer(ring, offset: lettersAt, index: 1)
+            e.setFragmentTexture(sky, index: 0)
+            e.setFragmentTexture(k.glyphs, index: 1)
+            e.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: count)
+        }
 
         let now = standing(lamps: things.lamps.count), hasMoved = stood.count != now.count || zip(stood, now).contains { simd_reduce_max(abs($0 - $1)) > 0.004 }
         if hasMoved {
@@ -431,25 +470,65 @@ struct CubeKit: @unchecked Sendable {
         }
 
         if hasMoved {
-            func step(_ pipe: MTLRenderPipelineState, _ from: MTLTexture, _ to: MTLTexture) {
-                pass(to) { e in e.setRenderPipelineState(pipe); e.setFragmentTexture(from, index: 0); e.setFragmentTexture(first, index: 1); fill(e) }
+            func step(_ pipe: MTLRenderPipelineState, _ from: MTLTexture, _ to: MTLTexture, _ second: MTLTexture? = nil, _ third: MTLTexture? = nil) {
+                pass(to) { e in
+                    e.setRenderPipelineState(pipe)
+                    e.setFragmentBuffer(ring, offset: dawnAt, index: 4)
+                    e.setFragmentTexture(from, index: 0)
+                    e.setFragmentTexture(second ?? first, index: 1)
+                    if let third { e.setFragmentTexture(third, index: 2) }
+                    fill(e)
+                }
             }
-            step(kit.bright, resolve, first)
+            /// The sky past the cube, the letters, what both send out as rays, and all of that light together.
+            func shine(_ k: DawnKit) -> (air: MTLTexture, words: MTLTexture)? {
+                guard let sky, let words, let rays, let fineRays, let air else { return nil }
+                step(k.sky, resolve, sky)
+                pass(words, .clear) { e in write(letters.count, k.letter, k, sky, e) }
+                step(k.ray, sky, rays, words)
+                step(k.fineRay, rays, fineRays)
+                step(k.air, sky, air, fineRays)
+                return (air, words)
+            }
+            if let night, let light = shine(night) { step(night.gleam, resolve, first, light.air, light.words) } else { step(kit.bright, resolve, first) }
             for i in 1..<glow.count { step(kit.small, glow[i - 1], glow[i]) }
             // Narrow near the light, wide and thin across the room.
-            let shares: [Float] = [1, 0.5, 0.5, 0.7, 0.5, 0.8, 1]
+            let shares: [Float] = [1, 0.5, 0.5, 0.7, 0.5, 0.8, 1], wide: [Float] = [0.2, 0.6, 0.8, 1, 1, 1, 1], dark = night == nil ? 0 : Float(body.dawn.dark)
             for i in (1..<glow.count).reversed() {
                 pass(glow[i - 1], .load) { e in
-                    let k = shares[i - 1]
+                    // In the night it fills the whole room.
+                    let k = shares[i - 1] + (wide[i - 1] - shares[i - 1]) * dark
                     e.setRenderPipelineState(kit.large)
                     e.setBlendColor(red: k, green: k, blue: k, alpha: k)
                     e.setFragmentTexture(glow[i], index: 0)
                     fill(e)
                 }
             }
-            step(kit.room, resolve, page)
+            if night == nil { step(kit.room, resolve, page) }
         }
-        pass(target) { e in
+        if let night, let sky, let air, let tile {
+            let p = MTLRenderPassDescriptor()
+            p.colorAttachments[0].texture = target
+            p.colorAttachments[0].loadAction = .dontCare
+            p.colorAttachments[0].storeAction = .store
+            p.colorAttachments[1].texture = tile
+            p.colorAttachments[1].loadAction = .dontCare
+            p.colorAttachments[1].storeAction = .dontCare
+            if let e = b.makeRenderCommandEncoder(descriptor: p) {
+                e.setFragmentBuffer(ring, offset: sceneAt, index: 2)
+                e.setFragmentBuffer(ring, offset: dawnAt, index: 4)
+                e.setRenderPipelineState(night.page)
+                e.setFragmentTexture(resolve, index: 0)
+                e.setFragmentTexture(air, index: 1)
+                e.setFragmentTexture(sky, index: 2)
+                fill(e)
+                write(letters.count, night.tile, night, sky, e)
+                e.setRenderPipelineState(night.last)
+                e.setFragmentTexture(first, index: 0)
+                fill(e)
+                e.endEncoding()
+            }
+        } else { pass(target) { e in
             e.setFragmentTexture(resolve, index: 0)
             e.setFragmentTexture(first, index: 1)
             e.setFragmentTexture(page, index: 2)
@@ -459,11 +538,26 @@ struct CubeKit: @unchecked Sendable {
             e.setScissorRect(MTLScissorRect(x: left, y: top, width: right - left, height: bottom - top))
             e.setRenderPipelineState(kit.last)
             fill(e)
-        }
+        } }
         if let drawable, !isResizing { b.present(drawable) }
         b.commit()
         if let drawable, isResizing { b.waitUntilScheduled(); drawable.present() }
         if waits { b.waitUntilCompleted(); spent = b.gpuEndTime - b.gpuStartTime }
+    }
+
+    /// The light of the room goes, and the one behind the cube comes: how strong it is, and where.
+    private func darken(_ size: CGSize, _ camera: CubeCamera) -> Dawn {
+        let d = body.dawn, day = Float(d.day), dark = Float(d.dark), root = body.root, w = Float(size.width), h = Float(size.height)
+        (scene.sun.w, scene.sunColor.w) = (noon.x * day, noon.y * day)
+        scene.night = d.isRunning ? [Float(d.rim), 0.06 + 0.94 * day, 0.30 * Float(d.ring) + 0.10 * dark, 0.16 * dark] : [0, 1, 0, 0]
+        scene.window.z += (0.62 - scene.window.z) * dark
+        func at(_ p: SIMD3<Float>) -> SIMD2<Float> {
+            let q = root * SIMD4(p, 1), s = camera.point(of: [q.x, q.y, q.z])
+            return [Float(s.x) / w, Float(s.y) / h]
+        }
+        let middle = at(.zero), top = middle.y - [-1, 1].flatMap { x in [-1, 1].map { at([x, 1, $0]).y } }.min()!, rise = Float(d.rise), far = simd_distance(camera.eye, SIMD3(root.columns.3.x, root.columns.3.y, root.columns.3.z))
+        return Dawn(at: [middle.x, middle.y - rise * top, middle.x, middle.y - max(0, rise - 0.985) * top * 1.6], light: [Float(d.ring), Float(d.burst), Float(d.through), Float(d.black)],
+                    size: [w / h, 1.5 * camera.unit(at: far), Float(d.bar * CubeDawn.bar), rise], night: [dark, 0, 0, 0])
     }
 
     /// Everything the shadow and the glow depend on, without the breath.
@@ -487,6 +581,7 @@ struct CubeKit: @unchecked Sendable {
         all.append(SIMD4(body.pose.vector))
         all.append([body.spring, body.wait, body.full, Float(lamps) + body.aside])
         all.append([body.beside, body.gone, body.telling, body.telling * body.tale.up])
+        if body.dawn.isBusy { all.append([Float(body.dawn.bar) * 4, Float(body.dawn.black), scene.window.z, 1]) }
         if let now = body.turn.now { all.append([Float(now.axis * 4 + now.side), now.angle, now.open, body.shine]) }
         if body.telling > 0 {
             all.append([scene.seam.x, scene.seam.y, scene.seam.z, body.tale.agents.turn.y])

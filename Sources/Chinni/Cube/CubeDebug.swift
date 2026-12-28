@@ -4,7 +4,7 @@ import ChinniCore
 import Metal
 import simd
 
-/// Pictures of the cube and how long the chip works on one, without a window: `Chinni --cube folder [dark] [clean] [980x660]`.
+/// Pictures of the cube and how long the chip works on one, without a window: `Chinni --cube folder [dawn] [dark] [clean] [980x660] [uz|ru|en]`.
 @MainActor enum CubeDebug {
     private static let rate: Float = 1 / 60
 
@@ -30,6 +30,33 @@ import simd
         body.step(0, snap: true)
         shoot("before")
         body.isStill = false
+        if words.contains("dawn") {
+            let language = words.lazy.compactMap(Language.init).first ?? .uz
+            guard let data = try? Data(contentsOf: URL(filePath: "Resources/people.json")), let people = People(data), let dawn = DawnKit(kit, people, language) else { print("no people"); exit(1) }
+            r.dawn = dawn
+            body.dawn.begin(dawn.count, isStill: words.contains("still"))
+            body.isStill = words.contains("still")
+            // `at=3.7,11` draws only these.
+            let few = words.lazy.filter { $0.hasPrefix("at=") }.first.map { $0.dropFirst(3).split(separator: ",").compactMap { Double($0) } }
+            var at = few ?? [0.5, 1.2, 2, 3, 3.7, 4.4, 6, 7.7, 8.9, 9.1, 9.6, 11, 12.7, 14], times: [Double] = []
+            while body.dawn.isBusy, few == nil || !at.isEmpty {
+                for _ in 0..<2 { body.dawn.step(Double(rate / 2)); body.step(rate / 2, snap: body.isStill) }
+                let isDue = at.first.map { body.dawn.bar >= $0 } == true
+                guard few == nil || isDue else { continue }
+                r.draw(to: to, size: size, waits: true)
+                times.append(r.spent)
+                if let next = at.first, isDue { at.removeFirst(); save(to, folder.appending(path: String(format: "bar-%04.1f", next) + (isDark ? "-dark" : "") + ".png")) }
+            }
+            print("dawn:", tell(times))
+            if few != nil { exit(0) }
+            r.dawn = nil
+            r.letGo()
+            go(6)
+            body.isStill = true
+            body.step(0, snap: true)
+            shoot("after")
+            exit(0)
+        }
         // Pulled by a hand, and thrown.
         for i in 1...10 { body.turn.pull([Float(i) * 18, Float(i) * -4]); go(rate) }
         shoot("pulled")
@@ -124,10 +151,119 @@ import simd
         print(wrong == 0 ? "hand: right" : "hand: \(wrong) wrong"); fflush(stdout)
     }
 
+    static func tryDawn(_ model: AppModel) async {
+        func find(_ v: NSView?) -> CubeCanvas? { (v as? CubeCanvas) ?? v?.subviews.lazy.compactMap(find).first }
+        func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+        func until(_ s: Double, _ isTrue: () -> Bool) async -> Bool {
+            let end = CACurrentMediaTime() + s
+            while !isTrue(), CACurrentMediaTime() < end { await wait(0.02) }
+            return isTrue()
+        }
+        var wrong = 0
+        func check(_ isRight: Bool, _ word: String) { print(isRight ? "ok   " : "WRONG", word); if !isRight { wrong += 1 }; fflush(stdout) }
+        var main: NSWindow? { NSApp.windows.first { $0.isVisible && find($0.contentView) != nil } }
+        var other: NSWindow? { NSApp.windows.first { $0.isVisible && $0.canBecomeMain && find($0.contentView) == nil } }
+        var canvas: CubeCanvas? { find(main?.contentView) }
+        func post(_ type: NSEvent.EventType, _ p: NSPoint, _ w: NSWindow) {
+            guard let e = NSEvent.mouseEvent(with: type, location: p, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { return }
+            NSApp.postEvent(e, atStart: false)
+        }
+        func press(_ p: NSPoint, _ w: NSWindow) async { post(.leftMouseDown, p, w); await wait(0.03); post(.leftMouseUp, p, w); await wait(0.12) }
+        func key(_ w: NSWindow) {
+            guard let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, characters: "\u{1B}", charactersIgnoringModifiers: "\u{1B}", isARepeat: false, keyCode: 53) else { return }
+            NSApp.postEvent(e, atStart: false)
+        }
+        func tap(_ times: Int, pause: Double = 0) async -> Bool {
+            if other == nil, let menu = NSApp.mainMenu?.items.first?.submenu, let i = menu.items.firstIndex(where: { $0.keyEquivalent == "," }) { menu.performActionForItem(at: i) }
+            _ = await until(3) { other != nil }
+            await wait(0.8)
+            guard let w = other else { return false }
+            // The version stands in the lowest row.
+            let p = NSPoint(x: 110, y: 47), view = w.contentView?.superview?.hitTest(p) ?? w.contentView
+            func event(_ type: NSEvent.EventType) -> NSEvent? {
+                NSEvent.mouseEvent(with: type, location: p, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+            }
+            // A window that is not in front keeps the first press for itself, so it is handed over directly.
+            for _ in 0..<times {
+                if let down = event(.leftMouseDown) { view?.mouseDown(with: down) }
+                await wait(0.03)
+                if let up = event(.leftMouseUp) { view?.mouseUp(with: up) }
+                await wait(0.12 + pause)
+            }
+            return true
+        }
+        var dawn: CubeDawn? { canvas?.renderer?.body.dawn }
+        var isRunning: Bool { dawn?.isRunning == true }
+        await wait(1.5)
+        check(await tap(6), "the settings are open")
+        await wait(1.5)
+        check(!isRunning && other != nil, "six presses do nothing")
+        _ = await tap(1); await wait(0.5)
+        check(!isRunning, "nor does one more after a while")
+        _ = await tap(7, pause: 0.9); await wait(0.5)
+        check(!isRunning, "nor do seven slow ones")
+        _ = await tap(7)
+        var began = CACurrentMediaTime()
+        check(await until(4) { isRunning }, "seven presses begin it after \(String(format: "%.2f", CACurrentMediaTime() - began)) s")
+        check(other == nil, "the settings have closed")
+        await wait(2)
+        check(canvas?.touch?.isAlone == true && canvas?.renderer?.dawn != nil, "the words of the page have gone")
+        if let w = main { key(w) }
+        check(await until(1.2) { dawn?.isBusy == false }, "a key ends it")
+        await wait(0.5)
+        check(canvas?.touch?.isAlone == false && canvas?.renderer?.dawn == nil && model.current == .home, "everything is as before, and its letters are let go")
+        DawnCall.shared.ask(model.language)
+        check(await until(4) { isRunning }, "and again")
+        await wait(2.5)
+        if let w = main { await press(NSPoint(x: w.frame.width / 2, y: w.frame.height / 2), w) }
+        check(await until(1.2) { dawn?.isBusy == false }, "a press ends it")
+        await wait(1)
+        check(model.current == .home, "and opens nothing")
+        model.current = .large
+        await wait(1.5)
+        _ = await tap(7)
+        check(await until(5) { isRunning } && model.current == .home, "from another page it comes home first")
+        await wait(1.5)
+        // Without another window the app would quit.
+        _ = await tap(0)
+        // As for everybody else, whose cube is not drawn while nobody sees it. This window has been covered all along, so macOS has no news of it.
+        CubeSurface.drawsWhenCovered = false
+        let closed = main
+        closed?.close()
+        NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: closed)
+        await wait(0.6)
+        CubeSurface.drawsWhenCovered = true
+        check(main == nil && CubeCanvas.isFree, "a closed window ends it at once")
+        _ = await tap(7)
+        check(await until(5) { isRunning }, "it opens the window that was closed")
+        began = CACurrentMediaTime()
+        let work = { var u = rusage(); getrusage(RUSAGE_SELF, &u); return Double(u.ru_utime.tv_sec + u.ru_stime.tv_sec) + Double(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6 }
+        let before = work()
+        var cards: [CubeDawn.Card] = []
+        while isRunning, CACurrentMediaTime() - began < 45 {
+            if let c = dawn?.card, cards.last != c { cards.append(c) }
+            await wait(0.05)
+        }
+        let took = CACurrentMediaTime() - began
+        check((28...38).contains(took), String(format: "alone it ends after %.1f s", took))
+        check(cards.count >= 2, "\(cards.count) cards were there")
+        print(String(format: "processor %.0f %%", (work() - before) / took * 100))
+        await wait(1)
+        check(canvas?.touch?.isAlone == false && canvas?.renderer?.dawn == nil, "and the page is back")
+        let idle = work()
+        await wait(5)
+        print(String(format: "afterwards: processor %.1f %%", (work() - idle) / 5 * 100))
+        model.scan(.home)
+        _ = await tap(7)
+        await wait(1)
+        check(!isRunning || model.cubeStage == .found, "nothing while the Mac is read")
+        print(wrong == 0 ? "dawn: right" : "dawn: \(wrong) wrong"); fflush(stdout)
+    }
+
     private static func tell(_ all: [Double]) -> String {
         let s = all.sorted()
         guard !s.isEmpty else { return "-" }
-        return String(format: "%d pictures, half under %.2f ms, longest %.2f ms", s.count, s[s.count / 2] * 1000, s[s.count - 1] * 1000)
+        return String(format: "%d pictures, half under %.2f ms, 99 of 100 under %.2f ms, longest %.2f ms", s.count, s[s.count / 2] * 1000, s[s.count * 99 / 100] * 1000, s[s.count - 1] * 1000)
     }
     private static func facts(isClean: Bool) -> CubeFacts {
         var f = CubeFacts()

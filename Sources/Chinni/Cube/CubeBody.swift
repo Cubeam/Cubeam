@@ -132,8 +132,10 @@ struct CubeFacts: Equatable {
     private(set) var aside: Float = 0, beside: Float = 0, gone: Float = 0
     /// What the hand of somebody does with it.
     var turn = CubeTurn()
-    /// While its layers turn it is shut: nothing stands between the pieces.
-    private var isShut: Bool { turn.isRunning }
+    /// The light that stands behind it for a while.
+    var dawn = CubeDawn()
+    /// While its layers turn or the light stands behind it, it is shut: nothing stands between the pieces.
+    private var isShut: Bool { turn.isRunning || dawn.isShut }
     /// Whether light comes out where a layer turns. Only where something has been found: a clean cube shows bare metal.
     private(set) var shines = false
     /// How much of that light lies on the faces that look inwards.
@@ -155,14 +157,14 @@ struct CubeFacts: Equatable {
     private var rise: Float { min(0.34, CubeFacts.height(facts.waiting)) }
     /// The piece that leans out: the one pointed at, or while the Mac is being read each in its turn.
     private var forward: CubePart? {
-        if turn.isBusy { return nil }
+        if turn.isBusy || dawn.isRunning { return nil }
         if let hover { return hover }
         return facts.looking.isEmpty ? nil : facts.looking[Int(clock / 1.1) % facts.looking.count]
     }
 
     /// Nothing but the breath is left to move.
     var isResting: Bool {
-        guard facts.looking.isEmpty, turning == 0, !turn.isBusy, calm == 0, shine == 0, abs(speed) < 0.002, abs(spring) < 0.0005, simd_distance(lean, isStill ? .zero : pointer) < 0.002, abs(wait - rise) < 0.001, abs(full - facts.full) < 0.001, abs(aside - (facts.stand == .aside ? 1 : 0)) < 0.001, abs(beside - (facts.stand == .beside ? 1 : 0)) < 0.001, gone == (facts.isGone ? 1 : 0), telling == (news == nil ? 0 : 1), !isTelling else { return false }
+        guard facts.looking.isEmpty, turning == 0, !turn.isBusy, !dawn.isBusy, calm == 0, shine == 0, abs(speed) < 0.002, abs(spring) < 0.0005, simd_distance(lean, isStill ? .zero : pointer) < 0.002, abs(wait - rise) < 0.001, abs(full - facts.full) < 0.001, abs(aside - (facts.stand == .aside ? 1 : 0)) < 0.001, abs(beside - (facts.stand == .beside ? 1 : 0)) < 0.001, gone == (facts.isGone ? 1 : 0), telling == (news == nil ? 0 : 1), !isTelling else { return false }
         return CubePart.allCases.allSatisfy { p in
             let g = self[p]
             return abs(g.lift - (forward == p ? Self.raised : 0)) < 0.001 && (spread > 0 ? abs(g.gap - spread) < 0.0005 : g.isShut)
@@ -309,7 +311,7 @@ struct CubeFacts: Equatable {
         var g = self[p]
         defer { self[p] = g }
         if isShut {
-            g.gap += (0.012 - g.gap) * (snap ? 1 : 1 - exp(-dt * 14))
+            g.gap += ((dawn.isShut ? 0 : 0.012) - g.gap) * (snap ? 1 : 1 - exp(-dt * 14))
             g.speed = 0; g.rest = 0; g.isShut = false
             return
         }
@@ -330,11 +332,13 @@ struct CubeFacts: Equatable {
         if p != .back, p != .disk { speed -= 0.14 }
     }
 
-    func camera(_ size: CGSize) -> CubeCamera { CubeCamera(size: size, aside: aside, beside: beside, telling: telling, room: room) }
+    func camera(_ size: CGSize) -> CubeCamera { CubeCamera(size: size, aside: aside, beside: beside, telling: telling, room: room, way: dawn.isRunning ? SIMD3<Float>(dawn.way) : nil) }
 
     /// Follows the pointer a little. After a clean-up one slow turn, so that every side can be seen to be clean.
     var pose: simd_quatf {
-        var q = simd_quatf(angle: lean.x * 0.16, axis: [0, 1, 0]) * simd_quatf(angle: lean.y * 0.06, axis: CubeCamera.side)
+        // In the night it does not look round for the pointer.
+        let awake = 1 - Float(dawn.dark)
+        var q = simd_quatf(angle: lean.x * 0.16 * awake + Float(dawn.yaw), axis: [0, 1, 0]) * simd_quatf(angle: lean.y * 0.06 * awake, axis: CubeCamera.side)
         if telling > 0 {
             // Whole turns do not count when the page is left.
             let yaw = tale.yaw - 2 * .pi * (tale.yaw / (2 * .pi)).rounded()
@@ -362,7 +366,7 @@ struct CubeFacts: Equatable {
 
     /// Nothing while its layers turn, because then no piece is in its place.
     func grip(from eye: SIMD3<Float>, along ray: SIMD3<Float>) -> Grip? {
-        guard !turn.isRunning else { return nil }
+        guard !turn.isRunning, !dawn.isBusy else { return nil }
         let back = root.inverse, o4 = back * SIMD4(eye, 1), d4 = back * SIMD4(ray, 0)
         let o = SIMD3(o4.x, o4.y, o4.z), d = SIMD3(d4.x, d4.y, d4.z)
         var best: (Grip, Float)?
@@ -442,18 +446,19 @@ struct CubeCamera {
 
     /// `aside` moves the picture to the right half and `beside` to its place at the left of a list, as it is, without turning anything.
     /// `telling` moves it to the middle of its `room`.
-    init(size: CGSize, aside: Float = 0, beside: Float = 0, telling: Float = 0, room: Room? = nil) {
+    /// `way`: the eye goes elsewhere, see `CubeDawn.way`.
+    init(size: CGSize, aside: Float = 0, beside: Float = 0, telling: Float = 0, room: Room? = nil, way: SIMD3<Float>? = nil) {
         self.size = size
         let w = Float(max(1, size.width)), h = Float(max(1, size.height))
         // Moved up a little, because the button below weighs more than the title above.
-        let up: Float = 2 * (h < 700 ? 12 : 14) / h
+        let up: Float = 2 * (h < 700 ? 12 : 14) / h + (way.map { 2 * $0.z / 740 } ?? 0)
         // In a wide or a narrow window the cube is as large as its shorter side allows.
-        let far = 6.9 / 2 / tan(Self.lens) * max(1, 1.24 / (w / h))
-        let e = Self.sight, at = e * far
+        let usual = 6.9 / 2 / tan(Self.lens) * max(1, 1.24 / (w / h)), far = usual * (way?.x ?? 1)
+        let e = way.map { let a = $0.y * .pi / 180; return SIMD3(cos(a) * Float(0.5).squareRoot(), sin(a), cos(a) * Float(0.5).squareRoot()) } ?? Self.sight, at = e * far
         let x = simd_normalize(simd_cross([0, 1, 0], e)), y = simd_cross(e, x), near = max(1, far - 5), end = far + 5, k = 1 / tan(Self.lens)
         let look = float4x4(rows: [SIMD4(x, -simd_dot(x, at)), SIMD4(y, -simd_dot(y, at)), SIMD4(e, -simd_dot(e, at)), [0, 0, 0, 1]])
         // Beside a list: at the place where an opened piece stands beside its own.
-        let unit = 2 * far * tan(Self.lens) / h
+        let unit = 2 * usual * tan(Self.lens) / h
         var zoom = 1 + (Self.small * unit - 1) * beside
         let right = Self.right * aside + (2 * Float(InsideBody.side.x) / w - 1) * beside
         var above = up * (1 - beside) + (1 - 2 * Float(InsideBody.side.y)) * beside
@@ -466,6 +471,8 @@ struct CubeCamera {
         eye = at
     }
 
+    /// How large a thing of 1 looks so far away, in parts of the height of the window.
+    func unit(at far: Float) -> Float { 0.5 / tan(Self.lens) / max(0.001, far) }
     func point(of world: SIMD3<Float>) -> CGPoint {
         let c = view * SIMD4(world, 1)
         return CGPoint(x: CGFloat(c.x / c.w * 0.5 + 0.5) * size.width, y: CGFloat(0.5 - c.y / c.w * 0.5) * size.height)

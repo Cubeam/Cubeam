@@ -176,6 +176,7 @@ import Testing
         #expect(places[0].from == MusicScore.step && zip(places, places.dropFirst()).allSatisfy { $1.from - $0.from - $0.long == MusicScore.step })
         #expect(try AVAudioFile(forReading: root.appending(path: "Cubeam-asar.m4a")).length >= places.last!.from + places.last!.long)
         #expect(try AVAudioFile(forReading: root.appending(path: "Cubeam.m4a")).length >= MusicSound.piece.place.long)
+        #expect(try AVAudioFile(forReading: root.appending(path: "Cubeam-mayin.m4a")).length >= MusicSound.dawn.place.long)
     }
 
     /// Nowhere in a clean-up is there a tick, and nothing is louder than a loudspeaker can be.

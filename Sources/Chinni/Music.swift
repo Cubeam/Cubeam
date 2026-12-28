@@ -23,6 +23,9 @@ final class Music {
     /// macOS gives some of the room back late, and the music waits with it.
     @ObservationIgnored private var hope: Task<Void, Never>?
     @ObservationIgnored private var isSounding = false
+    /// The light behind the cube is about to come, and it has come.
+    @ObservationIgnored private var isDawnNear = false
+    @ObservationIgnored private var isDawning = false
     @ObservationIgnored private var isAlone = false
     @ObservationIgnored private var hadOthers = false
     @ObservationIgnored private var watch: Task<Void, Never>?
@@ -36,6 +39,7 @@ final class Music {
             guard let self else { return }
             isSounding = on
             if !on, isListening { isListening = false }
+            if !on { isDawning = false }
             settle()
         }
     }
@@ -100,6 +104,43 @@ final class Music {
         settle()
     }
 
+    // MARK: The light behind the cube
+
+    /// It takes a moment to find out whether anything else is heard, so this is asked a little before.
+    func dawnIsNear(_ on: Bool) {
+        guard on != isDawnNear else { return }
+        isDawnNear = on
+        settle()
+    }
+    /// `heard`: when the first bar comes out of the loudspeaker, in seconds of uptime. Nothing if there is to be no music.
+    func dawn(_ heard: @escaping @MainActor (Double?) -> Void) {
+        guard isOn, work == nil, hope == nil else {
+            dawnIsNear(false)
+            return heard(nil)
+        }
+        isListening = false
+        isDawning = true
+        settle()
+        Task {
+            for _ in 0..<8 where !isAlone && isDawning { try? await Task.sleep(for: .milliseconds(50)) }
+            isDawnNear = false
+            guard isAlone, isDawning else {
+                isDawning = false
+                settle()
+                return heard(nil)
+            }
+            settle()
+            player.dawn(heard)
+        }
+    }
+    /// Somebody has ended it. Left alone it rings out by itself.
+    func endDawn() {
+        guard isDawning else { return }
+        isDawning = false
+        player.leaveDawn()
+        settle()
+    }
+
     // MARK: Whether it may be heard
 
     private var isHere: Bool {
@@ -111,9 +152,11 @@ final class Music {
     }
 
     private func settle() {
-        let isBusy = work != nil || hope != nil || isSounding, isHere = isHere, wanted = isBusy && isOn && !isListening && isHere
-        if wanted, watch == nil { watch = Task { [weak self] in while !Task.isCancelled, let self { await self.look(); try? await Task.sleep(for: .seconds(2), tolerance: .seconds(0.3)) } } }
-        if !wanted {
+        // The picture goes on without it, and coming back later the music would be behind.
+        if isDawning, isSounding, !isHere { return endDawn() }
+        let isBusy = work != nil || hope != nil || isSounding || isDawning, isHere = isHere, wanted = isBusy && isOn && !isListening && isHere, looks = wanted || isDawnNear && isOn && isHere
+        if looks, watch == nil { watch = Task { [weak self] in while !Task.isCancelled, let self { await self.look(); try? await Task.sleep(for: .seconds(2), tolerance: .seconds(0.3)) } } }
+        if !looks {
             watch?.cancel()
             watch = nil
             isAlone = false
@@ -127,7 +170,12 @@ final class Music {
     private func look() async {
         let (others, isSilent) = await Task.detached(priority: .utility) { (Loudspeaker.others(), Loudspeaker.isSilent()) }.value
         guard !Task.isCancelled else { return }
-        let wasAlone = isAlone, isBusy = !others.isEmpty || NSWorkspace.shared.isVoiceOverEnabled
+        var isBusy = !others.isEmpty || NSWorkspace.shared.isVoiceOverEnabled
+        #if DEBUG
+        // `CHINNI_MUSIC=mute:alone`: whatever else is heard on this Mac.
+        if ProcessInfo.processInfo.environment["CHINNI_MUSIC"] == "mute:alone" { isBusy = false }
+        #endif
+        let wasAlone = isAlone
         // A short ping from a messenger does not stop what is being played.
         isAlone = !isSilent && (!isBusy || wasAlone && !hadOthers)
         hadOthers = isBusy
@@ -196,6 +244,8 @@ final class MusicPlayer: @unchecked Sendable {
     private var buffers: [AVAudioPCMBuffer] = [], turn = 0, waiting = 0
     /// Frames made so far. This is the clock of the music.
     private var frame = 0
+    /// The first of them that this loudspeaker has got.
+    private var began = 0
     /// Goes up when the loudspeaker is let go of: what the old one still has to say does not count.
     private var life = 0
     private var loud: Float = 0, aim: Float = 0, pace: Float = 0
@@ -257,6 +307,25 @@ final class MusicPlayer: @unchecked Sendable {
             score.playAll(frame)
             wake()
         }
+    }
+    func dawn(_ heard: @escaping @MainActor (Double?) -> Void) {
+        queue.async { [self] in
+            @Sendable func tell(_ time: Double?) { DispatchQueue.main.async { MainActor.assumeIsolated { heard(time) } } }
+            guard prepare() else { tell(nil); return giveUp() }
+            let first = score.playDawn(frame)
+            wake()
+            hear(first, tries: 20, tell)
+        }
+    }
+    func leaveDawn() { queue.async { [self] in score.leave(frame, 0.35) } }
+    /// When a frame that has been sent is heard: the loudspeaker says so once it has begun.
+    private func hear(_ first: Int, tries: Int, _ tell: @escaping @Sendable (Double?) -> Void) {
+        guard let engine, tries > 0 else { return tell(nil) }
+        if let now = node.lastRenderTime, now.isHostTimeValid, now.isSampleTimeValid, let own = node.playerTime(forNodeTime: now), own.sampleTime > 0 {
+            let ahead = Double(first - began) - Double(own.sampleTime)
+            return tell(AVAudioTime.seconds(forHostTime: now.hostTime) + ahead / MusicScore.rate + engine.outputNode.presentationLatency)
+        }
+        queue.asyncAfter(deadline: .now() + 0.02) { [weak self] in self?.hear(first, tries: tries - 1, tell) }
     }
     func play(_ goal: Float, leaving seconds: Double) {
         queue.async { [self] in
@@ -332,6 +401,7 @@ final class MusicPlayer: @unchecked Sendable {
                     queue.async { self.changeOver() }
                 }
                 self.engine = engine
+                began = frame
                 try engine.start()
                 node.play()
             }
