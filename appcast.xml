@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+  <channel>
+    <title>Cubeam</title>
+    <item>
+      <title>0.21.0</title>
+      <pubDate>Mon, 28 Dec 2026 17:18:26 +0000</pubDate>
+      <sparkle:version>0.21.0</sparkle:version>
+      <sparkle:shortVersionString>0.21.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+      <description sparkle:format="plain-text"><![CDATA[Flutter fayllari himoyada 🛟 Bobur qutqardi
+Tekşiriş borişi körinadi ⏳ Bobur kutib çarçagandi
+Fikr ketayotgani bilinadi 👆 Bobur yana bosib kördi
+Boş sahifaga yöl bor 🧭 Bobur adaşib qolgandi
+Iş tugasa, boş sahifa oçiladi 🏠 Bobur uyga ketdi
+"Fikr" hamma sahifada 📣 Bobur yana yozadi
+Anonim maʼlumot, faqat ruxsat bilan
+Maxfiylik siyosati saytda]]></description>
+      <notes-ru><![CDATA[Файлы Flutter под защитой 🛟 Бобур спасает
+Виден ход проверки ⏳ Бобур устаёт ждать
+Видно, что отзыв уходит 👆 Бобур жмёт ещё раз
+Есть путь на главную 🧭 Бобур ищет выход
+Всё убрано, открыта главная 🏠 Бобуру пора домой
+«Отзыв» на каждой странице 📣 Бобур пишет снова
+Анонимные данные, только с разрешения
+Политика конфиденциальности на сайте]]></notes-ru>
+      <notes-en><![CDATA[Flutter files are protected 🛟 Bobur to the rescue
+Scan progress is shown ⏳ Bobur ran out of tea
+You can see feedback going 👆 Bobur clicked again
+There is a way back Home 🧭 Bobur got lost
+All clean, Home opens 🏠 Bobur went home too
+Feedback on every page 📣 Bobur has more to say
+Anonymous data, only with permission
+Privacy policy on the site]]></notes-en>
+      <enclosure url="https://github.com/AlbatrosPromotions/Cubeam/releases/download/v0.21.0/Cubeam.zip" type="application/octet-stream" sparkle:edSignature="kuav46gk+/41Cwy8lqwXvrgZKiIaboR4Qb2Luf/ESJOz52Z6gZHbAEo/quQv4Nb5AyHcGw5yTrx7lT0OsGQ5Bg==" length="25124751"></enclosure>
+    </item>
+  </channel>
+</rss><!-- sparkle-signatures:
+edSignature: XotBZh+KOJdV7Hj06E55Fd6QQbVf94R7TaOmYn8FvgCA+bz5+MO4Jg4bk36jG4D0GAmeoZdz04Wid29axWz7Bg==
+length: 2588
+-->
