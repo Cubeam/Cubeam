@@ -1,6 +1,7 @@
 # Tarix
 
 ## Keyingi versiya
+- Repo `github.com/Cubeam/Cubeam` ga koʻchdi. Ilova yangilanishni `cubeam.app` dan soʻraydi, oldin GitHubdagi relizdan olardi. Eski nusxalar eski manzildan shu versiyaga oʻtadi.
 - Yangilanish alohida oyna emas, bosh oynaning oʻz sahifasi. Har yangilik qatorida fakt, belgi va kim topgani turadi, kub har hazilni oʻzi oʻynab koʻrsatadi. Bu koʻrinishni foydalanuvchi keyingi yangilanishda koʻradi: sahifani eski versiya chizadi.
 - Yuklash, tekshirish va oʻrnatish kub nurida koʻrinadi: yuklanganicha nur koʻtariladi, tekshirilayotganda kubdan oʻtadi, oʻrnatilayotganda kub yopilib aylanadi. Internet uzilsa, "Qayta uriniş" chiqadi, oldin sahifani yopib, boshidan boshlash kerak edi. Qayta ochilgandan keyin bir marta "Cubeam X örnatildi" yoziladi.
 - Imzosi notoʻgʻri fayl kelsa, sababi aniq aytiladi: "Yuklangan fayl imzosi tasdiqlanmadi". Oldin umumiy "örnatilmadi" chiqardi.

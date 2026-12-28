@@ -1,7 +1,7 @@
 # Cubeam
 
 macOS uchun tozalash ilovasi (SwiftUI, Swift 6, SwiftPM, macOS 15+, faqat M chipli Mac: Intel va Windows haqida oʻylanmaydi, M1 asos). Interfeys oʻzbekcha, 2026-yil oktabrda qabul qilingan yangi alifboda: Ö Ğ Ş Ç, tutuq belgisi `ʼ`, "ng" oʻzgarmaydi. Fayl nomi, yoʻl, buyruq va `branch` kabi atamalar oʻz holicha. Ruscha va inglizcha tarjimasi bor: yangi matn `tr("…")` ichida va `Translations.swift` da uch tilda.
-Nomi hamma tilda "Cubeam" (2026-12-26 gacha "Çinni"), fayl `Cubeam.app`. Ichki nomlar eskicha: bundle id `uz.chinni.app`, dastur, papka va turlar `Chinni`. Ularni oʻzgartirma: yangilanish, ruxsatlar va saqlangan sozlamalar shunga bogʻliq (`docs/architecture.md`, "Nomi"). Repo 2026-12-28 dan `Cubeam`; `chinni` nomli yangi repo ochma va `SUFeedURL` ga tegma: eski nusxalar yangilanishni eski manzildan yoʻnaltirish orqali oladi.
+Nomi hamma tilda "Cubeam" (2026-12-26 gacha "Çinni"), fayl `Cubeam.app`. Ichki nomlar eskicha: bundle id `uz.chinni.app`, dastur, papka va turlar `Chinni`. Ularni oʻzgartirma: yangilanish, ruxsatlar va saqlangan sozlamalar shunga bogʻliq (`docs/architecture.md`, "Nomi"). Repo 2026-12-29 dan `github.com/Cubeam/Cubeam`. Eski `AlbatrosPromotions/Cubeam` ochiq turadi, oʻchirilmaydi va u hisobda `chinni` nomli repo ochilmaydi: 0.21.0 gacha nusxalar yangilanishni oʻsha yerdan oladi, keyingilari `cubeam.app/appcast.xml` dan (`docs/architecture.md`, "Yangilanish"). Yangi repoda branch nomi `claude/` bilan boshlanmaydi: u pull request sahifasida qoladi.
 Tanishlarga tekin tarqatiladi. Asosiy koʻrinishi nur sochadigan kub, rangi bitta: moviy.
 
 ## Buyruqlar

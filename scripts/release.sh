@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Makes dist/release.noindex/<version>: the zip and the signed appcast.xml the app reads, and the disk image for those who download it first.
 #   scripts/release.sh 0.4.0            only prepares the files
-#   scripts/release.sh 0.4.0 --publish  also puts them on GitHub, so every copy of the app will offer the update
+#   scripts/release.sh 0.4.0 --publish  also puts them on GitHub and the list on cubeam.app, so every copy of the app will offer the update
 # Write docs/releases/0.4.0.txt first: one line per change, in the new alphabet. The app shows it as is.
 # docs/releases/0.4.0.ru.txt and 0.4.0.en.txt are the same in Russian and English; without them everyone reads Uzbek.
 # The signing key is in the login keychain under the account "chinni". KEY_FILE replaces it in tests.
@@ -11,7 +11,8 @@ version="${1:?version}"
 [[ "$version" =~ '^[0-9]+\.[0-9]+\.[0-9]+$' ]] || { echo "version must look like 0.4.0"; exit 1; }
 notes="${NOTES:-docs/releases/$version.txt}"
 [[ -s "$notes" ]] || { echo "missing $notes"; exit 1; }
-base="${BASE_URL:-https://github.com/AlbatrosPromotions/Cubeam/releases/download/v$version}"
+repo=Cubeam/Cubeam
+base="${BASE_URL:-https://github.com/$repo/releases/download/v$version}"
 tools=.build/artifacts/sparkle/Sparkle/bin
 key=(--account chinni); [[ -n "${KEY_FILE:-}" ]] && key=(--ed-key-file "$KEY_FILE")
 
@@ -71,6 +72,15 @@ if [[ "${2:-}" == "--publish" ]]; then
   done
   # Links to the newest version that people already have ask for the old name.
   cp "$out/Cubeam.zip" "$out/Chinni.zip"
-  gh release create "v$version" "$out/Cubeam.dmg" "$out/Cubeam.zip" "$out/Chinni.zip" "$out/appcast.xml" --repo AlbatrosPromotions/Cubeam \
-    --target "$(git rev-parse HEAD)" --title "Cubeam $version" --notes-file "$page"
+  files=("$out/Cubeam.dmg" "$out/Cubeam.zip" "$out/Chinni.zip" "$out/appcast.xml")
+  gh release create "v$version" "${files[@]}" --repo "$repo" --target "$(git rev-parse HEAD)" --title "Cubeam $version" --notes-file "$page"
+  # Copies since then ask cubeam.app for the list. It comes last: from now on they offer this version.
+  list="repos/$repo/contents/appcast.xml"
+  gh api -X PUT "$list" -f branch=gh-pages -f message="Yangilaniş röyxati: $version" \
+    -f sha="$(gh api "$list?ref=gh-pages" --jq .sha)" -f content="$(base64 -i "$out/appcast.xml")" --silent
+  # Copies up to 0.21.0 ask the old repository. One version there is enough: it brings them to cubeam.app.
+  old=AlbatrosPromotions/Cubeam
+  if [[ "$(gh release view --repo "$old" --json tagName --jq .tagName)" == v0.21.0 ]]; then
+    gh release create "v$version" "${files[@]}" --repo "$old" --title "Cubeam $version" --notes-file "$page"
+  fi
 fi
