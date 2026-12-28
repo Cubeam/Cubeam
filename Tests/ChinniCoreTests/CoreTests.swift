@@ -92,6 +92,34 @@ final class Sandbox {
         for name in ["lost", "locked"] { #expect(r[name]?.verdict == .blocked, "\(name)") }
     }
 
+    /// `git status` says nothing about a file it was told to leave alone, nor about what a filter takes out of one.
+    @Test func whatGitKeepsSilentAboutIsNotSafe() async throws {
+        let s = try Sandbox(), repo = try s.repository(), marks = ["skip-worktree", "assume-unchanged"]
+        for mark in marks {
+            let w = try s.worktree(mark, in: repo)
+            try s.git.run(["update-index", "--" + mark, "a.txt"], in: w); try s.age(w, days: 10)
+        }
+        let before = try await s.scanWorktrees()
+        #expect(marks.allSatisfy { before[$0]?.verdict == .safe && before[$0]?.preselected == true })
+        for mark in marks {
+            let w = try #require(before[mark]).url
+            try "faqat şu yerda".write(to: w.appending(path: "a.txt"), atomically: true, encoding: .utf8); try s.age(w, days: 10)
+            // A list from before the change does not take it away either.
+            await #expect(throws: SafetyError.self, "\(mark)") { try await s.remover().moveToTrash(before[mark]!) }
+            #expect(s.exists(w.appending(path: "a.txt")))
+        }
+        try s.git.run(["config", "filter.kalit.clean", "sed s/=.*/=/"], in: repo)
+        try "*.sozlama filter=kalit\n".write(to: repo.appending(path: ".gitattributes"), atomically: true, encoding: .utf8)
+        try "kalit=\n".write(to: repo.appending(path: "ilova.sozlama"), atomically: true, encoding: .utf8)
+        try s.git.run(["add", "."], in: repo); try s.git.run(["commit", "-qm", "filter"], in: repo); try s.git.run(["push", "-q", "origin", "main"], in: repo)
+        let f = try s.worktree("filter", in: repo)
+        try "kalit=12345\n".write(to: f.appending(path: "ilova.sozlama"), atomically: true, encoding: .utf8)
+        try s.git.run(["add", "."], in: f); try s.age(f, days: 10)
+        #expect(try s.git.run(["status", "--porcelain"], in: f).isEmpty)
+        let after = try await s.scanWorktrees()
+        for n in marks + ["filter"] { #expect(after[n]?.verdict == .review && after[n]?.preselected == false, "\(n)") }
+    }
+
     @Test func ignoredFileCopiedFromMainFolderIsFine() async throws {
         let s = try Sandbox(), repo = try s.repository()
         try s.file(".env", in: repo)
@@ -193,6 +221,31 @@ final class Sandbox {
         #expect(items.first { $0.url.lastPathComponent == "com.open.app" }?.preselected == false)
         let removed = try await s.remover().moveToTrash(try #require(items.first { $0.url.lastPathComponent == "com.a.app" }))
         #expect(s.exists(removed.trashed) && s.exists(s.workspace.library.appending(path: "Caches/com.apple.Safari/d")))
+    }
+
+    /// Some programs keep a sign-in or an unsaved document in the folder for caches. It is listed with the reason, and nobody ticks it for the person.
+    @Test func whatIsNoCacheAmongTheCachesIsNotTicked() async throws {
+        let s = try Sandbox(), caches = "Library/Caches/"
+        for n in ["com.engine.app", "com.editor.app", "com.writer.app", "com.plain.app", "com.late.app"] { try s.file(caches + n + "/Cache/a.bin", bytes: 1_200_000) }
+        try s.file("Library/Logs/com.plain.app/1.log", bytes: 1_200_000)
+        // The name of an app that is installed here says whose the folder is, and nothing against it.
+        try s.file(caches + "com.plain.app/org.sparkle-project.Sparkle/Installation/a", bytes: 10); try s.file(caches + "com.plain.app/Cache.db", bytes: 10)
+        try s.file(caches + "com.engine.app/EBWebView/Default/Cookies"); try s.file(caches + "com.editor.app/Autosave/film.bin"); try s.file(caches + "com.writer.app/Mening kitobim.docx")
+        let items = try await JunkScanner(s.workspace, runningApps: []).scan { _ in }, by = Dictionary(grouping: items, by: \.url.lastPathComponent)
+        #expect(items.count == 6 && by["com.plain.app"]?.count == 2)
+        for i in by["com.plain.app"]! + by["com.late.app"]! { #expect(i.verdict == .safe && i.preselected, "\(i.url.path)") }
+        #expect(by["com.engine.app"]?.first?.note == "Içida hisobga kiriş maʼlumoti bor")
+        for n in ["com.engine.app", "com.editor.app", "com.writer.app"] {
+            let i = try #require(by[n]?.first)
+            #expect(i.verdict == .review && !i.preselected && Reason.of(i) == nil && !QuickClean.fits(i), "\(n)")
+        }
+        // It came in after the list was made.
+        let late = try #require(by["com.late.app"]?.first), letter = try s.file(caches + "com.late.app/Unsaved/xat.txt")
+        await #expect(throws: SafetyError.self) { try await s.remover().moveToTrash(late) }
+        #expect(s.exists(letter))
+        // Somebody who read the reason and ticked it may.
+        _ = try await s.remover().moveToTrash(try #require(by["com.engine.app"]?.first))
+        #expect(!s.exists(s.workspace.home.appending(path: caches + "com.engine.app")))
     }
 
     @Test func cachesCarryTheNameOfTheirApp() {

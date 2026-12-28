@@ -31,6 +31,15 @@ public struct JunkScanner: Sendable {
 
     static let open: Phrase = "Ilova oçiq. Avval uni yoping"
 
+    /// Why a folder is not ticked although it lies among the caches. nil: nothing in it would be missed.
+    static func stranger(in url: URL) -> Phrase? {
+        switch OriginContents.stranger(in: url.path) {
+        case .signIn: "Içida hisobga kiriş maʼlumoti bor"
+        case .work: "Içida hujjat yoki saqlanmagan fayl bölişi mumkin"
+        case nil: nil
+        }
+    }
+
     /// Named after an app that is open now, or after a part of it.
     static func isOpen(_ url: URL, _ running: Set<String>) -> Bool {
         let name = url.lastPathComponent
@@ -68,8 +77,10 @@ public struct JunkScanner: Sendable {
             let measure = try TreeWalker.measure(url), size = measure.size
             guard size >= 1_000_000 else { return nil }
             meter.note(path: url.path, bytes: size, items: 1)
-            let item = CleanItem(url: url, kind: .junk, name: names.name(for: name) ?? name, group: root.group, note: root.note,
-                                 size: size, lastUsed: measure.newest == .distantPast ? nil : measure.newest, verdict: root.verdict, preselected: root.verdict == .safe)
+            // The name of the folder promises nothing: some programs keep a sign-in or what nobody has saved yet among their caches.
+            let stranger = Self.stranger(in: url), verdict = stranger == nil ? root.verdict : max(root.verdict, .review)
+            let item = CleanItem(url: url, kind: .junk, name: names.name(for: name) ?? name, group: root.group, note: stranger ?? root.note,
+                                 size: size, lastUsed: measure.newest == .distantPast ? nil : measure.newest, verdict: verdict, preselected: verdict == .safe)
             return Self.isHeld(url, running, open) ? item.waiting(Self.open) : item
         }
         return items.compactMap { $0 }.sorted { $0.size > $1.size }

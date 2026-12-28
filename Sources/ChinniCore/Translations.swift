@@ -3355,6 +3355,14 @@ Boşqa ilovaga ham kerak bölişi mumkin
 Может быть нужно другой программе
 Another app may need it
 
+Içida hisobga kiriş maʼlumoti bor
+Внутри есть данные для входа в аккаунт
+Holds account sign-in data
+
+Içida hujjat yoki saqlanmagan fayl bölişi mumkin
+Внутри может быть документ или несохранённый файл
+May hold a document or an unsaved file
+
 Vazifasi aniqlanmagan fayllar
 Файлы неизвестного назначения
 Files of unknown purpose

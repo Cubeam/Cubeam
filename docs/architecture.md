@@ -2,7 +2,7 @@
 
 ## Worktree qarori (`WorktreeScanner.inspect`)
 - Bloklanadi: ichida ishlayotgan jarayon bor, git qulflagan, commit faqat shu yerda (branch, tag, serverda yoʻq).
-- Koʻrib chiqiladi: saqlanmagan oʻzgarish, tugallanmagan merge/rebase, ichida boshqa repozitoriy, gitʼda yoʻq noyob fayl (`.env` kabi, asosiy papkada aynan nusxasi boʻlmasa), yuborilmagan commit.
+- Koʻrib chiqiladi: saqlanmagan oʻzgarish (git jim turadigani ham: `skip-worktree`, `assume-unchanged` va filtr yashirgani, `Git.editsItWasToldToHide`, `editsAFilterHides`), tugallanmagan merge/rebase, ichida boshqa repozitoriy, gitʼda yoʻq noyob fayl (`.env` kabi, asosiy papkada aynan nusxasi boʻlmasa), yuborilmagan commit.
 - Bexatar: qolgani. Oldindan belgilash uchun yana ikki shart: agent papkasida (`isAgentMade`: Claude, Codex, Cursor, Grok, Windsurf) va 3 kun tegilmagan.
 - Olib tashlashdan oldin hammasi qayta tekshiriladi. Yangi holat paydo boʻlsa, toʻxtaydi.
 - Bexatar worktreeʼning git yozuvi natija sahifasi yopilganda `git worktree remove` bilan olinadi (pastda, "Qaytarish"). Koʻrib chiqiladiganlarda yozuv qoladi, shunda Savatdan qaytarilsa ishlayveradi.
@@ -249,6 +249,7 @@ Agent ochgan worktreeʼning ishi GitHubʼga yetib borgach, uni soʻrab yoki soʻ
 - `Library/Caches` dagi papka nomi ilovaning ichki nomi. `AppNames` uni odam biladigan nomga aylantiradi: avval oʻrnatilgan ilovalar, keyin maʼlum nomlar roʻyxati, oxirida nomning oʻzidan taxmin. Bu faqat koʻrsatish uchun, oʻchirish yoʻl boʻyicha. Qidiruv papka nomi bilan ham topadi.
 - Ilova oxirgi qarashdan keyin ochilgan boʻlishi mumkin, shuning uchun `Remover` koʻchirishdan oldin yana soʻraydi (`JunkScanner.isOpen`). Katta faylni biror dastur yozayotgan yoki yurgizayotgan boʻlsa (`OpenFiles.workOn`), u ham joyida qoladi.
 - Cubeamʼning oʻz fayllari roʻyxatga tushmaydi (`ownBundleID`).
+- Papka nomi hech narsani kafolatlamaydi: baʼzi dastur kesh papkasida hisobga kirish maʼlumotini yoki saqlanmagan hujjatni saqlaydi. Shuning uchun belgilashdan oldin ichi oʻqiladi (`OriginContents.stranger`), topilsa sababi yozilib, belgilanmaydi. `Remover` ham koʻchirishdan oldin yana qaraydi. Papka ilovaning nomida ekani bu yerda ayb emas; `isCache` (`eraseAtOnce` uchun) qattiqroq va oʻzgarmagan.
 - Ichida `LocalHistory` bor papka (JetBrains, Android Studio) bu yerda chiqmaydi: u kod oʻzgarishlari tarixi, "Dasturchi axlati"da belgilanmagan holda turadi.
 
 ## Katta fayllar (`LargeFileScanner`, `ToolParts`)
@@ -277,6 +278,7 @@ Worktreeʼlar boʻlimining davomi: agentlardan qolgan hamma narsa bitta boʻlimd
 - Belgilanadi (`.safe`): dastur keshi, yangisi kelgan eski versiya, 3 kun tegilmagan vaqtinchalik papka. Dastur ochiq boʻlsa yoki fayl band boʻlsa, belgilanmaydi.
 - Belgilanmaydi (`.review`): 30 kun tegilmagan suhbat, 7 kunlik yordamchi agent yozuvlari, modellar, Cowork mashinasi, ichida repozitoriy bor vaqtinchalik papka.
 - Koʻrsatilmaydi: kirish kalitlari, sozlama, `memory`, reja, skill, plagin, Cursor va Codex suhbatlar roʻyxatini saqlaydigan bazalar, ochiq turgan suhbat, bir kundan yosh vaqtinchalik papka.
+- Ochiq suhbat `~/.claude/sessions/*.json` dan bilinadi. Yangi Claude Code vaqtinchalik papkani suhbat raqami bilan emas, undan hisoblangan 12 ta raqam bilan ataydi (`digits(of:)`: SHA-256 ning birinchi 8 bayti, 10¹² ga boʻlingandagi qoldiq; 2026-12-29 da ochiq suhbatlarning papkalari bilan solishtirilgan). Bu bilinmasa, uch kun jim turgan ochiq suhbatning fayllari belgilanib qoladi.
 - `Pieces`: koʻp fayldan iborat bitta qator (bitta loyihaning eski suhbatlari). Oʻchirish oldidan har biri qayta tekshiriladi: davom ettirilgan suhbat joyida qoladi. Savatga yo hammasi koʻchadi, yo bittasi ham (`Remover` ortga qaytaradi).
 - Claude Code terminaldagi suhbatlarni 30 kundan keyin oʻzi oʻchiradi, Claude ilovasidagilarni esa yoʻq. Joyning koʻpini suhbatning oʻzi emas, `subagents` va `tool-results` oladi.
 - Ollama modellari umumiy boʻlaklarga ega: faqat shu modelga tegishli boʻlaklar ketadi.

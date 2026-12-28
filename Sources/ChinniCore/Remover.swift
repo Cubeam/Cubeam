@@ -120,6 +120,8 @@ public struct Remover: Sendable {
         case .junk:
             if JunkScanner.isOpen(item.url, runningApps()) { throw SafetyError.appIsRunning }
             if await OpenFiles.isWorkedOn(item.url) { throw SafetyError.inUse }
+            // Something has come in since, or the list was made before anybody looked inside. Whoever was told of it and ticked it has decided.
+            if item.verdict == .safe, let stranger = JunkScanner.stranger(in: item.url) { throw SafetyError.changedSinceScan(stranger) }
         case .largeFile: if OpenFiles.recent(for: item.url).workOn(item.url) { throw SafetyError.inUse }
         }
 

@@ -26,13 +26,14 @@ import Testing
         #expect(!s.exists(r.trashed) && !s.exists(item.url))
     }
 
-    /// The list calls it a cache and ticks it. What lies in it says more, and then it only comes to the Trash, whole, and goes back from there.
+    /// Such a folder is not ticked. Whoever ticks it, or has an older list that calls it a cache, gets it to the Trash only, whole, and back from there.
     @Test(arguments: ["Cookies", "Browser/Cookies-journal", "Default/Login Data", "Default/Local State", "Default/Local Storage/leveldb/000003.log", "IndexedDB/https_x_0.indexeddb.leveldb/000003.log", "Cookies.binarycookies", "login.keychain-db", "credentials.json",
                       ".env", "Hisobot 2026.docx", "Smeta.xlsx", "Logo.psd", "repo/.git/HEAD", "Autosave/Kitob", "Drafts backup/bir"])
     func signInsAndDocumentsStayInTheTrash(_ extra: String) async throws {
         let s = try Sandbox(), item = try await cache(s, extra), r = try await s.remover().moveToTrash(item)
-        #expect(item.comesBack)
-        #expect(try !s.remover().eraseAtOnce(r))
+        #expect(item.verdict == .review && !item.preselected && !item.comesBack)
+        let older = CleanItem(url: item.url, kind: .junk, name: item.name, group: item.group, size: item.size, verdict: .safe, preselected: true)
+        #expect(try older.comesBack && !s.remover().eraseAtOnce(r) && !s.remover().eraseAtOnce(Removed(item: older, trashed: r.trashed)))
         #expect(s.exists(r.trashed?.appending(path: extra)))
         try s.remover().putBack(r)
         #expect(s.exists(item.url.appending(path: extra)))

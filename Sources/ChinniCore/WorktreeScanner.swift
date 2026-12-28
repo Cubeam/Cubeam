@@ -131,6 +131,9 @@ public struct WorktreeScanner: Sendable {
             let status = try git.run(["status", "--porcelain", "-z", "--untracked-files=normal"], in: url)
             let changed = status.split(separator: "\0").count
             if changed > 0 { return state(.review, "Saqlanmagan özgarişlar: \(changed) ta fayl") }
+            // Git was told to be silent about these, and a filter keeps what it takes out of a file to itself. Both are only here.
+            let hidden = try git.editsItWasToldToHide(url) + git.editsAFilterHides(url)
+            if hidden > 0 { return state(.review, "Saqlanmagan özgarişlar: \(hidden) ta fayl") }
 
             let gitFolder = URL(filePath: try git.run(["rev-parse", "--absolute-git-dir"], in: url).trimmingCharacters(in: .newlines))
             for unfinished in Self.unfinished

@@ -70,12 +70,19 @@ public struct OriginContents: Sendable {
         let all = Reader(owner: Owner(team: nil, ids: []), home: "", isPlace: false, known: []).cached(path)
         return all.allSatisfy { $0.kind == .renewable } && !Reader.holdsSignIn(path)
     }
+    /// What lies there and is no cache. A folder there is called after its app, so nobody is asked whose it is.
+    enum Stranger { case signIn, work }
+    static func stranger(in path: String) -> Stranger? {
+        let all = Reader(owner: Owner(team: nil, ids: []), home: "", isPlace: false, known: [], asksWhose: false).cached(path)
+        return Reader.holdsSignIn(path) ? .signIn : all.allSatisfy { $0.kind == .renewable } ? nil : .work
+    }
     public func bytes(_ kind: Kind) -> Int64 { pieces.reduce(0) { $0 + ($1.kind == kind ? $1.bytes : 0) } }
 
     // MARK: Reading
 
     private struct Reader {
         let owner: Owner, home: String, isPlace: Bool, known: Set<String>
+        var asksWhose = true
 
         func read(_ path: String) -> [Piece] {
             var st = stat()
@@ -126,7 +133,7 @@ public struct OriginContents: Sendable {
             // Steam keeps itself in a folder that is a program in all but its name.
             if Self.bundles.contains((path as NSString).pathExtension.lowercased()) || names.contains("Contents") && access(path + "/Contents/Info.plist", F_OK) == 0 && access(path + "/Contents/MacOS", F_OK) == 0, let s = Signature.read(URL(filePath: path)), owner.made(s) { return whole(.renewable, .ownCode) }
             if names.contains("package.json") || names.contains("manifest.json"), Gallery.has(path, names) { return whole(.renewable, .gallery) }
-            if owner.guests.contains(path) || InnerData.isGuest(path, owner) { return whole(.unknown, .guest) }
+            if owner.guests.contains(path) || asksWhose && InnerData.isGuest(path, owner) { return whole(.unknown, .guest) }
             if given == .profile, !owner.talks, InnerData.isOwnPages(path) { return whole(.unknown, .none) }
             if names.contains("lib"), Published.isInShop(path) { return whole(.renewable, .gallery) }
             // A whole release of the owner as it was unpacked: its engine carries the owner's signature, and nothing was touched since.
@@ -182,7 +189,7 @@ public struct OriginContents: Sendable {
             if OriginWitness.isSecret(path, name) { return say(.work, .secret) }
             if OriginWitness.isWork(name) { return say(.work, .document) }
             if Treasure.isDisk(name, st) { return say(.work, .database) }
-            if owner.guests.contains(path) || !owner.strangers.isEmpty && Marks.origin(path).map(owner.strangers.contains) == true || InnerData.isGuest(path, owner) { return say(.unknown, .guest) }
+            if owner.guests.contains(path) || !owner.strangers.isEmpty && Marks.origin(path).map(owner.strangers.contains) == true || asksWhose && InnerData.isGuest(path, owner) { return say(.unknown, .guest) }
             if given == .log, Self.isTalk(path) { return say(.unknown, .none) }
             if InnerData.isWallet(name) { return say(.work, .secret) }
             if let given { return given == .settings ? settings(path, st, say) : say(given == .profile ? .inner : .renewable, given) }
