@@ -92,7 +92,7 @@ Har versiyaga egasining oʻz roziligi kerak. `--publish` shu tartibda ishlaydi:
 - Chiqargandan keyin qaraladi: `cubeam.app/appcast.xml` va eski `chinni/releases/latest/download/appcast.xml` yangi versiyani aytadimi, `sign_update --account chinni --verify` ikkalasini qabul qiladimi, ikkala repodagi `latest/download/Cubeam.dmg` ochiladimi.
 - Eski repo, uning relizlari va undagi `appcast.xml` **oʻchirilmaydi**, repo yopiq yoki arxiv qilinmaydi: yangilanmagan nusxalar yoʻlsiz qoladi. Pull requestlari ataylab yopilgan. Bu faqat egasining alohida qarori bilan oʻzgaradi.
 - Yarmida toʻxtasa, `--publish` boshidan yurgizilmaydi (u fayllarni qayta yigʻadi, imzo ham boshqa boʻladi). Qolgan qadam skriptdagi buyruq bilan qoʻlda qilinadi.
-- 2–4-qadamlar haqiqiy chiqarishda hali ishlatilmagan (2026-12-29). 0.21.0 → keyingi versiya → undan keyingisi yoʻli sinov nusxasida oʻtgan.
+- Bu yoʻl bilan birinchi boʻlib 0.22.0 chiqdi (2026-12-29): ikkala manzil, imzolar va ikkala repodagi fayllar tekshirildi, `cubeam.app` yangi roʻyxatni bir daqiqadan keyin berdi. Avval 0.21.0 → 0.22.0 → 0.23.0 yoʻli Developer ID bilan imzolangan sinov nusxasida oʻtdi (`CHINNI_SIGN_IDENTITY`).
 
 ## Oʻrnatish oynasi (`Cubeam.dmg`)
 - Birinchi marta yuklab oluvchilar uchun: ikki marta bosilsa, bezatilgan oyna ochiladi, Cubeam oʻngdagi Applications ustiga sudraladi. Yangilanish unga tegmaydi: Sparkle avvalgidek `Cubeam.zip` ni oladi, shuning uchun zip har relizda qoladi.
