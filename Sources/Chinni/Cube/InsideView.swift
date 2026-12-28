@@ -368,6 +368,8 @@ private struct InsideTitle: View {
         default:
             if app.isRefused(part) { return tr("Bu bölimni tekşiriş uçun diskka ruxsat kerak") }
             let sum = app.whole(part)
+            // "Nothing was found" above a sum would leave whoever reads it asking what that sum is.
+            if sum > 0, !hasLeft { return app.restLine(part) }
             return sum > 0 ? tr("\(section), jami \(Format.size(sum))") : section
         }
     }
@@ -455,7 +457,9 @@ private struct InsideFoot: View {
         else if part == .ice, app.freezer.projects == nil { Button(tr("Tekşiriş")) { app.scan(.freezer) }.keyboardShortcut(.defaultAction).disabled(app.isLooking(.freezer)) }
         else {
             let size = app.goingSize(part, in: list), hasSome = list != nil || app.shelves(part).contains { $0.size > 0 }
-            if size > 0 || hasSome {
+            // Under a page without a row there is nothing to press.
+            if size == 0, part.opensAsList, app.inside.query.isEmpty, app.flat(part).isEmpty { EmptyView() }
+            else if size > 0 || hasSome {
                 let isOff = size == 0 || part == .ice && (app.freezer.isBusy || need != nil), word = part == .ice ? tr("Muzlatiş") : isDirect ? tr("Öçiriş") : tr("Savatga")
                 // With ⌘: Return alone, pressed twice, would go through the question as well.
                 Button(list == nil || size == 0 ? word : word + " " + Format.size(size), action: confirm).keyboardShortcut(.return, modifiers: .command).disabled(isOff)

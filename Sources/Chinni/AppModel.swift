@@ -106,17 +106,17 @@ struct Outcome: Equatable {
 
 extension ListOrder {
     var title: String {
-        switch self {
-        case .size: tr("Kattasi oldin")
-        case .date: tr("Eskisi oldin")
-        case .name: tr("Nomi böyiça")
+        switch column {
+        case .size: isReversed ? tr("Kiçigi oldin") : tr("Kattasi oldin")
+        case .date: isReversed ? tr("Yangisi oldin") : tr("Eskisi oldin")
+        case .name: isReversed ? tr("Nomi böyiça, oxiridan") : tr("Nomi böyiça")
         }
     }
-    static func of(_ s: Section) -> [ListOrder] {
+    static func of(_ s: Section) -> [Column] {
         switch s {
-        case .large, .agents, .developer, .copies, .apps: [.size, .date, .name]
-        // Caches are written to all the time, so there a date says nothing.
-        case .junk: [.size, .name]
+        case .large, .agents, .developer, .copies, .apps, .freezer: [.size, .date, .name]
+        // Caches are written to all the time, so there a date says nothing. Nor has a folder of the disk one.
+        case .junk, .map: [.size, .name]
         default: []
         }
     }
@@ -167,7 +167,7 @@ final class SectionModel: Identifiable {
     var order: ListOrder {
         didSet {
             guard order != oldValue else { return }
-            UserDefaults.standard.set(order.rawValue, forKey: "order." + section.rawValue)
+            UserDefaults.standard.set(order.word, forKey: "order." + section.rawValue)
             layOut()
         }
     }
@@ -265,7 +265,7 @@ final class SectionModel: Identifiable {
 
     init(_ section: Section) {
         self.section = section
-        order = UserDefaults.standard.string(forKey: "order." + section.rawValue).flatMap(ListOrder.init).flatMap { ListOrder.of(section).contains($0) ? $0 : nil } ?? .size
+        order = UserDefaults.standard.string(forKey: "order." + section.rawValue).flatMap(ListOrder.init(word:)).flatMap { ListOrder.of(section).contains($0.column) ? $0 : nil } ?? .size
     }
 
     /// `keeping` replaces the usual preselection: in search a tick is the one of the section the thing is from.
@@ -349,12 +349,12 @@ final class SectionModel: Identifiable {
         if section == .copies {
             groups = groups.map { g in
                 var g = g
-                g.sets = order == .size ? g.sets.sorted { $0.size > $1.size } : g.sets.sorted { order.comes($0.kept, $1.kept) }
+                g.sets = order.sorted(g.sets) { ($0.size, $0.kept.lastUsed, $0.kept.name) }
                 return g
             }
             return
         }
-        apps = order == .size ? apps.sorted { $0.total > $1.total } : apps.sorted { order.comes($0.app, $1.app) }
+        apps = order.sorted(apps)
         let found = items.filter(isAtSpot)
         // When everything is from there, the usual groups say more.
         let first = found.count < items.count ? Set(found.map(\.id)) : []

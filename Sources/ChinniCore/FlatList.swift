@@ -19,7 +19,7 @@ public struct FlatList: Sendable, Equatable {
         let rows = order.sorted(found.filter { !$0.isGone && Self.lets($0, through: only, now: now) })
         (apps, near) = Self.parted(rows) { ([$0.app] + $0.leftovers).contains(where: isNear) }
         // Nobody knows when they were opened, so there the largest stay first.
-        if only == nil { gone = (order == .name ? order : .size).sorted(found.filter(\.isGone)) }
+        if only == nil { gone = (order.column == .date ? .size : order).sorted(found.filter(\.isGone)) }
         size = (gone + apps).reduce(0) { $0 + $1.total }
     }
 
@@ -27,6 +27,14 @@ public struct FlatList: Sendable, Equatable {
         let rows = order.sorted(all.filter { (only == nil || Reason.of($0) == only) && $0.matches(query) })
         (files, near) = Self.parted(rows, isNear)
         size = files.reduce(0) { $0 + $1.size }
+    }
+
+    /// A word that leads to nothing is not there. The one that is chosen stays, or the page would change under whoever has just emptied it.
+    public static func words(_ all: [Reason?], with found: Set<Reason>, chosen: Reason?) -> [Reason?] {
+        all.filter { w in
+            guard let w, w != chosen else { return true }
+            return found.contains(w) || w == .month && found.contains(.halfYear)
+        }
     }
 
     /// Whatever nobody opened for half a year was not opened for a month either.
@@ -60,11 +68,5 @@ extension InstalledApp {
 
 extension ListOrder {
     /// By what the row of an app says: all it takes together, and the day it was opened. One without a day comes last.
-    public func sorted(_ apps: [InstalledApp]) -> [InstalledApp] {
-        switch self {
-        case .size: apps.sorted { $0.total > $1.total }
-        case .date: apps.sorted { ($0.opened ?? .distantFuture, $1.total) < ($1.opened ?? .distantFuture, $0.total) }
-        case .name: apps.sorted { comes($0.app, $1.app) }
-        }
-    }
+    public func sorted(_ apps: [InstalledApp]) -> [InstalledApp] { sorted(apps) { ($0.total, $0.opened, $0.app.name) } }
 }

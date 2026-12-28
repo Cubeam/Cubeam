@@ -299,6 +299,7 @@ Worktreeʼlar boʻlimining davomi: agentlardan qolgan hamma narsa bitta boʻlimd
 - Ollama modellari umumiy boʻlaklarga ega: faqat shu modelga tegishli boʻlaklar ketadi.
 - Cowork mashinasidan `machineKeeps` dagilar qoladi: suhbatlar `sessiondata.img` da. Qolganini Claude qayta yuklaydi, degan taxmin haqiqiy ilovada sinalmagan.
 - `~/.cache/huggingface` ni butunligicha olma: kirish kaliti (`token`) shu papkada.
+- Qator izohi 40 harfdan oshmasin: 980 nuqtali oynada uzunroqi kesiladi va muhim soʻz ("qayta tiklab bölmaydi") koʻrinmay qoladi.
 - Sinash: `Chinni --agents` haqiqiy Macʼda nima topilishini yozadi, hech narsaga tegmaydi. `CHINNI_WALK=agents:results CHINNI_LIST=chats` bitta sababning roʻyxatini ochadi.
 
 ## Bir xil fayllar (`CopyScanner`, `Copies.swift`)
@@ -547,7 +548,7 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - `filling`: qaysi boʻlimni hozir kim oʻqiyapti. Bir boʻlim ikki marta baravar oʻqilmaydi: ikkinchisi birinchisini kutadi.
 
 ## Roʻyxat tartibi va tasdiqlash (`Sources/ChinniCore/ListOrder.swift`, `Sources/Chinni/ResultsView.swift`)
-- `ListOrder`: hajm, sana, nom. Tartib belgilarga tegmaydi, vaqtincha fayl oʻz loyiha nusxasi ostida qoladi, sanasi nomaʼlum narsa "eskisi oldin"da oxirida turadi. Tanlov `order.<boʻlim>` kalitida. Katta fayllarning turi (`FileSort`) faqat nom oxiridan aniqlanadi, fayl ochilmaydi.
+- `ListOrder`: ustun (hajm, sana, nom) va yoʻnalishi. Turgan ustun yana bosilsa, tartib teskari boʻladi (`pressed`), strelka shuni koʻrsatadi. Tartib belgilarga tegmaydi, vaqtincha fayl oʻz loyiha nusxasi ostida qoladi, sanasi nomaʼlum narsa ikki tomonga ham oxirida turadi. Tanlov `order.<boʻlim>` kalitida, teskarisi oldida `-` bilan (`-size`). Guruhlar joyida qoladi, ichi saralanadi. Hamma roʻyxat bitta qoidadan oʻtadi (`sorted`): ilovalar, bir xil fayllar, muzlatgich, disk. Diskda "kiçik fayllar" qatori doim oxirida. Katta fayllarning turi (`FileSort`) faqat nom oxiridan aniqlanadi, fayl ochilmaydi.
 - `ConfirmSheet.parts`: bosh sahifada boʻlimlar, ilovalarda har ilova qoldiqlari bilan, qolganida roʻyxat guruhlari. Oynada belgi olinsa, roʻyxatdagi belgi ham olinadi; qator oynada qoladi, qaytarib belgilasa boʻladi. Ikki roʻyxatda belgilangan narsa bitta qator, belgisi ikkalasida birga oʻzgaradi (`twins`).
 - `InstalledApp.opened`: macOS bilgan oxirgi ochilish sanasi (`kMDItemLastUsedDate`). Yoʻq boʻlsa hech narsa yozilmaydi: papka sanasi ochilganini bildirmaydi.
 
@@ -621,7 +622,7 @@ Boʻlak ochilganda u oldinga chiqib, sabablari boʻyicha yana kubga boʻlinadi. 
 - `InsideModel`: nima ochiq (`list`), roʻyxat qanday boʻlingan (`way`: sababi, turi, eskiligi), qidiruv. `facts` kubga, `names` soʻzlarga, `rows` roʻyxatga beradi. Qatorlar faqat biror narsa oʻzgarganda qayta yigʻiladi.
 - Ochiq roʻyxat `InsideView` ga `CubeRoom` dan beriladi. Uni ichkarida oʻqisang, `current` bilan birga oʻzgarganda sahifa eskicha qolib, kub chetga ketib qoladi (shunday boʻlgan).
 - `InsideBody`: boʻlaklarning joyi, ochilishi va nomlarning oʻrni. Chap va oʻng har doim bir xil: `Chinni --inside` 370 dan ortiq holatni toʻrt xil oynada tekshiradi, `InsideTests` shuni yurgizadi. Boʻlaklar yoki sarlavha joyini oʻzgartirsang, avval shuni yurgiz.
-- "Ilovalar" va "Katta fayllar" boʻlaklarga boʻlinmaydi (`CubePart.opensAsList`): odam ularga roʻyxatni koʻrgani kiradi. `FlatListView` butun kubning yonida (`stand = .beside`, boʻlagi sal chiqib turadi) bitta roʻyxat koʻrsatadi, sabablar uning ustidagi soʻzlar (`InsideModel.only`). Nima koʻrinishi, tartibi va soni `ChinniCore/FlatList.swift` da, sinovi `FlatListTests`. "Bir oy oçilmagan" ichida yarim yilliklari ham bor. Birinchi tekshirishda va macOS ruxsat bermaganda oldingidek yolgʻiz boʻlak turadi (`AppModel.isListed`).
+- "Ilovalar" va "Katta fayllar" boʻlaklarga boʻlinmaydi (`CubePart.opensAsList`): odam ularga roʻyxatni koʻrgani kiradi. `FlatListView` butun kubning yonida (`stand = .beside`, boʻlagi sal chiqib turadi) bitta roʻyxat koʻrsatadi, sabablar uning ustidagi soʻzlar (`InsideModel.only`). Nima koʻrinishi, tartibi va soni `ChinniCore/FlatList.swift` da, sinovi `FlatListTests`. "Bir oy oçilmagan" ichida yarim yilliklari ham bor. Hech narsa chiqmaydigan soʻz koʻrsatilmaydi (`FlatList.words`), umuman hech narsa boʻlmasa sahifada faqat "Katta fayllar yöq" turadi: soʻzlar, ustun nomlari va tugmasiz. Birinchi tekshirishda va macOS ruxsat bermaganda oldingidek yolgʻiz boʻlak turadi (`AppModel.isListed`).
 - "Hammasi" ustida umumiy belgi yoʻq: bir bosishda butun Mac belgilanib qolardi. Ketgan ilovalar roʻyxat tepasida bitta qator, saralash uni siljitmaydi, qidiruv esa ichini ham koʻradi va oʻzi ochadi.
 - Muzlatgichda muz oldinda turadi, shuning uchun ikkala sabab ham joyida qoladi, biri boʻsh boʻlsa ham.
 - Sinash: `CHINNI_WALK=<boʻlim>:look|results|clean|done|erase|emptied`, `CHINNI_LIST=all|rest|ice|<sabab>` (Ilovalar va Katta fayllarda roʻyxat ustidagi soʻz), `CHINNI_WAY=kind|age|reason`, `CHINNI_QUERY`, `CHINNI_CONFIRM` (tasdiq oynasi), `CHINNI_TIMES=60` (hajmlarni kattalashtiradi).

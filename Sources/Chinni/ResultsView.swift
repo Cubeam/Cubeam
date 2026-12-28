@@ -277,6 +277,7 @@ struct RowBackground: ViewModifier {
     }
 }
 
+/// The way to a file in Finder. The pointer over it tells where the file lies, on every page the same.
 struct RevealButton: View {
     let url: URL
     var body: some View {
@@ -284,7 +285,7 @@ struct RevealButton: View {
             Image(systemName: "folder").font(.system(size: 12, weight: .medium)).frame(width: 26, height: 26).contentShape(Rectangle())
         }
         .buttonStyle(IconInRow())
-        .help(tr("Finderʼda körsatiş"))
+        .help(url.path + "\n" + tr("Finderʼda körsatiş"))
         .accessibilityLabel(tr("Finderʼda körsatiş"))
     }
 }

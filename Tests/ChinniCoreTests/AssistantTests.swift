@@ -314,7 +314,7 @@ private func item(_ path: String, _ kind: CleanItem.Kind = .junk, group: Phrase 
     @Test func whatAgentsLeft() throws {
         var s = MacFacts.Source(home: home)
         let chats = Pieces(.chats, id: "/agents/chats/review/dokon", [.init(path: "/Users/dilnoza/.claude/projects/-Users-dilnoza-Projects-dokon/a.jsonl", size: 1)])
-        s.agents = [item(".claude/projects/-Users-dilnoza-Projects-dokon", .pieces(chats), group: AgentScanner.chats, note: "\(4) ta suhbat 30 kundan beri oçilmagan. Öçirilgaç, davom ettirib bölmaydi", gb: 5, .review, name: "Claude Code: dokon"),
+        s.agents = [item(".claude/projects/-Users-dilnoza-Projects-dokon", .pieces(chats), group: AgentScanner.chats, note: "\(4) ta suhbat, qayta tiklab bölmaydi", gb: 5, .review, name: "Claude Code: dokon"),
                     item(".local/share/claude/versions/2.1.310", .agent, group: AgentScanner.caches, note: "Eski versiya, yangisi mavjud", gb: 4, name: "Claude Code 2.1.310"),
                     item("Library/Application Support/nomic.ai/GPT4All/akmal-uchun.gguf", .agent, group: AgentScanner.models, gb: 3, .review),
                     item(".lmstudio/models/qwen/akmal.gguf", .agent, group: AgentScanner.models, gb: 2, .review, name: "qwen/akmal.gguf"),

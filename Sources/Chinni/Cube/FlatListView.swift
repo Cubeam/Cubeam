@@ -39,6 +39,15 @@ extension AppModel {
         guard let only, p == .large else { return "\(count), \(size)" }
         return "\(count), \(size). \(only.why.text)"
     }
+    /// The words above the list. Equal files are looked for only when somebody asks, and until then their word is the way to ask.
+    fileprivate func words(_ p: CubePart) -> [Reason?] {
+        let found = Set(lists(p).flatMap { self[$0].piles }.filter { !$0.isEmpty }.map(\.id))
+        return FlatList.words(p == .apps ? FlatList.appWords : FlatList.fileWords, with: hasCopies ? found : found.union([.copies]), chosen: inside.only)
+    }
+    /// The list was read and has not a single row. The page then says so in one line, without a button and without heads over nothing.
+    func hasNothing(_ p: CubePart) -> Bool {
+        p.opensAsList && main(p).readAt != nil && inside.query.isEmpty && inside.only == nil && flat(p).isEmpty
+    }
     /// Files are compared only when somebody asks for it.
     fileprivate var hasCopies: Bool { self[.copies].readAt != nil && self[.copies].phase != .scanning }
 }
@@ -63,19 +72,22 @@ struct FlatListView: View {
     private struct Top: Hashable { let only: Reason?, order: ListOrder }
 
     var body: some View {
-        let all = app.flat(part), only = app.inside.only, isOpen = stage == .found
+        let all = app.flat(part), only = app.inside.only, isOpen = stage == .found, choices = app.words(part)
         let left = at.list.left, right = at.list.right, words = at.title + 44, top = words + 38, foot = at.button - 26
         // Nothing shows under the button, nor under the line above it that tells what goes now.
         let line: CGFloat = [.cleaning, .erasing].contains(stage) ? foot - at.line + 26 : 0
         ZStack {
-            Capsules(items: part == .apps ? FlatList.appWords : FlatList.fileWords, chosen: only, title: { $0?.title.text ?? tr("Hammasi") }) { word in
-                withAnimation(.easeOut(duration: 0.2)) { app.inside.only = word }
+            // One word alone is no choice.
+            if choices.count > 1 {
+                Capsules(items: choices, chosen: only, title: { $0?.title.text ?? tr("Hammasi") }) { word in
+                    withAnimation(.easeOut(duration: 0.2)) { app.inside.only = word }
+                }
+                .fixedSize()
+                .position(x: at.middle, y: words + 14)
             }
-            .fixedSize()
-            .position(x: at.middle, y: words + 14)
             VStack(spacing: 0) {
-                // Without a word above it one tick would mean the whole Mac.
-                Columns(part: part, sections: app.lists(part), groups: only == nil || all.isEmpty ? [] : ticks(all))
+                // Without a word above it one tick would mean the whole Mac. A search that finds nothing keeps the heads, or they would come and go with every letter.
+                if !all.isEmpty || !app.inside.query.isEmpty { Columns(part: part, sections: app.lists(part), groups: only == nil || all.isEmpty ? [] : ticks(all)) }
                 rows(all, only)
                     .id(Top(only: only, order: app.main(part).order))
                     .mask(VStack(spacing: 0) { ListFade(); Color.clear.frame(height: line) })
@@ -104,18 +116,19 @@ struct FlatListView: View {
         // Which one stays is seen only where the equal ones stand together.
         else if only == .copies, app.inside.query.isEmpty, !all.isEmpty { CopiesList(model: app[.copies]) }
         // Right after they went the title says so, and nothing was looked for in vain.
-        else if all.isEmpty { empty.opacity(stage == .found ? 1 : 0).frame(maxHeight: .infinity, alignment: .top) }
+        else if all.isEmpty { empty.opacity(stage == .found ? 1 : 0).frame(maxHeight: .infinity, alignment: app.hasNothing(part) ? .center : .top) }
         else { list(all) }
     }
 
     private var empty: some View {
-        let query = app.inside.query, isWhole = app.inside.only == nil
-        let word = part == .apps ? isWhole ? tr("Ilovalar topilmadi") : tr("Işlatilmaydigan ilovalar yöq") : isWhole ? tr("Katta fayllar aniqlanmadi") : tr("Fayllar topilmadi")
+        let query = app.inside.query, isWhole = app.inside.only == nil, isRead = app.main(part).readAt != nil
+        let word = part == .apps ? isWhole ? tr("Ilovalar topilmadi") : tr("Işlatilmaydigan ilovalar yöq") : isWhole ? tr("Katta fayllar yöq") : tr("Fayllar topilmadi")
         return VStack(spacing: 14) {
-            Text(query.isEmpty ? word : tr("“\(query)” topilmadi")).font(.ui(.strong)).foregroundStyle(.soft)
+            // Nobody knows yet that there are none.
+            if isRead || !query.isEmpty { Text(query.isEmpty ? word : tr("“\(query)” topilmadi")).font(.ui(.strong)).foregroundStyle(.soft) }
             if query.isEmpty { FindLarge(part: part) }
         }
-        .padding(.top, 60)
+        .padding(.top, app.hasNothing(part) ? 0 : 60)
     }
 
     private func list(_ all: FlatList) -> some View {
@@ -191,7 +204,8 @@ struct FlatLine: View {
     var body: some View {
         let m = app.main(part), isWhole = app.inside.only == nil && app.inside.query.isEmpty
         HStack(spacing: 12) {
-            Text(m.notice?.text ?? app.tally(part))
+            // In the middle of the page it is said already that there is nothing.
+            if m.notice != nil || !app.hasNothing(part) { Text(m.notice?.text ?? app.tally(part)) }
             // What nobody has looked for yet is not looked for again: its own button stands in the list.
             if app.inside.only != .copies || app.hasCopies { CubeLooked(isLooking: app.isLooking(m.section), at: isWhole ? m.readAt : nil) { app.rescan(part) } }
         }

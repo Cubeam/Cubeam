@@ -1999,25 +1999,25 @@ Whisper models
 Кэш %1
 %1 cache
 
-%@ ta suhbat 30 kundan beri oçilmagan. Öçirilgaç, davom ettirib bölmaydi
-%1 {1:чат|чата|чатов}, не открывали 30 дней. После удаления продолжить нельзя
-%1 {1:chat|chats} not opened for 30 days. Cannot be continued once deleted
+%@ ta suhbat, qayta tiklab bölmaydi
+%1 {1:чат|чата|чатов}, восстановить нельзя
+%1 {1:chat|chats}, cannot be restored
 
-%@ ta suhbatga tegişli. Suhbatlarning özi saqlanadi
-Относятся к %1 {1:чату|чатам|чатам}. Сами чаты сохраняются
-From %1 {1:chat|chats}. The chats themselves are kept
+%@ ta suhbatniki, suhbatlar saqlanadi
+Из %1 {1:чата|чатов|чатов}, сами чаты останутся
+From %1 {1:chat|chats}, the chats are kept
 
-%@ ta suhbatdan qolgan, 3 kundan beri işlatilmagan
-Остались от %1 {1:чата|чатов|чатов}, не используются 3 дня
-Left by %1 {1:chat|chats}, unused for 3 days
+%@ ta suhbatniki, 3 kun işlatilmagan
+Из %1 {1:чата|чатов|чатов}, не тронуты 3 дня
+From %1 {1:chat|chats}, unused for 3 days
 
-Içida repozitoriy bor. Yana bir körib çiqing
-Внутри есть репозиторий. Просмотрите ещё раз
-Has a repository inside. Please check once more
+Içida repozitoriy bor, körib çiqing
+Внутри репозиторий, проверьте
+Has a repository inside, please check
 
-Yaqinda işlatilgan, suhbat davom etayotgan bölişi mumkin
-Использовали недавно, чат может ещё идти
-Used lately, the chat may still be going on
+Suhbat davom etayotgan bölişi mumkin
+Чат может ещё идти
+The chat may still be going on
 
 Boşqa %@ ta loyiha
 Ещё %1 {1:проект|проекта|проектов}
@@ -2815,13 +2815,25 @@ Kattasi oldin
 Сначала крупные
 Largest first
 
+Kiçigi oldin
+Сначала мелкие
+Smallest first
+
 Eskisi oldin
 Сначала старые
 Oldest first
 
+Yangisi oldin
+Сначала новые
+Newest first
+
 Nomi böyiça
 По имени
 By name
+
+Nomi böyiça, oxiridan
+По имени, с конца
+By name, reversed
 
 Suratlar
 Картинки
@@ -3379,6 +3391,10 @@ clean
 остаётся %1
 %1 stays
 
+%@ qoladi. %@
+Остаётся %1. %2
+%1 stays. %2
+
 %@ qoldi
 Осталось %1
 %1 was kept
@@ -3634,6 +3650,10 @@ Look for large files
 Işlatilmaydigan ilovalar yöq
 Неиспользуемых приложений нет
 No unused apps
+
+Katta fayllar yöq
+Больших файлов нет
+No large files
 
 Katta fayllar aniqlanmadi
 Больших файлов не обнаружено

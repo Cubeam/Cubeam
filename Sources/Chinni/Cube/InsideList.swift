@@ -24,7 +24,7 @@ struct InsideList: View {
                     .offset(x: at.middle - (left + at.size.width - Self.right) / 2)
             }
             if list == .ice { IceShelf() } else {
-                Columns(part: part, sections: part == .disk || part == .ice ? [] : app.lists(part), groups: groups)
+                Columns(part: part, sections: app.lists(part), groups: groups)
                 if groups.isEmpty { empty } else { rows(groups) }
             }
         }
@@ -95,7 +95,7 @@ private struct InsideRows: View {
     }
 }
 
-/// The names of the columns. A press on one puts the rows in its order.
+/// The names of the columns. A press on one puts the rows in its order, and one more turns them round.
 struct Columns: View {
     let part: CubePart
     let sections: [Section]
@@ -106,10 +106,10 @@ struct Columns: View {
         VStack(spacing: 6) {
             HStack(spacing: 13) {
                 if groups.contains(where: { !$0.quick.isEmpty }) { MasterTick(groups: groups) }
-                word(tr("Nomi"), orders.contains(.name) ? .name : nil)
+                word(tr("Nomi"), .name)
                 Spacer()
-                if part == .apps || part == .ice || orders.contains(.date) { word(part == .ice ? tr("Işlatilgan") : tr("Oçilgan"), orders.contains(.date) ? .date : nil).frame(minWidth: 84, alignment: .trailing) }
-                word(tr("Hajmi"), orders.contains(.size) ? .size : nil).frame(width: part == .ice ? 130 : 84, alignment: .trailing)
+                if orders.contains(.date) { word(part == .ice ? tr("Işlatilgan") : tr("Oçilgan"), .date).frame(minWidth: 84, alignment: .trailing) }
+                word(tr("Hajmi"), .size).frame(width: part == .ice ? 130 : 84, alignment: .trailing)
             }
             .font(.ui(.note))
             .padding(.leading, 20)
@@ -117,22 +117,26 @@ struct Columns: View {
             Rectangle().fill(CubeInk.soft).opacity(0.18).frame(height: 1).padding(.horizontal, 8)
         }
     }
-    @ViewBuilder private func word(_ title: String, _ order: ListOrder?) -> some View {
-        if let order, let now = sections.first.map({ app[$0].order }) {
-            Button { for s in sections where ListOrder.of(s).contains(order) { app[s].order = order } } label: {
+    @ViewBuilder private func word(_ title: String, _ column: ListOrder.Column) -> some View {
+        if let now = sections.first.map({ app[$0].order }) {
+            let isOn = now.column == column, next = now.pressed(column)
+            Button { for s in sections { app[s].order = next } } label: {
                 HStack(spacing: 3) {
                     Text(title)
-                    if now == order { Image(systemName: order == .name ? "arrow.up" : "arrow.down").font(.system(size: 9, weight: .bold)) }
+                    if isOn { Image(systemName: (column == .name) != now.isReversed ? "arrow.up" : "arrow.down").font(.system(size: 9, weight: .bold)) }
                 }
-                .foregroundStyle(now == order ? CubeInk.strong : CubeInk.soft)
+                .foregroundStyle(isOn ? CubeInk.strong : CubeInk.soft)
                 .frame(height: 20)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help(order.title)
-            .accessibilityLabel(order.title)
-            .accessibilityAddTraits(now == order ? .isSelected : [])
-        } else { Text(title).foregroundStyle(CubeInk.soft).frame(height: 20) }
+            // What a press will do.
+            .help(next.title)
+            .accessibilityLabel(title)
+            .accessibilityValue(isOn ? now.title : "")
+            .accessibilityHint(next.title)
+            .accessibilityAddTraits(isOn ? .isSelected : [])
+        }
     }
 }
 
