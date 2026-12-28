@@ -3463,9 +3463,9 @@ keça %@
 вчера в %1
 yesterday at %1
 
-Finderʼda %@ körsatiladi, uning %@ qismi hali böşatilmagan
-Finder показывает %1, из них %2 ещё не освобождено
-Finder shows %1, of which %2 is not freed yet
+Finderʼda %@ körsatiladi: yana %@ joyni macOS kerak bölganda özi böşatadi
+В Finder показано %1: ещё %2 macOS освободит сама, когда понадобится
+Finder shows %1: macOS frees %2 more by itself when needed
 
 hajmi nomaʼlum
 размер неизвестен

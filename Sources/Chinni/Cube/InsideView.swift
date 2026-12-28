@@ -80,6 +80,11 @@ struct InsideView: View {
         #if DEBUG
         .task(id: stage == .found) {
             let env = ProcessInfo.processInfo.environment
+            // `CHINNI_HOVER=Library` holds the mouse over that name.
+            if stage == .found, let word = env["CHINNI_HOVER"] {
+                try? await Task.sleep(for: .seconds(2))
+                if let facts = app.insideFacts, let spot = app.names(part, facts).first(where: { $0.value.title == word })?.key { touch.name(.spot(spot), true) }
+            }
             guard env["CHINNI_CONFIRM"] != nil, stage == .found, env["CHINNI_WALK"]?.hasPrefix("home") != true else { return }
             try? await Task.sleep(for: .seconds(2))
             if part == .ice { isFreezing = true } else { isConfirming = true }
@@ -186,6 +191,7 @@ struct InsideName: View {
     let room: CGFloat
     let open: () -> Void, tick: () -> Void, hover: (Bool) -> Void
     let menu: AnyView
+    @Environment(\.colorScheme) private var scheme
 
     init(words: Words, side: InsideBody.Label.Side, isLit: Bool, isKeyed: Bool, isOpen: Bool, room: CGFloat, open: @escaping () -> Void, tick: @escaping () -> Void, hover: @escaping (Bool) -> Void, @ViewBuilder menu: () -> some View) {
         (self.words, self.side, self.isLit, self.isKeyed, self.isOpen, self.room) = (words, side, isLit, isKeyed, isOpen, room)
@@ -216,11 +222,13 @@ struct InsideName: View {
                 Text(words.title).font(.ui(.body, .medium)).lineLimit(1).truncationMode(.middle).frame(maxWidth: max(80, room - 60), alignment: Alignment(horizontal: text, vertical: .center)).fixedSize()
                     .foregroundStyle(side == .upon ? AnyShapeStyle(Color([0.03, 0.10, 0.28])) : isLit ? AnyShapeStyle(CubeInk.mark) : AnyShapeStyle(CubeInk.strong))
                 Text(words.figure).font(.ui(.note, digits: true)).contentTransition(.numericText())
-                    .foregroundStyle(side == .upon ? AnyShapeStyle(Color([0.03, 0.10, 0.28])) : AnyShapeStyle(CubeInk.soft))
+                    .foregroundStyle(side == .upon ? AnyShapeStyle(Color([0.03, 0.10, 0.28])) : isLit ? AnyShapeStyle(CubeInk.strong) : AnyShapeStyle(CubeInk.soft))
             }
             .padding(.vertical, words.isInLine ? 4 : 6)
             .padding(.horizontal, 4)
             .contentShape(Rectangle())
+            // Wider than the words, and still nothing moves when it comes.
+            .background { RoundedRectangle(cornerRadius: words.isInLine ? 13 : 10, style: .continuous).fill(scheme == .dark ? Color.white.opacity(0.20) : .white.opacity(0.70)).padding(.horizontal, -6).opacity(isLit && side != .upon ? 1 : 0) }
         }
         .buttonStyle(.plain)
         .allowsHitTesting(isOpen)
@@ -282,7 +290,7 @@ private struct InsideTitle: View {
     var body: some View {
         let m = app.main(part)
         VStack(spacing: 5) {
-            CubeFigure(title(m)).animation(.snappy(duration: 0.3), value: app.goingSize(part, in: nil))
+            CubeFigure(title(m)).animation(.snappy(duration: 0.3), value: app.goingSize(part, in: nil)).animation(.snappy(duration: 0.2), value: pointed?.id)
             under(m)
                 .font(.ui(.body))
                 .foregroundStyle(CubeInk.soft)
@@ -291,6 +299,12 @@ private struct InsideTitle: View {
                 // Always there, so that nothing moves when the line has nothing to say.
                 .frame(height: 20)
         }
+    }
+
+    /// The piece of the disk under the mouse. While it is there the page is about it.
+    private var pointed: Layer? {
+        guard part == .disk, stage == .found, list == nil, case .layer(let id) = spot else { return nil }
+        return app.map.layers.first { $0.id == id }
     }
 
     private func title(_ m: SectionModel) -> String {
@@ -312,6 +326,7 @@ private struct InsideTitle: View {
 
     private func found() -> String {
         if part == .disk {
+            if let pointed, !pointed.isFree { return Format.size(pointed.size) }
             if app.map.isAtTop { return app.map.layers.first(where: \.isFree).map { tr("\(Format.size($0.size)) böş") } ?? MapText.disk }
             return app.map.focus.map { Format.size($0.size) } ?? ""
         }

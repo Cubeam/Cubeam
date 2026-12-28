@@ -15,7 +15,7 @@ enum MapText {
         guard let newest = all.first else { return "" }
         return all.count == 1 ? tr("\(1) ta, \(Format.moment(newest.made))") : tr("\(all.count) ta, eng yangisi \(Format.moment(newest.made))")
     }
-    static func finder(_ counted: Int64, more: Int64) -> String { tr("Finderʼda \(Format.size(counted)) körsatiladi, uning \(Format.size(more)) qismi hali böşatilmagan") }
+    static func finder(_ counted: Int64, more: Int64) -> String { tr("Finderʼda \(Format.size(counted)) körsatiladi: yana \(Format.size(more)) joyni macOS kerak bölganda özi böşatadi") }
     static func small(_ count: Int) -> String { tr("\(count.formatted(.number.locale(Format.locale))) ta kiçik fayl") }
     static var stale: String { tr("Tozalaşdan oldingi holat") }
     static var reveal: String { tr("Finderʼda körsatiş") }
