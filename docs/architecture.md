@@ -44,7 +44,7 @@ Shrift bitta: macOS ning oʻz shrifti (San Francisco), uch tilda ham. Ilova ichi
 ## Nomi
 Ekranda hamma tilda "Cubeam", fayl `Cubeam.app`. 2026-12-26 gacha "Çinni" edi. **Oʻzgarmaydi**, har biriga odamlardagi nusxa bogʻlangan:
 - bundle id `uz.chinni.app` va undan yasalgan `.menu`, `.watch`: toʻliq disk ruxsati, sozlamalar, `Application Support` dagi yozuvlar;
-- `SUPublicEDKey`, keychainʼdagi `chinni` kaliti va `SUFeedURL` manzili: eski nusxalar yangilanishni shu yerdan oladi;
+- `SUPublicEDKey` va keychainʼdagi `chinni` kaliti: eski nusxalar faqat shu imzoni qabul qiladi;
 - paket ichidagi `Chinni` va `ChinniMenu` dasturlari (launchd va eski menyu qatori shu nomni ochadi), `chinni://` havolasi, fikr xabarining `#chinni` qatori;
 - Swift target, papka va tur nomlari.
 
@@ -54,10 +54,12 @@ macOS `.lproj/InfoPlist.strings` dagi nomni faqat `CFBundleDisplayName` fayl nom
 
 Belgi: `Resources/Cubeam.icon` (Icon Composer: yorugʻ, qorongʻi, shaffof, boʻyalgan) `Assets.car` ga, `Cubeam.iconset` esa eski macOS uchun `Cubeam.icns` ga yigʻiladi (`scripts/make-icon.sh`). Nur ustuni (`shula`) kub ustida, `screen` aralashuvi bilan: ostida tursa xira chiqadi.
 
-Shu nom bilan birinchi versiya chiqqanda (har biri alohida ruxsat bilan): README va sayt matni hamda rasmlari, yuklash havolasi `Cubeam.zip` ga (`release.sh` eski havola uchun `Chinni.zip` nusxasini ham qoʻyadi). Telegram boti 2026-12-27 da oʻtdi: nomi, tavsifi, rasmi va yozuvlari Cubeam, manzili `@chinni_fikr_bot` va `#chinni` belgisi eskicha (chiqqan versiyalar shular orqali yozadi). Repo nomi 2026-12-28 da `chinni` dan `Cubeam` ga oʻzgardi. GitHub eski repo manzilini yoʻnaltiradi (`SUFeedURL` shunga tayanadi, 0.16.0 da ikkala manzildan yuklab solishtirilgan), `chinni` nomli yangi repo ochilsa, yoʻnaltirish buziladi. Saytni yoʻnaltirmaydi: u 2026-12-29 dan `https://cubeam.app/` da (`gh-pages` dagi `CNAME`, DNS Spaceshipʼda). Eski `albatrospromotions.github.io/Cubeam/` shu yerga olib keladi, faqat repo shu hisobda turguncha.
+Shu nom bilan birinchi versiya chiqqanda (har biri alohida ruxsat bilan): README va sayt matni hamda rasmlari, yuklash havolasi `Cubeam.zip` ga (`release.sh` eski havola uchun `Chinni.zip` nusxasini ham qoʻyadi). Telegram boti 2026-12-27 da oʻtdi: nomi, tavsifi, rasmi va yozuvlari Cubeam, manzili `@chinni_fikr_bot` va `#chinni` belgisi eskicha (chiqqan versiyalar shular orqali yozadi). Repo 2026-12-28 da `chinni` dan `Cubeam` ga oʻzgardi, 2026-12-29 da `github.com/Cubeam/Cubeam` ga koʻchdi: GitHubning "transfer"i bilan emas, yangi repo ochilib, `main`, `v*` teglar va `gh-pages` yuborilgan (commit raqamlari bir xil). Eski pull requestlar koʻchmagan: commit matnidagi (#96) gacha raqamlar eski reponiki. Relizlardan 0.21.0 va Intel uchun 0.8.2 koʻchgan, qolganlari eskisida. Sayt `https://cubeam.app/` da (`gh-pages`, DNS Spaceshipʼda).
 
 ## Yangilanish
-- Sparkle har ochilganda GitHubʼdagi eng soʻnggi relizning `appcast.xml` faylini oʻqiydi. Yangisi boʻlsa bosh sahifaning burchagida xabar chiqadi, rozilik berilmaguncha hech narsa yuklanmaydi.
+- Sparkle har ochilganda `https://cubeam.app/appcast.xml` ni oʻqiydi (`SUFeedURL`, fayl `gh-pages` da). Manzil oʻzimizniki: repo yana koʻchsa ham oʻzgarmaydi. Domen muddati oʻtsa yoki sayt ishlamasa, yangilanish xabari kelmaydi, imzo tufayli begona fayl ham oʻrnatilmaydi.
+- 0.21.0 gacha nusxalar `github.com/AlbatrosPromotions/chinni/releases/latest/download/appcast.xml` ni oʻqiydi, GitHub uni `AlbatrosPromotions/Cubeam` ga yoʻnaltiradi. Shuning uchun eski repo ochiq turadi va u hisobda `chinni` nomli repo ochilmaydi. U yerga 0.21.0 dan keyingi birinchi versiya ham qoʻyiladi (`release.sh --publish` oʻzi qiladi), undan oʻtgan nusxa cubeam.app ga ulanadi.
+- Yangisi boʻlsa bosh sahifaning burchagida xabar chiqadi, rozilik berilmaguncha hech narsa yuklanmaydi.
 - Zip ham, `appcast.xml` ham EdDSA bilan imzolanadi (`SURequireSignedFeed`). Maxfiy kalit login keychainʼda, `chinni` nomi bilan, zaxira nusxasi loyiha egasida. Repoga hech qachon tushmasin. Yoʻqolsa, tarqatilgan nusxalar yangilana olmaydi.
 - Ochiq kalit `Info.plist` dagi `SUPublicEDKey`. Boʻsh boʻlsa yangilanish oʻchiq turadi va `release.sh` toʻxtaydi.
 - Yuklash hisobi `DownloadPace` da (tezlik oxirgi 3 soniyaniki). Maʼlumot soniyasiga minglab marta keladi, shuning uchun u kuzatilmaydi: sahifa uni soniyasiga 5 marta oʻzi oʻqiydi.
