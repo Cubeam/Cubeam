@@ -165,7 +165,9 @@ public enum DiskAnswer: Equatable, Sendable {
     case day(Int, DiskOwner, Int64)
     /// Nobody took much at once, but one owner took it little by little.
     case slowly(DiskOwner, Int64, days: Int)
-    /// Nothing worth a word.
+    /// Much came, but in many places, and none of them stands out: on one day, or over all of them.
+    case together(Int64, day: Int?, days: Int)
+    /// The disk did not fill up.
     case quiet
 }
 
@@ -220,6 +222,14 @@ extension DiskDiary {
             let slow = Self.sums(measured(last: days, today: today)).filter { $0.net >= Self.notable && $0.owner != .small }.max { weight(Change($0.owner, $0.net)) < weight(Change($1.owner, $1.net)) }
             if let top, slow.map({ $0.owner == top.change.owner ? $0.net < top.change.bytes * 2 : $0.net < top.change.bytes * 3 }) ?? true { return .day(top.day, top.change.owner, top.change.bytes) }
             if let slow { return .slowly(slow.owner, slow.net, days: days) }
+            // The towers show whole days, so a day that brought much is not passed over because nobody brought much of it.
+            func net(_ pages: [Page]) -> Int64 { pages.reduce(0) { $0 + $1.added - $1.removed } }
+            let known = measured(last: days, today: today), all = net(known)
+            if all >= Self.notable {
+                let best = known.map { (day: $0.day, bytes: net([$0])) }.max { ($0.bytes, $0.day) < ($1.bytes, $1.day) }
+                if let best, best.bytes >= Self.notable, all < best.bytes * 3 { return .together(best.bytes, day: best.day, days: days) }
+                return .together(all, day: nil, days: days)
+            }
         }
         return .quiet
     }

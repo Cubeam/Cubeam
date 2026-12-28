@@ -45,6 +45,9 @@ public struct Plan: Sendable, Equatable {
     public var isUnsure = false
     /// What should be free in the end, when it is room they are after.
     public var goal: RoomGoal?
+    /// Which of its words are sums, and so follow every tick.
+    public enum Sum: Sendable { case none, answer, words }
+    public var sum = Sum.none
     /// Room is what they want, and nothing in the Trash gives any. So one yes covers the whole way.
     public var isForGood = false
     public var steps: [Step]
@@ -147,8 +150,16 @@ public struct Plan: Sendable, Equatable {
         let all = Finding.sum(plan.steps.flatMap(\.items))
         // Whoever named an amount that will not fit hears that first, whatever the AI put there.
         let isShort = aim != nil && !goal.isMet(free, adding: all) && free + all < goal.want
-        if detail.isEmpty { (plan.answer, plan.detail) = (goal.headline(free, adding: all), answer) } else if isShort { plan.answer = goal.headline(free, adding: all) }
+        if detail.isEmpty { plan.detail = answer }
+        if detail.isEmpty || isShort { plan.sum = .answer }
+        plan.answer = plan.head(free, ticked: Finding.sum(plan.steps.flatMap(\.items).filter(\.preselected)), of: all)
         return plan
+    }
+    /// The large words as things stand: `ticked` of the `offered` go.
+    public func head(_ free: Int64, ticked: Int64, of offered: Int64) -> String { sum == .none ? answer : goal?.headline(free, ticked: ticked, of: offered) ?? answer }
+    /// What the answer rests on, as things stand.
+    public func ground(_ free: Int64, ticked: Int64, of offered: Int64) -> String {
+        [sum == .words ? goal?.detail(free, ticked: ticked, of: offered) : nil, detail].compactMap(\.self).filter { !$0.isEmpty }.joined(separator: " ")
     }
 
     /// The large words. Where room is wanted an amount in them would be the AI's own sum, and sums are made here: such a headline is left out.

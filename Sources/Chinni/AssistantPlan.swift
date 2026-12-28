@@ -8,14 +8,14 @@ struct PlanView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        let a = app.assistant, plan = a.plan, list = at.list, hasItems = !model.items.isEmpty
+        let a = app.assistant, plan = a.plan, list = at.list, hasItems = !model.items.isEmpty, now = plan?.now(model, app.disk)
         ZStack {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 7) {
                     Text(a.asked).font(.ui(.body)).foregroundStyle(.soft).lineLimit(1).truncationMode(.tail)
-                    Text(plan?.answer ?? "").display(plan?.isOwn == true || plan?.detail.isEmpty == false ? .medium : .small).lineSpacing(3).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
-                    if let detail = plan?.detail, !detail.isEmpty { Text(detail).font(.ui(.body)).lineSpacing(3).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true) }
-                    if let goal = plan?.goal { RoomLine(goal: goal, free: app.disk?.free ?? 0, picked: model.selectedSize, offered: offered(plan)).padding(.top, 13) }
+                    Text(now?.answer ?? "").display(plan?.isOwn == true || now?.detail.isEmpty == false ? .medium : .small).lineSpacing(3).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                    if let detail = now?.detail, !detail.isEmpty { Text(detail).font(.ui(.body)).lineSpacing(3).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true) }
+                    if let goal = plan?.goal { RoomLine(goal: goal, free: app.disk?.free ?? 0, picked: model.selectedSize, offered: now?.reach ?? 0).padding(.top, 13) }
                 }
                 .frame(maxWidth: 640, alignment: .leading)
                 .padding(.horizontal, 20)
@@ -52,11 +52,14 @@ struct PlanView: View {
         }
         .frame(width: at.size.width, height: at.size.height)
     }
+}
 
-    /// Everything the plan proposes and that is still there, ticked or not.
-    private func offered(_ plan: Plan?) -> Int64 {
-        let here = Set(model.items.map(\.id))
-        return Finding.sum((plan?.steps ?? []).filter { !$0.isExtra }.flatMap(\.items).filter { here.contains($0.id) })
+@MainActor private extension Plan {
+    /// Its words as the ticks stand, and how much would go with everything it proposes, ticked or not.
+    func now(_ model: SectionModel, _ disk: DiskSpace?) -> (answer: String, detail: String, reach: Int64) {
+        let here = Set(model.items.map(\.id)), ticked = model.selectedSize, free = disk?.free ?? 0
+        let reach = ticked + Finding.sum(steps.filter { !$0.isExtra }.flatMap(\.items).filter { here.contains($0.id) && !model.selection.contains($0.id) })
+        return (head(free, ticked: ticked, of: reach), ground(free, ticked: ticked, of: reach), reach)
     }
 }
 
@@ -364,15 +367,15 @@ struct AnswerView: View {
     var body: some View {
         let a = app.assistant
         if let plan = a.plan {
-            let asks = plan.isUnsure && plan.steps.isEmpty && a.canAskAI
+            let asks = plan.isUnsure && plan.steps.isEmpty && a.canAskAI, now = plan.now(model, app.disk)
             VStack(alignment: .leading, spacing: 0) {
                 Spacer(minLength: 20)
                 Text(a.asked).font(.ui(.strong)).foregroundStyle(.soft).lineLimit(2)
                 // An answer without a headline is a sentence or two, and that is none.
-                Text(plan.answer).display(plan.isOwn || !plan.detail.isEmpty ? .large : .medium).lineSpacing(3).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                Text(now.answer).display(plan.isOwn || !now.detail.isEmpty ? .large : .medium).lineSpacing(3).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                     .accessibilityAddTraits(.isHeader).padding(.top, 8)
-                if !plan.detail.isEmpty {
-                    Text(plan.detail).font(.ui(.strong)).lineSpacing(4).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true).textSelection(.enabled).padding(.top, 10)
+                if !now.detail.isEmpty {
+                    Text(now.detail).font(.ui(.strong)).lineSpacing(4).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true).textSelection(.enabled).padding(.top, 10)
                 }
                 if let goal = plan.goal { RoomLine(goal: goal, free: app.disk?.free ?? 0).frame(maxWidth: 440).padding(.top, 22) }
                 if !plan.bars.isEmpty { Bars(title: plan.barsTitle, bars: plan.bars).padding(.top, 22) }

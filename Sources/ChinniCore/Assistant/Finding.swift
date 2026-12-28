@@ -239,7 +239,7 @@ public struct Finding: Sendable {
         var f = Finding(.grew(answer))
         // A traced day is told by itself: it cannot be added to the measured ones.
         let pages = switch answer {
-        case .slowly(_, _, let days): s.diary.measured(last: days, today: today)
+        case .slowly(_, _, let days), .together(_, _, let days): s.diary.measured(last: days, today: today)
         case .day(let day, _, _) where s.diary.pages(last: 1, today: day).first?.isTraced == true: s.diary.pages(last: 1, today: day)
         default: s.diary.measured(last: 7, today: today)
         }

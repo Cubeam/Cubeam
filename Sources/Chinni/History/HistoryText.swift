@@ -90,7 +90,9 @@ enum HistoryText {
             return tr("\(onDay(day)) \(Format.size(bytes)) qöşildi: \(name(owner))")
         case .slowly(let owner, let bytes, let days):
             return tr("Oxirgi \(days) kunda \(Format.size(bytes)) qöşildi: \(name(owner))")
-        case .quiet: return tr("Oxirgi kunlarda katta özgariş aniqlanmadi")
+        case .together(let bytes, let day?, _): return tr("\(onDay(day)) \(Format.size(bytes)) qöşildi, turli joylarga")
+        case .together(let bytes, nil, let days): return tr("Oxirgi \(days) kunda \(Format.size(bytes)) qöşildi, turli joylarga")
+        case .quiet: return tr("Oxirgi kunlarda disk sezilarli tölmadi")
         }
     }
 

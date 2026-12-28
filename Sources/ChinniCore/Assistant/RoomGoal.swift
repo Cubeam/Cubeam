@@ -27,11 +27,19 @@ public struct RoomGoal: Sendable, Equatable {
     }
     /// A hair less than the whole is as good: the Mac's own share is a round figure anyway.
     public func isMet(_ free: Int64, adding more: Int64 = 0) -> Bool { free + more >= whole - max(0, whole - free) / 30 }
-    /// The large words over a plan: what it really comes to, never only what was hoped for.
-    public func headline(_ free: Int64, adding more: Int64) -> String {
-        if isMet(free, adding: more) { return tr("\(Language.current.size(whole)) böş joy qiliş mumkin") }
-        if want > 0, free + more >= want { return tr("\(Language.current.size(want)) uçun yetarli, macOS uçun kam qoladi") }
-        return tr("Böş joy \(Language.current.size(free + more)) böladi, \(Language.current.size(want > 0 ? want : whole)) uçun yetarli emas")
+    /// The large words over a plan: what it really comes to, never only what was hoped for. The line under them counts what is ticked, and so do they;
+    /// only whether it can be reached at all goes by everything the plan offers.
+    public func headline(_ free: Int64, ticked: Int64, of offered: Int64) -> String {
+        if isMet(free, adding: max(offered, ticked)) { return tr("\(Language.current.size(whole)) böş joy qiliş mumkin") }
+        if want > 0, free + ticked >= want { return tr("\(Language.current.size(want)) uçun yetarli, macOS uçun kam qoladi") }
+        return tr("Böş joy \(Language.current.size(free + ticked)) böladi, \(Language.current.size(want > 0 ? want : whole)) uçun yetarli emas")
+    }
+    /// What the large words rest on.
+    public func detail(_ free: Int64, ticked: Int64, of offered: Int64) -> String {
+        let l = Language.current
+        if isMet(free, adding: max(offered, ticked)) { return tr("\(l.size(want)) siz uçun, \(l.size(reserve)) macOS uçun. Böş joy qolmasa, Mac sekinlaşadi va yangilanmaydi.") }
+        if free + ticked >= want { return tr("Keyin \(l.size(free + ticked - want)) böş qoladi, macOS uçun \(l.size(reserve)) kerak.") }
+        return offered > ticked ? tr("Yana \(l.size(offered - ticked)) fayl orasidan tanlaş mumkin.") : tr("Qolgan joyni disk xaritasidan tanlab böşatiş mumkin.")
     }
     /// The larger of two, for when somebody who knows the world thinks the work takes more.
     public func atLeast(_ other: RoomGoal?) -> RoomGoal { other.map { $0.whole > whole ? $0 : self } ?? self }
