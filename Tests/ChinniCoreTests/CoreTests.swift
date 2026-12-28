@@ -63,8 +63,9 @@ final class Sandbox {
     func age(_ url: URL, days: Double) throws {
         let link = try String(contentsOf: url.appending(path: ".git"), encoding: .utf8)
         let folder = URL(filePath: link.dropFirst(8).trimmingCharacters(in: .whitespacesAndNewlines))
-        for u in [url, folder.appending(path: "HEAD"), folder.appending(path: "index"), folder.appending(path: "logs/HEAD")] {
-            try fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -days * 86_400)], ofItemAtPath: u.path)
+        let inside = (fm.subpaths(atPath: url.path) ?? []).map { url.path + "/" + $0 }
+        for path in inside + [url.path] + ["HEAD", "index", "logs/HEAD"].map({ folder.appending(path: $0).path }) {
+            try fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -days * 86_400)], ofItemAtPath: path)
         }
     }
 }
@@ -90,6 +91,36 @@ final class Sandbox {
             #expect(r[name]?.verdict == .review && r[name]?.preselected == false, "\(name)")
         }
         for name in ["lost", "locked"] { #expect(r[name]?.verdict == .blocked, "\(name)") }
+    }
+
+    /// Its work goes on and cannot do without them, however long it has been quiet: a site may be served from there by a program that sits elsewhere.
+    @Test func whatUnfinishedWorkNeedsIsNeverTicked() async throws {
+        let s = try Sandbox(), repo = try s.repository()
+        try "vendor/\nnode_modules/\n.claude/\n".write(to: repo.appending(path: ".gitignore"), atomically: true, encoding: .utf8)
+        try s.file("composer.json", in: repo)
+        try s.git.run(["add", "."], in: repo); try s.git.run(["commit", "-qm", "g"], in: repo); try s.git.run(["push", "-q", "origin", "main"], in: repo)
+        let w = try s.worktree("be8", in: repo); try s.commit(in: w)
+        for folder in ["vendor", "node_modules"] { try s.file(folder + "/a.bin", bytes: 12_000_000, in: w) }
+        try s.age(w, days: 18)
+        let r = try await s.scanWorktrees()
+        #expect(Set(r.keys) == ["be8", "vendor", "node_modules"] && r["be8"]?.verdict == .review)
+        for name in ["vendor", "node_modules"] {
+            let row = try #require(r[name])
+            #expect(row.verdict == .review && !row.preselected && !QuickClean.fits(row) && !row.comesBack, "\(name)")
+            #expect(row.fullName == "be8/" + name && row.note.text.contains(repo.lastPathComponent), "\(row.note.text)")
+        }
+    }
+
+    /// Nothing at the top changes when somebody works deep inside or a site writes its log there.
+    @Test func useDeepInsideCounts() async throws {
+        let s = try Sandbox(), repo = try s.repository(), w = try s.worktree("sayt", in: repo)
+        let log = try s.file("storage/logs/laravel.log", in: w)
+        try "storage/\n".write(to: repo.appending(path: ".git/info/exclude"), atomically: true, encoding: .utf8)
+        try s.age(w, days: 10)
+        #expect(try await s.scanWorktrees()["sayt"]?.preselected == true)
+        try s.fm.setAttributes([.modificationDate: Date.now], ofItemAtPath: log.path)
+        let row = try #require(try await s.scanWorktrees()["sayt"])
+        #expect(row.verdict == .safe && !row.preselected && abs(row.lastUsed!.timeIntervalSinceNow) < 60)
     }
 
     /// `git status` says nothing about a file it was told to leave alone, nor about what a filter takes out of one.
@@ -148,7 +179,7 @@ final class Sandbox {
         #expect(Set(r.keys) == ["dirty", "node_modules"])
         #expect(r["dirty"]?.verdict == .review)
         let cache = try #require(r["node_modules"])
-        #expect(cache.parentID == w.path && cache.verdict == .safe)
+        #expect(cache.parentID == w.path && cache.verdict == .review)
         _ = try await s.remover().moveToTrash(cache)
         #expect(!s.exists(cache.url) && s.exists(w.appending(path: "note.txt")) && s.exists(w.appending(path: "secrets/big.bin")))
     }
