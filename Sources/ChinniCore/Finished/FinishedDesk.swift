@@ -142,14 +142,14 @@ public struct FinishedDesk: Sendable {
                 var w = w
                 w.onlyHere = files
                 out.onlyHere.append(w)
-            } catch { out.failed[w.name] = error.localizedDescription }
+            } catch { out.failed[w.name] = SafetyError.words(error) }
         }
         out.erased = sizes.freed(out.gone.map(\.path))
         for (i, c) in order.caches.enumerated() where !Task.isCancelled && remover.comesBack(c) {
             began(order.works.count + i + 1)
             do {
                 if try remover.eraseAtOnce(await remover.moveToTrash(c)) { out.caches += 1; out.erased += c.size }
-            } catch { out.failed[c.name] = error.localizedDescription }
+            } catch { out.failed[c.name] = SafetyError.words(error) }
         }
         // The disk counts up a little later.
         out.after = free()
@@ -173,7 +173,7 @@ public struct FinishedDesk: Sendable {
         var out = Returned()
         for id in ids {
             guard let g = shelf.load(id) else { out.failed[id] = SafetyError.missing.localizedDescription; continue }
-            do { try remover.bringBack(g, shelf: shelf) } catch { out.failed[id] = error.localizedDescription }
+            do { try remover.bringBack(g, shelf: shelf) } catch { out.failed[id] = SafetyError.words(error) }
             if shelf.load(id)?.state == .back { out.back.append(id) }
         }
         return out

@@ -105,7 +105,7 @@ final class FreezerModel {
                 break
             } catch {
                 // Only its name and the reason are shown; nothing is ever removed by this item.
-                result.failures.append(RemovalFailure(item: CleanItem(url: p.url, kind: .largeFile, name: p.name, group: "Loyihalar", size: p.size, verdict: .blocked), reason: error.localizedDescription))
+                result.failures.append(RemovalFailure(item: CleanItem(url: p.url, kind: .largeFile, name: p.name, group: "Loyihalar", size: p.size, verdict: .blocked), reason: SafetyError.words(error)))
             }
             done += p.size
         }
@@ -145,7 +145,7 @@ final class FreezerModel {
             fates[f.id] = .back(t.url, isElsewhere: t.isElsewhere)
         } catch FreezeError.stopped {
             fates[f.id] = nil
-        } catch { fates[f.id] = .failed(error.localizedDescription) }
+        } catch { fates[f.id] = .failed(SafetyError.words(error)) }
     }
 
     /// Ice does not vanish at once, however quick the Mac is.
@@ -164,7 +164,7 @@ final class FreezerModel {
             _ = try await Task.detached(priority: .userInitiated) { try await remover.moveToTrash(item) }.value
             fates[f.id] = .back(f.original, isElsewhere: false)
         } catch FreezeError.incomplete { fates[f.id] = .failed(tr("Papkadagi loyiha muzdagi nusxadan farq qiladi. Nusxa saqlandi")) }
-        catch { fates[f.id] = .failed(error.localizedDescription) }
+        catch { fates[f.id] = .failed(SafetyError.words(error)) }
     }
 
     // MARK: The originals
@@ -177,7 +177,7 @@ final class FreezerModel {
         defer { isErasing = false }
         let failed = await Task.detached(priority: .userInitiated) { () -> [RemovalFailure] in
             removed.compactMap { r -> RemovalFailure? in
-                do { try remover.erase(r, meter); return nil } catch { return RemovalFailure(item: r.item, reason: error.localizedDescription) }
+                do { try remover.erase(r, meter); return nil } catch { return RemovalFailure(item: r.item, reason: SafetyError.words(error)) }
             }
         }.value
         erased.formUnion(Set(removed.map(\.item.id)).subtracting(failed.map(\.item.id)))
