@@ -469,6 +469,23 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Release yigʻma va eski versiyalar odatdagidek oldinga chiqadi. Yangilanish sinovi shunday: avval foydalanuvchidan vaqt soʻra.
 - Yigʻish xato bersa, eski nusxani ishga tushirma: skriptda yigʻishdan keyin toʻxtash boʻlsin.
 
+## Faqat odam turadi (`scripts/people-only.py`)
+| Qayerda | Nima tekshiriladi | Nima boʻladi |
+|---|---|---|
+| Macʼda commit va merge (`commit-msg` ilgagi) | muallif, yozgan, matn | commit yozilmaydi |
+| Macʼdan push (`pre-push`) | yangi commitlar, branch nomi | yuborilmaydi |
+| Claude Code buyrugʻi (`.claude/settings.json`) | `gh pr`, `gh api`, `git commit` matni, `--body-file` dagi fayl | buyruq yurmaydi |
+| GitHubda branch ochish (ruleset) | nomi `claude/`, `codex/`, `copilot/` … | GitHub oʻzi rad etadi, istisno yoʻq |
+| Pull request (`people-only.yml`, `mualliflar`) | commitlar, sarlavha, matn, branch nomi, ism yonidagi "with Claude" belgisi | `main` ga qoʻshilmaydi (ruleset). Egasi `--admin` bilan oʻtkaza oladi |
+| `main` ga push, teg, sayt, reliz, izoh, koʻrik, issue (`people-only-all.yml`) | yozilgan matn; push va saytda hamma branch va teg | qaytarilmaydi, egasiga xat keladi |
+| Reliz matni (`release.sh`) | uch tildagi yangilik | chiqarish toʻxtaydi |
+
+- "with Claude" belgisi matnda emas: pull requestning `issues/<raqam>` dagi `performed_via_github_app`. Uni keyin olib boʻlmaydi, shuning uchun Claude ilovasi (GitHub App) `Cubeam` tashkilotiga oʻrnatilmaydi. Oʻrnatilmasa, bulutdagi sessiya u yerga yoza olmaydi, faqat Macʼdagi `gh`.
+- Toʻsib boʻlmaydigani: brauzerda yozilgan reliz, izoh va toʻgʻridan-toʻgʻri commit avval chiqadi, xabar keyin keladi; `git commit --no-verify` Macʼdagi ilgakni chetlaydi, GitHubdagisini emas.
+- Claude yoki boshqa asbobni ilova sifatida tilga olish ("Claude Code keşi") oʻtadi. Begona odamning izohi tekshirilmaydi.
+- Oxirgi commit matnida `[skip ci]` boʻlsa, `mualliflar` ham yurmaydi va pull request qoʻshilmay turadi.
+- Squash matni standart holda boʻsh (`squash_merge_commit_message=BLANK`): commitlardagi qatorlar oʻzi qoʻshilib ketmaydi.
+
 ## GitHubdagi sinov (`.github/workflows/tests.yml`)
 - Nima: hamma test (`swift test`) va tayyor yigʻma (`swift build -c release`), bitta Macʼda ketma-ket, 10–14 daqiqa. Kalit, sertifikat va bot belgisi u yerda yoʻq, versiya faqat egasining Macʼida chiqadi.
 - Qachon: `main` ga ochilgan pull request tayyor boʻlganda (draft emas) va undagi har yangi pushʼda, faqat kod, test yoki shu fayl oʻzgargan boʻlsa. Eskisi toʻxtatiladi. Qoʻlda: `gh workflow run tests.yml --ref <branch>`. Commit matnida `[skip ci]` boʻlsa, yurmaydi: kod oʻzgargan ishda yozma.

@@ -70,6 +70,7 @@ if [[ "${2:-}" == "--publish" ]]; then
     file="${notes%.txt}${part%%:*}"
     [[ -s "$file" ]] && { print -r -- "## ${part#*:}"; sed '/./s/^/- /' "$file"; print; } >> "$page"
   done
+  python3 scripts/people-only.py text "$page"
   # Links to the newest version that people already have ask for the old name.
   cp "$out/Cubeam.zip" "$out/Chinni.zip"
   files=("$out/Cubeam.dmg" "$out/Cubeam.zip" "$out/Chinni.zip" "$out/appcast.xml")

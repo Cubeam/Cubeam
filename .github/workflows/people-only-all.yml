@@ -1,0 +1,30 @@
+# Pull requestdan taşqarida yozilgani: toʻgʻridan-toʻgʻri push, merge matni, teg, sayt, reliz, izoh (scripts/people-only.py).
+# Yozilganini qaytara olmaydi, darhol xabar beradi. Pull requestni people-only.yml töxtatadi.
+name: Mualliflar, hammasi
+on:
+  push:
+    branches: [main]
+    tags: ["**"]
+  page_build:
+  release:
+    types: [published, edited]
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created, edited]
+  pull_request_review:
+    types: [submitted, edited]
+  pull_request_review_comment:
+    types: [created, edited]
+permissions:
+  contents: read
+jobs:
+  hammasi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 scripts/people-only.py all
