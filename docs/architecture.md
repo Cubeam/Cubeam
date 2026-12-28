@@ -589,6 +589,9 @@ Bosh sahifaning oʻzi ("Boş sahifa", 0.20.4 gacha "Umumiy"). Yon menyu bu yerda
 - `CubeBody`: harakat (ochilish, tushish, nafas, aylanish) va qaysi boʻlak bosilgani. Ekranga bogʻliq emas. `CubeCamera` nomlarning joyini ham beradi.
 - `CubeRenderer`, `CubeShader`: chizish. Hamma narsa bitta toʻrning nusxalari. Shader ilova ochilganda yigʻiladi. `CubeView` kadrni soʻraydi: qimirlaganda 60, tinch turganda 10, 25 soniyadan keyin va oyna koʻrinmaganda 0.
 - `CubeHome`: sarlavha, nomlar, tugmalar.
+- `CubeTurn` (`ChinniCore`): kubning qoʻl ostidagi burilishi, ekranga bogʻliq emas (`CubeTurnTests`). 5 nuqtadan oshgan siljish bosish emas, boʻlim ochilmaydi. Kub faqat bosh sahifada, hech narsa bajarilmayotganda ergashadi (`CubeCanvas.canPull`), harakatni kamaytirish yoqilgan boʻlsa umuman ergashmaydi. Har bosish va tugma harakatni 0,32 soniyada tugatadi va oʻz ishini ham qiladi.
+- Yaqin soya (`near`) boʻlaklar tik turgan oʻqda hisoblanadi. Burilgan qatlamning oʻqi va soya roʻyxati alohida (`CubeRenderer.apart`, `frame.x` = 2): umumiy roʻyxat ishlatilsa, soya notoʻgʻri joyga tushadi.
+- `Chinni --cube <papka> [dark] [clean] [980x660]` (debug): kubni oynasiz chizib, rasm va bitta kadrga ketgan vaqtni beradi. `CHINNI_HAND=1` orqadagi oynada tortish va bosishni sinaydi.
 - `CubeNews`: yangilanish sahifasidagi kub. Qachon nima qilishi `ChinniCore/News/NewsShow.swift` da, ekranga bogʻliq emas (`NewsTests`). Joyi `UpdatePlace` da: yozuv bilan roʻyxat orasida qolgan joyga sigʻadi.
 - Yonma-yon tugmalar har joyda bir xil oʻlchamda (`ButtonRow.swift`): sahifada `CubeButtons`, varaqda `SheetButtons`. Qaysi biri asosiy ekani toʻldirilishidan bilinadi, oʻlchamidan emas. Kub ostida asosiysi oʻrtada yoki oʻngda, burchaklardagi xabarlar bilan ustma-ust tushmaydi. `Chinni --inside` uch tildagi soʻzlar sigʻishini ham tekshiradi.
 - Kadr tezligi birinchi kadrda qayta qoʻyiladi (`isPaced`): macOS undan oldin berilgan 60 ni unutadi va ekranning 120 tasini chizdiradi.

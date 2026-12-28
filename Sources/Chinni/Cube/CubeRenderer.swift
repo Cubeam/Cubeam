@@ -1,4 +1,5 @@
 import AppKit
+import ChinniCore
 import Metal
 import QuartzCore
 import simd
@@ -6,13 +7,15 @@ import simd
 /// The same layout as `Scene` in `CubeShader`.
 private struct Scene {
     typealias F4 = SIMD4<Float>
-    var view = matrix_identity_float4x4, sunView = matrix_identity_float4x4, toRoot = matrix_identity_float4x4, toInside = matrix_identity_float4x4
+    var view = matrix_identity_float4x4, sunView = matrix_identity_float4x4, toRoot = matrix_identity_float4x4, toInside = matrix_identity_float4x4, toLayer = matrix_identity_float4x4
     var eye = F4(), sun = F4(), sunColor = F4(), rim = F4(), paint = F4(), deep = F4(), hot = F4()
     var sky = (F4(), F4(), F4(), F4(), F4(), F4(), F4(), F4(), F4())
     var lampAt = (F4(), F4(), F4(), F4()), lampX = (F4(), F4(), F4(), F4()), lampY = (F4(), F4(), F4(), F4()), lampInk = (F4(), F4(), F4(), F4())
     var stage = F4(), window = F4(), skyTop = F4(), skyLow = F4(), skyGlow = F4()
     /// The light between the pieces: how strong, up to which height, where a bright line passes, and how much of it falls on them.
     var seam = F4()
+    /// The light where a layer turns: which way the cut looks and how strong it shines, a point in it and half its width.
+    var cleft = F4(), cleftAt = F4()
 }
 private struct Box {
     var place = matrix_identity_float4x4
@@ -25,7 +28,7 @@ private struct Box {
     var mark = SIMD4<Float>(-1, 0, 0, 0)
     /// How large the sign is and how far from the middle, which of the boxes stand near it, counted from where, and how many.
     var cut = SIMD4<Float>(0.4, 0.13, 0, 0)
-    /// 1 for a piece of the opened cube, which has a frame of its own; how high its sign stands.
+    /// 1 for a piece of the opened cube and 2 for one in a layer that turns, which have frames of their own; how high its sign stands.
     var frame = SIMD4<Float>()
     /// Where it lies in the whole cube, and how much of the light between the pieces falls on it.
     var seam = SIMD4<Float>()
@@ -38,7 +41,7 @@ private struct Lamp {
 }
 /// What a box is made of, and what a strip of light looks like. The numbers are those in the shader.
 private enum Stuff { static let shell: Float = 0, disk: Float = 1, tile: Float = 2, ice: Float = 3, layer: Float = 4 }
-private enum Light { static let even: Float = 0, points: Float = 1, layer: Float = 2, seam: Float = 3 }
+private enum Light { static let even: Float = 0, points: Float = 1, layer: Float = 2, seam: Float = 3, round: Float = 4 }
 
 /// From `0xrrggbb`: as written, and as light adds up.
 private func coded(_ hex: UInt32) -> SIMD3<Float> { SIMD3(Float(hex >> 16 & 255), Float(hex >> 8 & 255), Float(hex & 255)) / 255 }
@@ -166,6 +169,8 @@ struct CubeKit: @unchecked Sendable {
     private let ring: MTLBuffer
     private static let slots = 3, slot = 128 * 1024
     private var turn = 0
+    /// How long the chip has worked on the last picture that was waited for.
+    private(set) var spent = 0.0
     private var color, resolve, depth, page: MTLTexture?
     private var glow: [MTLTexture] = []
     /// How everything stood when the shadow and the glow were drawn last.
@@ -327,6 +332,7 @@ struct CubeKit: @unchecked Sendable {
         scene.paint.w = body.full
         // By night the pieces are dark, and the same light would drown their edges.
         scene.seam = [body.tale.light * body.telling, body.tale.level, body.tale.scan, isDark ? 0.72 : 1]
+        scene.cleft = .zero
         let things = row.map(row(_:)) ?? things()
         guard let b = queue.makeCommandBuffer(), let resolve, let color, let depth, let page, let first = glow.first else { return }
 
@@ -403,19 +409,24 @@ struct CubeKit: @unchecked Sendable {
             e.setRenderPipelineState(kit.solid)
             e.setDepthStencilState(kit.near)
             box(e, things.boxes.count)
-            if !things.lamps.isEmpty {
+            // The light where a layer turns does not shine through the ice that lies on it.
+            let isHidden = scene.cleft.w > 0
+            func lamps() {
+                guard !things.lamps.isEmpty else { return }
                 e.setRenderPipelineState(kit.light)
                 e.setVertexBufferOffset(lampsAt, index: 1)
                 e.setFragmentBufferOffset(lampsAt, index: 1)
                 box(e, things.lamps.count)
             }
+            if !isHidden { lamps() }
             if !things.clear.isEmpty {
                 e.setRenderPipelineState(kit.ice)
-                e.setDepthStencilState(kit.look)
+                e.setDepthStencilState(isHidden ? kit.near : kit.look)
                 e.setVertexBufferOffset(clearAt, index: 1)
                 e.setFragmentBufferOffset(clearAt, index: 1)
                 box(e, things.clear.count)
             }
+            if isHidden { lamps() }
             e.endEncoding()
         }
 
@@ -452,7 +463,7 @@ struct CubeKit: @unchecked Sendable {
         if let drawable, !isResizing { b.present(drawable) }
         b.commit()
         if let drawable, isResizing { b.waitUntilScheduled(); drawable.present() }
-        if waits { b.waitUntilCompleted() }
+        if waits { b.waitUntilCompleted(); spent = b.gpuEndTime - b.gpuStartTime }
     }
 
     /// Everything the shadow and the glow depend on, without the breath.
@@ -476,6 +487,7 @@ struct CubeKit: @unchecked Sendable {
         all.append(SIMD4(body.pose.vector))
         all.append([body.spring, body.wait, body.full, Float(lamps) + body.aside])
         all.append([body.beside, body.gone, body.telling, body.telling * body.tale.up])
+        if let now = body.turn.now { all.append([Float(now.axis * 4 + now.side), now.angle, now.open, body.shine]) }
         if body.telling > 0 {
             all.append([scene.seam.x, scene.seam.y, scene.seam.z, body.tale.agents.turn.y])
             all.append([(body.room?.middle ?? 0) / 100, (body.room?.tall ?? 0) / 100, 0, 0])
@@ -507,9 +519,14 @@ struct CubeKit: @unchecked Sendable {
     /// The cube of the Mac. While one piece opens, the others give way to it.
     private func pieces(_ boxes: inout [Box], _ clear: inout [Box], _ lamps: inout [Lamp], _ near: inout [Near]) {
         let root = body.root, h: Float = 0.5, round: Float = 0.032, shell = SIMD3(scene.rim.x, scene.rim.y, scene.rim.z), whole = SIMD4<Float>(h, h, h, round), away = max(inside.away, body.gone), small = 1 - away
-        var middle = SIMD3<Float>(), spin: simd_quatf?
+        var middle = SIMD3<Float>(), spin: simd_quatf?, taken: CubeBody.Taken?
         func at(_ p: SIMD3<Float>) -> float4x4 {
             var m = matrix_identity_float4x4
+            if let taken {
+                m = float4x4(taken.own)
+                m.columns.3 = SIMD4(taken.own.act(p), 1)
+                return root * taken.layer * m
+            }
             if away > 0 { for i in 0..<3 { m[i] *= small } }
             m.columns.3 = SIMD4(away > 0 ? middle * (1 + 0.5 * away) + (p - middle) * small : p, 1)
             if let spin {
@@ -522,11 +539,22 @@ struct CubeKit: @unchecked Sendable {
         /// What the light between the pieces falls on. `shift`: from the middle of the piece to that of the box.
         func seam(_ p: CubePart, _ shift: Float = 0) -> SIMD4<Float> { told > 0 ? SIMD4(p.seat - 0.5 + [0, shift, 0], told * (body.out(p)?.lit ?? 1)) : .zero }
         func stand(_ p: SIMD3<Float>, _ half: SIMD3<Float>) {
+            if let taken {
+                // By whole quarters, so it still stands straight in its layer. The layer that rests is only pushed aside a little.
+                let at = taken.own.act(p), rest = taken.isMoving ? SIMD4<Float>() : taken.layer.columns.3
+                near.append(Near(at: SIMD4(at + [rest.x, rest.y, rest.z], 0), half: SIMD4(abs(taken.own.act(half)), 0)))
+                return
+            }
             near.append(Near(at: SIMD4(away > 0 ? middle * (1 + 0.5 * away) + (p - middle) * small : p, 0), half: SIMD4(half * small, 0)))
         }
-        for p in CubePart.allCases where p != inside.shown?.from {
+        // Those of a layer that turns come last, because they see another part of what stands near.
+        let now = body.turn.now, order = now == nil ? CubePart.allCases : CubePart.allCases.filter { body.taken($0)?.isMoving == false } + CubePart.allCases.filter { body.taken($0)?.isMoving == true }
+        var resting: (boxes: Int, clear: Int, near: Int)?
+        for p in order where p != inside.shown?.from {
             let g = body[p]
             middle = g.at
+            taken = body.taken(p)
+            if taken?.isMoving == true, resting == nil { resting = (boxes.count, clear.count, near.count) }
             spin = body.spin(p)
             switch p {
             case .junk, .agents, .large, .developer:
@@ -534,9 +562,9 @@ struct CubeKit: @unchecked Sendable {
                 // While it tells the news its halves are one: the groove between them fills up, and the sign slides from the upper half to the middle.
                 let joined = told * max(0, 1 - g.open * 40), sign = mark(p), cut: SIMD4<Float> = [0.4 + 0.04 * joined, 0.13 * (1 - joined), 0, 0], height = h / 2 * (1 - joined)
                 if joined < 0.995 {
-                    boxes.append(Box(place: at(low), half: SIMD4(half, round), ink: SIMD4(shell, Stuff.shell), more: [inner(p.seat, up: true, down: p.seat.y > 0), glow, -1, 0],
+                    boxes.append(Box(place: at(low), half: SIMD4(half, round), ink: SIMD4(shell, Stuff.shell), more: [inner(p.seat, up: true, down: p.seat.y > 0), glow, -1, body.shine],
                                      mark: joined > 0 ? sign : [-1, 0, 0, 0], cut: cut, frame: [0, height + h / 2, 0, 0], seam: seam(p, -h / 2)))
-                    boxes.append(Box(place: at(top), half: SIMD4(half, round), ink: SIMD4(shell, Stuff.shell), more: [inner(p.seat, up: p.seat.y == 0, down: true), glow, 1, 0],
+                    boxes.append(Box(place: at(top), half: SIMD4(half, round), ink: SIMD4(shell, Stuff.shell), more: [inner(p.seat, up: p.seat.y == 0, down: true), glow, 1, body.shine],
                                      mark: sign, cut: cut, frame: [0, height - h / 2, 0, 0], seam: seam(p, h / 2)))
                     stand(low, half)
                     stand(top, half)
@@ -556,13 +584,15 @@ struct CubeKit: @unchecked Sendable {
                     lamps.append(Lamp(place: at(g.at - [0, h + body.wait, 0]), size: [CubeBody.wide, body.wait, CubeBody.wide, Light.even], at: [0, 0, 0, body.wait], act: [1, 0, 0, 0]))
                 }
             case .apps, .back:
-                boxes.append(Box(place: at(g.at), half: whole, ink: SIMD4(shell, Stuff.shell), more: [inner(p.seat, up: true, down: false), 0, 0, 0], seam: seam(p)))
+                boxes.append(Box(place: at(g.at), half: whole, ink: SIMD4(shell, Stuff.shell), more: [inner(p.seat, up: true, down: false), 0, 0, body.shine], seam: seam(p)))
                 stand(g.at, [h, h, h])
                 if p == .apps { boxes += tiles(shell) { at(g.at + $0) } }
             }
         }
-        for i in boxes.indices { boxes[i].cut.w = Float(near.count) }
-        for i in clear.indices { clear[i].cut.w = Float(near.count) }
+        if let now, let resting { apart(now, resting, &boxes, &clear, &lamps, &near) } else {
+            for i in boxes.indices { boxes[i].cut.w = Float(near.count) }
+            for i in clear.indices { clear[i].cut.w = Float(near.count) }
+        }
         guard told > 0.01 else { return }
         // Three thin sheets of light between the halves of the cube.
         let gap = body.tale.gap * told, wide = 1.955 + gap
@@ -576,6 +606,40 @@ struct CubeKit: @unchecked Sendable {
             // A wide opening shows more light, so each point of it gives less.
             lamps.append(Lamp(place: root * m, size: SIMD4(size, Light.seam), act: [1 / (1 + 3.2 * thick), Float(axis), 0, 0]))
         }
+    }
+
+    /// Two layers, one of which turns. Each sees only what stands in it, and of the other one a square that surely covers it, however it is turned. And the light that comes out between them.
+    private func apart(_ now: CubeTurn.Now, _ resting: (boxes: Int, clear: Int, near: Int), _ boxes: inout [Box], _ clear: inout [Box], _ lamps: inout [Lamp], _ near: inout [Near]) {
+        let axis = CubeTurn.axis(now.axis), side = Float(now.side), wide = now.open * CubeTurn.slit, root = body.root
+        func other(_ side: Float, _ gap: Float) -> Near {
+            let across: Float = 1.006 / (abs(cos(now.angle)) + abs(sin(now.angle)))
+            var half = SIMD3<Float>(repeating: across)
+            half[now.axis] = 0.5
+            return Near(at: SIMD4(axis * (side * (0.506 + gap)), 0), half: SIMD4(half, 0))
+        }
+        near.insert(other(side, wide / 2), at: resting.near)
+        near.append(other(-side, wide))
+        let own = Float(resting.near + 1), rest = Float(near.count) - own
+        func see(_ b: inout Box, _ isResting: Bool) {
+            (b.cut.z, b.cut.w) = isResting ? (0, own) : (own, rest)
+            b.frame.x = isResting ? 0 : 2
+        }
+        for i in boxes.indices { see(&boxes[i], i < resting.boxes) }
+        for i in clear.indices { see(&clear[i], i < resting.clear) }
+        var m = float4x4(simd_quatf(angle: now.angle, axis: axis))
+        m.columns.3 = SIMD4(axis * (side * wide / 2), 1)
+        scene.toLayer = (root * m).inverse
+
+        let across = root * SIMD4(axis, 0)
+        scene.cleft = body.shines ? [across.x, across.y, across.z, min(1, now.open * 1.6) * (isDark ? 1 : 1.25)] : .zero
+        scene.cleftAt = root.columns.3
+        scene.cleftAt.w = wide / 2 + 0.006
+        guard body.shines, now.open > 0.001 else { return }
+        // Round, so that no corner of it looks out while the layer turns.
+        let tall = wide + 0.008
+        var lamp = float4x4(simd_quatf(from: [0, 1, 0], to: axis))
+        lamp.columns.3 = SIMD4(axis * (-tall / 2), 1)
+        lamps.append(Lamp(place: root * lamp, size: [1.88, tall, 1.88, Light.round], at: [0, 0, 0, tall], act: [1.15, 0, 0, 0]))
     }
 
     /// The opened piece, cut into its own.

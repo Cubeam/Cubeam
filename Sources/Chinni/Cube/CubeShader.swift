@@ -6,7 +6,7 @@ using namespace metal;
 struct Scene {
     float4x4 view;        // world to clip
     float4x4 sunView;     // world to shadow map
-    float4x4 toRoot, toInside; // world to the cube's own frame, where all boxes stand straight, and to that of the opened piece
+    float4x4 toRoot, toInside, toLayer; // world to the cube's own frame, where all boxes stand straight, to that of the opened piece and to that of a layer that turns
     float4 eye;           // xyz
     float4 sun;           // xyz direction, w strength
     float4 sunColor;      // rgb, w strength of the room
@@ -19,6 +19,7 @@ struct Scene {
     float4 window;        // size in pixels, z glow strength, w seed
     float4 skyTop, skyLow, skyGlow; // background, sRGB
     float4 seam;          // light between the pieces: x strength, y up to which height, z where a bright line passes, w how much falls on them
+    float4 cleft, cleftAt; // light where a layer turns: xyz which way the cut looks, w strength; xyz a point in it, w half its width
 };
 struct Box {
     float4x4 place;
@@ -27,7 +28,7 @@ struct Box {
     float4 more;          // x faces that look inwards (bits), y light on the edge of the slit, z which side it comes from, w own light
     float4 mark;          // x which sign or -1, yzw its colour
     float4 cut;           // x how large the sign is, y how far from the middle; z first of the boxes near it, w how many
-    float4 frame;         // x 1 when it belongs to the opened piece, y how high its sign stands
+    float4 frame;         // x 1 when it belongs to the opened piece, 2 when to a layer that turns; y how high its sign stands
     float4 seam;          // xyz where its middle lies in the whole cube, w how much of the light between the pieces falls on it
 };
 struct Near { float4 at, half_; }; // what stands near, for contact shade
@@ -54,7 +55,7 @@ vertex Solid boxVertex(uint v [[vertex_id]], uint i [[instance_id]], constant Co
     float4 w = o.place * float4(p, 1);
     out.p = p; out.n = n; out.w = w.xyz; out.wn = (o.place * float4(n, 0)).xyz;
     out.pos = s.view * w; out.face = uint(k.face); out.id = i;
-    float4x4 home = o.frame.x > 0.5 ? s.toInside : s.toRoot; float4 q = home * w; out.r = q.xyz; out.rn = (home * float4(out.wn, 0)).xyz;
+    float4x4 home = o.frame.x > 1.5 ? s.toLayer : o.frame.x > 0.5 ? s.toInside : s.toRoot; float4 q = home * w; out.r = q.xyz; out.rn = (home * float4(out.wn, 0)).xyz;
     out.s = s.sunView * float4(w.xyz + normalize(out.wn) * 0.016, 1);
     return out;
 }
@@ -139,6 +140,10 @@ fragment float4 boxFragment(Solid in [[stage_in]], constant Box* b [[buffer(1)]]
         float g = ((g3.x + g3.z) * up.x + g3.y * up.y) * s.seam.x + 1.1 * exp(-abs(at.y - s.seam.z) * 9) * (exp(-d.x * 7) + exp(-d.z * 7)); g = min(1.35, g) * o.seam.w * s.seam.w;
         k.base *= mix(float3(1), float3(0.10, 0.30, 1), min(1.0, g * 1.1)); k.own += float3(0.02, 0.16, 0.95) * g;
     }
+    if (s.cleft.w > 0 && o.frame.x != 1) {
+        float d = max(0.0, abs(dot(in.w - s.cleftAt.xyz, s.cleft.xyz)) - s.cleftAt.w), g = s.cleft.w * (0.75 * exp(-d * 14) + 0.4 * exp(-d * 4.2));
+        k.base *= mix(float3(1), float3(0.10, 0.30, 1), min(1.0, g * 1.1)); k.own += float3(0.02, 0.16, 0.95) * g;
+    }
     // A tight curve seen from afar would sparkle in single points: there the surface counts as duller.
     float3 du = dfdx(n), dv = dfdy(n); float bend = min(0.25, 0.5 * (dot(du, du) + dot(dv, dv)));
     k.rough = pow(pow(k.rough, 4) + bend, 0.25); if (k.coat > 0) k.coatRough = pow(pow(k.coatRough, 4) + bend, 0.25);
@@ -159,12 +164,13 @@ fragment float4 boxFragment(Solid in [[stage_in]], constant Box* b [[buffer(1)]]
 struct Glow { float4 pos [[position]]; float3 l, q, n; uint id [[flat]]; };
 vertex Glow lampVertex(uint v [[vertex_id]], uint i [[instance_id]], constant Corner* c [[buffer(0)]], constant Lamp* b [[buffer(1)]], constant Scene& s [[buffer(2)]]) {
     Corner k = c[v]; Lamp o = b[i]; Glow out; float3 l = float3(k.side) * 0.5; l.y += 0.5;
+    if (o.size.w > 3.5) { float2 r = float2(k.n[0], k.n[2]); l.xz = r / max(0.001, length(r)) * 0.5; } // round
     out.l = l; out.q = o.at.xyz + l * o.size.xyz; out.n = float3(k.face < 2, k.face == 2 || k.face == 3, k.face > 3); out.pos = s.view * (o.place * float4(out.q, 1)); out.id = i; return out;
 }
 static float hash(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
 fragment float4 lampFragment(Glow in [[stage_in]], constant Lamp* b [[buffer(1)]], constant Scene& s [[buffer(2)]]) {
     constant Lamp& o = b[in.id];
-    if (o.size.w > 2.5) {
+    if (o.size.w > 2.5 && o.size.w < 3.5) {
         // A sheet between the halves of the cube, white in the middle and blue at the edges.
         int axis = int(o.act.y); float3 l = in.l - float3(0, 0.5, 0); float y = axis == 1 ? 0 : l.y * 1.9, h = 1 - 2 * abs(l[axis]);
         float on = max((1 - smoothstep(s.seam.y - 0.03, s.seam.y + 0.03, y)) * s.seam.x, 2 * exp(-abs(y - s.seam.z) * 9)) * o.act.x;

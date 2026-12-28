@@ -130,6 +130,16 @@ struct CubeFacts: Equatable {
     private var isTelling = false
     /// How far it has gone aside, how far beside a list, and how far out of sight, 0...1.
     private(set) var aside: Float = 0, beside: Float = 0, gone: Float = 0
+    /// What the hand of somebody does with it.
+    var turn = CubeTurn()
+    /// While its layers turn it is shut: nothing stands between the pieces.
+    private var isShut: Bool { turn.isRunning }
+    /// Whether light comes out where a layer turns. Only where something has been found: a clean cube shows bare metal.
+    private(set) var shines = false
+    /// How much of that light lies on the faces that look inwards.
+    private(set) var shine: Float = 0
+    /// How far it holds its breath for that.
+    private var calm: Float = 0
     private var lean = SIMD2<Float>(), phase: Float = 0, depth: Float = 0, speed: Float = 0, fall: Float = 0, isUp = false, clock: Float = 0
 
     /// Width and depth of the light in a slit.
@@ -145,13 +155,14 @@ struct CubeFacts: Equatable {
     private var rise: Float { min(0.34, CubeFacts.height(facts.waiting)) }
     /// The piece that leans out: the one pointed at, or while the Mac is being read each in its turn.
     private var forward: CubePart? {
+        if turn.isBusy { return nil }
         if let hover { return hover }
         return facts.looking.isEmpty ? nil : facts.looking[Int(clock / 1.1) % facts.looking.count]
     }
 
     /// Nothing but the breath is left to move.
     var isResting: Bool {
-        guard facts.looking.isEmpty, turning == 0, abs(speed) < 0.002, abs(spring) < 0.0005, simd_distance(lean, isStill ? .zero : pointer) < 0.002, abs(wait - rise) < 0.001, abs(full - facts.full) < 0.001, abs(aside - (facts.stand == .aside ? 1 : 0)) < 0.001, abs(beside - (facts.stand == .beside ? 1 : 0)) < 0.001, gone == (facts.isGone ? 1 : 0), telling == (news == nil ? 0 : 1), !isTelling else { return false }
+        guard facts.looking.isEmpty, turning == 0, !turn.isBusy, calm == 0, shine == 0, abs(speed) < 0.002, abs(spring) < 0.0005, simd_distance(lean, isStill ? .zero : pointer) < 0.002, abs(wait - rise) < 0.001, abs(full - facts.full) < 0.001, abs(aside - (facts.stand == .aside ? 1 : 0)) < 0.001, abs(beside - (facts.stand == .beside ? 1 : 0)) < 0.001, gone == (facts.isGone ? 1 : 0), telling == (news == nil ? 0 : 1), !isTelling else { return false }
         return CubePart.allCases.allSatisfy { p in
             let g = self[p]
             return abs(g.lift - (forward == p ? Self.raised : 0)) < 0.001 && (spread > 0 ? abs(g.gap - spread) < 0.0005 : g.isShut)
@@ -173,11 +184,12 @@ struct CubeFacts: Equatable {
         // A joke is told by a cube that holds its breath.
         depth += ((isAsleep || isStill || news != nil ? 0 : 1) - depth) * ease(news == nil ? 0.9 : 6)
         breath = isStill ? 0 : sin(phase) * depth
+        hand(dt, snap, ease)
         lean += ((isStill ? .zero : pointer) - lean) * ease(4)
 
         let spread = spread
         for p in CubePart.allCases {
-            if p.isMouth { jaw(p, height(p), dt, snap) }
+            if p.isMouth { jaw(p, isShut ? 0 : height(p), dt, snap) }
             move(p, spread, dt, snap)
             self[p].lift += ((forward == p && turning == 0 ? Self.raised : 0) - self[p].lift) * ease(9)
         }
@@ -192,6 +204,20 @@ struct CubeFacts: Equatable {
         tell(dt, snap, ease)
         gone = snap ? (facts.isGone ? 1 : 0) : min(1, max(0, gone + (facts.isGone ? 1 : -1) * dt / 0.3))
         stand(ease)
+    }
+
+    private func hand(_ dt: Float, _ snap: Bool, _ ease: (Float) -> Float) {
+        if snap { turn.home() }
+        turn.step(dt)
+        if turn.takeLanding() { speed -= 0.55 }
+        func go(_ x: inout Float, _ goal: Float, _ rate: Float) { x += (goal - x) * ease(rate); if abs(goal - x) < 0.001 { x = goal } }
+        go(&calm, isShut ? 1 : 0, 10)
+        go(&shine, shines ? (turn.now?.open ?? 0) * 0.16 : 0, 5)
+    }
+    /// It is thrown, by the layer under the hand.
+    func fling(_ first: LayerTurn, way: Float, walk: [LayerTurn]? = nil) {
+        shines = CubePart.mouths.contains { facts.sum($0) > 0 }
+        turn.start(first, way: way, walk: walk)
     }
 
     private func tell(_ dt: Float, _ snap: Bool, _ ease: (Float) -> Float) {
@@ -213,7 +239,9 @@ struct CubeFacts: Equatable {
 
     /// The disk stands on the light of what still takes room. Only when that is gone does it drop.
     private func hold(_ dt: Float, _ snap: Bool) {
-        if rise > 0 {
+        if isShut {
+            wait -= wait * (snap ? 1 : 1 - exp(-dt * 16))
+        } else if rise > 0 {
             wait += (rise - wait) * (snap ? 1 : 1 - exp(-dt * 4))
             fall = 0
             isUp = true
@@ -242,7 +270,7 @@ struct CubeFacts: Equatable {
             default: 0
             }
             let isAlone = self[p].isShut && self[p].open == 0 && base < 0.0001
-            self[p].at = (p.seat - 0.5) * (1 + self[p].gap + self[p].lift + (isAlone ? 0 : breath * 0.014)) + [0, base, 0]
+            self[p].at = (p.seat - 0.5) * (1 + self[p].gap + self[p].lift + (isAlone ? 0 : breath * 0.014 * (1 - calm))) + [0, base, 0]
             if telling > 0 { self[p].at = simd_mix(self[p].at, told(p), SIMD3(repeating: telling)) }
             guard p.isMouth else { continue }
             let strips = facts.strips[p] ?? [], all = max(0.0001, facts.sum(p))
@@ -267,7 +295,7 @@ struct CubeFacts: Equatable {
             return
         }
         if g.open <= want { g.open = want; g.openSpeed = 0; return }
-        g.openSpeed = min(0, g.openSpeed) - 7.5 * dt
+        g.openSpeed = min(0, g.openSpeed) - (isShut ? 17 : 7.5) * dt
         g.open += g.openSpeed * dt
         guard g.open <= want else { return }
         let hit = -g.openSpeed
@@ -280,6 +308,11 @@ struct CubeFacts: Equatable {
     private func move(_ p: CubePart, _ want: Float, _ dt: Float, _ snap: Bool) {
         var g = self[p]
         defer { self[p] = g }
+        if isShut {
+            g.gap += (0.012 - g.gap) * (snap ? 1 : 1 - exp(-dt * 14))
+            g.speed = 0; g.rest = 0; g.isShut = false
+            return
+        }
         if snap { g.gap = want; g.isShut = want == 0; g.speed = 0; return }
         if want > 0 {
             g.gap += (want - g.gap) * (1 - exp(-dt * 6))
@@ -307,6 +340,7 @@ struct CubeFacts: Equatable {
             let yaw = tale.yaw - 2 * .pi * (tale.yaw / (2 * .pi)).rounded()
             q = simd_quatf(angle: tale.roll * telling, axis: CubeCamera.sight) * simd_quatf(angle: tale.pitch * telling, axis: CubeCamera.side) * simd_quatf(angle: yaw * telling, axis: [0, 1, 0]) * q
         }
+        if turn.isBusy { q = q * simd_quatf(angle: turn.pitch, axis: CubeCamera.side) * simd_quatf(angle: turn.yaw, axis: [0, 1, 0]) }
         let t = min(1, max(0, 1 - turning / 5))
         guard turning > 0, t > 0 else { return q }
         return q * simd_quatf(angle: -2 * .pi * (t * t * t * (t * (t * 6 - 15) + 10)), axis: [0, 1, 0])
@@ -320,15 +354,44 @@ struct CubeFacts: Equatable {
 
     /// The piece on that line of sight, the nearest one.
     func part(from eye: SIMD3<Float>, along ray: SIMD3<Float>) -> CubePart? {
+        let p = grip(from: eye, along: ray)?.part
+        return p == .back ? nil : p
+    }
+    /// Where a hand takes hold of it: which piece, and which of its faces.
+    struct Grip { var part: CubePart, face: Int, out: Float, pose: simd_quatf }
+
+    /// Nothing while its layers turn, because then no piece is in its place.
+    func grip(from eye: SIMD3<Float>, along ray: SIMD3<Float>) -> Grip? {
+        guard !turn.isRunning else { return nil }
         let back = root.inverse, o4 = back * SIMD4(eye, 1), d4 = back * SIMD4(ray, 0)
         let o = SIMD3(o4.x, o4.y, o4.z), d = SIMD3(d4.x, d4.y, d4.z)
-        var best: (CubePart, Float)?
+        var best: (Grip, Float)?
         for p in CubePart.allCases {
             let g = self[p], tall = SIMD3<Float>(0, g.open / 2, 0), half = SIMD3<Float>(repeating: p == .apps ? 0.56 : 0.5) + tall, middle = g.at + tall
-            let a = (middle - half - o) / d, b = (middle + half - o) / d, near = simd_min(a, b).max(), far = simd_max(a, b).min()
-            if near <= far, far > 0, near < best?.1 ?? .infinity { best = (p, near) }
+            let a = (middle - half - o) / d, b = (middle + half - o) / d, first = simd_min(a, b), near = first.max(), far = simd_max(a, b).min()
+            guard near <= far, far > 0, near < best?.1 ?? .infinity else { continue }
+            let face = (0..<3).first { first[$0] == near } ?? 0
+            best = (Grip(part: p, face: face, out: d[face] < 0 ? 1 : -1, pose: pose), near)
         }
-        return best?.0 == .back ? nil : best?.0
+        return best?.0
+    }
+    /// The layer a hand throws that has pulled so far to the right and down.
+    func layer(_ g: Grip, thrown way: SIMD2<Float>) -> LayerTurn {
+        let push = g.pose.inverse.act(CubeCamera.side * way.x - simd_cross(CubeCamera.sight, CubeCamera.side) * way.y)
+        return .under(face: g.face, out: g.out, seat: g.part.seat, push: push)
+    }
+
+    /// Where a piece has been taken while layers turn: `own` by those that have come to rest, `layer` by the one that is on its way.
+    struct Taken { var own: simd_quatf, layer: float4x4, isMoving: Bool }
+    func taken(_ p: CubePart) -> Taken? {
+        guard turn.isRunning else { return nil }
+        let own = turn.turn(of: p.seat)
+        guard let now = turn.now else { return Taken(own: own, layer: matrix_identity_float4x4, isMoving: false) }
+        let side = turn.side(of: p.seat, along: now.axis), axis = CubeTurn.axis(now.axis), isMoving = side == now.side
+        var m = isMoving ? float4x4(simd_quatf(angle: now.angle, axis: axis)) : matrix_identity_float4x4
+        // The two layers make room for each other.
+        m.columns.3 = SIMD4(axis * (Float(side) * now.open * CubeTurn.slit / 2), 1)
+        return Taken(own: own, layer: m, isMoving: isMoving)
     }
 
     /// Where the name of a piece belongs, in the cube's own frame.

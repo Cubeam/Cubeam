@@ -7,6 +7,8 @@ final class CubeTouch {
     var overCube: CubeHit?
     var overName: CubeHit?
     var key: CubeHit?
+    /// The cube is not where its names point.
+    var isAway = false
     var lit: CubeHit? { key ?? overName ?? overCube }
     var piece: CubePart? { if case .piece(let p) = lit { p } else { nil } }
     var spot: InsideFacts.Spot? { if case .spot(let s) = lit { s } else { nil } }
@@ -36,7 +38,7 @@ struct CubeRoom: View {
                 // Asked here once more: a page that opened in the very moment the window came was now and then not passed on.
                 let at = CubeLayout(geo.size), page = app.page
                 ZStack {
-                    CubeView(facts: page == .update ? app.cube.telling : app.cube, inside: app.insideFacts, days: app.days, news: page == .update ? app.updates.news : nil, hover: app.listed.map(CubeHit.piece) ?? touch.lit, hand: hand, press: press)
+                    CubeView(facts: page == .update ? app.cube.telling : app.cube, inside: app.insideFacts, days: app.days, news: page == .update ? app.updates.news : nil, hover: app.listed.map(CubeHit.piece) ?? touch.lit, isLoose: app.isAtCube && [.start, .found, .free].contains(app.cubeStage) && app.working == 0, hand: hand, touch: touch, press: press)
                         .accessibilityHidden(true)
                         .onContinuousHover { phase in
                             if case .active(let p) = phase, app.page != .update { touch.point(hand.point(at: p).flatMap(known)) } else { touch.point(hand.point(at: nil)) }

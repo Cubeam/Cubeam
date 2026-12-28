@@ -23,6 +23,7 @@
 - Bosh sahifadagi umumiy son "232 MB böşaydi" deb yoziladi. Oldin "keraksiz fayl" deyilgani uchun yonidagi "Keraksiz fayllar" boʻlimining oʻz soni bilan toʻgʻri kelmasdi. Yordamchida ham shunday.
 - Yordamchidagi "N GB kerak" javobida gap ham, chiziq ham faqat belgilanganini sanaydi va belgi oʻzgarsa, birga oʻzgaradi. Oldin bitta sahifada ikki xil hisob turardi.
 - Disk tarixi kunning jamini ham hisobga oladi: "Bugun 2,3 GB qöşildi, turli joylarga". Oldin hech kim yakka oʻzi 1 GB olmagan kuni "katta özgariş aniqlanmadi" deyilardi.
+- Kub sichqonchaga ergashadi: bosib tortilsa, ozgina buriladi va qoʻyilganda joyiga qaytadi. Bosish avvalgidek boʻlimni ochadi.
 - Yopilgan fayl git ishga tushayotgan lahzada "band" deb chiqmaydi, disk tarixi ham oʻsha lahzada oʻqishni bekorga oʻtkazib yubormaydi.
 - Oʻchirish yoki qaytarish oʻxshamasa, asl sababi aytiladi: diskda joy yetmadi, diskka yozish mumkin emas, bu diskda Savat yoʻq yoki xato raqami. Oldin hammasi "macOS ruxsat bermadi" deyilib, odam keraksiz joyga, ruxsat sozlamalariga yuborilardi.
 - Tugagan worktreeʼlarni oʻchirish qismi rasmiy ohangda gapiradi. "Fikr" hamma sahifada bir joyda turadi, fikr oynasida eski "#chinni" belgisi koʻrinmaydi.

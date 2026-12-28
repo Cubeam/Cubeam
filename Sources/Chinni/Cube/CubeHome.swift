@@ -16,8 +16,9 @@ struct CubeHome: View {
         let facts = app.cube, stage = app.cubeStage, spots = CubeBody.labels(facts, in: CubeCamera(size: at.size))
         ZStack {
             names(facts, spots, touch.piece)
-                .opacity(stage == .asking ? 0 : 1)
-                .allowsHitTesting(stage != .asking)
+                .opacity(stage == .asking || touch.isAway ? 0 : 1)
+                .allowsHitTesting(stage != .asking && !touch.isAway)
+                .animation(.easeOut(duration: 0.25), value: touch.isAway)
                 .accessibilityHidden(stage == .asking)
             CubeTitle(stage: stage, lit: touch.piece, showFailures: { showsFailures = true })
                 .frame(width: min(620, at.size.width - 360))
