@@ -25,7 +25,35 @@ extension CubePart {
 /// What goes on in "Umumiy", which is the cube itself.
 enum CubeStage: Equatable { case start, scanning, found, cleaning, trash, asking, erasing, free }
 
+/// What the cube and the names beside it say of one list. There may be thousands of rows, and a page that opens asks several times,
+/// so it is counted once, and again only when a row or a tick has changed.
+struct CubeSums {
+    struct Key: Equatable { let stamp: Int, copies: Int, ticks: Int, leaving: Set<String> }
+    /// Not on its way out yet: how much that is, how much of it is ticked, and whether there is anything at all.
+    var left: Int64 = 0, ticked: Int64 = 0, isEmpty = true
+    /// Of the large files: with those saved more than once, and a file that is in both lists only once.
+    var both: Int64 = 0
+    var strips: [CubeFacts.Strip] = [], tiles: [CubeFacts.Tile] = []
+}
+
 extension AppModel {
+    private func sums(_ s: Section) -> CubeSums {
+        let m = self[s], key = CubeSums.Key(stamp: m.stamp, copies: s == .large ? self[.copies].stamp : 0, ticks: m.ticks, leaving: leaving)
+        if let known = m.sums, known.key == key { return known.sums }
+        var sums = CubeSums()
+        for i in m.items where !leaving.contains(i.id) { sums.isEmpty = false; sums.left += i.size }
+        sums.ticked = m.selected.reduce(0) { leaving.contains($1.id) ? $0 : $0 + $1.size }
+        if s == .apps {
+            let top = m.apps.sorted { $0.total > $1.total }.prefix(18), most = Float(max(1, top.first?.total ?? 1))
+            sums.tiles = top.map { .init(share: Float($0.total) / most, isTicked: m.selection.contains($0.id)) }
+        } else if s == .large {
+            let ids = Set(m.items.map(\.id))
+            sums.both = self[.copies].groups.flatMap(\.sets).flatMap(\.extras).filter { !ids.contains($0.id) }.reduce(m.found) { $0 + $1.size }
+        } else { sums.strips = strips(m) }
+        m.sums = (key, sums)
+        return sums
+    }
+
     var cubeStage: CubeStage {
         let m = self[.home]
         switch m.phase {
@@ -99,22 +127,20 @@ extension AppModel {
             guard let s = p.section, p != .disk, p != .ice else { continue }
             guard !s.isForDevelopers || showsDeveloper else { f.hidden.insert(p); continue }
             guard isTold(s) else { continue }
-            let m = self[s]
+            let sums = sums(s)
             switch p {
-            case .apps:
-                let top = m.apps.sorted { $0.total > $1.total }.prefix(18), most = Float(max(1, top.first?.total ?? 1))
-                f.apps = top.map { .init(share: Float($0.total) / most, isTicked: m.selection.contains($0.id)) }
+            case .apps: f.apps = sums.tiles
             case .large:
                 // One light for all of them, and it only gets brighter with ticks: whether they go is for the person to say.
-                let all = m.items.reduce(0) { leaving.contains($1.id) ? $0 : $0 + $1.size }
+                let all = sums.left
                 guard all > 0 else { break }
                 f.holding.insert(p)
-                f.ticked = Float(m.selected.reduce(0) { leaving.contains($1.id) ? $0 : $0 + $1.size }) / Float(all)
+                f.ticked = Float(sums.ticked) / Float(all)
                 // Beside what waits in the Trash, and when all is clean, only a line of it is left.
                 f.strips[p] = [.init(gb: [.trash, .asking, .erasing, .free].contains(stage) ? min(0.24, gb(all)) : gb(all))]
             default:
-                if m.items.contains(where: { !leaving.contains($0.id) }) { f.holding.insert(p) }
-                f.strips[p] = strips(m, gb)
+                if !sums.isEmpty { f.holding.insert(p) }
+                f.strips[p] = sums.strips
             }
         }
         f.waiting = gb(trashSize + (stage == .start ? 0 : pendingSize) + (stage == .cleaning ? leavingSize : 0))
@@ -153,7 +179,8 @@ extension AppModel {
     }
 
     /// The ticked things of a section by group, the largest first. What does not fit is one strip.
-    private func strips(_ m: SectionModel, _ gb: (Int64) -> Float) -> [CubeFacts.Strip] {
+    private func strips(_ m: SectionModel) -> [CubeFacts.Strip] {
+        let gb = { (b: Int64) in Float(Double(b) / 1e9) }
         let all = m.groups.compactMap { g -> (size: Int64, age: Float)? in
             var size: Int64 = 0, last = Date.distantPast
             for i in g.items where m.selection.contains(i.id) && !leaving.contains(i.id) {
@@ -185,18 +212,11 @@ extension AppModel {
         if cubeStage != .cleaning, isLooking(s) { return tr("Tekşirilmoqda") }
         guard isTold(s) else { return cubeStage == .start || cubeStage == .scanning ? "" : tr("Tekşirilmagan") }
         if p == .apps { return tr("\(m.apps.count { !$0.isGone }) ta ilova") }
-        let left = m.items.reduce(0) { leaving.contains($1.id) ? $0 : $0 + $1.size }
-        if p == .large { return largeSize > 0 ? Format.size(largeSize) : tr("toza") }
-        if left == 0 { return isDone && self[.home].outcome.trashed.contains { CubePart($0.item) == p } ? tr("Savatda") : tr("toza") }
-        let ticked = m.selected.reduce(0) { leaving.contains($1.id) ? $0 : $0 + $1.size }
+        let sums = sums(s)
+        if p == .large { return sums.both > 0 ? Format.size(sums.both) : tr("toza") }
+        if sums.left == 0 { return isDone && self[.home].outcome.trashed.contains { CubePart($0.item) == p } ? tr("Savatda") : tr("toza") }
         let stays = leaving.isEmpty ? m.found : SectionModel.total(m.items.filter { !leaving.contains($0.id) })
-        return ticked > 0 ? Format.size(ticked) : tr("\(Format.size(stays)) qoladi")
-    }
-
-    /// Both lists of that piece, and a file that is in both only once.
-    private var largeSize: Int64 {
-        let m = self[.large], ids = Set(m.items.map(\.id))
-        return self[.copies].groups.flatMap(\.sets).flatMap(\.extras).filter { !ids.contains($0.id) }.reduce(m.found) { $0 + $1.size }
+        return sums.ticked > 0 ? Format.size(sums.ticked) : tr("\(Format.size(stays)) qoladi")
     }
 
     func lookedWhen(_ s: Section) -> String {

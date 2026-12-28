@@ -200,7 +200,11 @@ final class SectionModel: Identifiable {
     }
     /// Told when the files of this list are others than before.
     @ObservationIgnored var arranged: ((SectionModel) -> Void)?
-    var selection: Set<String> = [] { didSet { recount() } }
+    var selection: Set<String> = [] { didSet { ticks += 1; recount() } }
+    /// Goes up with every tick, as `stamp` does with the rows.
+    private(set) var ticks = 0
+    /// What the cube shows of this list, see `AppModel.sums`.
+    @ObservationIgnored var sums: (key: CubeSums.Key, sums: CubeSums)?
     var outcome = Outcome()
     var notice: Phrase?
     /// There while things from here are being moved to the Trash or erased from it.
