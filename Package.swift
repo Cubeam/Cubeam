@@ -2,19 +2,19 @@
 import PackageDescription
 
 let package = Package(
-    name: "Chinni",
+    name: "Cubeam",
     platforms: [.macOS(.v15)],
-    products: [.library(name: "ChinniCore", targets: ["ChinniCore"])],
+    products: [.library(name: "CubeamCore", targets: ["CubeamCore"])],
     dependencies: [.package(url: "https://github.com/sparkle-project/Sparkle", from: "2.11.1")],
     targets: [
-        .target(name: "ChinniCore", linkerSettings: [.linkedLibrary("AppleArchive")]),
+        .target(name: "CubeamCore", linkerSettings: [.linkedLibrary("AppleArchive")]),
         .executableTarget(
-            name: "Chinni",
-            dependencies: ["ChinniCore", .product(name: "Sparkle", package: "Sparkle")],
+            name: "Cubeam",
+            dependencies: ["CubeamCore", .product(name: "Sparkle", package: "Sparkle")],
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks",
                                           // The menu bar app sits in Contents/Library/LoginItems and shares the framework.
                                           "-Xlinker", "-rpath", "-Xlinker", "@executable_path/../../../../../Frameworks"])]),
-        .testTarget(name: "ChinniCoreTests", dependencies: ["ChinniCore"]),
+        .testTarget(name: "CubeamCoreTests", dependencies: ["CubeamCore"]),
     ],
     swiftLanguageModes: [.v6]
 )

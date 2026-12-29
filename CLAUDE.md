@@ -1,7 +1,7 @@
 # Cubeam
 
 macOS uchun tozalash ilovasi (SwiftUI, Swift 6, SwiftPM, macOS 15+, faqat M chipli Mac: Intel va Windows haqida oʻylanmaydi, M1 asos). Interfeys oʻzbekcha, 2026-yil oktabrda qabul qilingan yangi alifboda: Ö Ğ Ş Ç, tutuq belgisi `ʼ`, "ng" oʻzgarmaydi. Fayl nomi, yoʻl, buyruq va `branch` kabi atamalar oʻz holicha. Ruscha va inglizcha tarjimasi bor: yangi matn `tr("…")` ichida va `Translations.swift` da uch tilda.
-Nomi hamma tilda "Cubeam" (2026-12-26 gacha "Çinni"), fayl `Cubeam.app`. Ichki nomlar eskicha: bundle id `uz.chinni.app`, dastur, papka va turlar `Chinni`. Ularni oʻzgartirma: yangilanish, ruxsatlar va saqlangan sozlamalar shunga bogʻliq (`docs/architecture.md`, "Nomi"). Repo 2026-12-29 dan `github.com/Cubeam/Cubeam`. Eski `AlbatrosPromotions/Cubeam` ochiq turadi, oʻchirilmaydi va u hisobda `chinni` nomli repo ochilmaydi: 0.21.0 gacha nusxalar yangilanishni oʻsha yerdan oladi, keyingilari `cubeam.app/appcast.xml` dan (`docs/architecture.md`, "Yangilanish").
+Nomi hamma tilda "Cubeam" (2026-12-26 gacha "Çinni"), fayl `Cubeam.app`. Kod, papka, tur va `CUBEAM_` oʻzgaruvchilari ham shu nomda. Tayyor ilova ichida hali eskicha: bundle id `uz.chinni.app` va dasturlar `Chinni`, `ChinniMenu`; ular alohida ishda, sozlamalarni koʻchirish bilan birga almashadi (`docs/architecture.md`, "Nomi"). Repo 2026-12-29 dan `github.com/Cubeam/Cubeam`. Eski `AlbatrosPromotions/Cubeam` ochiq turadi, oʻchirilmaydi va u hisobda `chinni` nomli repo ochilmaydi: 0.21.0 gacha nusxalar yangilanishni oʻsha yerdan oladi, keyingilari `cubeam.app/appcast.xml` dan (`docs/architecture.md`, "Yangilanish").
 Tanishlarga tekin tarqatiladi. Asosiy koʻrinishi nur sochadigan kub, rangi bitta: moviy.
 
 ## Buyruqlar
@@ -11,7 +11,7 @@ Tanishlarga tekin tarqatiladi. Asosiy koʻrinishi nur sochadigan kub, rangi bitt
 - Oʻrnatish oynasi: `scripts/make-dmg.sh` (`release.sh` oʻzi chaqiradi), surati `docs/dmg`
 - Belgi: `Resources/Cubeam.iconset` va `Cubeam.icon` dan `scripts/make-icon.sh` yigʻadi
 - Yangi versiya: `docs/releases/<versiya>.txt` (va `.ru.txt`, `.en.txt`) yoz, `scripts/release.sh <versiya>` (tayyorlaydi), `--publish` (hammaga chiqadi, avval foydalanuvchidan soʻra; qadamlari va keyin nima qaraladi: `docs/architecture.md`, "Yangi versiya chiqarish"). Yangiliklar qisqa: har biri bitta qator, hammasi yangilanish oynasiga surilmasdan sigʻadi (koʻpi bilan 8 ta). Muallifdan boshqa odam topgan kamchilik yoki bergan gʻoya qatorida qisqa faktdan keyin emoji va ismi bilan 2–3 soʻzli iliq hazil turadi (uch tilda, har tilda oʻzi kulgili, namuna `docs/releases/0.21.0.txt`): oldin ismi chiqishiga roziligi olinadi, hazil odam bilan birga, ustidan emas, notanish odamga yumshoqroq. Muallifning oʻz gʻoyasiga va maxfiylik qatorlariga hazil yozilmaydi
-- Xavfsiz sinash: `scripts/make-sandbox.sh /yoʻl`, keyin `CHINNI_SANDBOX=/yoʻl .build/debug/Chinni`
+- Xavfsiz sinash: `scripts/make-sandbox.sh /yoʻl`, keyin `CUBEAM_SANDBOX=/yoʻl .build/debug/Cubeam`
 
 ## Qoidalar
 - Oʻchirishni hech qachon haqiqiy fayllarda sinama. Faqat test yoki sandbox.
@@ -24,30 +24,30 @@ Tanishlarga tekin tarqatiladi. Asosiy koʻrinishi nur sochadigan kub, rangi bitt
 - Kundalik boʻlimlarda "keş", "jurnal", "worktree" yozilmaydi: "vaqtinça fayl", "iş yozuvi", "loyiha nusxasi". Dasturçi boʻlimlarida keş mumkin.
 
 ## Xarita
-- `Sources/ChinniCore`: skanerlar, git, xavfsizlik, oʻchirish (UI yoʻq)
-- `Sources/Chinni/AppModel.swift`: `Section` (ekranlar), menyu qatorlari, tekshirish va tozalash yoʻli
-- `Sources/Chinni`: oynalar. `Pieces.swift`: bir necha sahifada ishlatiladigan boʻlaklar. `ButtonRow.swift`: yonma-yon tugmalar, har doim teng oʻlchamda
-- `Sources/Chinni/Cube`: butun oyna bitta nurli kub atrofida. `CubePage`, `CubeRoom` qaysi sahifa va kub qayerda; `CubeFigures` raqamlar, `CubeBody` harakat, `CubeRenderer` chizish, `CubeHome` bosh sahifa; `Inside*` boʻlim ichi (sabablar `ChinniCore/Reasons.swift` da); `FlatListView` Ilovalar va Katta fayllar, ular darhol roʻyxat boʻlib ochiladi (`ChinniCore/FlatList.swift`); `DaysBody` disk tarixi ustunlari; `CubeWork` tozalash bosqichlari; `CubeTurn`, `CubeDawn` (`ChinniCore`) kubning burilishi va yorugʻligi. Kub ustidagi matnga `CubeInk`
-- `Sources/Chinni/Fonts.swift`: yozuv oʻlchamlari va kulranglar. Matnga `.font(.ui(.body))`, sarlavha va katta raqamga `.display(.large)` (`.font` ichida emas), kulrang matnga `.soft` (`.secondary` emas), bosiladigan soʻzga `.buttonStyle(.words)`; `.system` faqat SF Symbol uchun
-- `Sources/ChinniCore/Language.swift`, `Translations.swift`: tillar. `Sources/Chinni/LanguageChoice.swift`: qaysi tilda ochilishi
-- `Sources/Chinni/Welcome.swift`, `SettingsView.swift`, `KeyWalk.swift`: birinchi ochilish, sozlamalar oynasi, klaviatura bilan yurish
-- `Sources/ChinniCore/SmartSearch.swift`: gapni tushunish va qidirish. `Sources/Chinni/Search.swift`: qidiruv oynasi
-- `Sources/ChinniCore/DiskMap.swift`, `Sources/Chinni/MapModel.swift`: disk xaritasi (oʻlchash, qavatlar)
-- `Sources/ChinniCore/Snapshots.swift`: macOS nusxalari (snapshot) va Finder aytadigan boʻsh joy
-- `Sources/ChinniCore/History`, `Sources/Chinni/History`: disk tarixi (kim, qaysi kuni, qancha joy olgani; bashorat; kun ustunlari)
-- `Sources/ChinniCore/CopyScanner.swift`, `Sources/Chinni/Copies.swift`: bir xil fayllar (topish, oʻchirishdan oldingi tekshiruv, rasmli roʻyxat)
-- `Sources/ChinniCore/Vitals`, `Sources/Chinni/Bar`: menyu qatoridagi panel (oʻlchash, har soniyani yozib borish va orqaga qarash, sabab topish; `PanelMain` birinchi sahifa, `PanelSide` va `PanelNet` yonidagi sahifalar, `PanelFacts` nima deyilishi). `ChinniCore/QuickClean.swift`: paneldagi tozalash
-- `Sources/ChinniCore/Networks`: har tarmoqda (kabel, Wi‑Fi, iPhone) kunlik trafik va vaqt, muddatsiz; menyu qatori fonda yozadi va koʻrsatadi, ruxsat soʻralmaydi
-- `Sources/ChinniCore/Assistant`, `Sources/Chinni/Assistant*.swift`: yordamchi. Avval oʻzi javob beradi (`Wish` savolni tushunadi, `RoomGoal` qancha joy va eng kam qarorni hisoblaydi, `Finding` raqamni topadi, `FindingWhose` papka kimniki ekanini `Origin/OriginBook` dan oladi, `AssistantWords` aytadi), bilmaganini va niyatni oʻylash kerak boʻlganini AIʼdan soʻraydi, sonlar doim oʻzida (soʻrov, nima yuborilishi, rejani tekshirish). Kalitsiz sinash: `scripts/pretend-ai.py`
-- `Sources/ChinniCore/PileWatch.swift`, `Sources/Chinni/Watch.swift`: worktreeʼlar haqida ogohlantirish
-- `Sources/ChinniCore/Finished`, `Sources/Chinni/Finished`: ishi GitHubʼga yetgan worktreeʼlarni soʻrab yoki soʻramay oʻchirish (qoida, qaytarish, joy chegarasi, menyu qatoridagi savol, sozlama sahifasi)
-- `Sources/ChinniCore/Origin`, `AppScanner.swift`: fayl qaysi ilovaniki, ilova oʻchsa nima ketadi, ketgan ilovalar qoldigʻi. `InnerData` ichki maʼlumot qatori, `AtlasText` ni `scripts/make-atlas.py` yasaydi (qoʻlda tahrirlanmaydi)
-- `Sources/ChinniCore/ToolParts.swift`: dasturchi asbobining (SDK, til, kutubxona) ichki fayli, hech qayerda taklif qilinmaydi
-- `Sources/ChinniCore/AgentScanner.swift`: AI agentlar qoldigʻi (kesh, suhbat, vaqtinchalik fayl, model)
-- `Sources/ChinniCore/Freezer`, `Sources/Chinni/Freezer`: muzlatgich (eski loyihani siqish, solishtirish, qaytarish; ayoz, muz kartalari)
-- `Sources/ChinniCore/DeveloperScanner.swift`, `DeveloperTools.swift`: dasturchi axlati, simctl va docker bilan ishlash
-- `Sources/ChinniCore/Music`, `Sources/Chinni/Music.swift`: tozalash musiqasi (`MusicWalk` qaysi qism qachon, `MusicScore` soatga qoʻyish, `MusicMixer` ovozi, chalish, oʻchirish tugmasi)
-- `Sources/ChinniCore/Feedback.swift`, `FeedbackPicture.swift`, `Sources/Chinni/FeedbackSheet.swift`, `FeedbackPictures.swift`, `bot/`: fikr bildirish (xabar, rasm, oyna, Telegram bot, yopiq baza). Kelgan fikrlarni oʻqish: `node bot/read.mjs [kun]`
-- `Sources/ChinniCore/Share`, `Sources/Chinni/Sharing.swift`, `share/`: anonim maʼlumot (rozilik, nima yuboriladi, kuniga bir marta yuborish; server va natijalar sahifasi)
-- `Sources/Chinni/Updates.swift`, `UpdatePage.swift`: yangilanish xabari va sahifasi (Sparkle). `ChinniCore/News`: yangiliklar matni va kub nima qilishi
+- `Sources/CubeamCore`: skanerlar, git, xavfsizlik, oʻchirish (UI yoʻq)
+- `Sources/Cubeam/AppModel.swift`: `Section` (ekranlar), menyu qatorlari, tekshirish va tozalash yoʻli
+- `Sources/Cubeam`: oynalar. `Pieces.swift`: bir necha sahifada ishlatiladigan boʻlaklar. `ButtonRow.swift`: yonma-yon tugmalar, har doim teng oʻlchamda
+- `Sources/Cubeam/Cube`: butun oyna bitta nurli kub atrofida. `CubePage`, `CubeRoom` qaysi sahifa va kub qayerda; `CubeFigures` raqamlar, `CubeBody` harakat, `CubeRenderer` chizish, `CubeHome` bosh sahifa; `Inside*` boʻlim ichi (sabablar `CubeamCore/Reasons.swift` da); `FlatListView` Ilovalar va Katta fayllar, ular darhol roʻyxat boʻlib ochiladi (`CubeamCore/FlatList.swift`); `DaysBody` disk tarixi ustunlari; `CubeWork` tozalash bosqichlari; `CubeTurn`, `CubeDawn` (`CubeamCore`) kubning burilishi va yorugʻligi. Kub ustidagi matnga `CubeInk`
+- `Sources/Cubeam/Fonts.swift`: yozuv oʻlchamlari va kulranglar. Matnga `.font(.ui(.body))`, sarlavha va katta raqamga `.display(.large)` (`.font` ichida emas), kulrang matnga `.soft` (`.secondary` emas), bosiladigan soʻzga `.buttonStyle(.words)`; `.system` faqat SF Symbol uchun
+- `Sources/CubeamCore/Language.swift`, `Translations.swift`: tillar. `Sources/Cubeam/LanguageChoice.swift`: qaysi tilda ochilishi
+- `Sources/Cubeam/Welcome.swift`, `SettingsView.swift`, `KeyWalk.swift`: birinchi ochilish, sozlamalar oynasi, klaviatura bilan yurish
+- `Sources/CubeamCore/SmartSearch.swift`: gapni tushunish va qidirish. `Sources/Cubeam/Search.swift`: qidiruv oynasi
+- `Sources/CubeamCore/DiskMap.swift`, `Sources/Cubeam/MapModel.swift`: disk xaritasi (oʻlchash, qavatlar)
+- `Sources/CubeamCore/Snapshots.swift`: macOS nusxalari (snapshot) va Finder aytadigan boʻsh joy
+- `Sources/CubeamCore/History`, `Sources/Cubeam/History`: disk tarixi (kim, qaysi kuni, qancha joy olgani; bashorat; kun ustunlari)
+- `Sources/CubeamCore/CopyScanner.swift`, `Sources/Cubeam/Copies.swift`: bir xil fayllar (topish, oʻchirishdan oldingi tekshiruv, rasmli roʻyxat)
+- `Sources/CubeamCore/Vitals`, `Sources/Cubeam/Bar`: menyu qatoridagi panel (oʻlchash, har soniyani yozib borish va orqaga qarash, sabab topish; `PanelMain` birinchi sahifa, `PanelSide` va `PanelNet` yonidagi sahifalar, `PanelFacts` nima deyilishi). `CubeamCore/QuickClean.swift`: paneldagi tozalash
+- `Sources/CubeamCore/Networks`: har tarmoqda (kabel, Wi‑Fi, iPhone) kunlik trafik va vaqt, muddatsiz; menyu qatori fonda yozadi va koʻrsatadi, ruxsat soʻralmaydi
+- `Sources/CubeamCore/Assistant`, `Sources/Cubeam/Assistant*.swift`: yordamchi. Avval oʻzi javob beradi (`Wish` savolni tushunadi, `RoomGoal` qancha joy va eng kam qarorni hisoblaydi, `Finding` raqamni topadi, `FindingWhose` papka kimniki ekanini `Origin/OriginBook` dan oladi, `AssistantWords` aytadi), bilmaganini va niyatni oʻylash kerak boʻlganini AIʼdan soʻraydi, sonlar doim oʻzida (soʻrov, nima yuborilishi, rejani tekshirish). Kalitsiz sinash: `scripts/pretend-ai.py`
+- `Sources/CubeamCore/PileWatch.swift`, `Sources/Cubeam/Watch.swift`: worktreeʼlar haqida ogohlantirish
+- `Sources/CubeamCore/Finished`, `Sources/Cubeam/Finished`: ishi GitHubʼga yetgan worktreeʼlarni soʻrab yoki soʻramay oʻchirish (qoida, qaytarish, joy chegarasi, menyu qatoridagi savol, sozlama sahifasi)
+- `Sources/CubeamCore/Origin`, `AppScanner.swift`: fayl qaysi ilovaniki, ilova oʻchsa nima ketadi, ketgan ilovalar qoldigʻi. `InnerData` ichki maʼlumot qatori, `AtlasText` ni `scripts/make-atlas.py` yasaydi (qoʻlda tahrirlanmaydi)
+- `Sources/CubeamCore/ToolParts.swift`: dasturchi asbobining (SDK, til, kutubxona) ichki fayli, hech qayerda taklif qilinmaydi
+- `Sources/CubeamCore/AgentScanner.swift`: AI agentlar qoldigʻi (kesh, suhbat, vaqtinchalik fayl, model)
+- `Sources/CubeamCore/Freezer`, `Sources/Cubeam/Freezer`: muzlatgich (eski loyihani siqish, solishtirish, qaytarish; ayoz, muz kartalari)
+- `Sources/CubeamCore/DeveloperScanner.swift`, `DeveloperTools.swift`: dasturchi axlati, simctl va docker bilan ishlash
+- `Sources/CubeamCore/Music`, `Sources/Cubeam/Music.swift`: tozalash musiqasi (`MusicWalk` qaysi qism qachon, `MusicScore` soatga qoʻyish, `MusicMixer` ovozi, chalish, oʻchirish tugmasi)
+- `Sources/CubeamCore/Feedback.swift`, `FeedbackPicture.swift`, `Sources/Cubeam/FeedbackSheet.swift`, `FeedbackPictures.swift`, `bot/`: fikr bildirish (xabar, rasm, oyna, Telegram bot, yopiq baza). Kelgan fikrlarni oʻqish: `node bot/read.mjs [kun]`
+- `Sources/CubeamCore/Share`, `Sources/Cubeam/Sharing.swift`, `share/`: anonim maʼlumot (rozilik, nima yuboriladi, kuniga bir marta yuborish; server va natijalar sahifasi)
+- `Sources/Cubeam/Updates.swift`, `UpdatePage.swift`: yangilanish xabari va sahifasi (Sparkle). `CubeamCore/News`: yangiliklar matni va kub nima qilishi
 - `docs/architecture.md`: xavfsizlik qoidalari va tuzoqlar. `docs/changelog.md`: tarix

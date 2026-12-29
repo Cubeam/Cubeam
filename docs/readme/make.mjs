@@ -1,7 +1,7 @@
 // README rasmlarini uch tilda yigʻadi: node docs/readme/make.mjs [nom…]. Oʻzbekchasi docs/img da, ruschasi docs/img/ru da (nomi ru/agentlar), inglizchasi docs/img/en da.
 // Kerak: Playwright (PLAYWRIGHT=node_modules yoʻli), Chromium (CHROME=yoʻli), img2webp va cwebp (brew install webp).
 // Kub, disk tarixi, panel rasmlari va gaplar saytning body.js, cube.js, month.js, words.txt va img/ idan olinadi (SITE=papka boʻlsa, gh-pages ning shu nusxasidan). screens/window-* ilovaning
-// oʻzidan namuna maʼlumot bilan olingan: sandboxʼda CHINNI_WALK=agents:results CHINNI_LIST=all CHINNI_TIMES=60. Yangi boʻlim: art.html dagi TILES ga yozuv, bu yerda ROWS ga nomi, README ga <picture>.
+// oʻzidan namuna maʼlumot bilan olingan: sandboxʼda CUBEAM_WALK=agents:results CUBEAM_LIST=all CUBEAM_TIMES=60. Yangi boʻlim: art.html dagi TILES ga yozuv, bu yerda ROWS ga nomi, README ga <picture>.
 import { createRequire } from 'module';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
@@ -39,7 +39,7 @@ go('junk', 9, 32.5, 26.3); go('agents', 9, 26.3, 12.4); go('developer', 9, 12.4,
 film.push([{ seconds: 1.5, sum: 'done' }, 3400, 82]); go('back', 22, 0, 32.5);
 
 const only = process.argv.slice(2), todo = Object.entries(jobs).filter(([n]) => !only.length || only.includes(n));
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'chinni-readme-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cubeam-readme-'));
 const browser = await chromium.launch({ executablePath: process.env.CHROME, headless: false, args: ['--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 1000, height: 1000 }, deviceScaleFactor: 2 });
 page.on('pageerror', e => { console.error(e.message); process.exitCode = 1; });

@@ -10,7 +10,7 @@ app="${1:?app}"
 if [[ "$app" == *.dmg ]]; then
   # spctl refuses an image that is signed but not checked, so without that entry it stays unsigned. The app in it is signed and checked.
   xcrun notarytool history --keychain-profile cubeam > /dev/null 2>&1 || { echo "$app is not signed: the keychain has no notarytool entry \"cubeam\""; exit 3; }
-  codesign --force --sign "${CHINNI_SIGN_IDENTITY:-Developer ID Application}" --timestamp "$app"
+  codesign --force --sign "${CUBEAM_SIGN_IDENTITY:-Developer ID Application}" --timestamp "$app"
   xcrun notarytool submit "$app" --keychain-profile cubeam --wait --timeout 15m
   xcrun stapler staple -q "$app"
   spctl -a -vv -t open --context context:primary-signature "$app" 2>&1 | head -2

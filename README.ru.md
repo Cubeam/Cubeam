@@ -121,7 +121,7 @@
 scripts/build-app.sh
 ```
 
-Готовое приложение появится в `dist/Cubeam.app`. Тесты: `swift test`. `Chinni` в коде — прежнее имя программы.
+Готовое приложение появится в `dist/Cubeam.app`. Тесты: `swift test`.
 
 Картинки на этой странице собирает `docs/readme/make.mjs`.
 

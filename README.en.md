@@ -121,7 +121,7 @@ For checking the code. You need macOS 15 or later. Built and tested with Xcode 2
 scripts/build-app.sh
 ```
 
-The finished app appears in `dist/Cubeam.app`. Tests: `swift test`. `Chinni` in the code is the earlier name of the app.
+The finished app appears in `dist/Cubeam.app`. Tests: `swift test`.
 
 The pictures on this page are made by `docs/readme/make.mjs`.
 

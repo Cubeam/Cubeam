@@ -1,6 +1,6 @@
 #!/bin/zsh
-# Creates a pretend Mac for trying Chinni safely:
-#   scripts/make-sandbox.sh /path && CHINNI_SANDBOX=/path .build/debug/Chinni
+# Creates a pretend Mac for trying Cubeam safely:
+#   scripts/make-sandbox.sh /path && CUBEAM_SANDBOX=/path .build/debug/Cubeam
 set -euo pipefail
 root=${1:?folder}; [[ -e $root ]] && { echo "$root already exists"; exit 1; }
 h=$root/home; mkdir -p $h/Library/{Caches,Logs,Preferences} $root/Applications $h/Movies $h/Downloads

@@ -5,7 +5,7 @@ Ilovadagi "Fikr" oynasidan kelgan xabarni muallifning Telegramiga olib boradi, j
 ## Joylash
 1. Telegramda [@BotFather](https://t.me/BotFather) ga `/newbot` yozing, nom va `bot` bilan tugaydigan username bering. U bergan kalitni hech kimga yubormang.
 2. Terminalda `node bot/setup.mjs`. Kalitni soʻraydi (ekranda koʻrinmaydi), Telegramda START bosishni kutadi, Cloudflareʼga kirgizadi, hammasini joylab, sinov xabarini yuboradi.
-3. Oxirida chiqqan manzilni `Resources/Info.plist` dagi `ChinniFeedback` ga yozing.
+3. Oxirida chiqqan manzilni `Resources/Info.plist` dagi `CubeamFeedback` ga yozing.
 
 Telegramda koʻrinadigan nomi, tavsifi va rasmi: `profile.mjs` va `avatar.jpg`, ularni ham `setup.mjs` qoʻyadi.
 
