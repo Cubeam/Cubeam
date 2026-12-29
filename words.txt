@@ -898,9 +898,9 @@ Fayllaringiz Macʼda qoladi. Internetga nima, qaçon va nima uçun yuborilişi �
 Ваши файлы остаются на Mac. Здесь написано, что, когда и зачем отправляется в интернет.
 Your files stay on your Mac. This page says what is sent to the internet, when and why.
 
-2026-yil 29-dekabr, törtinçi tahrir. Cubeam 0.21.0 va undan yangi versiyalar uçun.
-29 декабря 2026 года, четвёртая редакция. Для Cubeam 0.21.0 и новее.
-29 December 2026, fourth edition. For Cubeam 0.21.0 and later.
+2026-yil 30-dekabr, beşinçi tahrir. Cubeam 0.21.0 va undan yangi versiyalar uçun.
+30 декабря 2026 года, пятая редакция. Для Cubeam 0.21.0 и новее.
+30 December 2026, fifth edition. For Cubeam 0.21.0 and later.
 
 Savol bölsa
 Если есть вопросы
@@ -1018,6 +1018,42 @@ Cubeam oynasining rasmi fikr oynasi oçilganda xotirada tayyorlanadi, ekrandagi 
 Снимок окна Cubeam готовится в памяти, когда открывается окно отзыва, остальное на экране в него не попадает. Если кнопку не нажать, он не отправляется и не сохраняется.
 The picture of the Cubeam window is prepared in memory when the feedback window opens, without anything else on the screen. Unless its button is pressed, it is neither sent nor saved.
 
+Işlar jurnali qöşilsa
+Если добавить журнал действий
+If you add the activity journal
+
+Cubeam nima qilgani va qayerda xato bölgani faqat Macʼda yoziladi. Yozuv 90 kundan keyin öçadi, uni istalgan payt özingiz ham öçira olasiz. Jurnal faqat siz uni fikrga qöşsangiz yuboriladi, ketadigan matn oldindan körinadi.
+Что сделал Cubeam и где произошла ошибка, записывается только на Mac. Запись удаляется через 90 дней, и вы сами можете удалить её в любой момент. Журнал отправляется, только если вы добавите его к отзыву, и отправляемый текст виден заранее.
+What Cubeam did and where something went wrong is written down only on the Mac. An entry is erased after 90 days, and you can erase the journal yourself at any time. It is sent only if you add it to your feedback, and the text to be sent can be seen beforehand.
+
+Oxirgi 30 kunlik yozuv ketadi:
+Отправляются записи за последние 30 дней:
+The entries of the last 30 days are sent:
+
+öçirilgan, qaytarilgan, muzlatilgan, yopilgan va ilovadan keyin qolgan narsalar: vaqti, hajmi, sababi, xato kodi;
+что удалено, возвращено, заморожено, закрыто и что осталось после приложения: время, размер, причина, код ошибки;
+what was removed, brought back, frozen, closed and what an app left behind: the time, the size, the reason, the error code;
+
+tekşiriş va tozalaş natijasi: soni, hajmi, davomiyligi, oçilmagan papkalar, diskdagi böş joy;
+результат проверки и очистки: количество, размер, длительность, папки, которые не открылись, свободное место на диске;
+the result of checks and clean-ups: the number, the size, how long it took, folders that did not open, free space on the disk;
+
+Cubeam versiyasi, qança xotira olgani, qaçon oçilgani, yangilangani, yopilgani, osilib qolgani yoki kutilmaganda töxtagani;
+версия Cubeam, сколько памяти он занимал, когда запускался, обновлялся, закрывался, зависал или неожиданно прерывался;
+the version of Cubeam, how much memory it used, when it was started, updated, closed, did not respond or stopped unexpectedly;
+
+Mac modeli, çipi, xotirasi, disk hajmi, macOS versiyasi, Cubeam tili va töliq disk ruxsati bor-yöqligi.
+модель Mac, чип, память, размер диска, версия macOS, язык Cubeam и наличие полного доступа к диску.
+the Mac model, chip, memory, disk size, macOS version, the language of Cubeam and whether it has full disk access.
+
+Ommaviy ilovalar, macOS va dasturçi asboblari papkalarining nomi qoladi. Fayl, papka, loyiha va boşqa ilovalar nomi raqam bilan almaştiriladi, faqat fayl turi, masalan .mov, qoladi.
+Названия общедоступных приложений, папок macOS и инструментов разработчика остаются. Имена файлов, папок, проектов и остальных приложений заменяются номерами, остаётся только тип файла, например .mov.
+The names of publicly available apps and of the folders of macOS and developer tools stay. The names of files, folders, projects and all other apps are replaced with numbers, only the kind of file stays, such as .mov.
+
+Yuborilgan jurnal yopiq bazada turadi va 90 kun içida öçiriladi.
+Отправленный журнал лежит в закрытой базе и удаляется в течение 90 дней.
+A journal that was sent lies in a closed database and is erased within 90 days.
+
 Telegramda yozilganda
 Если написать в Telegram
 Written in Telegram
@@ -1046,9 +1082,9 @@ Xabar Telegram orqali Cubeam muallifiga keladi, nusxasi Cloudflareʼdagi yopiq b
 Сообщение приходит автору Cubeam через Telegram, копия лежит в закрытой базе Cloudflare. С анонимными данными она не связывается.
 The message reaches the author of Cubeam through Telegram, and a copy lies in a closed database at Cloudflare. It is not linked with the anonymous data.
 
-IP manzil 90 kun içida öçiriladi, tahdid yoki haqorat dalili deb belgilangan xabardagisi qoladi. Qolgan maʼlumot muddatsiz saqlanadi.
-IP-адрес удаляется в течение 90 дней, кроме сообщений, отмеченных как доказательство угроз или оскорблений. Остальное хранится бессрочно.
-The IP address is erased within 90 days, except in messages marked as evidence of threats or insults. The rest is kept without a time limit.
+IP manzil 90 kun içida öçiriladi, tahdid yoki haqorat dalili deb belgilangan xabardagisi qoladi. Jurnaldan boşqa maʼlumot muddatsiz saqlanadi.
+IP-адрес удаляется в течение 90 дней, кроме сообщений, отмеченных как доказательство угроз или оскорблений. Остальное, кроме журнала, хранится бессрочно.
+The IP address is erased within 90 days, except in messages marked as evidence of threats or insults. The rest, apart from the journal, is kept without a time limit.
 
 Internetga yana qaçon çiqadi
 Когда ещё нужен интернет
