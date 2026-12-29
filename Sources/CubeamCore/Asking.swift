@@ -38,16 +38,30 @@ public struct Asking: Sendable {
 
     private static let trash = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".Trash")
     /// Where they stand for a moment between their place and the Trash. Not in Application Support: macOS guards that for the app, and the command does not count as the app.
-    private static let hall = FileManager.default.temporaryDirectory.appending(path: "\(Bundle.main.bundleIdentifier ?? OwnID.app).moving")
+    private static func passage(of id: String) -> URL { FileManager.default.temporaryDirectory.appending(path: "\(id).moving") }
+    private static let own = Bundle.main.bundleIdentifier ?? OwnID.app, hall = passage(of: own)
     static let administrator = administrator { tr("Himoyalangan fayllarni Savatga köçiriş uçun parol kerak.") }
     static func administrator(through hall: URL = hall, _ prompt: @escaping @Sendable () -> String) -> Asking {
         Asking { urls in await carry(urls, through: hall, to: trash) { run("/usr/bin/osascript", ["-e", script, prompt(), carrier, "cubeam"] + $0) } }
     }
-    /// What Cubeam was cut short over the last time goes on into the Trash.
-    public static func finishMoving() { sweep(hall, to: trash) }
-    static func sweep(_ hall: URL, to trash: URL) {
-        for name in (try? FileManager.default.contentsOfDirectory(atPath: hall.path)) ?? [] { _ = bring(hall.appending(path: name), to: trash) }
-        rmdir(hall.path)
+    /// What Cubeam was cut short over the last time goes on into the Trash, also when that was before its identifier changed. Gives back the names of what went now.
+    @discardableResult public static func finishMoving() -> [String] {
+        Set(OwnTraces.ids(of: own) + [own]).sorted().flatMap { sweep(passage(of: $0), to: trash) }
+    }
+    @discardableResult static func sweep(_ hall: URL, to trash: URL) -> [String] {
+        let all = names(in: hall)
+        for name in all { _ = bring(hall.appending(path: name), to: trash) }
+        let left = names(in: hall)
+        return rmdir(hall.path) == 0 || whole(hall, to: trash) != nil ? all : all.filter { !left.contains($0) }
+    }
+    private static func names(in folder: URL) -> [String] { ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).sorted() }
+    /// macOS does not always let the administrator give the folders of an app away (seen on 2026-12-28 with three apps, one of them from the App Store),
+    /// and a folder that is somebody else's cannot be moved out of the one it lies in. That one is the person's, so it goes itself, with all that is in it.
+    /// Left here, macOS would clear it away some day without a word.
+    private static func whole(_ hall: URL, to trash: URL) -> URL? {
+        let inside = names(in: hall)
+        guard !inside.isEmpty else { return nil }
+        return bring(hall, String(inside.map { ($0 as NSString).deletingPathExtension }.prefix(3).joined(separator: ", ").prefix(80)), to: trash)
     }
     private static func bring(_ url: URL, _ name: String? = nil, to trash: URL) -> URL? {
         var none: Set<String> = []
@@ -75,7 +89,10 @@ public struct Asking: Sendable {
         }
         var moved: [URL: URL] = [:]
         // Only the very same file counts. Something else of that name in the Trash is not ours to erase later.
-        for g in going where Remover.isGone(g.from) && FileMark(g.to) == g.mark { moved[g.from] = bring(g.to, g.from.lastPathComponent, to: trash) }
+        let came = going.filter { Remover.isGone($0.from) && FileMark($0.to) == $0.mark }
+        for g in came { moved[g.from] = bring(g.to, g.from.lastPathComponent, to: trash) }
+        let rest = came.filter { moved[$0.from] == nil }
+        if !rest.isEmpty, let box = whole(hall, to: trash) { for g in rest { moved[g.from] = box.appending(path: g.to.lastPathComponent) } }
         return (moved, code.map { NSError(domain: NSOSStatusErrorDomain, code: $0) })
     }
     /// The disk and the number on it, as `stat` writes them.
@@ -84,7 +101,8 @@ public struct Asking: Sendable {
     private static func free(_ name: String, in folder: URL, _ taken: inout Set<String>) -> URL {
         let ns = name as NSString, dot = ns.pathExtension.isEmpty ? "" : "." + ns.pathExtension
         var to = name, n = 2
-        while taken.contains(to.lowercased()) || !Remover.isGone(folder.appending(path: to)) { to = "\(ns.deletingPathExtension) \(n)\(dot)"; n += 1 }
+        // Where macOS does not let anybody look, every name may seem to be taken.
+        while n < 1000, taken.contains(to.lowercased()) || !Remover.isGone(folder.appending(path: to)) { to = "\(ns.deletingPathExtension) \(n)\(dot)"; n += 1 }
         taken.insert(to.lowercased())
         return folder.appending(path: to)
     }

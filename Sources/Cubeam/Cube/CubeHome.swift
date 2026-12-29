@@ -53,7 +53,7 @@ struct CubeHome: View {
         .onChange(of: stage) { updates.arrived = nil }
         .onDisappear { updates.arrived = nil }
         .sheet(isPresented: Binding(get: { plan != nil }, set: { if !$0 { plan = nil } })) {
-            PlanSheet(section: .home, rows: plan?.rows ?? [], isAsking: plan?.isAsking ?? false) { _ in plan = nil; app.cleanUp(.home) } cancel: { plan = nil }.presentationBackground(.dialog)
+            PlanSheet(section: .home, rows: plan?.rows ?? [], isAsking: plan?.isAsking ?? false) { items in plan = nil; app.cleanUp(.home, only: items) } cancel: { plan = nil }.presentationBackground(.dialog)
         }
         #if DEBUG
         .task {

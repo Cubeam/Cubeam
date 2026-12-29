@@ -10,12 +10,12 @@ final class Sandbox {
     let fm = FileManager.default
 
     init() throws {
-        root = fm.temporaryDirectory.appending(path: "cubeam-\(UUID().uuidString)").resolvingSymlinksInPath()
+        root = Scratch.place().resolvingSymlinksInPath()
         try fm.createDirectory(at: root.appending(path: "home"), withIntermediateDirectories: true)
         try fm.createDirectory(at: root.appending(path: "Applications"), withIntermediateDirectories: true)
         workspace = .sandbox(root)
     }
-    deinit { try? fm.removeItem(at: root) }
+    deinit { Scratch.clear(root) }
 
     @discardableResult
     func file(_ path: String, bytes: Int = 10, in base: URL? = nil) throws -> URL {

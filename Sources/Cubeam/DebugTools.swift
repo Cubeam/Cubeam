@@ -525,6 +525,8 @@ import SwiftUI
         }
         // Two ticked rows beside the piece of the section.
         if step == "two", env["CUBEAM_SANDBOX"] != nil { model[section].selection = Set(model[section].items.filter { $0.verdict != .blocked }.sorted { $0.size > $1.size }.prefix(2).map(\.id)) }
+        // `apps:one` ticks one app with all it keeps, the way a press on its row does.
+        if step == "one", env["CUBEAM_SANDBOX"] != nil, let app = model[section].apps.first(where: { !$0.parts.isEmpty && $0.app.verdict != .blocked }) { model[section].toggle(app) }
         openList(model, env)
         // `CUBEAM_HAND=1` pulls the cube, throws it and presses things meanwhile, with events of its own window only.
         // `CUBEAM_HAND=dawn` presses the version in the settings.
@@ -572,13 +574,16 @@ import SwiftUI
         print("items:", there.count, "erased:", m.outcome.erased, "notice:", m.notice?.text ?? "-", "left:", there.filter { FileManager.default.fileExists(atPath: $0.path) }.count); fflush(stdout)
     }
 
-    /// `CUBEAM_KEYS=down,down,space` presses keys in the window once the walk had time to end.
+    /// `CUBEAM_KEYS=down,down,space` presses keys in the window once the walk had time to end. `wait` waits a second more, for a sheet that comes up later.
     private static func press(_ keys: String) async {
         let codes: [String: (UInt16, Int)] = ["down": (125, NSDownArrowFunctionKey), "up": (126, NSUpArrowFunctionKey), "right": (124, NSRightArrowFunctionKey), "left": (123, NSLeftArrowFunctionKey), "space": (49, 32), "return": (36, 13), "escape": (53, 27)]
         try? await Task.sleep(for: .seconds(4))
         guard let window = NSApp.windows.first(where: { $0.canBecomeMain }) else { return }
         for word in keys.split(separator: ",") {
+            if word == "wait" { try? await Task.sleep(for: .seconds(1)); continue }
             guard let (code, letter) = codes[String(word)], let text = UnicodeScalar(letter).map(String.init) else { continue }
+            // A sheet has the keys while it is there.
+            let window = window.attachedSheet ?? window
             for type in [NSEvent.EventType.keyDown, .keyUp] {
                 let arrow = code > 100
                 if let event = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: arrow ? [.function, .numericPad] : [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,

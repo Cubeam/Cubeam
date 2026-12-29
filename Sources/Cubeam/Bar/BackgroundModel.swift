@@ -155,7 +155,7 @@ enum BackgroundWords {
               let line = await BarControl.ask([BackgroundWords.argument, word.rawValue, String(decoding: data, as: UTF8.self)], limit: 60 + 45 * Double(paths.count)),
               let answer = try? JSONDecoder().decode(LaunchWork.Answer.self, from: Data(line.utf8)) else {
             var none = LaunchWork.Answer()
-            for p in paths { none.failed[p] = "" }
+            for p in paths { none.failed[p] = tr("Keyinroq qayta urinib köring") }
             return none
         }
         return answer

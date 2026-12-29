@@ -241,7 +241,7 @@ extension BarModel {
         asksBin = false
         stage = .returning
         work(.back, [], QuickClean.Step.self, { _ in .returning }) { model, end, _ in
-            guard let end else { model.stage = was.map(CleanStage.done) ?? .idle; model.say(tr("\(1) tasi qaytarilmadi, Savatda qoldi"), "", .trouble); return }
+            guard let end else { model.stage = was.map(CleanStage.done) ?? .idle; model.say(tr("Fayllar qaytarilmadi"), tr("Keyinroq qayta urinib köring"), .trouble); return }
             if end.total == 0 { return model.missed() }
             model.binned = end.waits
             var out = was ?? .init()

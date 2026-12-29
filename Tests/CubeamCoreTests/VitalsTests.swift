@@ -159,7 +159,7 @@ import Testing
     // MARK: Projects
 
     @Test func findsTheProjectOfAFolder() throws {
-        let home = FileManager.default.temporaryDirectory.appending(path: "cubeam-\(UUID())"), files = FileManager.default
+        let home = Scratch.place(), files = FileManager.default
         defer { try? files.removeItem(at: home) }
         let repo = home.appending(path: "Ishlar/sayt"), tree = repo.appending(path: ".claude/worktrees/yangi"), far = home.appending(path: "Ishlar/uzoq")
         for f in [repo.appending(path: ".git"), repo.appending(path: "src/ui"), tree.appending(path: "src"), far, home.appending(path: "Documents/x"), home.appending(path: ".tool/.git")] {
