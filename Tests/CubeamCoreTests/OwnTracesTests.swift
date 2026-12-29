@@ -50,6 +50,27 @@ import Testing
         #expect(!has(s, "Library/Application Support/uz.cubeam.app") && !has(s, "Library/Preferences/uz.cubeam.app.plist"))
     }
 
+    /// A clean-up of the panel is waited for, and whoever waits hears of it. What only reads is stopped and not worth a word.
+    @Test func tellsWhatItWaitsFor() async throws {
+        let s = try Sandbox(), app = try app(s, "Cubeam", Self.id), tool = app.appending(path: "Contents/MacOS/Cubeam")
+        try s.fm.createDirectory(at: tool.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try s.fm.copyItem(at: URL(filePath: "/bin/cat"), to: tool)
+        // macOS runs no copy of its own programs under its own signature.
+        _ = try Command.run(URL(filePath: "/usr/bin/codesign"), ["-f", "-s", "-", tool.path], timeout: 60)
+        let work = Sitter(tool: tool.path, ["-", "--quick", "clean"]), reader = Sitter(tool: tool.path, ["-", "--diary"])
+        defer { work.leave(); reader.leave() }
+        try work.sit()
+        try reader.sit()
+        #expect(OwnTraces.others(in: app).count == 2)
+        let left = await OwnTraces.waitForOthers(in: app, limit: 1, onlyReads: { $0.contains("--diary") }) { @MainActor in Heard.all.append($0) }
+        let heard = await Heard.all
+        #expect(left.count == 1 && left.first?.contains("clean") == true)
+        #expect(!heard.isEmpty && heard.allSatisfy { $0.count == 1 && $0[0].contains("clean") })
+        work.leave()
+        #expect(await OwnTraces.waitForOthers(in: app, limit: 5, onlyReads: { _ in false }).isEmpty)
+    }
+    @MainActor private enum Heard { static var all: [[[String]]] = [] }
+
     /// A crash report belongs to whoever its first line names, whatever the file is called.
     @Test func crashReports() async throws {
         let s = try Sandbox(), app = try app(s, "Cubeam", Self.id), folder = "Library/Logs/DiagnosticReports/"

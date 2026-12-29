@@ -96,15 +96,18 @@ extension OwnTraces {
         let base = Workspace.real(app).path + "/"
         return Programs.now().all.filter { $0.name.hasPrefix(base) }.map(\.pid)
     }
-    /// Only what reads is asked to stop, the diary and a check of the panel: what they read goes in any case. Anything else finishes its work. False when that takes too long.
-    public static func waitForOthers(in app: URL, limit: Double, onlyReads: @Sendable ([String]) -> Bool) async -> Bool {
+    /// Only what reads is asked to stop, the diary and a check of the panel: what they read goes in any case. Anything else finishes its work, and `tell` hears what that is,
+    /// by the words each was started with. Gives back what was still there when it took too long.
+    public static func waitForOthers(in app: URL, limit: Double, onlyReads: @Sendable ([String]) -> Bool, tell: @MainActor @Sendable ([[String]]) -> Void = { _ in }) async -> [[String]] {
         let end = Date.now.addingTimeInterval(limit)
         for pid in others(in: app) where onlyReads(ProcessTable.words(of: pid)) { kill(pid, SIGTERM) }
-        while !others(in: app).isEmpty {
-            guard Date.now < end else { return false }
+        while true {
+            let left = others(in: app).map { ProcessTable.words(of: $0) }
+            guard !left.isEmpty, Date.now < end else { return left }
+            // One that is ending at this moment has no words any more.
+            await tell(left.filter { !$0.isEmpty && !onlyReads($0) })
             try? await Task.sleep(for: .milliseconds(200))
         }
-        return true
     }
 
     /// Once the app itself has gone: what it kept follows it to the Trash. Gives back what could not go.
