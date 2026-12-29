@@ -595,13 +595,7 @@ final class AppModel {
         updates.isAppBusy = { [weak self] in (self?.working ?? 0) > 0 }
         updates.settle = { [weak self] in if let self, !isWelcome, current != .home { current = .home } }
         ledger = TrashLedger.load(in: workspace, id: BarControl.mainID)
-        if workspace.trashOverride == nil {
-            Task {
-                let came = await Task.detached { Asking.finishMoving() }.value.map { ($0 as NSString).deletingPathExtension }
-                // Somebody took these away some day, and until now they were neither in their place nor in the Trash.
-                if !came.isEmpty { await tell("Oldingi köçiriş yakunlandi. Savatda: \(came.prefix(3).joined(separator: ", "))", on: self[.home], for: 120) }
-            }
-        }
+        Task { await listTheUnlisted() }
         // macOS tells of every program that comes or goes this way, also of one without a window.
         openWatch = NSWorkspace.shared.observe(\.runningApplications, options: [.initial]) { [weak self] _, _ in
             Task { @MainActor in self?.lookAtOpenApps() }
@@ -797,6 +791,19 @@ final class AppModel {
         if waiting != there { withAnimation(.easeInOut(duration: 0.3)) { waiting = there } }
         let open = sections.values.filter { $0.section != .freezer && $0.phase == .done }.flatMap(\.outcome.trashed)
         TrashLedger.save(ledger + open, to: TrashLedger.file(in: workspace, id: BarControl.mainID))
+    }
+
+    /// Somebody took these away some day, and nobody has written down that they lie in the Trash. Until a move was finished just now they were not even there.
+    private func listTheUnlisted() async {
+        let w = workspace, known = ledger + waiting
+        let (came, found) = await Task.detached {
+            let came = w.trashOverride == nil ? Asking.finishMoving() : []
+            return (came.count, Asking.unlisted(came, in: w, known: known))
+        }.value
+        // Written down by a clean-up meanwhile.
+        let listed = ledger + waiting + sections.values.flatMap(\.outcome.trashed), new = found.filter { r in !r.moves.contains { Asking.isListed($0.to, in: listed) } }
+        if !new.isEmpty { ledger += new; keepLedger() }
+        if came > 0, !found.isEmpty { await tell("Oldingi köçiriş yakunlandi. Savatda: \(found.prefix(min(3, came)).map(\.item.name).joined(separator: ", "))", on: self[.home], for: 120) }
     }
 
     /// Its own page on "Umumiy", with the progress and the result every erasing has. What was not chosen goes on waiting.
@@ -1284,8 +1291,17 @@ final class AppModel {
 
     /// From the menu bar: the question about what lies in the Trash, on the page that has it.
     func showWaiting() {
-        current = .home
-        trashSheet = !waiting.isEmpty && [.intro, .results].contains(self[.home].phase) ? .home : nil
+        // The panel may have put something there a moment ago.
+        lookIntoTrash()
+        let home = self[.home]
+        // A result shows only its own part of the Trash. With something of an earlier clean-up beside it, its page is closed as by "Tayyor", and all of it is one list.
+        if home.phase == .done, !home.isErasing, !home.isReturning, !waiting.isEmpty { finish(.home) }
+        let page = ([.home] + Section.allCases).first { s in
+            let m = self[s]
+            return s != .freezer && !m.isErasing && !m.isReturning && (m.phase == .done || s == .home && [.intro, .results].contains(m.phase)) && !inTrash(s).isEmpty
+        }
+        current = page ?? .home
+        trashSheet = page
     }
 
     /// ⌘R.

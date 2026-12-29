@@ -83,6 +83,18 @@ Git is not installed. Project copies were not scanned
 Не удалено из Корзины: %1. Удалить можно в Finder
 %1 could not be deleted from the Trash. Delete {1:it|them} in Finder
 
+Finderʼda öçiriş kerak
+Нужно удалить в Finder
+Has to be deleted in Finder
+
+macOS paroli söralişi mumkin
+macOS может запросить пароль
+macOS may ask for the password
+
+Savatni oçiş
+Открыть Корзину
+Open the Trash
+
 Oldingi köçiriş yakunlandi. Savatda: %@
 Прежнее перемещение завершено. В Корзине: %1
 An earlier move is finished. In the Trash: %1
@@ -370,6 +382,22 @@ Checking the file
 Tozalaş tugaşi kutilmoqda
 Ожидание окончания очистки
 Waiting for the clean-up
+
+Boşlangan iş tugaşi kutilmoqda
+Ожидание окончания начатой работы
+Waiting for the current task
+
+Tozalaş hali tugamadi. Keyinroq qayta urinib köring
+Очистка ещё не закончена. Попробуйте позже
+The clean-up is not over yet. Try again later
+
+Boşlangan iş hali tugamadi. Keyinroq qayta urinib köring
+Начатая работа ещё не закончена. Попробуйте позже
+The current task is not over yet. Try again later
+
+Cubeam öçirilmoqda
+Удаление Cubeam
+Removing Cubeam
 
 Yangi versiya yuklanmadi
 Новая версия не загружена
@@ -4774,6 +4802,10 @@ The files that are needed will be created again
 Savatda %@ qoldi
 В Корзине осталось %1
 %1 left in the Trash
+
+Savatda %@ tanlandi
+В Корзине выбрано %1
+%1 selected in the Trash
 
 Papka bir neça ilovaga tegişli
 Папка принадлежит нескольким программам

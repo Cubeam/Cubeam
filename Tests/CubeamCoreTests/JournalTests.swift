@@ -256,6 +256,13 @@ import Testing
         done.wait()
         #expect(frames.count > 2 && frames.allSatisfy { $0.contains("+") && JournalText.plain($0) != nil }, "\(frames)")
     }
+    @Test func whatGoesToTheTrashOnlyAtTheNextStartIsWrittenOnce() throws {
+        let m = try Mac(), trash = try #require(m.w.trashOverride), app = trash.appending(path: "Zoom.app")
+        try m.s.fm.createDirectory(at: app, withIntermediateDirectories: true)
+        let found = Asking.unlisted([app], in: m.w, known: [])
+        #expect(found.count == 1 && m.acts == [.trashed] && m.journal.deeds().first?.name == "Zoom")
+        #expect(Asking.unlisted([], in: m.w, known: found).isEmpty && m.acts == [.trashed])
+    }
     @Test func aReportOfMacOSAboutABusyProgramIsReadOnce() throws {
         let m = try Mac(), now = Date.now, f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS Z"

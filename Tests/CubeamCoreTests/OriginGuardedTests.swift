@@ -164,7 +164,7 @@ import Testing
         #expect(lost.moved.isEmpty)
         // Cut short between the two moves: next time it goes on into the Trash.
         try s.fm.createDirectory(at: hall, withIntermediateDirectories: true); try Data("left".utf8).write(to: hall.appending(path: "x.plist"))
-        #expect(Asking.sweep(hall, to: trash) == ["x.plist"])
+        #expect(Asking.sweep(hall, to: trash).map(\.lastPathComponent) == ["x 5.plist"])
         #expect(try String(contentsOf: trash.appending(path: "x 5.plist"), encoding: .utf8) == "left" && !s.exists(hall))
         #expect(Asking.sweep(hall, to: trash).isEmpty)
     }
@@ -187,9 +187,45 @@ import Testing
             try s.file("\(n).app/Contents/Info.plist", in: hall)
             chmod(hall.path + "/\(n).app", 0o555)
         }
-        #expect(Asking.sweep(hall, to: trash) == ["Bir.app", "Ikki.app"] && !s.exists(hall))
+        #expect(Asking.sweep(hall, to: trash).map(\.lastPathComponent) == ["Bir, Ikki"] && !s.exists(hall))
         #expect(try Set(s.fm.contentsOfDirectory(atPath: trash.path)) == ["x.plist", "Katta", "Bir, Ikki"])
         #expect(s.exists(trash.appending(path: "Bir, Ikki/Ikki.app/Contents/Info.plist")))
+    }
+    /// What an unfinished move has brought into the Trash is on the list of what lies there, and so is a folder that came before there was such a list. Nothing else is.
+    /// For another person the closed apps of this one are somebody else's, as those of the administrator are for them.
+    @Test func whatNoListKnowsIsFound() throws {
+        let s = try Sandbox(), trash = try #require(s.workspace.trashOverride), hall = trash.deletingLastPathComponent().appending(path: "uz.cubeam.sinov.moving"), other = getuid() + 1, file = s.root.appending(path: "trash.json")
+        try s.fm.createDirectory(at: trash, withIntermediateDirectories: true)
+        var closed: [URL] = []; defer { for u in closed { chmod(u.path, 0o755) } }
+        func app(_ path: String, in folder: URL, _ mode: mode_t = 0o700) throws -> URL {
+            try s.file(path + "/Contents/Info.plist", in: folder)
+            let app = folder.appending(path: path), box = app.deletingLastPathComponent()
+            chmod(app.path, 0o555); chmod(box.path, mode); closed.append(app)
+            return box
+        }
+        func old(_ known: [Removed] = []) -> [String] { Asking.unlisted([], in: trash, known: known) { Asking.isWhole($0, closedTo: other) }.map(\.item.name) }
+        // Brought just now: one alone and two that had to go with their folder.
+        _ = try app("Ikki.app", in: hall); _ = try app("Bir.app", in: hall); try s.file("yolgiz.plist", in: hall)
+        let came = Asking.sweep(hall, to: trash)
+        closed = ["Bir", "Ikki"].map { trash.appending(path: "Bir, Ikki/\($0).app") }
+        let found = Asking.unlisted(came, in: trash, known: []) { Asking.isWhole($0, closedTo: other) }, box = try #require(found.last), move = try #require(box.moves.first)
+        #expect(found.map(\.item.name) == ["yolgiz", "Bir, Ikki"] && found.allSatisfy { $0.isThere && $0.hasNoPlace && $0.item.size > 0 && !$0.why.isByHand })
+        #expect(move.isClosed(to: other) && !found[0].moves[0].isClosed(to: other) && !box.isForFinder)
+        // It stays on the list until somebody empties the Trash, and is not found a second time.
+        TrashLedger.save(found, to: file)
+        let kept = TrashLedger.load(file)
+        #expect(kept.map(\.item) == found.map(\.item) && kept.allSatisfy(\.hasNoPlace) && old(kept).isEmpty && old() == ["Bir, Ikki"])
+        // Finder has written its notes there, and a second one of that name came.
+        try s.file(".DS_Store", in: trash.appending(path: "Bir, Ikki")); _ = try app("Bir, Ikki 2/Ikki.app", in: trash); _ = try app("Bir, Ikki 2/Bir.app", in: trash)
+        #expect(old() == ["Bir, Ikki", "Bir, Ikki 2"])
+        // The person's own: open to others, of another name, or with nothing closed in it.
+        _ = try app("Zoom/Zoom.app", in: trash, 0o755); _ = try app("Ilovalar/Zoom.app", in: trash); _ = try app("Bir 3x/Bir.app", in: trash)
+        chmod(try app("Uch/Uch.app", in: trash).appending(path: "Uch.app").path, 0o755)
+        #expect(old() == ["Bir, Ikki", "Bir, Ikki 2"])
+        // Nobody knows its place, so nothing is moved anywhere.
+        #expect(throws: SafetyError.lockedPlace) { try s.remover().putBack(kept[0]) }
+        try s.fm.removeItem(at: trash.appending(path: "yolgiz.plist"))
+        #expect(TrashLedger.load(file).map(\.item.name) == ["Bir, Ikki"])
     }
     @Test func onlyWhatLiesInTheTrashIsErasedFromIt() {
         func isThere(_ path: String) -> Bool { Remover.isInRealTrash(URL(filePath: path)) }

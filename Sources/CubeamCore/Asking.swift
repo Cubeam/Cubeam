@@ -44,15 +44,13 @@ public struct Asking: Sendable {
     static func administrator(through hall: URL = hall, _ prompt: @escaping @Sendable () -> String) -> Asking {
         Asking { urls in await carry(urls, through: hall, to: trash) { run("/usr/bin/osascript", ["-e", script, prompt(), carrier, "cubeam"] + $0) } }
     }
-    /// What Cubeam was cut short over the last time goes on into the Trash, also when that was before its identifier changed. Gives back the names of what went now.
-    @discardableResult public static func finishMoving() -> [String] {
+    /// What Cubeam was cut short over the last time goes on into the Trash, also when that was before its identifier changed. Gives back where in the Trash lies what went now.
+    @discardableResult public static func finishMoving() -> [URL] {
         Set(OwnTraces.ids(of: own) + [own]).sorted().flatMap { sweep(passage(of: $0), to: trash) }
     }
-    @discardableResult static func sweep(_ hall: URL, to trash: URL) -> [String] {
-        let all = names(in: hall)
-        for name in all { _ = bring(hall.appending(path: name), to: trash) }
-        let left = names(in: hall)
-        return rmdir(hall.path) == 0 || whole(hall, to: trash) != nil ? all : all.filter { !left.contains($0) }
+    @discardableResult static func sweep(_ hall: URL, to trash: URL) -> [URL] {
+        let alone = names(in: hall).compactMap { bring(hall.appending(path: $0), to: trash) }
+        return rmdir(hall.path) == 0 ? alone : alone + [whole(hall, to: trash)].compactMap { $0 }
     }
     private static func names(in folder: URL) -> [String] { ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).sorted() }
     /// macOS does not always let the administrator give the folders of an app away (seen on 2026-12-28 with three apps, one of them from the App Store),
@@ -60,8 +58,39 @@ public struct Asking: Sendable {
     /// Left here, macOS would clear it away some day without a word.
     private static func whole(_ hall: URL, to trash: URL) -> URL? {
         let inside = names(in: hall)
-        guard !inside.isEmpty else { return nil }
-        return bring(hall, String(inside.map { ($0 as NSString).deletingPathExtension }.prefix(3).joined(separator: ", ").prefix(80)), to: trash)
+        return inside.isEmpty ? nil : bring(hall, title(inside), to: trash)
+    }
+    private static func title(_ inside: [String]) -> String { String(inside.map { ($0 as NSString).deletingPathExtension }.prefix(3).joined(separator: ", ").prefix(80)) }
+    /// Such a folder, told by all it has: its name is made of what is in it, nobody but the person may open it, and in it is a folder that is closed to them.
+    static func isWhole(_ url: URL, closedTo person: uid_t = getuid()) -> Bool {
+        var st = stat()
+        guard lstat(url.path, &st) == 0, st.st_mode & S_IFMT == S_IFDIR, st.st_mode & 0o777 == 0o700, st.st_uid == getuid() else { return false }
+        // Finder leaves its notes in a folder that somebody has looked into.
+        let inside = names(in: url).filter { $0 != ".DS_Store" }, name = url.lastPathComponent, title = title(inside)
+        guard !inside.isEmpty, name == title || name.hasPrefix(title + " ") && Int(name.dropFirst(title.count + 1)) != nil else { return false }
+        return inside.contains { Removed.Move.isClosed(url.appending(path: $0), to: person) }
+    }
+
+    /// What lies in the Trash because of Cubeam and stands on no list: what `finishMoving` has brought just now, and folders of `whole` from before that was written down.
+    /// Nobody knows any more where it was, so it can be told of and not put back. A folder known only by its looks is never erased here: closed as it is, that is Finder's work.
+    public static func unlisted(_ new: [URL] = [], in w: Workspace, known: [Removed]) -> [Removed] {
+        let trash = w.trashOverride ?? trash
+        let found = unlisted(new, in: trash, known: known) { isWhole($0) }
+        // Whatever cut the move short kept it out of the journal too.
+        for r in found where r.moves.contains(where: { m in new.contains { $0.path == m.to.path } }) { w.journal?.went(r, in: w) }
+        return found
+    }
+    static func unlisted(_ new: [URL], in trash: URL, known: [Removed], isWhole: (URL) -> Bool) -> [Removed] {
+        let old = names(in: trash).map { trash.appending(path: $0) }.filter { u in !new.contains { $0.path == u.path } && isWhole(u) }
+        return (new + old).filter { !isListed($0, in: known) }.map { url in
+            let name = url.lastPathComponent
+            let item = CleanItem(url: url, kind: .junk, name: isWhole(url) ? name : (name as NSString).deletingPathExtension, group: "", size: (try? TreeWalker.measure(url).size) ?? 0, verdict: .review)
+            return Removed(item: item, moves: [.init(from: url, to: url)], why: .init(reason: nil, isByHand: false))
+        }
+    }
+    /// It, or something in it.
+    public static func isListed(_ url: URL, in known: [Removed]) -> Bool {
+        known.contains { $0.moves.contains { $0.to.path == url.path || $0.to.path.hasPrefix(url.path + "/") } }
     }
     private static func bring(_ url: URL, _ name: String? = nil, to trash: URL) -> URL? {
         var none: Set<String> = []

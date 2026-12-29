@@ -18,6 +18,20 @@ public struct Removed: Sendable, Equatable {
         var isOfAdministrator: Bool { var st = stat(); return lstat(to.path, &st) == 0 && st.st_mode & S_IFMT == S_IFDIR && st.st_uid != getuid() }
         /// Surely there, and the same.
         var isThere: Bool { mark != nil && FileMark(to) == mark }
+        /// Nobody knows where it was: it was found in the Trash (`Asking.unlisted`), and its place there stands for the other.
+        var hasNoPlace: Bool { from.path == to.path }
+        /// Cubeam cannot erase it: a folder of somebody else that is closed to the person, or one with such a folder right in it.
+        var isClosed: Bool { isClosed(to: getuid()) }
+        func isClosed(to person: uid_t) -> Bool {
+            if Self.isClosed(to, to: person) { return true }
+            // The person's own folders are not looked into, for there may be thousands of files. A box of `Asking.whole` is their own, and what it holds is not.
+            guard hasNoPlace || isOfAdministrator else { return false }
+            return ((try? FileManager.default.contentsOfDirectory(atPath: to.path)) ?? []).contains { Self.isClosed(to.appending(path: $0), to: person) }
+        }
+        static func isClosed(_ url: URL, to person: uid_t) -> Bool {
+            var st = stat()
+            return lstat(url.path, &st) == 0 && st.st_mode & S_IFMT == S_IFDIR && st.st_uid != person && access(url.path, W_OK) != 0
+        }
     }
     public let item: CleanItem
     /// Empty when the item's own program deleted it at once. More than one for an item made of many files.
@@ -50,7 +64,10 @@ public struct Removed: Sendable, Equatable {
         return !moves.isEmpty && moves.allSatisfy(\.isGone)
     }
     /// Trying once more does not help, and Finder does.
-    public var needsFinder: Bool { moves.contains(where: \.isOfAdministrator) }
+    public var needsFinder: Bool { moves.contains { $0.isOfAdministrator || $0.isClosed } }
+    /// Told beforehand: only Finder erases it, after the password.
+    public var isForFinder: Bool { moves.contains(where: \.isClosed) }
+    public var hasNoPlace: Bool { moves.contains(where: \.hasNoPlace) }
     /// Seen in the Trash with its own eyes, so there is really something to erase.
     public var isThere: Bool { moves.contains(where: \.isThere) }
 }
@@ -267,6 +284,7 @@ public struct Remover: Sendable {
         for m in removed.moves {
             guard isInTrash(SafetyGuard.canonical(m.to)) else { throw SafetyError.outsideAllowedArea }
             guard !m.isGone else { throw SafetyError.missing }
+            guard !m.hasNoPlace else { throw SafetyError.lockedPlace }
             guard Self.isGone(m.from) else { throw SafetyError.placeTaken }
             // Finder can put it back, after the password.
             let folder = m.from.deletingLastPathComponent().path
