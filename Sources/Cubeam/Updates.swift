@@ -230,6 +230,8 @@ final class Updates: NSObject {
     /// `CUBEAM_UPDATE=available` shows a stage without a server. `lost` loses the internet half-way, and the second try goes through.
     func pretend(_ name: String) {
         guard name != "install" else { return }
+        // The button itself, with a feed of its own: whatever the answer is, it has to stay on the page.
+        if name == "check" { Task { while !canCheck { try? await Task.sleep(for: .milliseconds(50)) }; check() }; return }
         if name == "installed" { return arrived = "0.4.0" }
         isPretending = true
         version = "0.4.0"
