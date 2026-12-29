@@ -171,22 +171,38 @@ extension BarModel {
         return all.filter(\.isConnected) + all.filter { !$0.isConnected }.prefix(3)
     }
 
-    /// The Mac first, then what is joined to it. Three stand side by side.
+    /// The Mac first, then what is joined to it.
     var charges: [PanelCharge] {
         var out: [PanelCharge] = []
         if let b = vitals?.battery { out.append(PanelCharge(id: "mac", name: "Mac", sign: DeviceSigns.mac, charge: b.charge, isLow: b.charge <= 20 && !b.isPluggedIn, isFed: b.isPluggedIn, isUnderfed: b.isUnderfed)) }
         let all = gadgets.filter { $0.kind != .disk && ($0.isConnected ? $0.charge != nil : cutNow.contains($0.id)) }
-        out += all.sorted { Self.rank($0) < Self.rank($1) }.prefix(3 - out.count).map { g in
+        out += all.sorted { Self.rank($0) < Self.rank($1) }.map { g in
             // Earphones that were just put into their case are filled there, and that says more than "gone".
             let charge = g.isConnected ? g.charge : g.isFed ? [g.left, g.right].compactMap(\.self).min() : nil
             return PanelCharge(id: g.id, name: g.name, sign: DeviceSigns.of(g), charge: charge, isLow: g.isConnected && g.isLow, isFed: charge != nil && g.isFed) }
         return out
     }
-    /// The row they stand in. Before the first look the Mac is taken for the most common one: a battery, and nothing or little joined to it.
-    var middle: [PanelPlan.Cell] {
-        guard let v = vitals else { return PanelPlan.middle(charges: 1, hasHeat: true, hasFan: false) }
-        return PanelPlan.middle(charges: charges.count, hasHeat: v.sensors.chip != nil, hasFan: !v.sensors.fans.isEmpty)
+    /// Those that have room in a card of this width.
+    func shownCharges(in width: CGFloat) -> [PanelCharge] {
+        let all = charges
+        return PanelPlan.fitting(all.map { $0.isLow || $0.isUnderfed }, in: PanelPlan.places(in: width)).map { all[$0] }
     }
+
+    // MARK: Cards
+
+    /// What there is to show. Before the first look the Mac is taken for the most common one: a battery, and nothing or little joined to it.
+    private var offer: PanelPlan.Offer {
+        var out = PanelPlan.Offer(hasTrash: seesTrash, hasProjects: isForDeveloper)
+        if let v = vitals { out.charges = charges.count; out.hasHeat = v.sensors.chip != nil; out.hasFan = !v.sensors.fans.isEmpty }
+        return out
+    }
+    var rows: [PanelPlan.Row] { PanelPlan.rows(cards, on: offer) }
+    /// Those the settings let one choose from.
+    var choice: [PanelPlan.Card] { PanelPlan.choice(on: offer) }
+    func shows(_ c: PanelPlan.Card) -> Bool { PanelPlan.shown(cards, on: offer).contains(c) }
+    /// On the panel or off it, and from now on it stays as it was said here.
+    func turn(_ c: PanelPlan.Card) { if c != .disk { cards[c] = !shows(c) } }
+
     static func rank(_ g: Gadget) -> Int { [.headphones: 0, .mouse: 1, .trackpad: 2, .keyboard: 3, .phone: 4][g.kind] ?? 5 }
 
     // MARK: Projects

@@ -47,25 +47,66 @@ extension View {
     func at(_ x: CGFloat, _ y: CGFloat) -> some View { offset(x: x, y: y).allowsHitTesting(false) }
 }
 
+/// As high as its rows. The window keeps the height of all four.
 struct PanelMain: View {
     @Environment(BarModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var isCalm
     var body: some View {
+        let rows = model.rows
         VStack(spacing: 0) {
             PanelHead().frame(height: 58)
-            VStack(spacing: 8) {
-                ProcessorBlock()
-                HStack(spacing: 8) { MemoryBlock(); DiskBlock() }
-                MiddleRow()
-                HStack(spacing: 8) {
-                    NetBlock(isWide: !model.isForDeveloper)
-                    if model.isForDeveloper { ProjectsBlock() }
-                }
-            }
-            .padding(.horizontal, PanelSize.edge)
+            VStack(spacing: PanelPlan.gap) { ForEach(rows) { CardRow(row: $0).transition(.card(isCalm)) } }.padding(.horizontal, PanelSize.edge)
             PanelFoot().frame(height: 46)
         }
-        .frame(width: PanelSize.main.width, height: PanelSize.main.height, alignment: .top)
+        .frame(width: PanelSize.main.width, height: PanelPlan.height(of: rows), alignment: .top)
         .modifier(PanelGround())
+        .animation(isCalm ? nil : Animation.panelBar.delay(0.1), value: rows)
+        .onChange(of: PanelPlan.height(of: rows)) { model.reshaped?() }
+    }
+}
+/// The cards that stand side by side.
+struct CardRow: View {
+    let row: PanelPlan.Row
+    @Environment(\.accessibilityReduceMotion) private var isCalm
+    var body: some View {
+        HStack(spacing: PanelPlan.gap) {
+            ForEach(row.cells) { c in
+                Group {
+                    switch c.card {
+                    case .processor: ProcessorBlock()
+                    case .memory: MemoryBlock()
+                    case .disk: DiskBlock(width: c.width)
+                    case .charge: ChargeBlock(width: c.width)
+                    case .heat: HeatBlock(width: c.width)
+                    case .fan: FanBlock(width: c.width)
+                    case .trash: TrashBlock(width: c.width)
+                    case .net: NetBlock(isWide: c.width == PanelPlan.whole)
+                    case .projects: ProjectsBlock(isWide: c.width == PanelPlan.whole)
+                    }
+                }
+                // What comes into a card that grows moves along with it.
+                .geometryGroup().transition(.card(isCalm))
+            }
+        }
+        .frame(width: PanelPlan.whole, height: row.height, alignment: .leading)
+    }
+}
+private extension AnyTransition {
+    /// A card has gone before anything moves over its place, and one that comes waits until its place is free.
+    static func card(_ isCalm: Bool) -> AnyTransition {
+        isCalm ? .identity : .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.2).delay(0.36)), removal: .opacity.animation(.easeOut(duration: 0.1)))
+    }
+}
+/// The right half of a card that has a whole row to itself. It is there in a small card too, out of sight, so that it also fades when the card becomes small.
+private struct SecondHalf<Content: View>: View {
+    let isShown: Bool, y: CGFloat, height: CGFloat
+    @ViewBuilder let content: () -> Content
+    @Environment(\.accessibilityReduceMotion) private var isCalm
+    var body: some View {
+        let fade: Animation? = isCalm ? nil : isShown ? .easeOut(duration: 0.2).delay(0.36) : .easeOut(duration: 0.1)
+        content().frame(width: 178, height: height, alignment: .top)
+            .animation(fade) { $0.opacity(isShown ? 1 : 0) }
+            .at(184, y).accessibilityHidden(!isShown)
     }
 }
 
@@ -201,7 +242,7 @@ private struct WhoLine<Icon: View>: View {
         HStack(spacing: 0) {
             icon().frame(width: 20, height: 20).padding(.trailing, 8)
             Text(name).font(.panelText).minimumScaleFactor(0.8).truncationMode(.tail)
-            Spacer(minLength: 6)
+            Spacer(minLength: 4)
             Figure(value, number).font(.panelStrong)
         }
         .paint(.text).lineLimit(1).frame(height: 20).accessibilityElement(children: .combine)
@@ -220,11 +261,11 @@ private extension EnvironmentValues { @Entry var blockWidth: CGFloat = 184 }
 struct ProcessorBlock: View {
     @Environment(BarModel.self) private var model
     var body: some View {
-        PanelBlock(page: .processor, width: 376, height: 134) {
-            LoadLine(live: model.live, window: 90, top: 26, corner: PanelSize.block, isInBlock: true).frame(width: 376, height: 92).at(0, 42)
+        PanelBlock(page: .processor, width: PanelPlan.whole, height: 134) {
+            LoadLine(live: model.live, window: 90, top: 26, corner: PanelSize.block, isInBlock: true).frame(width: PanelPlan.whole, height: 92).at(0, 42)
             Caption(tr("Protsessor")).at(14, 12)
             // The card of the heat says it where there is one.
-            if model.isHot, let t = model.vitals?.sensors.chip, !model.middle.contains(where: { $0.card == .heat }) { Corner(BarText.degrees(t)) }
+            if model.isHot, let t = model.vitals?.sensors.chip, !model.shows(.heat) { Corner(BarText.degrees(t)) }
             let l = model.live.load
             BlockFigure(text: "\(max(1, Int(l.rounded())))", value: l, unit: "%", size: 28, weight: .regular).frame(height: 36).at(14, 30)
         }
@@ -300,10 +341,13 @@ private struct CellShape: View, @preconcurrency Animatable {
     }
 }
 
+/// The disk. Alone in its row it has a longer bar, and beside the button the one that takes the most room.
 struct DiskBlock: View {
+    let width: CGFloat
     @Environment(BarModel.self) private var model
+    private var long: CGFloat { width - 28 }
     var body: some View {
-        PanelBlock(page: .disk, width: 184, height: 152) {
+        PanelBlock(page: .disk, width: width, height: 152) {
             let stage = model.stage, out = stage.outcome
             Caption(title).at(14, 12)
             if let out, out.failed > 0 { Corner(tr("\(out.failed) tasi qoldi")) }
@@ -326,6 +370,9 @@ struct DiskBlock: View {
                 } else { button(tr("Tekşiriş"), isQuiet: true) { model.look() } }
             }
             .foot(152)
+            SecondHalf(isShown: width == PanelPlan.whole && !stage.isWork, y: 114, height: 20) {
+                if let o = model.largest { WhoLine(name: HistoryText.name(o.owner), value: Format.size(o.size), number: Double(o.size)) { OwnerSign(owner: o.owner) } }
+            }
         }
     }
     private var title: String {
@@ -346,11 +393,11 @@ struct DiskBlock: View {
             let can = min(used, Double((model.stage.outcome == nil ? model.found : 0) + model.binned) / total)
             BlockFigure(text: free.number, value: Double(d.free), unit: " " + free.unit, word: tr("böş"), ink: isTight ? .lowText : .text).frame(height: 30).at(14, 30)
             HStack(spacing: 0) {
-                Rectangle().fill(Ink.fill).frame(width: 156 * (used - can))
-                Rectangle().fill(Ink.free).frame(width: 156 * can)
+                Rectangle().fill(Ink.fill).frame(width: long * (used - can))
+                Rectangle().fill(Ink.free).frame(width: long * can)
                 Spacer(minLength: 0)
             }
-            .modifier(Bar(value: [used, can]))
+            .modifier(Bar(width: long, value: [used, can]))
         }
     }
     /// One piece of the bar for each section.
@@ -358,55 +405,31 @@ struct DiskBlock: View {
         let size = Format.size(l.found)
         // Before anything is found it says how far it is.
         BlockFigure(text: l.found > 0 ? tr("\(size) topildi") : "\(l.done.count) / \(l.places.count)", value: Double(l.found), size: 20).frame(height: 30).at(14, 30)
-        HStack(spacing: 3) { ForEach(l.places, id: \.self) { p in Rectangle().fill(l.done.contains(p) ? Ink.free : .track) } }.modifier(Bar(value: [Double(l.done.count)], isParted: true))
+        HStack(spacing: 3) { ForEach(l.places, id: \.self) { p in Rectangle().fill(l.done.contains(p) ? Ink.free : .track) } }.modifier(Bar(width: long, value: [Double(l.done.count)], isParted: true))
     }
     @ViewBuilder private func progress(_ done: Int64, _ total: Int64) -> some View {
         let all = Format.parts(total), share = min(1, Double(done) / Double(max(1, total)))
         BlockFigure(text: BarText.part(done, of: total), value: Double(done), unit: " / \(all.number) \(all.unit)", size: 20).frame(height: 30).at(14, 30)
-        HStack(spacing: 0) { Rectangle().fill(Ink.free).frame(width: 156 * share); Spacer(minLength: 0) }.modifier(Bar(value: [share]))
+        HStack(spacing: 0) { Rectangle().fill(Ink.free).frame(width: long * share); Spacer(minLength: 0) }.modifier(Bar(width: long, value: [share]))
     }
     private struct Bar: ViewModifier {
-        let value: [Double]
+        let width: CGFloat, value: [Double]
         var isParted = false
         func body(content: Content) -> some View {
-            content.frame(width: 156, height: 24).background(isParted ? AnyShapeStyle(.clear) : AnyShapeStyle(Ink.track)).clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            content.frame(width: width, height: 24).background(isParted ? AnyShapeStyle(.clear) : AnyShapeStyle(Ink.track)).clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                 .animation(.panelBar, value: value).accessibilityHidden(true).at(14, 68)
         }
     }
 }
 
-/// Everything with a charge, and beside it the heat when there is room.
-struct MiddleRow: View {
-    @Environment(BarModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var isCalm
-    var body: some View {
-        let row = model.middle
-        HStack(spacing: PanelPlan.gap) {
-            ForEach(row) { c in
-                Group {
-                    switch c.card {
-                    case .charge: ChargeBlock(width: c.width)
-                    case .heat: HeatBlock(width: c.width)
-                    case .fan: FanBlock(width: c.width)
-                    }
-                }
-                // The neighbour makes room first, or has left before it spreads.
-                .transition(isCalm ? .identity : .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.2).delay(0.2)), removal: .opacity.animation(.easeOut(duration: 0.12))))
-            }
-        }
-        .frame(width: PanelPlan.whole, height: 78, alignment: .leading)
-        .animation(isCalm ? nil : .panelBar, value: row)
-    }
-}
-
-/// The Mac and up to two or three devices with a charge.
+/// Everything with a charge: three in a whole row, and as many as there is room for in a part of it.
 struct ChargeBlock: View {
     let width: CGFloat
     @Environment(BarModel.self) private var model
     var body: some View {
-        let all = model.charges, one = (width - 28 - 22 * CGFloat(max(1, all.count) - 1)) / CGFloat(max(1, all.count))
-        // Alone the Mac has room to say how long it lasts.
-        let left = all.count == 1 && all[0].id == "mac" ? model.vitals?.battery.map(BarText.left) ?? [] : []
+        let all = model.shownCharges(in: width), one = (width - 28 - 22 * CGFloat(max(1, all.count) - 1)) / CGFloat(max(1, all.count))
+        // Alone in more than the narrowest card the Mac has room to say how long it lasts.
+        let left = all.count == 1 && all[0].id == "mac" && width > PanelPlan.narrow ? model.vitals?.battery.map(BarText.left) ?? [] : []
         PanelBlock(page: .battery, width: width, height: 78) {
             HStack(alignment: .top, spacing: 22) {
                 ForEach(all) { c in
@@ -427,7 +450,7 @@ struct ChargeBlock: View {
                 }
             }
             .at(14, 16)
-            if all.isEmpty, model.isWhole { Caption(tr("Zaryadli qurilma yöq")).at(14, 30) }
+            if all.isEmpty, model.isWhole { Text(tr("Zaryadli qurilma yöq")).font(.panelText).paint(.soft).lineLimit(2).minimumScaleFactor(0.8).frame(width: width - 28, height: 50, alignment: .leading).at(14, 14) }
         }
     }
 }
@@ -441,7 +464,7 @@ struct HeatBlock: View {
                    word: t.map { model.isHot ? tr("qizib ketgan") : $0 < 80 ? tr("meʼyorda") : tr("yuqori") } ?? "", isLow: model.isHot)
     }
 }
-/// The faster of the fans. It stands only on a Mac that has no charge to show.
+/// The faster of the fans. It stands beside the heat where there is no charge.
 struct FanBlock: View {
     let width: CGFloat
     @Environment(BarModel.self) private var model
@@ -450,23 +473,42 @@ struct FanBlock: View {
         SmallBlock(id: "fan", title: tr("Ventilyator"), sign: "fan", width: width, text: top > 0 ? BarText.turns(top) : tr("Jim"), value: top, word: top > 0 ? tr("ayl/daq") : tr("ventilyator"))
     }
 }
-/// A sign, its figure and a word under it. It belongs to the page of the processor.
+/// What lies in the Trash. Its page is that of the disk, where it can be opened and emptied.
+struct TrashBlock: View {
+    let width: CGFloat
+    @Environment(BarModel.self) private var model
+    var body: some View {
+        let bin = model.trash, isEmpty = bin?.isEmpty == true, size = bin.map { Format.parts($0.size) }
+        SmallBlock(page: .disk, id: "trash", title: tr("Savat"), sign: "trash", width: width, text: isEmpty ? tr("Böş") : size?.number ?? BarText.none, value: Double(bin?.size ?? 0),
+                   unit: isEmpty ? "" : size?.unit ?? "", word: isEmpty || bin == nil ? tr("Savat") : tr("Savatda"))
+    }
+}
+/// A sign, its figure and a word under it. In a row of its own the word stands at the other end.
 private struct SmallBlock: View {
-    let id: String, title: String, sign: String, width: CGFloat, text: String, value: Double, word: String
+    var page = BarModel.Page.processor
+    let id: String, title: String, sign: String, width: CGFloat, text: String, value: Double
+    var unit = ""
+    let word: String
     var isLow = false
     var body: some View {
-        PanelBlock(page: .processor, width: width, height: 78, id: id, title: title) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 9) {
-                    Image(systemName: sign).font(.system(size: 16.7)).paint(isLow ? .lowText : .soft).accessibilityHidden(true)
-                    Figure(text, value).font(.panelFigure(20)).tracking(-0.2).paint(isLow ? .lowText : .text)
-                }
-                .frame(height: 30)
-                Text(word).font(.panelText).paint(isLow ? .lowText : .soft).minimumScaleFactor(0.8).line()
+        PanelBlock(page: page, width: width, height: 78, id: id, title: title) {
+            Group {
+                if width == PanelPlan.whole { HStack(spacing: 8) { figure; Spacer(minLength: 0); about } } else { VStack(alignment: .leading, spacing: 2) { figure; about } }
             }
-            .frame(width: width - 28, alignment: .leading).accessibilityElement(children: .combine).at(14, 16)
+            .frame(width: width - 28, height: 50, alignment: .leading).accessibilityElement(children: .combine).at(14, width == PanelPlan.whole ? 14 : 16)
         }
     }
+    private var figure: some View {
+        HStack(spacing: 9) {
+            Image(systemName: sign).font(.system(size: 16.7)).paint(isLow ? .lowText : .soft).accessibilityHidden(true)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Figure(text, value).font(.panelFigure(20)).tracking(-0.2).paint(isLow ? .lowText : .text)
+                if !unit.isEmpty { Text(unit).font(.panelText).paint(.soft).fixedSize() }
+            }
+        }
+        .frame(height: 30)
+    }
+    private var about: some View { Text(word).font(.panelText).paint(isLow ? .lowText : .soft).minimumScaleFactor(0.8).line() }
 }
 
 /// Apple's own sign of a device. While power comes in a bolt stands beside it, never upon it.
@@ -498,7 +540,7 @@ struct NetBlock: View {
             .paint(.soft).frame(width: 156, height: 18, alignment: .leading).at(14, 12)
             if let o = model.outage { broken(o) } else {
                 flowing
-                if isWide { NetUsers().at(198, 11) }
+                SecondHalf(isShown: isWide, y: 11, height: 109) { NetUsers() }
             }
         }
     }
@@ -532,6 +574,8 @@ struct NetBlock: View {
         } else if o == .link, model.linkKind == .wifi {
             Button(tr("Qayta ulaş")) { model.rejoinNow() }.buttonStyle(PanelButton(isQuiet: true)).place("rejoin", corner: 11, gap: 1) { model.rejoinNow() }.foot(138)
         } else { Text(f.tip).font(.panelText).paint(.soft).line(32).at(14, 94) }
+        // The words about the provider say it already.
+        if isWide, o == .link || o == .router { Text(BarText.since(cut: model.outageSince)).font(.panelText).paint(.soft).minimumScaleFactor(0.8).line(32).frame(width: 178, alignment: .trailing).at(184, 94) }
     }
 }
 
@@ -542,7 +586,6 @@ struct NetUsers: View {
         VStack(spacing: 24.5) {
             ForEach(model.netUsers, id: \.user) { u in WhoLine(name: BarText.name(u.user), value: BarText.traffic(u.bytes), number: Double(u.bytes)) { UserIcon(user: u.user, size: 20) } }
         }
-        .frame(width: 164, height: 109, alignment: .top)
     }
 }
 
@@ -622,12 +665,22 @@ struct ChainPicture: View {
 }
 
 struct ProjectsBlock: View {
+    let isWide: Bool
     @Environment(BarModel.self) private var model
     var body: some View {
         let all = model.projects, sessions = all.reduce(0) { $0 + $1.sessions }, servers = all.reduce(0) { $0 + $1.servers.count }
-        PanelBlock(page: .projects, width: 184, height: 138) {
+        PanelBlock(page: .projects, width: isWide ? 376 : 184, height: 138) {
             Caption(tr("Loyihalar")).at(14, 12)
-            if model.background.news > 0 { Corner(tr("\(model.background.news) ta xato")) }
+            // The upper right corner of a wide block belongs to the projects.
+            if model.background.news > 0 { Corner(tr("\(model.background.news) ta xato")).environment(\.blockWidth, 184) }
+            SecondHalf(isShown: isWide, y: 11, height: 109) {
+                VStack(spacing: 24.5) {
+                    ForEach(all.prefix(3)) { p in
+                        let size = PanelLive.gigabytes(p.memory)
+                        WhoLine(name: p.name, value: "\(BarText.tenths(size)) \(BarText.gb)", number: size) { Sign(name: p.isShared ? "square.stack" : "folder", box: 20, size: 14).paint(.soft) }
+                    }
+                }
+            }
             Text(all.isEmpty ? model.isWhole ? BarText.no : BarText.none : tr("\(all.count) ta")).font(.panelFigure(22)).tracking(-0.2).paint(.text).frame(height: 30).at(14, 30)
             VStack(alignment: .leading, spacing: 8) {
                 if sessions > 0 { line(tr("\(sessions) ta Claude")) { AppPicture(source: Tool.claude.picture, size: 18) { Sign(name: Tool.claude.picture.symbol, box: 18) } } }
