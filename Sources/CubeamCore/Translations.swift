@@ -855,6 +855,82 @@ Full disk access is needed to see all folders
 Очищается в разделе «%1»
 Cleaned in “%1”
 
+%@ qismi “%@” bölimida tozalanadi
+%1 очищается в разделе «%2»
+%1 cleaned in “%2”
+
+%@, %@ ta joyda
+%1, в %2 {2:месте|местах|местах}
+%1, in %2 {2:place|places}
+
+macOS fayllari
+Файлы macOS
+macOS files
+
+Android ilovalarini yaratiş uçun kerak. Android Studioʼda öçiriladi
+Нужно для создания приложений Android. Удаляется в Android Studio
+Needed to make Android apps. Deleted in Android Studio
+
+Macʼda işlaydigan Android telefoni. Android Studioʼda öçiriladi
+Телефон Android, работающий на Mac. Удаляется в Android Studio
+An Android phone that runs on the Mac. Deleted in Android Studio
+
+Konteyner va obrazlar. Docker ilovasida tozalanadi
+Контейнеры и образы. Очищаются в приложении Docker
+Containers and images. Cleaned in the Docker app
+
+Konteyner va obrazlar saqlanadigan virtual kompyuter
+Виртуальный компьютер с контейнерами и образами
+A virtual computer with containers and images
+
+Virtual kompyuterlar. UTM ilovasida öçiriladi
+Виртуальные компьютеры. Удаляются в приложении UTM
+Virtual computers. Deleted in the UTM app
+
+Suhbatlardagi rasm va videolar. Telegram sozlamalarida tozalanadi
+Фото и видео из чатов. Очищаются в настройках Telegram
+Photos and videos from chats. Cleaned in Telegram settings
+
+Brauzer maʼlumotlari: tarix, saytlar va kengaytmalar
+Данные браузера: история, сайты и расширения
+Browser data: history, sites and extensions
+
+Kengaytmalar, sozlamalar va loyihalar tarixi
+Расширения, настройки и история проектов
+Extensions, settings and project history
+
+iCloud Driveʼdagi fayllarning Macʼdagi nusxasi
+Копии файлов из iCloud Drive на этом Mac
+Copies of iCloud Drive files on this Mac
+
+Steam ilovasida öçiriladi
+Удаляется в приложении Steam
+Deleted in the Steam app
+
+Unity Hubʼda öçiriladi
+Удаляется в Unity Hub
+Deleted in Unity Hub
+
+%@ kutubxonasi
+Библиотека %1
+%1 library
+
+%@ manba kodi
+Исходный код %1
+%1 source code
+
+%@ emulyator tizimi
+%1 для эмулятора
+%1 for the emulator
+
+Emulyator: %@
+Эмулятор: %1
+Emulator: %1
+
+Sinov simulyatorlari
+Тестовые симуляторы
+Test simulators
+
 Hozir işlatilmoqda. Keyinroq qayta urinib köring
 Сейчас используется. Попробуйте позже
 In use now. Try again later
@@ -3767,9 +3843,9 @@ Işlatilmaydigan ilovalar yöq
 Неиспользуемых приложений нет
 No unused apps
 
-Katta fayllar yöq
-Больших файлов нет
-No large files
+Katta fayllar aniqlanmadi
+Большие файлы не найдены
+No large files found
 
 Katta fayllar aniqlanmadi
 Больших файлов не обнаружено

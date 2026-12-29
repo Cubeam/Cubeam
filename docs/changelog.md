@@ -1,6 +1,10 @@
 # Tarix
 
 ## Keyingi versiya
+- Disk xaritasi papkalarni emas, narsalarni nomi bilan koʻrsatadi: "Android NDK 28.2", "Docker", "Telegram". Ichida bitta papka bor papkalar oʻtkazib yuboriladi, bir dasturning turli joydagi papkalari qoʻshiladi ("2 ta joyda"). Oldin bitta narsaga yetguncha toʻqqiz martagacha bosish kerak boʻlardi.
+- Diskda dasturning papkasi bosilsa, u kubdan oldinga chiqadi: hajmi, yoʻli, nima ekani, qayerda oʻchirilishi va "Finderʼda körsatiş". Cubeam tozalay oladigan joy uchun boʻlimga havola turadi.
+- "Ilovalar" va "Katta fayllar" yonida butun kub emas, shu boʻlimning oʻz boʻlagi turadi, ikki barobar katta: belgilangan ilova va fayl darrov koʻrinadi.
+- Bitta ham katta fayl boʻlmasa, boʻsh roʻyxat oʻrniga yopiq boʻlak va "Katta fayllar aniqlanmadi" turadi.
 - Cubeam oʻzini Macʼdan oʻchira oladi: Sozlamalar, "Umumiy", "Cubeamʼni Macʼdan öçiriş". Oyna nima oʻchishini va nima qolishini oldindan aytadi, muzlatilgan loyihalar qoladi. Oldin ilova Savatga tashlansa, sozlamalari, disk tarixi va kaliti Macʼda qolardi.
 - Birinchi ochilishda menyu qatoridagi panel haqida aytiladi va shu yerning oʻzida oʻchirib qoʻysa boʻladi. Oldin panel ogohlantirishsiz paydo boʻlardi.
 - Birinchi ochilishdagi vaʼdalar aniq: "Fayllar avval Savatga köçadi", Savatsiz oʻchadigani tasdiqlashda aytiladi, "Fayllar mazmuni heç qayerga yuborilmaydi", AI ulansa unga nom, hajm va sanalar boradi.

@@ -34,7 +34,7 @@ Tanishlarga tekin tarqatiladi. Asosiy koʻrinishi nur sochadigan kub, rangi bitt
 - `Sources/CubeamCore/OwnTraces.swift`, `Sources/Cubeam/SelfRemoval.swift`: Cubeam oʻzini Macʼdan oʻchirishi. Yangi joyga yozilsa, `OwnTraces.places` ga qoʻshiladi
 - `Sources/Cubeam/Welcome.swift`, `SettingsView.swift`, `KeyWalk.swift`: birinchi ochilish, sozlamalar oynasi, klaviatura bilan yurish
 - `Sources/CubeamCore/SmartSearch.swift`: gapni tushunish va qidirish. `Sources/Cubeam/Search.swift`: qidiruv oynasi
-- `Sources/CubeamCore/DiskMap.swift`, `Sources/Cubeam/MapModel.swift`: disk xaritasi (oʻlchash, qavatlar)
+- `Sources/CubeamCore/DiskMap.swift`, `DiskThings.swift`, `Sources/Cubeam/MapModel.swift`: disk xaritasi (oʻlchash, papkalarni nomi bilan atash, qavatlar)
 - `Sources/CubeamCore/Snapshots.swift`: macOS nusxalari (snapshot) va Finder aytadigan boʻsh joy
 - `Sources/CubeamCore/History`, `Sources/Cubeam/History`: disk tarixi (kim, qaysi kuni, qancha joy olgani; bashorat; kun ustunlari)
 - `Sources/CubeamCore/CopyScanner.swift`, `Sources/Cubeam/Copies.swift`: bir xil fayllar (topish, oʻchirishdan oldingi tekshiruv, rasmli roʻyxat)
