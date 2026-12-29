@@ -3,7 +3,7 @@
 # OUT=folder, INFO=plist and CONFIG=debug let the update test build throwaway copies.
 set -euo pipefail
 cd "${0:A:h}/.."
-VERSION="${VERSION:-0.24.0}"
+VERSION="${VERSION:-0.24.1}"
 flags=(-c "${CONFIG:-release}" --arch arm64)
 swift build "${flags[@]}" --product Cubeam
 swift build "${flags[@]}" --product MoveInHelper
@@ -37,13 +37,18 @@ plutil -lint -s "$menu/Contents/Info.plist"
 
 # What still belongs to the identifier the app had up to 0.23.0 is taken over by a program that carries it (Sources/MoveInHelper).
 # macOS lets it unregister only what it holds itself, so it holds the old daily look and an empty menu bar app.
+# macOS shows its file name in the list of permissions while a row of the old identifier is there.
 before="uz.chinni.${id#uz.cubeam.}"
-movein="$app/Contents/Helpers/MoveIn.app"
-inner="$movein/Contents/Library/LoginItems/MoveIn.app"
+movein="$app/Contents/Helpers/Cubeam (eski).app"
+inner="$movein/Contents/Library/LoginItems/Cubeam (eski).app"
 for part in "$movein:$before" "$inner:$before.menu"; do
   mkdir -p "${part%%:*}/Contents/MacOS"
   cp "$products/MoveInHelper" "${part%%:*}/Contents/MacOS/MoveIn"
   sed -e "s/@ID@/${part#*:}/" -e "s/@VERSION@/$VERSION/" Resources/movein.plist > "${part%%:*}/Contents/Info.plist"
+  for name in uz:eski ru:старый en:old; do
+    mkdir -p "${part%%:*}/Contents/Resources/${name%%:*}.lproj"
+    echo "\"CFBundleDisplayName\" = \"Cubeam (${name#*:})\";" > "${part%%:*}/Contents/Resources/${name%%:*}.lproj/InfoPlist.strings"
+  done
 done
 mkdir -p "$movein/Contents/Library/LaunchAgents"
 sed -e "s/@ID@/$before/" -e "s:MacOS/Cubeam:MacOS/MoveIn:" Resources/watch.plist > "$movein/Contents/Library/LaunchAgents/$before.watch.plist"
