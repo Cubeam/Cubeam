@@ -130,6 +130,11 @@ final class Updates: NSObject {
     private func look() {
         guard let updater else { return }
         stage = .checking
+        // Something has gone wrong without an error: the page would go on looking for ever.
+        Task {
+            try? await Task.sleep(for: .seconds(60))
+            if isShown, stage == .checking, Self.now - since >= 59 { Journal.problem(.updater, code: "updater.noAnswer", words: tr("Javob kelmadi")) }
+        }
         guard updater.sessionInProgress else { return updater.checkForUpdates() }
         Task {
             while isShown, stage == .checking, updater.sessionInProgress { try? await Task.sleep(for: .milliseconds(100)) }

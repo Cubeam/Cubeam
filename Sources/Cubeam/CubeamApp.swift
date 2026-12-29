@@ -72,7 +72,7 @@ struct CubeamApp: App {
                     updates.start(isNew: model.isWelcome)
                     watch.open = { $0 == .filling ? model.showHistory() : model.showWorktrees() }
                     BarControl.show()
-                    Task.detached(priority: .utility) { JournalStart.tidy() }
+                    JournalStart.open(isWindow: true)
                     // A worktree that a lost battery has left half-way goes back to its place.
                     await Task.detached(priority: .utility) { FinishedWords.desk()?.tidy() }.value
                     // Once a day, also while the window stays open for days, and not in the first minutes, when somebody is waiting for the lists.

@@ -191,4 +191,109 @@ import Testing
         #expect(many.text.split(separator: "\n").allSatisfy { $0.wholeMatch(of: /\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ [a-z].*/) != nil })
         #expect(JournalText([]).text.isEmpty)
     }
+
+    // MARK: How the work went
+
+    @Test func aFolderThatDoesNotOpenIsTold() async throws {
+        let m = try Mac()
+        _ = try m.s.file("Movies/a.mov", bytes: 10); _ = try m.s.file("Movies/Yopiq/b.mov", bytes: 10); _ = try m.s.file("Movies/Yopiq2/c.mov", bytes: 10)
+        let closed = ["Yopiq", "Yopiq2"].map { m.w.home.path + "/Movies/" + $0 }
+        for c in closed { chmod(c, 0) }
+        defer { for c in closed { chmod(c, 0o755) } }
+        let unread = Unread(), movies = m.w.home.appending(path: "Movies")
+        try Unread.$now.withValue(unread) {
+            try TreeWalker.walk(movies) { _ in .go }
+            // The other reader comes by the same folders.
+            _ = try TreeWalker.measure(movies)
+        }
+        #expect(unread.words == ["unread 2", "POSIX 13 x2"])
+        m.journal.read("large", (1, 10), unread, since: ProcessInfo.processInfo.systemUptime - 12)
+        let d = try #require(m.journal.deeds().first), text = sent(d)
+        #expect(d.isTechnical && !d.isTrouble && d.kind == "large" && d.count == 1 && d.places?.sorted() == ["~/Movies/Yopiq", "~/Movies/Yopiq2"])
+        #expect(text.contains("scanned window 0.26.0 large x1") && text.contains("12s, unread 2, POSIX 13 x2, free ") && !text.contains("Yopiq"), "\(text)")
+    }
+    @Test func aReadingOfTheWholeDiskTellsItToo() async throws {
+        let m = try Mac()
+        _ = try m.s.file("Movies/Yopiq/b.mov", bytes: 10)
+        let closed = m.w.home.path + "/Movies/Yopiq"
+        chmod(closed, 0)
+        defer { chmod(closed, 0o755) }
+        let unread = Unread()
+        _ = try await Unread.$now.withValue(unread) { try await DiskMapScanner(m.w, fullAccess: true).scan(disk: nil) { _ in } }
+        #expect(unread.words == ["unread 1", "POSIX 13 x1"])
+    }
+    @Test func whoeverIsGoneWithoutAnEndIsTold() throws {
+        let m = try Mac(), now = Date.now
+        func start(_ pid: Int, _ hoursAgo: Double, _ act: Deed.Act = .started) { var d = Deed(act, at: now.addingTimeInterval(-hoursAgo * 3600)); d.details = ["run \(pid)"]; m.journal.write(d) }
+        start(11, 50); start(11, 49, .ended)
+        start(12, 40)
+        start(13, 30); m.journal.write(deed(.crashed, "Cubeam", kind: nil, at: now.addingTimeInterval(-29 * 3600)))
+        start(14, 5)
+        start(15, 2)
+        for _ in 0..<2 { m.journal.opened(["macOS 27.3.0"], now: now, isAlive: { $0 == 15 }, booted: now.addingTimeInterval(-10 * 3600)) }
+        let lost = m.journal.deeds().filter { $0.act == .lost && $0.details?.first != "run \(getpid())" }
+        // 11 has ended, 13 has crashed and 15 is still there. 12 was gone before the Mac was started anew. What has been told once is not told again.
+        #expect(lost.compactMap(\.details?.first) == ["run 12", "run 14"])
+        #expect(lost.map { $0.details?.contains("Mac restarted since") } == [true, false])
+        #expect(m.journal.deeds().filter { $0.act == .started && $0.details?.last == "macOS 27.3.0" }.count == 2)
+    }
+    @MainActor @Test func aHangIsWrittenWithItsPlace() async throws {
+        let m = try Mac(), watch = HangWatch(m.journal, every: 0.5)
+        // The loop of the test itself has to come round once before and once after.
+        try await Task.sleep(for: .milliseconds(200))
+        usleep(3_600_000)
+        try await Task.sleep(for: .milliseconds(200))
+        for _ in 0..<40 where m.acts.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
+        withExtendedLifetime(watch) {}
+        let d = try #require(m.journal.deeds().first)
+        #expect(d.act == .hung && d.isTrouble && d.details?[1] == "over" && ["3s", "4s", "5s"].contains(d.details?.first), "\(String(describing: d.details))")
+        #expect(d.details?.contains { $0.contains("+") } == true, "\(String(describing: d.details))")
+    }
+    @Test func aReportOfMacOSAboutABusyProgramIsReadOnce() throws {
+        let m = try Mac(), now = Date.now, f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS Z"
+        let text = """
+        Date/Time:        \(f.string(from: now.addingTimeInterval(-7200)))
+        Incident Identifier: \(UUID().uuidString)
+
+        Command:          Cubeam
+        Path:             /Users/aziza/Cubeam.app/Contents/MacOS/Cubeam
+        Identifier:       uz.cubeam.sinov
+        Version:          0.25.0 (0.25.0)
+
+        Event:            cpu usage
+        CPU used:         90s
+        Duration:         165.55s
+
+        Heaviest stack for the target process:
+          12  start_wqthread + 8 (libsystem_pthread.dylib + 7068) [0x19b6f0d40]
+          12  static Aziza.look() + 0 (Cubeam + 5815776) [0x1034b3de0]
+          5   getattrlistbulk + 8 (libsystem_kernel.dylib + 17588) [0x1975984b4]
+
+        Powerstats for:   Cubeam [65850]
+        """
+        let folder = m.w.library.appending(path: "Logs/DiagnosticReports")
+        try m.s.fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: folder.appending(path: "Cubeam_2026-12-29.cpu_resource.diag"))
+        for _ in 0..<2 { m.journal.noteBusy(in: m.w, id: "uz.cubeam.sinov", now: now) }
+        let all = m.journal.deeds()
+        #expect(all.count == 1 && all.first?.details?.dropFirst() == ["version 0.25.0", "cpu usage", "for 165.55s", "processor 90s", "libsystem_kernel.dylib+17588", "Cubeam+5815776", "libsystem_pthread.dylib+7068"], "\(all.first?.details ?? [])")
+        // Whoever has forgotten everything does not find old reports again.
+        m.journal.clear()
+        m.journal.noteBusy(in: m.w, id: "uz.cubeam.sinov", now: now)
+        #expect(m.journal.deeds().isEmpty)
+        m.journal.write(deed(.trashed, "keyin"))
+        #expect(m.acts == [.trashed])
+    }
+    @Test func theMacIsTheFirstLineAndTechnicalLinesGiveWay() {
+        let now = Date.now, state = ["macOS 27.3.0", "MacBookPro18,1", "free 31200MB of 494384MB", "full access missing", "language uz", "Азиза"]
+        let many = (0..<3000).map { i in var d = deed(.scanned, "", kind: "junk", at: now.addingTimeInterval(Double(i) - 3000)); d.details = ["12s"]; return d }
+        let text = JournalText([deed(.trashed, at: now.addingTimeInterval(-4000), ["~/Movies/a.mov"])] + many, version: "0.26.0", state: state, now: now), lines = text.text.split(separator: "\n")
+        #expect(lines[0].hasSuffix(" now 0.26.0 [macOS 27.3.0, MacBookPro18,1, free 31200MB of 494384MB, full access missing, language uz]"))
+        #expect(text.text.utf8.count <= JournalText.most && text.count == lines.count - 1 && lines[1].contains(" trashed "))
+        #expect(lines.allSatisfy { $0.wholeMatch(of: /\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ [a-z].*/) != nil })
+        #expect(JournalText([], state: state).text.isEmpty)
+        let here = Journal.state(access: .missing, home: FileManager.default.homeDirectoryForCurrentUser)
+        #expect(here.count == 7 && here.allSatisfy { JournalText.plain($0) != nil }, "\(here)")
+    }
 }

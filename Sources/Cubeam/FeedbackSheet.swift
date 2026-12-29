@@ -55,8 +55,9 @@ final class FeedbackModel {
         stage = .writing
         (trouble, pictureTrouble, progress) = (nil, nil, nil)
         (hasJournal, showsJournal) = (withJournal, false)
+        let version = Updates.current
         Task {
-            let text = await Task.detached(priority: .userInitiated) { Journal.here.map { JournalText($0.deeds(since: .now.addingTimeInterval(-Double(JournalText.days) * 86_400))) } }.value
+            let text = await Task.detached(priority: .userInitiated) { Journal.here.map { JournalText($0.deeds(since: .now.addingTimeInterval(-Double(JournalText.days) * 86_400)), version: version, state: JournalStart.state()) } }.value
             journal = text.flatMap { $0.count > 0 ? $0 : nil }
             if journal == nil { hasJournal = false }
         }

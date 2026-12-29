@@ -3,7 +3,7 @@ import Foundation
 import Synchronization
 
 /// What Cubeam has done on this Mac and what went wrong, a line for each, kept for 90 days. It lies only here: nothing sends it but the person's own press (`JournalText`).
-/// Looking around is not written down. It changes nothing, and a list of clicks would be a list of the person.
+/// Presses and opened pages are not written down: a list of clicks would be a list of the person. What a list that was read has found is told in numbers.
 ///
 /// The main app, its menu bar and the works in the background all write, each on its own. So a line is one single `write` at the end of the file of its day.
 public struct Journal: Sendable, Equatable {
@@ -106,7 +106,7 @@ public struct Journal: Sendable, Equatable {
         return String(format: "%04d-%02d-%02d.jsonl", p.year!, p.month!, p.day!)
     }
     /// The oldest first. Whatever else lies there is not the journal's.
-    private func files() -> [(name: String, size: Int64)] {
+    func files() -> [(name: String, size: Int64)] {
         ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).sorted().compactMap { name in
             var st = stat()
             guard name.wholeMatch(of: /\d{4}-\d{2}-\d{2}\.jsonl/) != nil, lstat(folder.appending(path: name).path, &st) == 0, st.st_mode & S_IFMT == S_IFREG else { return nil }

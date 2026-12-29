@@ -8,6 +8,9 @@ struct Reading: Sendable {
 
     /// `also` hears the second of two readers that work side by side.
     func look(at section: Section, progress: @escaping ProgressHandler, also: @escaping ProgressHandler) async throws -> LastLook {
+        try await Journal.reading(section.rawValue) { try await read(section, progress: progress, also: also) } sum: { ($0.apps.isEmpty ? $0.items.count : $0.apps.count, $0.items.reduce(0) { $0 + $1.size }) }
+    }
+    private func read(_ section: Section, progress: @escaping ProgressHandler, also: @escaping ProgressHandler) async throws -> LastLook {
         let w = workspace
         switch section {
         case .junk: return .init(at: .now, items: try await JunkScanner(w, runningApps: running, ownBundleID: BarControl.mainID).scan(progress: progress))

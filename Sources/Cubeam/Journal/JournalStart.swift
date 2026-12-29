@@ -21,5 +21,22 @@ enum JournalStart {
         guard let journal = Journal.here else { return }
         journal.tidy()
         journal.noteCrashes(in: FinishedWords.workspace(), id: BarControl.mainID)
+        journal.noteBusy(in: FinishedWords.workspace(), id: BarControl.mainID)
     }
+
+    /// The window or the panel has begun. A window that was closed and comes back is no new beginning.
+    @MainActor static func open(isWindow: Bool) {
+        guard !isOpen, let journal = Journal.here else { return }
+        isOpen = true
+        // The panel is there all day long, so it is looked at less often.
+        HangWatch.begin(journal, every: isWindow ? 2 : 5)
+        Task.detached(priority: .utility) {
+            // First the crashes: whoever has crashed is not lost.
+            if isWindow { tidy() }
+            journal.opened(state())
+        }
+    }
+    @MainActor static func end() { if isOpen { Journal.here?.closed() } }
+    @MainActor private static var isOpen = false
+    static func state() -> [String] { Journal.state(access: AppModel.access(), home: FinishedWords.workspace().home) }
 }

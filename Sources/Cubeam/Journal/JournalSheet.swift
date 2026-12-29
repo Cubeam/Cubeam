@@ -8,7 +8,10 @@ struct JournalSheet: View {
     @Environment(\.openWindow) private var openWindow
     @State private var rows: [JournalRow]?
     var body: some View {
-        JournalList(rows: rows, close: close, send: FeedbackModel.address == nil ? nil : {
+        JournalList(rows: rows, close: close, clear: {
+            rows = []
+            Task.detached(priority: .userInitiated) { Journal.here?.clear() }
+        }, send: FeedbackModel.address == nil ? nil : {
             close()
             openWindow(id: "main")
             app.feedback.open(at: app.current, access: AppModel.access(), withJournal: true)
@@ -22,12 +25,32 @@ struct JournalSheet: View {
 
 /// `rows`: nil while the journal is being read.
 struct JournalList: View {
-    let rows: [JournalRow]?, close: () -> Void
+    let rows: [JournalRow]?, close: () -> Void, clear: () -> Void
     /// nil where there is nobody to send it to.
     var send: (() -> Void)?
-    @State var onlyTrouble = false
+    @State var part = Part.deeds
     @State var query = ""
     @State var opened: Set<JournalRow.ID> = []
+    @State private var isAsking = false
+
+    /// How the work itself went is there to be seen, for it is sent too, but it stands apart: nobody who looks for a file wants to read it.
+    enum Part: CaseIterable {
+        case deeds, trouble, technical
+        var title: String {
+            switch self {
+            case .deeds: tr("Işlar")
+            case .trouble: tr("Xatolar")
+            case .technical: tr("Texnik")
+            }
+        }
+        func holds(_ r: JournalRow) -> Bool {
+            switch self {
+            case .deeds: !r.last.isTechnical
+            case .trouble: r.hasTrouble
+            case .technical: r.last.isTechnical
+            }
+        }
+    }
 
     struct Day: Identifiable {
         let id: Date
@@ -55,20 +78,27 @@ struct JournalList: View {
             Text(tr("Işlar jurnali")).display(.medium).accessibilityAddTraits(.isHeader)
             Text(tr("Bajarilgan işlar va xatolar. 90 kun şu Macʼda saqlanadi.")).font(.ui(.body)).foregroundStyle(.soft).padding(.top, 6)
             HStack {
-                Capsules(items: [false, true], chosen: onlyTrouble, title: { $0 ? tr("Xatolar") : tr("Hammasi") }) { onlyTrouble = $0 }
+                Capsules(items: Part.allCases, chosen: part, title: \.title) { part = $0 }
                 Spacer(minLength: 12)
                 field
             }
             .padding(.top, 18)
             content.frame(height: 430).padding(.top, 10)
-            SheetButtons {
+            HStack(spacing: 12) {
+                if rows?.isEmpty == false { Button(tr("Tozalaş…")) { isAsking = true }.buttonStyle(.words).fixedSize() }
+                SheetButtons {
                 Button(tr("Yopiş"), action: close).buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
                 if let send { Button(tr("Fikr bilan yuboriş…"), action: send).buttonStyle(QuietButtonStyle()).disabled(rows?.isEmpty != false) }
+                }
             }
             .padding(.top, 20)
         }
         .padding(28)
         .frame(width: 640, alignment: .leading)
+        .confirmationDialog(tr("Jurnal butunlay öçiriladi"), isPresented: $isAsking) {
+            Button(tr("Butunlay öçiriş"), role: .destructive, action: clear)
+            Button(tr("Bekor qiliş"), role: .cancel) {}
+        } message: { Text(tr("Faqat yozuvlar öçadi, ularni qaytarib bölmaydi.")) }
     }
 
     private var field: some View {
@@ -83,9 +113,9 @@ struct JournalList: View {
 
     @ViewBuilder private var content: some View {
         if let rows {
-            let shown = Day.days(rows.filter { (!onlyTrouble || $0.hasTrouble) && (query.isEmpty || $0.matches(query)) })
+            let shown = Day.days(rows.filter { part.holds($0) && (query.isEmpty || $0.matches(query)) })
             if shown.isEmpty {
-                Text(rows.isEmpty ? tr("Hali yozuv yöq") : tr("Mos yozuv yöq")).font(.ui(.body)).foregroundStyle(.soft).frame(maxWidth: .infinity, maxHeight: .infinity)
+                Text(query.isEmpty ? tr("Hali yozuv yöq") : tr("Mos yozuv yöq")).font(.ui(.body)).foregroundStyle(.soft).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
@@ -142,7 +172,7 @@ private struct JournalLine: View {
             else if row.steps.contains(where: { $0.isByHand == true }) { fact(tr("Sabab"), tr("Qölda belgilangan")) }
             if let places = row.steps.compactMap(\.places).last { fact(tr("Joyi"), places.joined(separator: "\n") + (row.last.count.map { "\n" + tr("va yana \($0 - places.count) ta") } ?? "")) }
             fact(tr("Bajardi"), row.last.doer)
-            if let code = row.last.technical { fact(tr("Xato kodi"), code) }
+            if let code = row.last.technical { fact(row.last.isTechnical || row.last.act == .hung ? tr("Tafsilot") : tr("Xato kodi"), code) }
         }
         .textSelection(.enabled)
     }
@@ -162,7 +192,8 @@ extension Deed {
     var title: String {
         switch act {
         case .updated: "Cubeam \(name)"
-        case .crashed: "Cubeam"
+        case .crashed, .hung, .slow, .started, .ended, .lost: "Cubeam"
+        case .scanned, .cleaned: kind.flatMap(Section.init)?.title ?? tr("Menyu qatori")
         case .problem: area?.title ?? "Cubeam"
         default: name.isEmpty ? "—" : name
         }
@@ -185,6 +216,14 @@ extension Deed {
         case .updated: tr("Yangi versiya örnatildi")
         case .crashed: tr("Kutilmaganda işdan töxtadi")
         case .problem: tr("Xatolik")
+        case .hung: details?.first.flatMap { Int($0.dropLast()) }.map { tr("Oyna \($0) soniya javob bermadi") } ?? tr("Xatolik")
+        case .slow: tr("Protsessor yoki disk uzoq band bölgan")
+        case .scanned: details?.first == "stopped" ? tr("Tekşiriş töxtatildi") : tr("Tekşirildi")
+        case .cleaned: tr("Tozalaş yakunlandi")
+        case .left: tr("Ilova öçirilgandan keyin qoldi")
+        case .started: tr("Işga tuşdi")
+        case .ended: tr("Işini tugatdi")
+        case .lost: tr("Oldingi safar yopilmasdan töxtagan")
         }
     }
     private var undone: String {
@@ -196,7 +235,7 @@ extension Deed {
         case .thawed: tr("Muzlatgiçdan qaytarilmadi")
         case .closed: kind == "server" ? tr("Töxtatilmadi") : tr("Yopilmadi")
         case .forced: tr("Majburan yopilmadi")
-        case .updated, .crashed, .problem: tr("Xatolik")
+        default: tr("Xatolik")
         }
     }
     var symbol: String {
@@ -209,7 +248,12 @@ extension Deed {
         case .thawed: "drop"
         case .closed, .forced: "xmark.circle"
         case .updated: "arrow.down.circle"
-        case .crashed, .problem: "exclamationmark.triangle"
+        case .crashed, .problem, .hung: "exclamationmark.triangle"
+        case .slow: "gauge.with.needle"
+        case .scanned: "magnifyingglass"
+        case .cleaned: "checkmark.circle"
+        case .left: "tray"
+        case .started, .ended, .lost: "power"
         }
     }
     /// Which part of Cubeam it was, and its version.
@@ -223,8 +267,8 @@ extension Deed {
     }
     /// For whoever looks for the cause.
     var technical: String? {
-        guard isTrouble else { return nil }
-        let all = [trouble?.code].compactMap(\.self) + (trouble?.numbers ?? []) + (act == .crashed ? Array((details ?? []).dropFirst().prefix(3)) : details ?? [])
+        guard isTrouble || isTechnical else { return nil }
+        let all = [trouble?.code].compactMap(\.self) + (trouble?.numbers ?? []) + ([.crashed, .slow].contains(act) ? Array((details ?? []).dropFirst().prefix(4)) : details ?? [])
         return all.isEmpty ? nil : all.joined(separator: ", ")
     }
     var clock: String { at.formatted(.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits).locale(Format.locale)) }

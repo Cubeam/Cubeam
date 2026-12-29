@@ -13,15 +13,20 @@ public struct JournalText: Sendable, Equatable {
     /// How many deeds are in it.
     public let count: Int
 
-    public init(_ deeds: [Deed], now: Date = .now) {
-        let since = now.addingTimeInterval(-Double(Self.days) * 86_400)
-        var veil = Veil(), lines = deeds.filter { $0.at >= since }.map { Self.line($0, &veil) }
-        // The newest say most. Numbers stay as they were given.
-        var size = lines.reduce(0) { $0 + $1.utf8.count + 1 }, cut = 0
-        while size > Self.most, cut < lines.count { size -= lines[cut].utf8.count + 1; cut += 1 }
-        lines.removeFirst(cut)
-        text = lines.joined(separator: "\n")
-        count = lines.count
+    /// `state`: what Mac this is and what Cubeam may do on it now (`Journal.state`). It is the first line, for the fault may lie there.
+    public init(_ deeds: [Deed], version: String = "", state: [String] = [], now: Date = .now) {
+        let since = now.addingTimeInterval(-Double(Self.days) * 86_400), all = deeds.filter { $0.at >= since }
+        var veil = Veil(), lines: [String?] = all.map { Self.line($0, &veil) }
+        let head = state.isEmpty ? [] : ["\(Self.time(now)) now \(PublicApps.version(version) ?? "?") [\(state.compactMap(Self.plain).joined(separator: ", "))]"]
+        // The newest say most, and a technical line less than one about a thing or a fault. Numbers stay as they were given.
+        var size = head.reduce(0) { $0 + $1.utf8.count + 1 } + lines.reduce(0) { $0 + ($1?.utf8.count ?? 0) + 1 }
+        for i in all.indices.filter({ all[$0].isTechnical }) + all.indices.filter({ !all[$0].isTechnical }) where size > Self.most {
+            size -= (lines[i]?.utf8.count ?? 0) + 1
+            lines[i] = nil
+        }
+        let left = lines.compactMap(\.self)
+        text = left.isEmpty ? "" : (head + left).joined(separator: "\n")
+        count = left.count
     }
 
     static func line(_ d: Deed, _ veil: inout Veil) -> String {
@@ -33,6 +38,7 @@ public struct JournalText: Sendable, Equatable {
         if let k = d.kind { out.append(k) }
         if !d.name.isEmpty { out.append("\"\(name(d, &veil))\"") }
         if let id = d.app { out.append("app=\(PublicApps.known.app(id) == nil ? veil.hide(id) : id)") }
+        if d.isTechnical, let n = d.count { out.append("x\(n)") }
         if let s = d.size { out.append(size(s)) }
         if let w = d.reason { out.append("why=\(w.rawValue)") }
         if d.isByHand == true { out.append("byHand") }
@@ -42,13 +48,13 @@ public struct JournalText: Sendable, Equatable {
             if !said.isEmpty { out.append("(\(said.joined(separator: " < ")))") }
         }
         if let more = d.details?.compactMap(plain), !more.isEmpty { out.append("[\(more.joined(separator: ", "))]") }
-        if let p = d.places, !p.isEmpty { out.append("at " + p.map { veil.path($0) }.joined(separator: " | ") + (d.count.map { " of \($0)" } ?? "")) }
+        if let p = d.places, !p.isEmpty { out.append("at " + p.map { veil.path($0) }.joined(separator: " | ") + (d.isTechnical ? "" : d.count.map { " of \($0)" } ?? "")) }
         return out.joined(separator: " ")
     }
     /// Only an app that anybody can get is named, and only where the row was about an app: a project may be called like one of them, and so may a person.
     private static func name(_ d: Deed, _ veil: inout Veil) -> String {
         switch d.act {
-        case .crashed: return plain(d.name) ?? "?"
+        case .crashed, .slow: return plain(d.name) ?? "?"
         case .updated: return PublicApps.version(d.name) ?? "?"
         case .closed, .forced: if d.kind != nil { break }
             return Veil.known(d.name) ?? veil.hide(d.name)
@@ -60,7 +66,7 @@ public struct JournalText: Sendable, Equatable {
     private static func time(_ d: Date) -> String { d.formatted(.iso8601) }
     private static func size(_ b: Int64) -> String { b >= 1_000_000_000 ? "\(b / 100_000_000 * 100)MB" : b >= 1_000_000 ? "\(b / 1_000_000)MB" : "\(max(1, b / 1000))KB" }
     /// A word of a program: Latin letters, numbers and a few signs. Anything else could be a name.
-    static func plain(_ s: String) -> String? { !s.isEmpty && s.utf8.count <= 120 && s.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || " ._-+<=>'".contains($0)) } ? s : nil }
+    static func plain(_ s: String) -> String? { !s.isEmpty && s.utf8.count <= 120 && s.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || " .,:_-+<=>'".contains($0)) } ? s : nil }
 }
 
 /// Takes the names out of a text. What stays is known beforehand: folders of macOS and of tools, and apps that anybody can get. Everything else is hidden, and hidden rather too much.

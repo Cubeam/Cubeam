@@ -21,7 +21,7 @@ Ilovadan qoʻshilgan rasm xabarga javob boʻlib, uning tagida keladi (koʻpi bil
 Xabar tagidagi "Yuboruvçi" tugmasi kim yozganini ochadi (vaqti, IP manzil yoki Telegram ismi va ID). Shu yerda xabarni dalil sifatida saqlash va yuboruvchini bloklash mumkin.
 
 ## Saqlangan fikrlar
-Nusxasi yopiq bazada turadi (`schema.sql`). Oʻqish: `node bot/read.mjs 30` (oxirgi 30 kun), yuboruvchi haqida hech narsa koʻrsatmaydi. IP manzillar 90 kun ichida oʻchadi, dalil deb belgilanganidan tashqari.
+Nusxasi yopiq bazada turadi (`schema.sql`). Oʻqish: `node bot/read.mjs 30` (oxirgi 30 kun), qoʻshib yuborilgan ishlar jurnali: `node bot/read.mjs jurnal <raqam>`, yuboruvchi haqida hech narsa koʻrsatmaydi. IP manzillar 90 kun ichida oʻchadi, dalil deb belgilanganidan tashqari.
 
 Bazani yangi hisobda ochish: `bot/` ichida `npx wrangler@4 d1 create cubeam-fikr`, chiqqan `database_id` ni `wrangler.jsonc` ga yozing. Jadvallarni `setup.mjs` oʻzi yaratadi.
 

@@ -42,7 +42,10 @@ final class BarApp: NSObject, NSApplicationDelegate {
         } else { start() }
     }
 
-    func applicationWillTerminate(_ note: Notification) { model.leave() }
+    func applicationWillTerminate(_ note: Notification) {
+        model.leave()
+        JournalStart.end()
+    }
 
     private var isAnotherRunning: Bool {
         guard let id = Bundle.main.bundleIdentifier else { return false }
@@ -51,6 +54,7 @@ final class BarApp: NSObject, NSApplicationDelegate {
 
     private func start() {
         guard !isAnotherRunning, model.store.wanted else { exit(0) }
+        JournalStart.open(isWindow: false)
         model.store.version = BarControl.stamp
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.autosaveName = "Cubeam"

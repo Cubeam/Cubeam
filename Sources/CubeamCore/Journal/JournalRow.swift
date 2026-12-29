@@ -29,12 +29,15 @@ public struct JournalRow: Identifiable, Sendable, Equatable {
         switch d.act {
         case .trashed, .erased, .returned, .frozen, .thawed: [d.kind ?? "", d.places?.first ?? d.name].joined(separator: "\n")
         case .problem: ["", d.area?.rawValue ?? "", d.trouble?.code ?? ""].joined(separator: "\n")
-        case .closed, .forced, .updated, .crashed: nil
+        // What was told while it hung goes on with how long it was.
+        case .hung: "hung \(d.part.rawValue)"
+        case .closed, .forced, .updated, .crashed, .slow, .scanned, .cleaned, .left, .started, .ended, .lost: nil
         }
     }
     private static func goesOn(_ a: Deed, _ b: Deed, _ calendar: Calendar) -> Bool {
         // The same fault all day long is one row.
         if a.act == .problem { return calendar.isDate(a.at, inSameDayAs: b.at) }
+        if a.act == .hung { return a.details?.contains("still") == true }
         // Tried once more.
         if a.trouble != nil, a.act == b.act { return true }
         let after: Set<Deed.Act> = [.erased, .returned, .thawed]

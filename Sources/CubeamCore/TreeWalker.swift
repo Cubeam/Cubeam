@@ -28,6 +28,7 @@ public enum TreeWalker {
         defer { free(cPath) }
         var argv: [UnsafeMutablePointer<CChar>?] = [cPath, nil]
         guard let stream = fts_open(&argv, FTS_PHYSICAL | FTS_NOCHDIR | FTS_XDEV, nil) else { return }
+        let unread = Unread.now
         defer { fts_close(stream) }
         var count = 0
         while let node = fts_read(stream) {
@@ -35,7 +36,8 @@ public enum TreeWalker {
             if count & 0xFF == 0 { try Task.checkCancellation() }
             let info = Int32(node.pointee.fts_info)
             switch info {
-            case FTS_DP, FTS_DNR, FTS_ERR, FTS_NS, FTS_DC: continue
+            case FTS_DNR, FTS_ERR: unread?.note(String(cString: node.pointee.fts_path), node.pointee.fts_errno); continue
+            case FTS_DP, FTS_NS, FTS_DC: continue
             default: break
             }
             guard let st = node.pointee.fts_statp?.pointee else { continue }

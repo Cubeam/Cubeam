@@ -5,7 +5,7 @@ import Foundation
 extension Journal {
     /// Every report is told once. `id`: the menu bar has the same with ".menu".
     public func noteCrashes(in w: Workspace, id: String, now: Date = .now) {
-        let folder = w.library.appending(path: "Logs/DiagnosticReports"), first = now.addingTimeInterval(-Double(Self.days) * 86_400)
+        let folder = w.library.appending(path: "Logs/DiagnosticReports"), first = max(now.addingTimeInterval(-Double(Self.days) * 86_400), cleared ?? .distantPast)
         let names = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).filter { $0.hasPrefix("Cubeam") && $0.hasSuffix(".ips") }
         guard !names.isEmpty else { return }
         let known = Set(deeds().filter { $0.act == .crashed }.compactMap(\.details?.first))
@@ -39,18 +39,56 @@ extension Journal {
     private static func frames(_ body: [String: Any]) -> [String] {
         guard let n = body["faultingThread"] as? Int, let threads = body["threads"] as? [[String: Any]], threads.indices.contains(n), let frames = threads[n]["frames"] as? [[String: Any]] else { return [] }
         let images = (body["usedImages"] as? [[String: Any]] ?? []).map { $0["name"] as? String ?? "?" }
-        return frames.prefix(14).compactMap { f in
+        return JournalFrames.pick(frames.compactMap { f in
             guard let i = f["imageIndex"] as? Int, images.indices.contains(i), isWord(images[i]), let at = f["imageOffset"] as? Int else { return nil }
             return "\(images[i])+\(at)"
-        }
+        })
     }
-    private static func isWord(_ s: String) -> Bool { !s.isEmpty && s.utf8.count <= 60 && s.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "._-".contains($0)) } }
+    static func isWord(_ s: String) -> Bool { !s.isEmpty && s.utf8.count <= 60 && s.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "._-".contains($0)) } }
     private static func json(_ d: Data) -> [String: Any]? { try? JSONSerialization.jsonObject(with: d) as? [String: Any] }
     /// "2026-12-26 10:11:12.00 +0500".
     private static func time(_ s: String) -> Date? {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
-        for format in ["yyyy-MM-dd HH:mm:ss.SS Z", "yyyy-MM-dd HH:mm:ss Z"] { f.dateFormat = format; if let d = f.date(from: s) { return d } }
+        for format in ["yyyy-MM-dd HH:mm:ss.SS Z", "yyyy-MM-dd HH:mm:ss.SSS Z", "yyyy-MM-dd HH:mm:ss Z"] { f.dateFormat = format; if let d = f.date(from: s) { return d } }
         return nil
+    }
+
+    // MARK: Too busy
+
+    /// macOS also writes down a program that kept the processor or the disk busy for minutes, or that hung. Only an administrator may read those of the whole Mac, and nobody is asked for it.
+    static func folders(of w: Workspace) -> [URL] {
+        let own = w.library.appending(path: "Logs/DiagnosticReports")
+        return w.trashOverride == nil ? [own, URL(filePath: "/Library/Logs/DiagnosticReports")] : [own]
+    }
+    public func noteBusy(in w: Workspace, id: String, now: Date = .now) {
+        let first = max(now.addingTimeInterval(-Double(Self.days) * 86_400), cleared ?? .distantPast)
+        let files = Self.folders(of: w).flatMap { f in
+            ((try? FileManager.default.contentsOfDirectory(atPath: f.path)) ?? []).filter { n in n.hasPrefix("Cubeam") && [".diag", ".hang", ".spin"].contains { n.hasSuffix($0) } }.sorted().map { f.appending(path: $0) }
+        }
+        guard !files.isEmpty else { return }
+        let known = Set(deeds().filter { $0.act == .slow }.compactMap(\.details?.first))
+        for f in files {
+            guard let data = try? Data(contentsOf: f, options: .mappedIfSafe), let d = Self.busy(String(decoding: data.prefix(400_000), as: UTF8.self), of: [id, id + ".menu"]), d.at >= first, let mark = d.details?.first, !known.contains(mark) else { continue }
+            write(d)
+        }
+    }
+    /// Its head is "Name:   value", and further down stands what took longest, the outermost first.
+    static func busy(_ text: String, of ids: [String]) -> Deed? {
+        var head: [String: String] = [:], frames: [String] = [], isStack = false
+        for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
+            if line.hasPrefix("Heaviest stack") { if frames.isEmpty { isStack = true }; continue }
+            if isStack {
+                if line.isEmpty { break }
+                if let m = line.firstMatch(of: /\(([A-Za-z0-9_.-]+) \+ (\d+)\)/) { frames.append("\(m.1)+\(m.2)") }
+            } else if let m = line.wholeMatch(of: /([A-Z][A-Za-z\/ ]+):\s+(.+)/), head[String(m.1)] == nil { head[String(m.1)] = String(m.2) }
+        }
+        guard let id = head["Identifier"], ids.contains(id), let mark = head["Incident Identifier"].flatMap(UUID.init), let at = head["Date/Time"].flatMap(time) else { return nil }
+        var d = Deed(.slow, id.hasSuffix(".menu") ? "CubeamMenu" : "Cubeam", at: at)
+        d.details = ["report \(mark.uuidString)"] + [
+            head["Version"]?.split(separator: " ").first.flatMap { PublicApps.version(String($0)) }.map { "version \($0)" }, head["Event"],
+            head["Duration"].map { "for \($0)" }, head["CPU used"].map { "processor \($0)" }, head["Writes caused"].map { "written \($0)" }].compactMap(\.self).filter { JournalText.plain($0) != nil }
+            + JournalFrames.pick(Array(frames.reversed()))
+        return d
     }
 }

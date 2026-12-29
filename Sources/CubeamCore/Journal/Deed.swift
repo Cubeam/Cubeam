@@ -9,6 +9,10 @@ public struct Deed: Codable, Sendable, Equatable {
         /// A program that was asked to end, and one that was made to.
         case closed, forced
         case updated, crashed
+        /// The window did not answer for some seconds, and macOS has found the program too busy.
+        case hung, slow
+        /// Technical: a list was read, a clean-up is over, an app has left something behind, and the program has begun, ended, or gone without an end.
+        case scanned, cleaned, left, started, ended, lost
         /// Something of Cubeam's own that went wrong while nobody had asked for a deed.
         case problem
     }
@@ -64,7 +68,7 @@ public struct Deed: Codable, Sendable, Equatable {
     public var size: Int64?
     /// Where it was, from the home folder on. The first few of many.
     public var places: [String]?
-    /// How many places there were in all, when not all of them are named.
+    /// How many places there were in all, when not all of them are named. Of a technical line: how many things it was about.
     public var count: Int?
     public var why: String?
     /// The person has ticked it themselves.
@@ -90,7 +94,9 @@ public struct Deed: Codable, Sendable, Equatable {
 
     public var reason: Reason? { why.flatMap(Reason.init) }
     /// Something the person may want to know about, or we.
-    public var isTrouble: Bool { trouble != nil || act == .crashed || act == .problem }
+    public var isTrouble: Bool { trouble != nil || [.crashed, .problem, .hung].contains(act) }
+    /// Says nothing about a thing of the person, only how the work went.
+    public var isTechnical: Bool { [.slow, .scanned, .cleaned, .left, .started, .ended, .lost].contains(act) }
 }
 
 extension Deed {

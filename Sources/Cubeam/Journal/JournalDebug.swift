@@ -21,6 +21,11 @@ enum JournalDebug {
         new.details = ["from 0.25.1"]
         var crash = deed(.crashed, "Cubeam", nil, nil, ago(6, 3))
         crash.details = ["1", "EXC_BREAKPOINT SIGTRAP", "Cubeam+182044"]
+        func work(_ act: Deed.Act, _ kind: String?, _ count: Int?, _ size: Int64?, _ hours: Double, _ details: [String], _ places: [String]? = nil, _ name: String = "") -> Deed {
+            var d = deed(act, name, kind, size, ago(0, hours), places)
+            (d.count, d.details) = (count, details)
+            return d
+        }
         let film = ["~/Movies/Toy videosi.mov"], player = ["/Applications/Blackmagic RAW/Blackmagic RAW Player.app", "~/Library/Preferences/com.blackmagic-design.BlackmagicRAWPlayer.plist"]
         return [
             crash, new,
@@ -32,6 +37,11 @@ enum JournalDebug {
             fault,
             deed(.closed, "Figma", nil, nil, ago(0, 1.1), app: "com.figma.Desktop"),
             deed(.trashed, "Xcode", "developer", 14_600_000_000, ago(0, 1), ["~/Library/Developer/Xcode/DerivedData"], why: .builds),
+            work(.started, nil, nil, nil, 1.3, ["run 4120", "macOS 27.3.0", "MacBookPro18,1", "Apple M1 Pro", "16GB memory", "free 31200MB of 494384MB", "full access given", "language uz"]),
+            work(.scanned, "junk", 48, 1_900_000_000, 1.25, ["12s", "unread 3", "POSIX 1 x3", "free 31200MB", "memory 214MB"], ["~/Library/Caches/com.apple.Safari"]),
+            work(.cleaned, "junk", 48, 1_900_000_000, 1.2, ["erased 47", "failed 1", "free before 31200MB", "free 33050MB", "memory 240MB"]),
+            work(.left, "application", nil, 3_200_000_000, 1.15, ["shared 3200MB"], ["~/Library/Application Support/Steam"], "Steam"),
+            work(.hung, nil, nil, nil, 0.95, ["6s", "over", "libsystem_kernel.dylib+17588", "Cubeam+5815776", "free 33050MB", "memory 251MB"]),
             deed(.trashed, "Docker", "application", 2_100_000_000, ago(0, 0.9), ["/Applications/Docker.app"], CocoaError(.fileWriteNoPermission), app: "com.docker.docker"),
         ]
     }
@@ -58,10 +68,11 @@ enum JournalDebug {
                 appearance.performAsCurrentDrawingAppearance { host.cacheDisplay(in: host.bounds, to: rep) }
                 try? rep.representation(using: .png, properties: [:])?.write(to: URL(filePath: folder).appending(path: "\(name)-\(language.rawValue)-\(look).png"))
             }
-            shoot("jurnal", JournalList(rows: rows, close: {}, send: {}).background(.dialog), 640)
-            shoot("jurnal-xatolar", JournalList(rows: rows, close: {}, send: {}, onlyTrouble: true, opened: Set(rows.filter { $0.last.app == "com.docker.docker" }.map(\.id))).background(.dialog), 640)
-            shoot("jurnal-ochiq", JournalList(rows: rows, close: {}, send: {}, query: "raw", opened: Set(rows.map(\.id))).background(.dialog), 640)
-            shoot("jurnal-bosh", JournalList(rows: [], close: {}, send: {}).background(.dialog), 640)
+            shoot("jurnal", JournalList(rows: rows, close: {}, clear: {}, send: {}).background(.dialog), 640)
+            shoot("jurnal-xatolar", JournalList(rows: rows, close: {}, clear: {}, send: {}, part: .trouble, opened: Set(rows.filter { $0.last.app == "com.docker.docker" }.map(\.id))).background(.dialog), 640)
+            shoot("jurnal-ochiq", JournalList(rows: rows, close: {}, clear: {}, send: {}, query: "raw", opened: Set(rows.map(\.id))).background(.dialog), 640)
+            shoot("jurnal-texnik", JournalList(rows: rows, close: {}, clear: {}, send: {}, part: .technical, opened: Set(rows.filter { $0.last.act == .cleaned }.map(\.id))).background(.dialog), 640)
+            shoot("jurnal-bosh", JournalList(rows: [], close: {}, clear: {}, send: {}).background(.dialog), 640)
             shoot("yuboriladigan", JournalLetter(journal: text) {}.background(.dialog), 600)
             shoot("fikr", FeedbackSheet().background(.dialog), 520)
         }

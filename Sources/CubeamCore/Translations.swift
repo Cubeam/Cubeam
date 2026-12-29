@@ -6674,5 +6674,69 @@ The text arrived, the journal did not.
 Qayta yuboriş
 Отправить ещё раз
 Send again
+
+Işlar
+Действия
+Actions
+
+Texnik
+Технические
+Technical
+
+Tafsilot
+Подробности
+Details
+
+Tozalaş…
+Очистить…
+Clear…
+
+Jurnal butunlay öçiriladi
+Журнал будет удалён безвозвратно
+The journal will be erased for good
+
+Faqat yozuvlar öçadi, ularni qaytarib bölmaydi.
+Удаляются только записи, вернуть их нельзя.
+Only the entries are erased, they cannot be brought back.
+
+Oyna %@ soniya javob bermadi
+Окно не отвечало %1 {1:секунду|секунды|секунд}
+The window did not respond for %1 {1:second|seconds}
+
+Protsessor yoki disk uzoq band bölgan
+Процессор или диск был долго занят
+The processor or the disk was busy for long
+
+Tekşiriş töxtatildi
+Проверка остановлена
+The check was stopped
+
+Tekşirildi
+Проверено
+Checked
+
+Tozalaş yakunlandi
+Очистка завершена
+The clean-up is over
+
+Ilova öçirilgandan keyin qoldi
+Осталось после удаления программы
+Left after the app was removed
+
+Işga tuşdi
+Запущен
+Started
+
+Işini tugatdi
+Завершил работу
+Ended
+
+Oldingi safar yopilmasdan töxtagan
+В прошлый раз прервался без завершения
+Stopped last time without being closed
+
+Javob kelmadi
+Ответ не получен
+No answer came
 """#
 }

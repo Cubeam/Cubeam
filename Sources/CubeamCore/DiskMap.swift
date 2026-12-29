@@ -248,6 +248,7 @@ final class Census: Sendable {
     let state: Mutex<State>
     private let skipping: Set<String>
     private let list: Lister
+    private let unread = Unread.now
     private let days: DayFinder?
     private let began: Date
     private let meter: ProgressMeter
@@ -325,11 +326,13 @@ final class Census: Sendable {
             if e.links > 1 { linked.append((e.inode, e.bytes)) } else { size += e.bytes }
             if keepsFiles, e.bytes >= Self.bigFile, e.links == 1 { big.append(Big(folder: job.index, name: e.name, size: e.bytes)) }
         }
+        let number = errno
         if listing == .unanswered, !job.isSecond, putOff(job) { return }
         let opened = listing == .whole
         // A folder that has gone since its name was read is not a closed one.
         var st = stat()
         let isGone = !opened && lstat(job.path, &st) != 0 && errno == ENOENT, isCopy = !cloned.isEmpty && DiskOwners.isCopy(job.path)
+        if !opened, !isGone, !skipping.contains(job.path) { unread?.note(job.path, listing == .unanswered ? Unread.silence : number) }
         state.withLock { s in
             s.active -= 1
             if !opened, !isGone { s.closed.append(job.index) }

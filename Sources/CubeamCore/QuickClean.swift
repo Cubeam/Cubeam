@@ -184,6 +184,7 @@ public struct QuickClean: Sendable {
         end.isForbidden = !why.isEmpty && why.allSatisfy { $0 == end.why } && end.why == SafetyError.noPermission.localizedDescription
         end.before = before ?? 0
         end.freed = await room(for: Self.size(erased) - (meter.held?.bytes ?? 0), since: before)
+        Journal.cleaned("panel", asked: all.count, size: Self.size(all), moved: end.count - erased.count - failures.count, erased: erased.count, failed: failures.count, left: all.count - end.count, held: meter.held?.bytes ?? 0, free: before)
         return end
     }
     private static func sum(_ all: [Removed]) -> Int64 { size(all.map(\.item)) }
@@ -232,6 +233,7 @@ public struct QuickClean: Sendable {
         end.count = freed.count
         end.before = before ?? 0
         end.freed = await room(for: end.done - (meter.held?.bytes ?? 0), since: before)
+        Journal.cleaned("panel", asked: all.count, size: total, erased: freed.count, failed: failed, left: left.count - failed, held: meter.held?.bytes ?? 0, free: before)
         return end
     }
 
