@@ -6,6 +6,9 @@
 - Diskda dasturning papkasi bosilsa, ustuni yorishadi: nima ekani, qayerda oʻchirilishi va ikkita tugma, "Finderʼda körsatiş" va oʻchiradigan joyi (Cubeamʼning boʻlimi yoki "Dockerʼni oçiş" kabi). Yoʻli nomi ustiga borilganda koʻrinadi.
 - Strelkalar ustunlar orasida yuradi, Enter ochadi, Esc bir qadam orqaga.
 - Papkaga Enter bilan kirgandan keyin birinchi Esc hech narsa qilmasdi, endi darhol orqaga qaytaradi.
+- "Yangilanişni tekşiriş" bosilganda yangi versiya boʻlmasa, "Eng yangi versiya örnatilgan" chiqadi va oʻzi yopilmaydi. Oldin javob bir soniyadan tez kelsa, sahifa xabarni koʻrsatmasdan yopilardi. Tekshirib boʻlmaganda sababi ham shunday yoʻqolardi.
+- Tugma ilova ochilgan zahoti bosilsa ham javob keladi. Oldin fondagi tekshiruv ketayotgan boʻlsa, "Yangi versiya qidirilmoqda" qotib qolardi.
+- Menyudagi "Yangi versiyani tekşiriş…" yopiq turgan bosh oynani ham ochadi.
 
 ## 0.25.0 (2026-12-29)
 - Tozalash bitta bosishda tugaydi: qayta yaratiladigan vaqtincha fayllar darhol butunlay oʻchadi, qolgani Savatga koʻchadi. Qancha butunlay, qancha Savatga ketishi tugma ustida bosishdan oldin yoziladi, "Köriş" roʻyxatini belgilari bilan ochadi. Oldin besh marta bosish kerak edi.

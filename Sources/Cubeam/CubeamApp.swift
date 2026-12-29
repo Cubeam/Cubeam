@@ -44,6 +44,7 @@ struct CubeamApp: App {
     @State private var model = AppModel()
     @State private var watch = Watch()
     @NSApplicationDelegateAdaptor private var leaving: Leaving
+    @Environment(\.openWindow) private var openWindow
     private var updates: Updates { model.updates }
     /// A new version is on its way, and no other page may cover that.
     private var isHeld: Bool { updates.isShown && updates.stage.isHolding }
@@ -133,7 +134,12 @@ struct CubeamApp: App {
                 Toggle(model.say("Tozalaş musiqasi"), isOn: Binding(get: { Music.shared.isOn }, set: { Music.shared.isOn = $0 }))
             }
             CommandGroup(after: .appInfo) {
-                Button(model.say("Yangi versiyani tekşiriş…")) { updates.check() }.disabled(!updates.canCheck || model.working > 0 || isHeld)
+                Button(model.say("Yangi versiyani tekşiriş…")) {
+                    // The answer is a page of the main window, which may be closed while the settings are open.
+                    openWindow(id: "main")
+                    updates.check()
+                }
+                .disabled(!updates.canCheck || model.working > 0 || isHeld)
             }
         }
         Settings {

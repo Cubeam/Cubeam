@@ -2,6 +2,13 @@ import CubeamCore
 import Sparkle
 import SwiftUI
 
+/// What is asked of Sparkle. In the tests something else stands in for it.
+@MainActor protocol UpdateSource: AnyObject {
+    var sessionInProgress: Bool { get }
+    func checkForUpdates()
+}
+extension SPUUpdater: UpdateSource {}
+
 /// Looks for a new version when the app opens. Nothing is downloaded until the person agrees.
 /// Sparkle does the checking, the signature and the swap; this class only turns its steps into something to show.
 @MainActor @Observable
@@ -50,7 +57,7 @@ final class Updates: NSObject {
     @ObservationIgnored var settle: () -> Void = {}
     @ObservationIgnored private var isSettling = false
 
-    @ObservationIgnored private var updater: SPUUpdater?
+    @ObservationIgnored var updater: (any UpdateSource)?
     @ObservationIgnored private var answer: ((SPUUserUpdateChoice) -> Void)?
     @ObservationIgnored private var stop: (() -> Void)?
     /// They have agreed already, and Sparkle has to look for the same version once more before it loads it again.
@@ -115,7 +122,17 @@ final class Updates: NSObject {
 
     func check() {
         open()
-        if [.idle, .upToDate].contains(stage) { updater?.checkForUpdates() }
+        if [.idle, .upToDate].contains(stage) { look() }
+    }
+    /// Sparkle looks once at a time and refuses a second look without a word, so one under way in the background is waited for.
+    private func look() {
+        guard let updater else { return }
+        stage = .checking
+        guard updater.sessionInProgress else { return updater.checkForUpdates() }
+        Task {
+            while isShown, stage == .checking, updater.sessionInProgress { try? await Task.sleep(for: .milliseconds(100)) }
+            if isShown, stage == .checking { updater.checkForUpdates() }
+        }
     }
     func install() {
         pace = DownloadPace(total: size, at: Self.now)
@@ -172,18 +189,21 @@ final class Updates: NSObject {
         }
     }
     /// What a look for a new version has come to. The look itself stays long enough to be seen.
-    private func find(_ next: Stage) {
+    /// `read` tells Sparkle that the answer is on the page. It ends the session at that word, and a session that ends during the look closes the page.
+    private func find(_ next: Stage, read: @escaping () -> Void = {}) {
         let left = isShown && stage == .checking ? Self.glance - (Self.now - since) : 0
         guard left > 0 else {
             stage = next
             if isShown { tell() }
-            return
+            return read()
         }
         Task {
             try? await Task.sleep(for: .seconds(left))
-            guard stage == .checking else { return }
-            stage = next
-            if isShown { tell() }
+            if isShown, stage == .checking {
+                stage = next
+                tell()
+            }
+            read()
         }
     }
 
@@ -210,6 +230,8 @@ final class Updates: NSObject {
     /// `CUBEAM_UPDATE=available` shows a stage without a server. `lost` loses the internet half-way, and the second try goes through.
     func pretend(_ name: String) {
         guard name != "install" else { return }
+        // The button itself, with a feed of its own: whatever the answer is, it has to stay on the page.
+        if name == "check" { Task { while !canCheck { try? await Task.sleep(for: .milliseconds(50)) }; check() }; return }
         if name == "installed" { return arrived = "0.4.0" }
         isPretending = true
         version = "0.4.0"
@@ -306,15 +328,13 @@ extension Updates: SPUUserDriver {
     func showUpdateReleaseNotesFailedToDownloadWithError(_ error: Error) {}
     func showUpdateNotFoundWithError(_ error: Error, acknowledgement: @escaping () -> Void) {
         (stop, hasAgreed) = (nil, false)
-        find(.upToDate)
-        acknowledgement()
+        find(.upToDate, read: acknowledgement)
     }
     func showUpdaterError(_ error: Error, acknowledgement: @escaping () -> Void) {
         (stop, hasAgreed) = (nil, false)
         NSLog("Cubeam updater: \(error)")
-        find(.failed(Self.explain(error, whileLooking: stage == .checking)))
+        find(.failed(Self.explain(error, whileLooking: stage == .checking)), read: acknowledgement)
         open()
-        acknowledgement()
     }
     func showDownloadInitiated(cancellation: @escaping () -> Void) {
         // Cancelled in the moment before Sparkle could be told so.
