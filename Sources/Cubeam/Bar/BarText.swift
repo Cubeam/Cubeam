@@ -141,6 +141,33 @@ import Foundation
         case .junk: "trash"
         }
     }
+    /// A card in the settings of the panel.
+    static func name(_ c: PanelPlan.Card) -> String {
+        switch c {
+        case .processor: tr("Protsessor")
+        case .memory: tr("Xotira")
+        case .disk: tr("Disk")
+        case .charge: tr("Zaryad")
+        case .heat: tr("Harorat")
+        case .fan: tr("Ventilyator")
+        case .trash: tr("Savat")
+        case .net: tr("Internet")
+        case .projects: tr("Loyihalar")
+        }
+    }
+    static func symbol(_ c: PanelPlan.Card) -> String {
+        switch c {
+        case .processor: symbol(BarModel.Page.processor)
+        case .memory: symbol(BarModel.Page.memory)
+        case .disk: symbol(BarModel.Page.disk)
+        case .charge: symbol(BarModel.Page.battery)
+        case .heat: "thermometer.medium"
+        case .fan: "fan"
+        case .trash: "trash"
+        case .net: symbol(BarModel.Page.network)
+        case .projects: "server.rack"
+        }
+    }
     static func title(_ s: BarModel.Stretch) -> String { switch s { case .minutes: tr("5 daqiqa"); case .hour: tr("1 soat") } }
     /// "2 410", turns a minute.
     static func turns(_ n: Double) -> String { Int(n).formatted(.number.grouping(.automatic).locale(Format.locale)) }

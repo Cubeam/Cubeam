@@ -109,6 +109,12 @@ struct NetNow: View {
         SideNote(model.outage != nil ? BarText.since(cut: model.outageSince) : now.map { BarText.since($0.began) } ?? (n?.link == NetworkState.Link.none ? tr("Ulanmagan") : ""))
         if let o = model.outage {
             VStack(alignment: .leading, spacing: 0) { ForEach(Hop.all(o, kind)) { HopRow(hop: $0) } }.padding(.top, 8)
+            // The card of the internet has this button, unless it has been taken off the panel.
+            if o == .link, kind == .wifi, !model.shows(.net) {
+                if model.isJoining { Text(tr("Ulanmoqda")).font(.panelText).paint(.soft).line(32).padding(.vertical, 6) } else {
+                    Button(tr("Qayta ulaş")) { model.rejoinNow() }.buttonStyle(PanelButton(isQuiet: true, isOnGround: true)).place("rejoin", corner: 11, gap: 1) { model.rejoinNow() }.padding(.vertical, 6)
+                }
+            }
             if let a = model.attempts["wifi"] { Balanced(isLeading: true) { Text(a.line).font(.panelText).paint(.soft).lineSpacing(2) }.padding(.top, 4).padding(.bottom, 6) }
             SideRule()
         }

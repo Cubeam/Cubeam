@@ -73,6 +73,8 @@ final class BarModel {
     /// Who added most to the disk in the last week, and what went if that is needed to understand it.
     private(set) var growers: [DiskSum] = []
     private(set) var trash: Bin?
+    /// macOS lets nobody without Full Disk Access look into it, and then there is nothing to show.
+    private(set) var seesTrash = true
     /// How much of it Cubeam itself moved there. Only that can be erased from here.
     private(set) var waiting: Int64 = 0
     /// What the main window last found that can go.
@@ -138,6 +140,8 @@ final class BarModel {
     @ObservationIgnored var places: [String: CGRect] = [:]
 
     var beside: Beside { didSet { keep { $0.beside = beside }; changed?() } }
+    /// Cards the person has put on the panel or taken off it. The others follow the Mac.
+    var cards: [PanelPlan.Card: Bool] { didSet { keep { $0.cards = cards } } }
     private(set) var startsAtLogin: Bool
     var asksAboutLogin: Bool
 
@@ -172,13 +176,14 @@ final class BarModel {
     @ObservationIgnored var isPretending = false
     @ObservationIgnored private var madeUp: (seconds: [Second], moment: (Second) -> Moment)?
     /// What was drawn at first. One state does not leave its devices to the next.
-    @ObservationIgnored private var drawn: (gear: [Gadget], idle: [Idler]) = ([], [])
+    @ObservationIgnored private var drawn: (gear: [Gadget], idle: [Idler], trash: Bin?) = ([], [], nil)
     #endif
 
     init(store: BarStore = BarStore()) {
         self.store = store
         background = BackgroundModel(store: store)
         beside = store.beside
+        cards = store.cards
         history = store.history
         startsAtLogin = store.startsAtLogin
         asksAboutLogin = !store.askedAboutLogin
@@ -536,7 +541,7 @@ final class BarModel {
     func pose(_ v: Vitals, slow: Slow, history: DiskHistory, trash: Int64, junk: JunkNote?, idle: [Idler], seconds: [Second], moment: @escaping (Second) -> Moment, growers: [DiskSum],
               book: NetworkBook = NetworkBook(), owners: [(owner: DiskOwner, size: Int64)] = [], grown: [Running.ID: Int64] = [:]) {
         isPretending = true
-        drawn = (slow.gadgets, idle)
+        drawn = (slow.gadgets, idle, Bin(size: trash, isEmpty: trash == 0))
         background.pose(Background())
         isOpen = true
         self.history = history; self.growers = growers
@@ -570,7 +575,7 @@ final class BarModel {
         forgetAttempts(); binned = 0; asksBin = false; speed = .unknown; isJoining = false; isDiskTight = false; awake = .no; awakeUntil = nil; startsAtLogin = true; for i in v.programs.indices where v.programs[i].name == "Xcode" { v.programs[i].cpu = 0.03 * Measure.cores }; v.disk?.free = 78_000_000_000; v.network.address = "192.168.1.24"; v.network.router = "192.168.1.1"; v.sensors.fans = [0, 0]; v.sensors.chip = 52; v.thermal = .nominal
         outage = nil; stage = .idle; v.battery = BatteryState(charge: 84, isPluggedIn: false, isCharging: false, minutes: 310, cycles: 312, watts: -11)
         openedAt = .now
-        slow?.gadgets = drawn.gear; cutNow = []; idle = drawn.idle; isForDeveloper = true
+        slow?.gadgets = drawn.gear; cutNow = []; idle = drawn.idle; isForDeveloper = true; cards = [:]; trash = drawn.trash; seesTrash = true
         for i in slow?.gadgets.indices ?? 0..<0 where slow?.gadgets[i].kind == .mouse { slow?.gadgets[i].charge = 42 }
         vitals = v
     }
@@ -631,6 +636,11 @@ final class BarModel {
         case "desk": v.battery = nil
         case "used": idle = []
         case "plain": isForDeveloper = false
+        // Chosen in the settings: "with-trash", "no-memory".
+        case _ where word.hasPrefix("with-"): if let c = PanelPlan.Card(rawValue: String(word.dropFirst(5))) { cards[c] = true }
+        case _ where word.hasPrefix("no-"): if let c = PanelPlan.Card(rawValue: String(word.dropFirst(3))) { cards[c] = false }
+        case "emptybin": trash = Bin(isEmpty: true)
+        case "unseenbin": trash = nil; seesTrash = false
         case _ where word.hasPrefix("rear"): rear(word)
         case "quit": asked = v.programs.first { $0.name == "Safari" }.map { "quit-\($0.id.pid)" }
         default: break
@@ -1150,6 +1160,7 @@ final class BarModel {
             let bin = await BarControl.trashSize()
             guard let self else { return }
             trash = bin?.all; waiting = bin?.ours ?? 0
+            if seesTrash != (bin != nil) { seesTrash = bin != nil }
             if let quick = bin?.quick, stagedAt == staged, !stage.isWork { binned = quick; if quick == 0 { asksBin = false } }
         }
     }
@@ -1212,8 +1223,13 @@ final class BarModel {
 
     private(set) var parts: DiskParts?
     @ObservationIgnored private var owners: [(owner: DiskOwner, size: Int64)] = []
+    /// Who takes the most room of those that have a name.
+    private(set) var largest: (owner: DiskOwner, size: Int64)?
     private func count(_ found: [(owner: DiskOwner, size: Int64)]? = nil) {
-        if let found { owners = found }
+        if let found {
+            owners = found
+            largest = found.first { ![.system, .small, .shared, .swap, .temporary, .unknown].contains($0.owner) }
+        }
         guard let d = disk, parts == nil || !stage.isWork else { return }
         let owners = owners, shares = junk?.shares.map { Dictionary($0.compactMap { k, v in DiskParts.Kind(rawValue: k).map { ($0, v) } }, uniquingKeysWith: +) } ?? junk.map { [.rest: $0.bytes] }
         Task { [weak self] in
@@ -1675,6 +1691,11 @@ extension DiskSpace {
     var beside: BarModel.Beside {
         get { d.string(forKey: "bar.beside").flatMap(BarModel.Beside.init) ?? .space }
         nonmutating set { d.set(newValue.rawValue, forKey: "bar.beside") }
+    }
+    /// By the name of the card, only those somebody has pressed.
+    var cards: [PanelPlan.Card: Bool] {
+        get { Dictionary(uniqueKeysWithValues: (d.dictionary(forKey: "bar.cards") as? [String: Bool] ?? [:]).compactMap { k, v in PanelPlan.Card(rawValue: k).map { ($0, v) } }) }
+        nonmutating set { d.set(newValue.isEmpty ? nil : Dictionary(uniqueKeysWithValues: newValue.map { ($0.key.rawValue, $0.value) }), forKey: "bar.cards") }
     }
     /// How long the Mac and its screen may not go off, and the moment that ends.
     var awake: (how: BarModel.Awake, until: Date)? {

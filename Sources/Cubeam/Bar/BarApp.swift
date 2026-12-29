@@ -191,9 +191,9 @@ final class BarPanel: NSPanel {
         contentView = view
         model.reshaped = { [weak self] in self?.castShadow() }
     }
-    /// macOS draws the shadow after the shape of what is there, and has to be told that it has changed.
+    /// macOS draws the shadow after the shape of what is there, and has to be told that it has changed. A row that goes takes 0.4 seconds for it.
     private func castShadow() {
-        for wait in [0, 60, 240] {
+        for wait in [0, 60, 120, 180, 240, 330, 450] {
             Task { [weak self] in
                 try? await Task.sleep(for: .milliseconds(wait))
                 self?.invalidateShadow()

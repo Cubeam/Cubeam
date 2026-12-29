@@ -7,6 +7,7 @@
 - Disk tarixida har bir kunning yigʻindisi oʻsha kuni disk haqiqatda qancha oʻzgarganiga teng. Oldin faqat hamma kunlarning jami toʻgʻri edi, kunlarga boʻlinishi 2 GB gacha adashardi: sanasi yoʻq katta oʻzgarish butunicha bitta kunga yozilardi. Yangi oʻqishlardan boshlab ishlaydi, eski kunlar oʻzgarmaydi.
 - Faqat boʻsh joydan bilingan oʻzgarish (masalan, ikki oʻqish orasida kelib ketgan fayl) alohida "Aniqlanmagan" qatorida turadi va macOS nomiga yozilmaydi.
 - Menyu qatoridagi panelda boʻsh joy qolmaydi, kartalar oʻzi moslashadi. Qurilma ulanmagan boʻlsa, zaryad yonida batareya qancha vaqtga yetishi va chip harorati turadi. Xotirada boʻshatadigan narsa boʻlmasa, eng koʻp xotira olgan ilova koʻrinadi. Loyihasi yoʻq odamda Internet kartasida uni ishlatayotgan ilovalar chiqadi. Batareyasiz Macʼda harorat va ventilyator. Uch qurilma ulangan panel oldingidek.
+- Paneldagi kartalarni oʻzingiz tanlaysiz: panel sozlamalari, "Kartalar". Keraksizi olib qoʻyiladi, yonidagisi uning oʻrniga yoyiladi, panel shunga qarab kichrayadi. Yangi karta "Savat" undagi fayllar hajmini koʻrsatadi. Olingan kartada muammo chiqsa, buni paneldagi gap aytadi.
 
 ## 0.25.0 (2026-12-29)
 - Tozalash bitta bosishda tugaydi: qayta yaratiladigan vaqtincha fayllar darhol butunlay oʻchadi, qolgani Savatga koʻchadi. Qancha butunlay, qancha Savatga ketishi tugma ustida bosishdan oldin yoziladi, "Köriş" roʻyxatini belgilari bilan ochadi. Oldin besh marta bosish kerak edi.

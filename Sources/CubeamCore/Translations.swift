@@ -4155,6 +4155,14 @@ Belgi yonidagi son
 Число рядом со значком
 Number beside the icon
 
+Kartalar
+Карточки
+Cards
+
+Zaryad
+Заряд
+Charge
+
 Cubeam sozlamalarida qayta yoqiladi
 Включается снова в настройках Cubeam
 Can be turned on again in Cubeam settings

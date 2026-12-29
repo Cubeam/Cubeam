@@ -1,13 +1,16 @@
 import CubeamCore
 import SwiftUI
 
-/// What stands beside the icon, how long the Mac stays awake, and whether the panel comes up with the Mac.
+/// The cards of the panel, what stands beside the icon, how long the Mac stays awake, and whether the panel comes up with the Mac.
 struct BarSettings: View {
     @Environment(BarModel.self) private var model
 
     var body: some View {
         SideHead(tr("Sozlamalar"))
-        Text(tr("Belgi yonidagi son")).font(.panelStrong).paint(.text).line().padding(.top, 14).padding(.bottom, 10).accessibilityAddTraits(.isHeader)
+        Text(tr("Kartalar")).font(.panelStrong).paint(.text).line().padding(.top, 14).padding(.bottom, 10).accessibilityAddTraits(.isHeader)
+        CardChoice()
+        Rule().padding(.vertical, 14)
+        Text(tr("Belgi yonidagi son")).font(.panelStrong).paint(.text).line().padding(.bottom, 10).accessibilityAddTraits(.isHeader)
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible())], spacing: 6) {
             ForEach(BarModel.Beside.allCases, id: \.self) { b in
                 BesideBox(beside: b, isOn: model.beside == b) { model.beside = b; BarControl.tellChanged() }
@@ -35,12 +38,48 @@ struct BarSettings: View {
                 Balanced(isLeading: true) { Text(a.line).font(.panelText).paint(.soft).lineSpacing(2) }
             }
             .padding(.top, 16).accessibilityElement(children: .combine)
+        } else {
+            // Together they would be higher than the panel, and what went wrong comes first.
+            Rule().padding(.vertical, 16)
+            VStack(alignment: .leading, spacing: 2) {
+                WordButton(title: tr("Menyu qatoridan olib taşlaş"), id: "remove") { BarControl.remove() }.frame(height: 18)
+                Text(tr("Cubeam sozlamalarida qayta yoqiladi")).font(.panelText).paint(.soft).minimumScaleFactor(0.8).line()
+            }
         }
-        Rule().padding(.vertical, 16)
-        VStack(alignment: .leading, spacing: 2) {
-            WordButton(title: tr("Menyu qatoridan olib taşlaş"), id: "remove") { BarControl.remove() }.frame(height: 18)
-            Text(tr("Cubeam sozlamalarida qayta yoqiladi")).font(.panelText).paint(.soft).minimumScaleFactor(0.8).line()
+    }
+}
+/// A tile for each card, two side by side. It shows what stands on the panel now, which changes beside it at the same moment.
+private struct CardChoice: View {
+    @Environment(BarModel.self) private var model
+    var body: some View {
+        // Of an odd number the first has a row of its own, as on the panel.
+        let all = model.choice, odd = all.count % 2
+        VStack(spacing: 6) {
+            if odd == 1 { CardTile(card: all[0]) }
+            ForEach(Array(stride(from: odd, to: all.count, by: 2)), id: \.self) { i in
+                HStack(spacing: 6) { CardTile(card: all[i]); CardTile(card: all[i + 1]) }
+            }
         }
+    }
+}
+private struct CardTile: View {
+    let card: PanelPlan.Card
+    @Environment(BarModel.self) private var model
+    @State private var hovering = false
+    var body: some View {
+        let isOn = model.shows(card), isLocked = card == .disk
+        Button { model.turn(card) } label: {
+            HStack(spacing: 8) {
+                Sign(name: BarText.symbol(card), box: 18).paint(.soft)
+                Text(BarText.name(card)).font(.panelText).paint(isOn ? .text : .soft).minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+                if isLocked { Sign(name: "lock", box: 16, size: 11.5).paint(.soft) } else if isOn { Sign(name: "checkmark", box: 16, size: 12, weight: .semibold).paint(.mark) }
+            }
+            .lineLimit(1).padding(.horizontal, 10).frame(maxWidth: .infinity).frame(height: 34)
+            .background(isOn ? Ink.chosen : hovering ? .over : .cell, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).allowsHitTesting(!isLocked).pointed($hovering).place("card-\(card.rawValue)", corner: 11, gap: 1, run: isLocked ? nil : { model.turn(card) })
+        .accessibilityElement(children: .ignore).accessibilityLabel(BarText.name(card)).accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
     }
 }
 /// As in the menu bar, with the figure of this moment.
