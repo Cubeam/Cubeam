@@ -25,7 +25,7 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/oyna-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/en/oyna-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/oyna-tun.webp">
-    <img src="docs/img/en/oyna.webp" width="100%" alt="The Cubeam window: a list of files left by AI agents. Next to each it says why it can go, when it was last opened and how big it is. A To the Trash button at the bottom.">
+    <img src="docs/img/en/oyna.webp" width="100%" alt="The Cubeam window: a list of files left by AI agents. Next to each it says why it can go, when it was last opened and how big it is. Above the button it says what is deleted for good and what moves to the Trash.">
   </picture>
 </a>
 
@@ -43,7 +43,7 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/ilovalar-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/en/ilovalar-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/ilovalar-tun.webp">
-    <img src="docs/img/en/ilovalar.webp" width="100%" alt="Remove an app together with its temporary files and settings. See what fills the disk: each folder is a layer of the cube, the white layer is still free.">
+    <img src="docs/img/en/ilovalar.webp" width="100%" alt="Remove an app together with its temporary files and settings. See what fills the disk: each layer of the cube is one thing, the white layer is still free.">
   </picture>
 </a>
 

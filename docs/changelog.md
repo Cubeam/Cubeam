@@ -1,6 +1,6 @@
 # Tarix
 
-## Keyingi versiya
+## 0.25.0 (2026-12-29)
 - Tozalash bitta bosishda tugaydi: qayta yaratiladigan vaqtincha fayllar darhol butunlay oʻchadi, qolgani Savatga koʻchadi. Qancha butunlay, qancha Savatga ketishi tugma ustida bosishdan oldin yoziladi, "Köriş" roʻyxatini belgilari bilan ochadi. Oldin besh marta bosish kerak edi.
 - Savatdan oʻchirish alohida oynada: sabablari boʻyicha guruhlar, qoʻlda tanlangani birinchi turadi. Bir qismini qaytarib, qolganini oʻchirsa boʻladi.
 - Natija sahifasida bitta tugma qoldi: "Tayyor".
