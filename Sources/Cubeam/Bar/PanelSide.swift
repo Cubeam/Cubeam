@@ -263,7 +263,13 @@ struct MemoryPage: View {
         .hint(tr("Diskka köçirilgan xotira"))
         if let r = model.relieved, !r.apps.isEmpty {
             PanelFact(name: tr("Bekor ilovalar"), value: tr("Yopildi")) { WordButton(title: tr("Qayta oçiş"), id: "reopen") { model.bringBack() } }
-        } else if model.spareMemory > 0.05 { PanelFact(name: tr("Bekor ilovalar"), value: "\(BarText.tenths(model.spareMemory)) \(BarText.gb)").hint(model.idleApps.map(BarText.name).joined(separator: ", ")) }
+        } else if model.spareMemory > 0.05 {
+            PanelFact(name: tr("Bekor ilovalar"), value: "\(BarText.tenths(model.spareMemory)) \(BarText.gb)") {
+                // The card of the memory has this button, unless it has been taken off the panel.
+                if !model.shows(.memory), !model.isRelieving { WordButton(title: tr("Böşatiş"), id: "relieve-all") { model.relieve() } }
+            }
+            .hint(model.idleApps.map(BarText.name).joined(separator: ", "))
+        }
         let servers = model.idleServers
         if !servers.isEmpty {
             let g = PanelLive.gigabytes(servers.reduce(0) { $0 + $1.memory })

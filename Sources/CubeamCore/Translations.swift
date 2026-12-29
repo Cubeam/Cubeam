@@ -1583,6 +1583,10 @@ Ventilyator
 Вентилятор
 Fan
 
+ventilyator
+вентилятор
+fan
+
 Işlaş vaqti
 Время работы
 Uptime
@@ -4159,6 +4163,14 @@ Belgi yonidagi son
 Число рядом со значком
 Number beside the icon
 
+Kartalar
+Карточки
+Cards
+
+Zaryad
+Заряд
+Charge
+
 Cubeam sozlamalarida qayta yoqiladi
 Включается снова в настройках Cubeam
 Can be turned on again in Cubeam settings
@@ -4406,6 +4418,18 @@ One copy of each is kept.
 Harorat meʼyorda: çip %@
 Температура в норме: чип %1
 The temperature is normal: chip at %1
+
+meʼyorda
+в норме
+normal
+
+yuqori
+высокая
+high
+
+qizib ketgan
+перегрев
+overheated
 
 Sekinlaşiş sababi aniqlanmadi
 Причина замедления не обнаружена

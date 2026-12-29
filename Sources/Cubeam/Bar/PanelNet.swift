@@ -109,6 +109,12 @@ struct NetNow: View {
         SideNote(model.outage != nil ? BarText.since(cut: model.outageSince) : now.map { BarText.since($0.began) } ?? (n?.link == NetworkState.Link.none ? tr("Ulanmagan") : ""))
         if let o = model.outage {
             VStack(alignment: .leading, spacing: 0) { ForEach(Hop.all(o, kind)) { HopRow(hop: $0) } }.padding(.top, 8)
+            // The card of the internet has this button, unless it has been taken off the panel.
+            if o == .link, kind == .wifi, !model.shows(.net) {
+                if model.isJoining { Text(tr("Ulanmoqda")).font(.panelText).paint(.soft).line(32).padding(.vertical, 6) } else {
+                    Button(tr("Qayta ulaş")) { model.rejoinNow() }.buttonStyle(PanelButton(isQuiet: true, isOnGround: true)).place("rejoin", corner: 11, gap: 1) { model.rejoinNow() }.padding(.vertical, 6)
+                }
+            }
             if let a = model.attempts["wifi"] { Balanced(isLeading: true) { Text(a.line).font(.panelText).paint(.soft).lineSpacing(2) }.padding(.top, 4).padding(.bottom, 6) }
             SideRule()
         }
@@ -175,11 +181,15 @@ struct UserRow: View {
     @Environment(BarModel.self) private var model
     var body: some View {
         let p = canStop && !user.isSystem ? model.vitals?.programs.first { $0.name == user.name && $0.bundle == user.bundle }.flatMap(model.running) : nil
-        let name = user.isSystem ? tr("macOS özi") : p.map(BarText.name) ?? user.tool.flatMap(Tool.init).map { $0 == .other ? user.name : BarText.name($0) } ?? user.name, id = "user-\(user.name)"
+        let name = p.map(BarText.name) ?? BarText.name(user), id = "user-\(user.name)"
         PanelRow(id: id, name: name, value: BarText.traffic(bytes), number: Double(bytes), ask: RowAsk(title: tr("\(name) yopilsinmi?"), yes: tr("Yopiş")), stop: tr("\(name)ʼni yopiş"), row: p.map(BarModel.row), run: p.map { p in { @MainActor in model.quit(p) } }) {
-            AppPicture(source: user.picture, size: 20) { ProgramPlate(symbol: user.picture.symbol, isSystem: user.isSystem, size: 20) }
+            UserIcon(user: user, size: 20)
         }
     }
+}
+struct UserIcon: View {
+    let user: NetworkBook.User, size: CGFloat
+    var body: some View { AppPicture(source: user.picture, size: size) { ProgramPlate(symbol: user.picture.symbol, isSystem: user.isSystem, size: size) } }
 }
 /// Addresses, each copied with one press.
 struct AddressBoxes: View {

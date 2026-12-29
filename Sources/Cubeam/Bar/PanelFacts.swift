@@ -120,6 +120,9 @@ extension BarModel {
     /// Gigabytes held by apps nobody uses.
     var spareMemory: Double { PanelLive.gigabytes(idleApps.reduce(0) { $0 + $1.memory }) }
 
+    /// Who holds the most of it.
+    var heaviest: Program? { vitals?.programs.first { $0.id == heavy } }
+
     // MARK: Who is at work
 
     /// The programs of a page in the order they stood in when it was opened. Whoever did not close has a row in any case.
@@ -168,17 +171,38 @@ extension BarModel {
         return all.filter(\.isConnected) + all.filter { !$0.isConnected }.prefix(3)
     }
 
-    /// The Mac first, then what is joined to it. Three stand side by side.
+    /// The Mac first, then what is joined to it.
     var charges: [PanelCharge] {
         var out: [PanelCharge] = []
         if let b = vitals?.battery { out.append(PanelCharge(id: "mac", name: "Mac", sign: DeviceSigns.mac, charge: b.charge, isLow: b.charge <= 20 && !b.isPluggedIn, isFed: b.isPluggedIn, isUnderfed: b.isUnderfed)) }
         let all = gadgets.filter { $0.kind != .disk && ($0.isConnected ? $0.charge != nil : cutNow.contains($0.id)) }
-        out += all.sorted { Self.rank($0) < Self.rank($1) }.prefix(3 - out.count).map { g in
+        out += all.sorted { Self.rank($0) < Self.rank($1) }.map { g in
             // Earphones that were just put into their case are filled there, and that says more than "gone".
             let charge = g.isConnected ? g.charge : g.isFed ? [g.left, g.right].compactMap(\.self).min() : nil
             return PanelCharge(id: g.id, name: g.name, sign: DeviceSigns.of(g), charge: charge, isLow: g.isConnected && g.isLow, isFed: charge != nil && g.isFed) }
         return out
     }
+    /// Those that have room in a card of this width.
+    func shownCharges(in width: CGFloat) -> [PanelCharge] {
+        let all = charges
+        return PanelPlan.fitting(all.map { $0.isLow || $0.isUnderfed }, in: PanelPlan.places(in: width)).map { all[$0] }
+    }
+
+    // MARK: Cards
+
+    /// What there is to show. Before the first look the Mac is taken for the most common one: a battery, and nothing or little joined to it.
+    private var offer: PanelPlan.Offer {
+        var out = PanelPlan.Offer(hasTrash: seesTrash, hasProjects: isForDeveloper)
+        if let v = vitals { out.charges = charges.count; out.hasHeat = v.sensors.chip != nil; out.hasFan = !v.sensors.fans.isEmpty }
+        return out
+    }
+    var rows: [PanelPlan.Row] { PanelPlan.rows(cards, on: offer) }
+    /// Those the settings let one choose from.
+    var choice: [PanelPlan.Card] { PanelPlan.choice(on: offer) }
+    func shows(_ c: PanelPlan.Card) -> Bool { PanelPlan.shown(cards, on: offer).contains(c) }
+    /// On the panel or off it, and from now on it stays as it was said here.
+    func turn(_ c: PanelPlan.Card) { if c != .disk { cards[c] = !shows(c) } }
+
     static func rank(_ g: Gadget) -> Int { [.headphones: 0, .mouse: 1, .trackpad: 2, .keyboard: 3, .phone: 4][g.kind] ?? 5 }
 
     // MARK: Projects
@@ -299,6 +323,7 @@ extension BarText {
         func n(_ b: Double) -> String { bits(b).number }
         return (["↓ " + n(s.down)] + (s.up.map { ["↑ " + n($0)] } ?? [])).joined(separator: " ") + " " + tr("Mbit/s")
     }
+    static func name(_ u: NetworkBook.User) -> String { u.isSystem ? tr("macOS özi") : u.tool.flatMap(Tool.init).map { $0 == .other ? u.name : name($0) } ?? u.name }
     static func name(_ k: LinkKind) -> String { switch k { case .none, .wifi: "Wi‑Fi"; case .iPhone: "iPhone"; case .hotspot: tr("Telefon"); case .cable: "LAN" } }
 
     /// Who is silent, why, and what can be done.
@@ -391,6 +416,11 @@ extension BarText {
     static func state(_ g: Gadget) -> String {
         let power = !g.isFed ? nil : (g.charge ?? [g.left, g.right].compactMap(\.self).min() ?? 0) >= 100 ? tr("Töla, tokda") : g.isCharging ? tr("Zaryadlanmoqda") : tr("Tokka ulangan")
         return g.isConnected ? power ?? "" : [tr("Ulanmagan"), power.map { $0.prefix(1).lowercased() + $0.dropFirst() }].compactMap(\.self).joined(separator: ", ")
+    }
+    /// The same beside its charge, where there is less room: the longest that fits is shown. A weak charger is told at the top.
+    static func left(_ b: BatteryState) -> [String] {
+        if b.isPluggedIn, !b.isCharging { return b.isUnderfed ? [] : [lasting(b)] }
+        return b.minutes.map { b.isCharging ? [tr("\(clock($0))da töladi"), clock($0)] : [clock($0)] } ?? []
     }
     /// How long the battery will do, or how it is filled.
     static func lasting(_ b: BatteryState) -> String {
