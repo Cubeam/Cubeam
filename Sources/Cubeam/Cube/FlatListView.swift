@@ -32,7 +32,7 @@ extension AppModel {
     fileprivate func tally(_ p: CubePart) -> String {
         let all = flat(p), only = inside.only
         if only == .copies, !hasCopies { return self[.copies].phase == .scanning ? tr("Tekşirilmoqda") : tr("Tekşiruv ötkazilmagan") }
-        let count = p == .apps ? tr("\(all.apps.count) ta ilova") : tr("\(all.files.count) ta fayl"), size = Format.size(all.size)
+        let count = p == .apps ? tr("\(all.apps.count) ta ilova") : only == .phones ? tr("\(all.files.count) ta nusxa") : tr("\(all.files.count) ta fayl"), size = Format.size(all.size)
         if all.isEmpty { return count }
         // Of apps that are gone their own row says how many.
         if all.apps.isEmpty, all.files.isEmpty { return size }

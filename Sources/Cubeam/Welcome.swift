@@ -9,6 +9,7 @@ struct WelcomeView: View {
     @AppStorage(AccessNote.asked) private var hasAsked = false
     /// The question itself is forgotten as soon as the access is there.
     @State private var wasMissing = false
+    @State private var showsBar = BarStore().wanted
 
     var body: some View {
         GeometryReader { geo in
@@ -18,8 +19,13 @@ struct WelcomeView: View {
                 Headline(text: tr("Diskni keraksiz\nfayllardan tozalaş"), size: min(46, geo.size.width * 0.041))
                 VStack(alignment: .leading, spacing: 20) {
                     promise("magnifyingglass", tr("Keraksiz fayllar aniqlanadi"), tr("Vaqtinça va bir xil fayllar, ilova qoldiqlari"))
-                    promise("trash", tr("Öçirilgan fayllar Savatga tuşadi"))
-                    promise("lock", tr("Fayllar heç qayerga yuborilmaydi"))
+                    promise("trash", tr("Fayllar avval Savatga köçadi"), tr("Savatsiz öçadigani tasdiqlaşda aytiladi"))
+                    promise("lock", tr("Fayllar mazmuni heç qayerga yuborilmaydi"), tr("AI ulansa, unga nom, hajm va sanalar boradi"))
+                    // It is there from the first start and stays when the window is closed, so nobody should have to find that out alone.
+                    HStack(spacing: 12) {
+                        promise("menubar.rectangle", tr("Menyu qatoridagi panel"), tr("Mac holatini körsatadi, oyna yopilsa ham qoladi"), isOn: showsBar)
+                        Toggle(tr("Menyu qatoridagi panel"), isOn: Binding(get: { showsBar }, set: { showsBar = $0; BarControl.set($0) })).labelsHidden().toggleStyle(.switch).tint(Palette.glaze)
+                    }
                     access
                 }
                 .padding(.top, 28)

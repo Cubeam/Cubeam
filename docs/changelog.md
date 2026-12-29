@@ -5,6 +5,11 @@
 - Diskda dasturning papkasi bosilsa, u kubdan oldinga chiqadi: hajmi, yoʻli, nima ekani, qayerda oʻchirilishi va "Finderʼda körsatiş". Cubeam tozalay oladigan joy uchun boʻlimga havola turadi.
 - "Ilovalar" va "Katta fayllar" yonida butun kub emas, shu boʻlimning oʻz boʻlagi turadi, ikki barobar katta: belgilangan ilova va fayl darrov koʻrinadi.
 - Bitta ham katta fayl boʻlmasa, boʻsh roʻyxat oʻrniga yopiq boʻlak va "Katta fayllar aniqlanmadi" turadi.
+- Cubeam oʻzini Macʼdan oʻchira oladi: Sozlamalar, "Umumiy", "Cubeamʼni Macʼdan öçiriş". Oyna nima oʻchishini va nima qolishini oldindan aytadi, muzlatilgan loyihalar qoladi. Oldin ilova Savatga tashlansa, sozlamalari, disk tarixi va kaliti Macʼda qolardi.
+- Birinchi ochilishda menyu qatoridagi panel haqida aytiladi va shu yerning oʻzida oʻchirib qoʻysa boʻladi. Oldin panel ogohlantirishsiz paydo boʻlardi.
+- Birinchi ochilishdagi vaʼdalar aniq: "Fayllar avval Savatga köçadi", Savatsiz oʻchadigani tasdiqlashda aytiladi, "Fayllar mazmuni heç qayerga yuborilmaydi", AI ulansa unga nom, hajm va sanalar boradi.
+- "Katta fayllar"da iPhone va iPad nusxalari chiqadi: har biri nomi, sanasi va hajmi bilan, qaysi biri eng yangisi yozilgan. Hech biri oʻzi belgilanmaydi, yordamchi ham taklif qilmaydi. Oldin ular faqat disk tarixida koʻrinardi.
+- Tozalashdan keyin vaqtinchalik fayllar yana yigʻilishi aytiladi: "Şundan 3,1 GB vaqtinça fayl, ular keyinroq yana yiğiladi".
 
 ## 0.24.1 (2026-12-29)
 - 0.24.0 ga oʻtganda toʻliq disk ruxsati roʻyxatida "MoveIn" degan notanish qator chiqardi: bu Cubeamʼning eski identifikatoridagi qator, macOS uni ichki yordamchining nomi bilan koʻrsatgan. Endi yordamchi uni oʻzi olib tashlaydi, qolib ketsa, nomi "Cubeam (eski)".

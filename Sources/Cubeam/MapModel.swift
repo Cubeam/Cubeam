@@ -138,6 +138,7 @@ final class MapModel {
         let match: Section? = if AgentScanner.covers(path, home: h) { .agents }
             else if DeveloperScanner.covers(path, in: w) { .developer }
             else if p.hasPrefix(h + "/Library/Caches/") || p.hasPrefix(h + "/Library/Logs/") { .junk }
+            else if p.hasPrefix(h + "/Library/Application Support/MobileSync/") { .large }
             // The simulators, and Xcode as a whole. What nobody cleans in it, such as its settings, leads nowhere.
             else if p.hasPrefix(h + "/Library/Developer/CoreSimulator/") || [h + "/Library/Developer/", h + "/Library/Developer/Xcode/"].contains(p) { .developer }
             else if p.hasPrefix("/Applications/") || p.hasPrefix(h + "/Applications/") { .apps }

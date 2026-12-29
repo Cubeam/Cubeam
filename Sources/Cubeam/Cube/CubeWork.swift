@@ -66,7 +66,7 @@ struct CubeWork: View {
     @ViewBuilder private func line(_ o: Outcome) -> some View {
         switch stage {
         case .cleaning, .erasing: if let p = model.meter?.progress { CubeProgress(name: p.name, done: p.done) }
-        case .trash, .free: if o.failures.isEmpty, o.removed.contains(where: { if case .worktree = $0.item.kind { true } else { false } }) { WatchOffer() } else { StayedLine(stayed: o.stayed) }
+        case .trash, .free: AfterLine(outcome: o, isFree: stage == .free)
         default: EmptyView()
         }
     }

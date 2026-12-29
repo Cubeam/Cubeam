@@ -289,6 +289,7 @@ Agent ochgan worktreeʼning ishi GitHubʼga yetib borgach, uni soʻrab yoki soʻ
 - **Yigʻish papkasi bitta qator** (`isBuildFolder`, sababi "Yiğiş natijalari"): vositaning oʻzi boʻshatadigan papka, yonidagi fayldan taniladi: `build` (Flutter, Gradle; CMake boʻlsa ichida `CMakeCache.txt`), `target` (Cargo, Maven), Unityʼning `Library`, `Temp`, `Obj` papkalari. `SafetyGuard` ham faqat shularni oʻtkazadi. `package.json` yonidagi `build` kirmaydi: Electronʼda u yerda odam chizgan rasmlar turadi.
 - **Oʻyinning boʻlagi** (`isPiece`): Unity loyihasidagi `.meta` li fayl, Unreal `Content` i, yigʻilgan dastur yonidagi `<nom>_Data`. Bittasi oʻchsa loyiha yoki dastur ochilmaydi, rasm va ovoz boʻlsa ham taklif qilinmaydi.
 - Chegarasi: kutubxona odamning loyihasi ichida toʻgʻridan-toʻgʻri yotsa (`app/libs/x.aar`), u roʻyxatda chiqadi.
+- **iPhone nusxalari** (`PhoneBackups`): Finder yozgan har bir nusxa (`MobileSync/Backup/<id>`) bitta qator, nomi, sanasi va qaysi biri eng yangisi `Info.plist` dan. Hech qachon oʻzi belgilanmaydi, yordamchi rejasiga ham, AIʼga ham kirmaydi: bu kimdirning rasmlaridan qolgan yagona nusxa boʻlishi mumkin. `SafetyGuard` faqat butun nusxani oʻtkazadi, ichidagi faylni ham, havolani ham emas. Papka boshqa diskka yoʻnaltirilgan boʻlsa, koʻrsatilmaydi. Yozilayotgan nusxa joyida qoladi (`OpenFiles`). Toʻliq disk ruxsatisiz macOS bu papkani koʻrsatmaydi. Sinovi `PhoneBackupsTests`.
 - Sinovi `ToolPartsTests`.
 
 ## Dasturchi axlati (`DeveloperScanner`, `DeveloperTools`)
@@ -585,6 +586,22 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Mac oʻchirilayotgan yoki hisobdan chiqilayotgan boʻlsa (`kAEQuitReason`), savolsiz `stopWork()`: hozirgi narsa tugatiladi, keyin javob beriladi.
 - Toʻxtatish hech qachon `Task.cancel()` bilan qilinmaydi: `try? await Task.sleep` lar darhol qaytib, bosh oqim boʻsh aylanadi. `meter.wasStopped` keyingi narsadan oldin koʻriladi.
 
+## Cubeam oʻzini oʻchirishi (`CubeamCore/OwnTraces.swift`, `Sources/Cubeam/SelfRemoval.swift`)
+Sozlamalar, "Umumiy", oxirgi qator. "Ilovalar" roʻyxatida Cubeamʼning oʻzi yoʻq: ochiq turgan ilova oʻz izini toʻliq ololmaydi.
+Tartibi muhim:
+1. Panel yopiladi, kirishda ochilish va kunlik qarash bekor qilinadi (`BarControl.leave`, `Watch.leave`): macOS buni faqat ilova joyida turganda bajaradi. Tanlov yozuvi qoladi, shuning uchun toʻxtasa `show` va `comeBack` hammasini tiklaydi.
+2. Fondagi oʻz dasturlari kutiladi (`waitForOthers`, 20 soniya). Faqat `--diary` ga toʻxtash aytiladi, tozalash oxiriga yetadi. Tugamasa, hech narsa oʻchmaydi. Yarimda qolgan worktree joyiga qaytariladi: keyin uni hech kim bilmaydi.
+3. Shu dasturning ikkinchi nusxasi `--leave` bilan ochiladi va "ready" deydi. Keyin ilova Savatga oʻtadi, joyi administratorniki boʻlsa parol soʻraladi. Oʻtmasa, ikkinchi nusxa toʻxtatiladi va sabab oynada yoziladi.
+4. Kalit Keychainʼdan, ruxsatlar `tccutil` bilan olinadi. `tccutil` faqat macOS taniydigan ilovani qabul qiladi: Savatga oʻtgan zahoti hali taniydi, keyin yoʻq (2026-12-29 da oʻlchangan).
+5. Ilova yopilgach, ikkinchi nusxa maʼlumotni Savatga koʻchiradi va sozlamalarni `cfprefsd` xotirasidan oladi, 2 soniya oraliq bilan uch marta: macOS baʼzisini dastur yopilgandan keyin yozadi. Ilova joyida turgan boʻlsa, u hech narsaga tegmaydi.
+
+- Yordamchi kaliti va ruxsatlar ham ikkala id dan olinadi: imzosi oddiy nusxa eski kalitni olib oʻta olmagan boʻlishi mumkin.
+- Qaysi joylar ketishi bitta roʻyxatda: `OwnTraces.places`, faqat aniq nom boʻyicha. `SafetyGuard.check(own:of:)` shundan boshqasini, havolani va boshqa ilovani rad etadi. Yangi joyga yoziladigan boʻlsa, shu roʻyxatga qoʻshiladi.
+- `uz.cubeam.app` va `uz.chinni.app` bitta ilovaniki. Eski id li nusxa Ilovalarda alohida turgan boʻlsa, uning maʼlumotiga tegilmaydi. `uz.chinni.app` papkasi ilovaga oʻxshab `.app` bilan tugaydi: avval roʻyxat, keyin ilova tekshiriladi.
+- Qoladi: muzlatilgan loyihalar (boʻsh muzlatgich papkasi ketadi), oldin Savatga oʻtganlar, serverdagi anonim maʼlumot. Oyna har birini oldindan aytadi.
+- Bu "fayl qolmaydi" degani. macOS oʻz jurnallarida ilova nomini saqlab turishi mumkin, shuning uchun "iz qolmaydi" deb yozilmaydi.
+- Sinash (DEBUG, faqat oʻz id li sinov nusxasida): `CUBEAM_LEAVE=/savat Cubeam.app/Contents/MacOS/<dastur> --leave-now`. Oyna ochilmaydi, `/savat` Savat oʻrnida boʻladi. Kirishda ochilishni va toʻliq disk ruxsatini bekor qilish sinov nusxasida koʻrilmagan: ular foydalanuvchi ekraniga xabar chiqaradi.
+
 ## Ilova menyusi (`Sources/Cubeam/MenuWords.swift`)
 - macOS oʻzi qoʻshadigan menyularni (Tahrir, Yashirish, Chiqish, oyna oʻlchamlari) Mac tilida beradi, oʻzbekchasi esa umuman yoʻq. `MenuWords` ularni Cubeam tiliga oʻgiradi: `action` boʻyicha yoki AppKitʼning oʻz soʻzi (`MenuCommands`) boʻyicha topadi. macOS yangi band qoʻshsa yoki nomini almashtirsa, qayta yuradi.
 - "Xizmatlar" ichidagi bandlar boshqa dasturlarniki, ularga tegilmaydi. Cubeam haqidagi oyna va fayl tanlash oynasi ham macOSʼniki.
@@ -601,11 +618,13 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 
 ## Birinchi ochilish, sozlamalar, klaviatura, boʻsh sahifalar
 - Ochilish sahifasi (`Welcome.swift`) faqat Cubeamʼni shu Macʼda hech kim ochmagan boʻlsa chiqadi: `LanguageChoice.apply` ning oxirgi holati `welcome.due` ni yozadi, birinchi javob oʻchiradi. Eski foydalanuvchi uni Yordam menyusidan ochadi. Boshqa joyga olib boradigan har qanday havola (`current`) uni yopadi. Sinash: `CUBEAM_WALK=welcome`.
+- Ochilish sahifasida panel haqidagi qator bor, yonidagi tugma uni darhol yoqadi yoki oʻchiradi (`BarControl.set`, sozlamadagi bilan bir xil). Vaʼda gaplari haqiqatga teng boʻlsin: Savatsiz oʻchadigan narsa va AIʼga nima borishi shu yerda ham aytiladi.
 - Sozlamalar (`SettingsView.swift`, ⌘,) `UserDefaults` dagi oʻsha kalitlarni oʻqiydi va yozadi, oʻz nusxasi yoʻq. Yangi sozlama shu yerga ham qoʻshiladi: bitta qator, belgi, ikki-uch soʻzli nom va oʻng tomonda holati. Yoqilgani moviy katakcha, oʻchigani kulrang (`SettingTile`). Nima qilishi gap bilan emas, kichik rasm bilan koʻrsatiladi (`Scene`, `BesidePicker`), toʻliq izoh sichqoncha ostida (`help`). Izoh yozib toʻldirma: birinchi koʻrinishi shuning uchun rad etilgan. Panel ishlab turganda oʻz nusxasini ushlaydi: undagi narsa oʻzgarsa, `BarControl.tellChanged()` chaqir, panel `readSettings()` qiladi. Kirishda ochilishni bu yerdan yoqish yoki oʻchirish (`setLoginHere`) avval panelni yopadi, keyin roʻyxatga oladi, sababi "Menyu qatori" boʻlimida. Paketsiz sinov nusxasi ham `uz.cubeam.app` nomi bilan yuradi, shuning uchun `BarControl.running` unda boʻsh: aks holda sozlamadagi tugma odamning oʻz menyu qatorini yopadi. Sinash: `CUBEAM_SETTINGS=general|bar|notices|assistant`.
 - Koʻrinish (`LookChoice.swift`, kalit `look`: `mac`, `light`, `dark`): asosiy ilovada `NSApp.appearance`, birinchi oyna chizilishidan oldin qoʻyiladi. Panel boshqa jarayon, u `BarControl.changed` xabaridan keyin faqat oʻz oynasiga (`BarPanel.wear`) qoʻyadi: `NSApp` ga qoʻyilsa, menyu qatoridagi belgi ham oʻzgarib, qator fonida koʻrinmay qolishi mumkin.
 - Boʻsh maydondagi namuna yozuv: `.hint(…)` va `prompt: .noPrompt`. macOS `prompt` ga berilgan rangni eʼtiborsiz qoldiradi, oʻzi esa oq fonda koʻrinmaydigan qilib chizadi. Oʻchiq tugma matni `.off`, shaffoflik bilan emas.
 - Klaviatura (`KeyWalk`): har roʻyxat qatorlarini (`KeyRow`) va bosilganda nima boʻlishini beradi. ↑↓ yuradi, Return belgilaydi, probel faylni ochmasdan koʻrsatadi (`look`; koʻrsatib boʻlmasa u ham belgilaydi), → ← ichini ochadi. Belgi birinchi tugmagacha koʻrinmaydi. Qidiruvda ↓ matndan roʻyxatga tushiradi, birinchi qatordan ↑ matnga qaytaradi. Yangi qator turi `RowBackground(hovering:id:)` yoki `KeyMark` olsin. Tozalash ⌘⏎ bilan: oddiy ⏎ ikki marta bosilsa, tasdiqdan ham oʻtib ketardi. Sinash: `CUBEAM_KEYS=down,down,space`.
 - Boʻsh sahifa (`EmptyResult`) keyingi foydali boʻlimga olib boradi (`Section.next`). Tekshirish xato bersa, qayta tekshirish taklif qilinadi.
+- Joy boʻshagach, vaqtinchalik fayllar yana yigʻilishi bir qatorda aytiladi (`AfterLine`, `Outcome.growsBack`): kesh boʻshatgan joy doimiy emas. Oʻchganining oʻndan biridan kam boʻlsa, aytilmaydi.
 - Tozalangandan keyin asosiy tugma "Tayyor". Qaytarib boʻlmaydigan amal hech qachon asosiy tugma rangida turmaydi.
 
 ## Nurli kub (`Sources/Cubeam/Cube`)

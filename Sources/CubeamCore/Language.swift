@@ -55,7 +55,7 @@ public enum Language: String, CaseIterable, Sendable, Identifiable {
 /// A sentence that is put into words only when shown, so switching the language changes lists that were made earlier.
 /// Written as an Uzbek literal: `let p: Phrase = "\(n) ta fayl"`. Names of files and folders go through `.plain`.
 public struct Phrase: Sendable, Hashable, Codable, ExpressibleByStringInterpolation {
-    enum Piece: Sendable, Hashable, Codable { case text(String), number(Double), phrase(Phrase) }
+    enum Piece: Sendable, Hashable, Codable { case text(String), number(Double), phrase(Phrase), day(Date) }
 
     /// The Uzbek text with `%@` in place of each value; the key in the translations.
     let key: String
@@ -71,7 +71,7 @@ public struct Phrase: Sendable, Hashable, Codable, ExpressibleByStringInterpolat
     /// The same sentence with "…" in place of every name in it.
     var withNamesHidden: Phrase {
         isPlain ? .plain("…") : Phrase(key: key, pieces: pieces.map { p in
-            switch p { case .text: .text("…"); case .number: p; case .phrase(let q): .phrase(q.withNamesHidden) }
+            switch p { case .text: .text("…"); case .number, .day: p; case .phrase(let q): .phrase(q.withNamesHidden) }
         })
     }
 
@@ -84,6 +84,7 @@ public struct Phrase: Sendable, Hashable, Codable, ExpressibleByStringInterpolat
         public mutating func appendInterpolation(_ n: Int) { append(.number(Double(n))) }
         public mutating func appendInterpolation(_ n: Double) { append(.number(n)) }
         public mutating func appendInterpolation(_ p: Phrase) { append(.phrase(p)) }
+        public mutating func appendInterpolation(_ d: Date) { append(.day(d)) }
     }
 
     public static func == (a: Phrase, b: Phrase) -> Bool { a.key == b.key && a.pieces == b.pieces }
@@ -99,6 +100,7 @@ public struct Phrase: Sendable, Hashable, Codable, ExpressibleByStringInterpolat
             case .text(let s): s
             case .number(let n): n.formatted(.number.precision(.fractionLength(0...1)).locale(language.locale))
             case .phrase(let p): p.text(in: language)
+            case .day(let d): language.day(d)
             }
         }
         // A text nobody has translated yet stays readable in Uzbek.
@@ -138,6 +140,11 @@ public struct Phrase: Sendable, Hashable, Codable, ExpressibleByStringInterpolat
 public func tr(_ p: Phrase) -> String { p.text }
 
 extension Language {
+    /// "2026-yil 6-dekabr", "6 декабря 2026", "December 6, 2026".
+    public func day(_ date: Date) -> String {
+        let day = date.formatted(.dateTime.day().month(.wide).locale(locale)), year = Calendar.current.component(.year, from: date)
+        return switch self { case .uz: "\(year)-yil \(day)"; case .ru: "\(day) \(year)"; case .en: "\(day), \(year)" }
+    }
     /// "12,4" and "GB" apart, so the unit can be set smaller.
     public func sizeParts(_ bytes: Int64) -> (number: String, unit: String) {
         var v = Double(max(0, bytes)), i = 0

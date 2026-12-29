@@ -6,7 +6,7 @@ public struct LargeFileScanner: Sendable {
 
     static let old: Phrase = "Bir yildan beri oçilmagan", recent: Phrase = "Bir yil içida oçilgan"
     static let recordings: Phrase = "Ekran va Zoom yozuvlari", installers: Phrase = "Örnatuvçi fayllar"
-    static let builds: Phrase = "Yiğiş natijalari"
+    static let builds: Phrase = "Yiğiş natijalari", phones: Phrase = "iPhone nusxalari"
 
     /// Libraries whose contents only their own app may manage.
     private static let hiddenBundles: Set<String> = ["photoslibrary", "photolibrary", "musiclibrary", "tvlibrary", "imovielibrary", "fcpbundle"]
@@ -68,6 +68,7 @@ public struct LargeFileScanner: Sendable {
             }
             return items
         }
-        return found.flatMap { $0 }.sorted { $0.size > $1.size }
+        let phones = try PhoneBackups.find(in: workspace) { meter.note(path: $0, bytes: $1, items: 1) }
+        return (found.flatMap { $0 } + phones).sorted { $0.size > $1.size }
     }
 }
