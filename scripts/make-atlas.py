@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The atlas: which folders an app keeps that do not bear its inner name. Made from the public list of Homebrew (homebrew-cask, BSD 2-Clause).
 make-atlas.py <cask.json> [out.tsv]       the list: https://formulae.brew.sh/api/cask.json
-Writes Sources/ChinniCore/Origin/AtlasText.swift, or a table for a look with a second argument.
-And from the same list which apps are public at all, for the data people agree to send: Sources/ChinniCore/Share/PublicText.swift for the app
+Writes Sources/CubeamCore/Origin/AtlasText.swift, or a table for a look with a second argument.
+And from the same list which apps are public at all, for the data people agree to send: Sources/CubeamCore/Share/PublicText.swift for the app
 and share/known.json for the server. That list proves nothing about whose a file is, so it is kept apart from the atlas."""
 import json, re, sys, collections, os, datetime
 inner = re.compile(r'(?:[A-Z0-9]{10}\.)?((?:[a-z][a-z0-9-]*)(?:\.[a-z0-9_-]+)+)$', re.I)
@@ -75,7 +75,7 @@ for n, ids, p, t in rows:
 lines = ["\t".join([",".join(k), "|".join(n), "|".join(sorted(p, key=lambda x: (x.lower(), x)))]) for k, (n, p) in sorted(by.items())]
 if len(sys.argv) > 2: open(sys.argv[2], "w").write("\n".join(lines) + "\n")
 else:
-    out, quotes = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../Sources/ChinniCore/Origin/AtlasText.swift"), '"' * 3
+    out, quotes = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../Sources/CubeamCore/Origin/AtlasText.swift"), '"' * 3
     with open(out, "w") as f:
         f.write("\n".join([f"// Made by scripts/make-atlas.py on {datetime.date.today()}. Do not edit by hand.",
             "// From homebrew-cask, https://github.com/Homebrew/homebrew-cask, under the BSD 2-Clause License (docs/licenses/homebrew-cask.txt).",
@@ -116,7 +116,7 @@ def public():
     return sorted("\t".join([",".join(ids), "|".join(n), "|".join(p)]) for (n, p), ids in joined.items())
 if len(sys.argv) < 3:
     here = os.path.dirname(os.path.abspath(__file__)); rest = public()
-    with open(os.path.join(here, "../Sources/ChinniCore/Share/PublicText.swift"), "w") as f:
+    with open(os.path.join(here, "../Sources/CubeamCore/Share/PublicText.swift"), "w") as f:
         f.write("\n".join([f"// Made by scripts/make-atlas.py on {datetime.date.today()}. Do not edit by hand.",
             "// From homebrew-cask, https://github.com/Homebrew/homebrew-cask, under the BSD 2-Clause License (docs/licenses/homebrew-cask.txt).",
             "enum PublicText {", "    /// Apps that are public but not in the atlas, written like there. Only for naming them in the data that is sent.", "    static let rest = #" + quotes, *rest, quotes + "#", "}", ""]))

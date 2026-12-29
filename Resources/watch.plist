@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Registered only when the person asks for it. Runs `Chinni -watch`, which looks once and quits. -->
+<!-- Registered only when the person asks for it. Runs `Cubeam --watch`, which looks once and quits. -->
 <plist version="1.0">
 <dict>
     <key>Label</key><string>@ID@.watch</string>

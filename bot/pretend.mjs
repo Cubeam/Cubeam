@@ -1,6 +1,6 @@
 // Runs the bot on this Mac with a pretend Telegram, to try the app without sending anything to anybody:
 //   node bot/pretend.mjs 8788
-//   CHINNI_FEEDBACK_URL=http://127.0.0.1:8788 .build/debug/Chinni
+//   CUBEAM_FEEDBACK_URL=http://127.0.0.1:8788 .build/debug/Cubeam
 // Prints what the author would get. FAIL=1 turns everything away, FAIL=rasm only the pictures. SAVE=/folder puts the pictures there.
 import { writeFileSync } from "node:fs";
 import { createServer } from "node:http";

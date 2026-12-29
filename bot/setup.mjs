@@ -86,7 +86,7 @@ if (!isIn) {
   while (run(["login"]).status !== 0) await ask("     Hali kirilmadi. Hisob tayyor boʻlgach, Enter bosing, sahifa yana ochiladi: ");
 }
 if (run(["d1", "execute", "cubeam-fikr", "--remote", "--yes", "--file", "schema.sql"], { stdio: ["ignore", "ignore", "inherit"] }).status !== 0) stop("Fikrlar bazasi ochilmadi. Yuqoridagi yozuvni menga koʻrsating.");
-const notes = mkdtempSync(join(tmpdir(), "chinni-bot-")), file = join(notes, "out.json");
+const notes = mkdtempSync(join(tmpdir(), "cubeam-bot-")), file = join(notes, "out.json");
 if (run(["deploy"], { env: { ...process.env, WRANGLER_OUTPUT_FILE_PATH: file } }).status !== 0) stop("Cloudflarega joylab boʻlmadi. Yuqoridagi yozuvni menga koʻrsating.");
 let address;
 try { address = /https:\/\/[\w.-]+\.workers\.dev/.exec(readFileSync(file, "utf8"))?.[0]; } catch {}

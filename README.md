@@ -121,7 +121,7 @@ Kodni tekşiriş uçun. macOS 15 yoki undan yangisi kerak. Xcode 27.3 da yiğilg
 scripts/build-app.sh
 ```
 
-Tayyor ilova `dist/Cubeam.app` da paydo böladi. Testlar: `swift test`. Koddagi `Chinni` ilovaning oldingi nomi.
+Tayyor ilova `dist/Cubeam.app` da paydo böladi. Testlar: `swift test`.
 
 Şu sahifadagi rasmlar `docs/readme/make.mjs` bilan yiğiladi. Sahifaning rusçasi `README.ru.md`, inglizçasi `README.en.md` da.
 

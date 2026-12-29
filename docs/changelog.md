@@ -288,7 +288,7 @@ _Chiqqan kuni toʻxtatib turildi: menyu qatoridagi panel yopilib qolishi mumkin.
 - macOS oʻzi qoʻshadigan menyular ham (Tahrir, Koʻrinish, Oyna, Yashirish, Chiqish) endi Çinni tilida, til almashtirilganda darhol oʻzgaradi. Avval ular Mac tilida chiqardi.
 
 ## 0.8.1 (2026-12-25)
-- Sayt va README 0.8.0 koʻrinishida, uch tilda: Mac shrifti, bitta moviy rang, boʻlimlar ilovadagi tartib va nomlarda, rasmlar chiqqan versiyadan. README rasmlarining qorongʻi koʻrinishi ham bor. Sinov nusxasi panel sahifalarini bitta ishga tushishda ketma-ket koʻrsatadi (`CHINNI_BAR="home/light disk/dark"`).
+- Sayt va README 0.8.0 koʻrinishida, uch tilda: Mac shrifti, bitta moviy rang, boʻlimlar ilovadagi tartib va nomlarda, rasmlar chiqqan versiyadan. README rasmlarining qorongʻi koʻrinishi ham bor. Sinov nusxasi panel sahifalarini bitta ishga tushishda ketma-ket koʻrsatadi (`CUBEAM_BAR="home/light disk/dark"`).
 - Yordamchini ulash sahifasi soddalashdi: 1. kalit oling, 2. shu yerga qoʻying. Har bir xizmat bitta qatorda, narxi va qisqa izohi bilan, bosilsa kalit beriladigan sahifa ochiladi. Kalit qoʻyilgach, uning kimniki ekani va shu xizmatning toʻliq sharti aytiladi, yuborishdan oldin.
 - Yon menyudagi disk ruxsati yozuvi qisqardi: belgi, "Toʻliq disk ruxsati yoʻq" va "Ruxsat berish". Ruxsat berilgan, lekin hali ishlamagan boʻlsa, "Nima qilay?" ikki qadamni koʻrsatadi.
 - Sozlamalar oynasi ochiq turganda panelda qilingan oʻzgarish darhol koʻrinadi (lagan yonidagi son, Mac yonganda chiqishi, menyu qatoridan olish).

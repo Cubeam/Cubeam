@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Stands in for Claude, OpenAI and Gemini on this Mac, so the assistant can be tried without a key and without paying:
-  scripts/pretend-ai.py 8787 &   then   CHINNI_AI_URL=http://127.0.0.1:8787 CHINNI_AI=claude CHINNI_SANDBOX=/path .build/debug/Chinni
+  scripts/pretend-ai.py 8787 &   then   CUBEAM_AI_URL=http://127.0.0.1:8787 CUBEAM_AI=claude CUBEAM_SANDBOX=/path .build/debug/Cubeam
 Any key works except one that ends in "bad". A question with "xato" in it gets an error, one with "begona" names things that were never offered."""
 import json, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

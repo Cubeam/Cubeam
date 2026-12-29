@@ -5,19 +5,19 @@ set -euo pipefail
 cd "${0:A:h}/.."
 VERSION="${VERSION:-0.23.0}"
 flags=(-c "${CONFIG:-release}" --arch arm64)
-swift build "${flags[@]}" --product Chinni
+swift build "${flags[@]}" --product Cubeam
 products="$(swift build "${flags[@]}" --show-bin-path)"
 
 app="${OUT:-dist}/Cubeam.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
-cp "$products/Chinni" "$app/Contents/MacOS/Chinni"
+cp "$products/Cubeam" "$app/Contents/MacOS/Chinni"
 cp -R Resources/Cubeam.icns Resources/Assets.car Resources/Music/*.m4a Resources/people.json Resources/{uz,ru,en}.lproj "$app/Contents/Resources/"
 cp .build/artifacts/sparkle/Sparkle/LICENSE "$app/Contents/Resources/Sparkle-LICENSE.txt"
 cp docs/licenses/homebrew-cask.txt "$app/Contents/Resources/homebrew-cask-LICENSE.txt"
 sed "s/@VERSION@/$VERSION/" "${INFO:-Resources/Info.plist}" > "$app/Contents/Info.plist"
 # macOS brings an ordinary app forward before its first line runs, and a test copy must never come forward (`StayBehind`).
-if [[ "${CONFIG:-release}" == debug && -z "${CHINNI_FRONT:-}" ]]; then plutil -replace LSBackgroundOnly -bool YES "$app/Contents/Info.plist"; fi
+if [[ "${CONFIG:-release}" == debug && -z "${CUBEAM_FRONT:-}" ]]; then plutil -replace LSBackgroundOnly -bool YES "$app/Contents/Info.plist"; fi
 # The daily look at the disk. launchd learns of it only when the person turns it on.
 id="$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")"
 mkdir -p "$app/Contents/Library/LaunchAgents"
@@ -27,11 +27,11 @@ plutil -lint -s "$app/Contents/Library/LaunchAgents/$id.watch.plist"
 # The menu bar app: the same program in a small bundle of its own, so that it can stay when the main app is closed.
 menu="$app/Contents/Library/LoginItems/ChinniMenu.app"
 mkdir -p "$menu/Contents/MacOS" "$menu/Contents/Resources"
-cp "$products/Chinni" "$menu/Contents/MacOS/ChinniMenu"
+cp "$products/Cubeam" "$menu/Contents/MacOS/ChinniMenu"
 # What macOS says when the panel first connects a Bluetooth device.
 cp -R Resources/{uz,ru,en}.lproj "$menu/Contents/Resources/"
 sed -e "s/@ID@/$id/" -e "s/@VERSION@/$VERSION/" Resources/menu.plist > "$menu/Contents/Info.plist"
-if [[ "${CONFIG:-release}" == debug && -z "${CHINNI_FRONT:-}" ]]; then plutil -replace LSBackgroundOnly -bool YES "$menu/Contents/Info.plist"; fi
+if [[ "${CONFIG:-release}" == debug && -z "${CUBEAM_FRONT:-}" ]]; then plutil -replace LSBackgroundOnly -bool YES "$menu/Contents/Info.plist"; fi
 plutil -lint -s "$menu/Contents/Info.plist"
 
 # The app is not sandboxed, so Sparkle needs neither its XPC services nor its headers.
@@ -45,7 +45,7 @@ for f in "$sparkle"/Versions/B/{Sparkle,Autoupdate,Updater.app/Contents/MacOS/Up
 # Signs with the Developer ID in this Mac's keychain when there is exactly one, else locally (as test copies are).
 # With a local signature other Macs ask to confirm the first launch, and the hardened runtime
 # has to stay off, because it refuses frameworks that carry no team.
-identity="${CHINNI_SIGN_IDENTITY:-}"
+identity="${CUBEAM_SIGN_IDENTITY:-}"
 if [[ -z "$identity" ]]; then
   found=("${(@f)$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p')}")
   [[ "${CONFIG:-release}" == release && ${#found} == 1 && -n "$found[1]" ]] && identity="$found[1]" || identity=-

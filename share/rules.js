@@ -1,4 +1,4 @@
-// What may come in. The app keeps the same rules before anything leaves the Mac (`ChinniCore/Share`); here they are looked at once more,
+// What may come in. The app keeps the same rules before anything leaves the Mac (`CubeamCore/Share`); here they are looked at once more,
 // because anybody can write to this address. Nothing but these shapes is ever stored, and names of apps come from the public list only.
 import known from "./known.json" with { type: "json" };
 
