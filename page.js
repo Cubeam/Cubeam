@@ -1,5 +1,6 @@
 import { Cube, Days, Stage, inkOf } from './body.js';
 import { SIGNS } from './cube.js';
+import { MOST } from './columns.js';
 import { canOpen, said, sample, share as part } from './disk.js';
 import { AHEAD, DAYS, OWNERS, inkOfOwner, month, peak, rows as owners } from './month.js';
 import { lang, size, tr } from './words.js';
@@ -125,8 +126,14 @@ const FROM = { junk: 'junk', large: 'large', apps: 'apps', map: 'disk', agents: 
 const scenes = {}, current = new Map(), seen = new Set();
 const pinOf = step => cubeIn($(`#${step}`).closest('.does')), smallOf = step => cubeIn($(`#${step}`));
 const shown = step => stage ? [smallOf(step), ...(current.get(pinOf(step)) === step ? [pinOf(step)] : [])] : [];
-const put = (cube, step, deeper) => { const s = scenes[step]; if (!s) return; cube.set(s.whole ?? whole()); cube.show(s.inside ?? null, deeper); if (!s.inside) cube.light(s.lit ?? null); };
-const refresh = (step, deeper) => { for (const c of shown(step)) if (c !== smallOf(step) || seen.has(step)) put(c, step, deeper); };
+const put = (cube, step) => { const s = scenes[step]; if (!s) return; cube.set(s.whole ?? whole()); cube.show(s.inside ?? null); if (!s.inside) cube.light(s.lit ?? null); if (s.names) name(cube, s); };
+const refresh = step => { for (const c of shown(step)) if (c !== smallOf(step) || seen.has(step)) put(c, step); };
+/** Ustunlarning nomi tepasida turadi, ustunlar tinchigach chiqadi. */
+const name = (cube, s) => {
+  const box = cube.box ??= cube.canvas.parentNode.appendChild(make('div', { className: 'tops' })), show = on => box.classList.toggle('on', on);
+  const lay = () => { if (cube.w) box.replaceChildren(...cube.tops(s.inside).map((t, i) => { const e = make('span', { textContent: s.names[i].replace(/_/g, '_\u200b'), className: s.inside.layers[i].rest ? 'rest' : '' }); Object.assign(e.style, { left: `${t.x}px`, top: `${t.y}px`, width: `${t.wide * 0.86}px` }); return e; })); };
+  show(false); lay(); cube.onsize = lay; cube.onread = show; show(cube.canRead);
+};
 const light = (step, spot) => { for (const c of shown(step)) c.light(spot); };
 
 // Namuna roʻyxat: belgilanadi, qayta yaratiladigani (`data-anew`) butunlay oʻchadi, qolgani Savatga ketadi, keyin boshidan. Kubda har qator bitta boʻlak, belgisi ham bir xil.
@@ -158,30 +165,30 @@ for (const demo of $$('.demo:not(#ice)')) {
   Object.assign(demo, { hover, press: i => { if (parts[i]) flip(parts[i]); } });
 }
 
-// MARK: Disk xaritasi: papka kubning bir qavati, ikkalasidan ham ichiga kirsa boʻladi
+// MARK: Disk xaritasi: har narsa bitta ustun, ustundan ham, roʻyxatdan ham ichiga kirsa boʻladi
 
 const map = (() => {
-  const box = $('#folders'), rows = $('[data-rows]', box), crumbs = $('[data-crumbs]', box), LONGEST = 7, path = [sample()];
+  const box = $('#folders'), rows = $('[data-rows]', box), crumbs = $('[data-crumbs]', box), LONGEST = MOST, path = [sample()];
   let all = [];
   const hover = id => { light('map', id); for (const r of rows.children) r.classList.toggle('lit', r.dataset.id === String(id)); };
-  const open = node => { path.push(node); show(true); rows.firstChild.focus({ preventScroll: true }); };
-  const row = (node, whole) => {
-    const opens = canOpen(node), r = make(opens ? 'button' : 'div', { className: `folder${opens ? ' opens' : ''}${node.kind === 'free' ? ' free' : ''}` }, make('i', {}), make('span', { textContent: node.name }), make('small', { textContent: part(node.size, whole) }), make('em', { textContent: said(node.size) }));
-    r.dataset.id = node.id; r.firstChild.style.setProperty('--h', `${Math.max(3, Math.round(18 * Math.sqrt(node.size / whole)))}px`);
+  const open = node => { path.push(node); show(); rows.firstChild.focus({ preventScroll: true }); };
+  const row = (node, whole, most) => {
+    const opens = canOpen(node), r = make(opens ? 'button' : 'div', { className: `folder${opens ? ' opens' : ''}${node.id < 0 ? ' rest' : ''}` }, make('i', {}), make('span', { textContent: node.name }), make('small', { textContent: part(node.size, whole) }), make('em', { textContent: said(node.size) }));
+    r.dataset.id = node.id; r.firstChild.style.setProperty('--h', `${Math.round(3 + 21 * node.size / most)}px`);
     if (opens) { r.type = 'button'; r.addEventListener('click', () => open(node)); }
     r.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') hover(node.id); });
     r.addEventListener('pointerleave', () => hover(null));
     return r;
   };
-  const show = deeper => {
-    const focus = path.at(-1), list = [...focus.children].sort((a, b) => (b.kind === 'free') - (a.kind === 'free') || b.size - a.size), some = list.length > LONGEST ? list.slice(0, LONGEST - 1) : list, rest = list.slice(some.length);
+  const show = () => {
+    const focus = path.at(-1), list = focus.children, some = list.length > LONGEST ? list.slice(0, LONGEST - 1) : list, rest = list.slice(some.length);
     all = rest.length ? [...some, { id: -1, name: tr('Yana %@ ta', rest.length), children: [], size: rest.reduce((n, c) => n + c.size, 0) }] : some;
-    rows.replaceChildren(...all.map(n => row(n, focus.size)));
+    const most = Math.max(...all.map(n => n.size));
+    rows.replaceChildren(...all.map(n => row(n, focus.size, most)));
     [...rows.children].forEach((r, i) => { r.style.animationDelay = `${i * 0.025}s`; });
-    crumbs.replaceChildren(...path.map((n, i) => { const b = make('button', { type: 'button', textContent: n.name, disabled: i === path.length - 1 }); b.addEventListener('click', () => { path.length = i + 1; show(false); rows.firstChild.focus({ preventScroll: true }); }); return b; }));
-    // Qavatlar roʻyxat tartibida, tepadan pastga.
-    scenes.map = { inside: { from: 'disk', parts: [], key: focus.id, layers: [...all].reverse().map(n => ({ id: n.id, share: n.size / focus.size, free: n.kind === 'free' })) } };
-    refresh('map', deeper);
+    crumbs.replaceChildren(...path.map((n, i) => { const b = make('button', { type: 'button', textContent: n.name, disabled: i === path.length - 1 }); b.addEventListener('click', () => { path.length = i + 1; show(); rows.firstChild.focus({ preventScroll: true }); }); return b; }), ...(focus.free ? [make('small', { textContent: tr('%@ böş', said(focus.free)) })] : []));
+    scenes.map = { inside: { from: 'disk', parts: [], key: focus.id, way: path.map(n => n.id), layers: all.map(n => ({ id: n.id, share: n.size / most, rest: n.id < 0 })) }, names: all.map(n => n.name) };
+    refresh('map');
   };
   show();
   return { hover, press: id => { const n = all.find(n => n.id === id); if (n && canOpen(n)) open(n); } };

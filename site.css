@@ -44,6 +44,10 @@ header .langs [aria-current] { color: var(--ink); font-weight: 620; }
 /* Kub. Rasm foni shaffof, nuri sahifaning oʻziga tushadi. */
 .cube { position: relative; }
 .cube canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.tops { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.tops.on { opacity: 1; transition: opacity .25s; }
+.tops span { position: absolute; transform: translate(-50%, -50%); color: #fff; font-size: 14px; line-height: 1.2; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+.tops .rest { color: #0f1c3f; }
 .cube picture img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .live .cube picture { visibility: hidden; }
 html:not(.live) :is(.pin, article > .cube, .names, [data-try], .days) { display: none; }
@@ -125,19 +129,21 @@ html:not(.live) .does { display: block; } html:not(.live) .steps { margin: 0 aut
 #ice .row { grid-template-columns: 24px minmax(0, 1fr) auto; min-height: 72px; cursor: default; }
 
 /* Eng uzun roʻyxatga joy: papkaga kirganda matn sakramaydi. */
-.hold { min-height: 396px; margin: 20px -12px 0; }
+.hold { min-height: 440px; margin: 20px -12px 0; }
 .crumbs { display: flex; align-items: center; gap: 2px; height: 44px; padding: 0 4px; }
 .crumbs button { border: 0; background: none; border-radius: 8px; height: 32px; padding: 0 8px; font-size: 16px; color: var(--mark); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background-color .15s; }
 .crumbs button:enabled:hover { background: var(--fill); }
 .crumbs button:disabled { color: var(--ink); font-weight: 600; cursor: default; }
+.crumbs small { margin-left: auto; padding-right: 32px; font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
 .crumbs button + button { margin-left: 18px; overflow: visible; position: relative; }
 .crumbs button + button::before, .folder.opens::after { content: ""; width: 7px; height: 7px; border: solid var(--soft); border-width: 1.6px 1.6px 0 0; transform: rotate(45deg); opacity: .8; }
 .crumbs button + button::before { position: absolute; left: -14px; top: 12px; }
-.folder { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto 10px; align-items: center; gap: 14px; width: 100%; height: 48px; padding: 0 12px; border: 0; border-radius: 14px; background: none; text-align: left; font-size: 16px; animation: chip .3s var(--ease) backwards; }
-/* Qavat: qancha katta boʻlsa, shuncha qalin. */
-.folder i { width: 22px; height: var(--h); border-radius: 3px; background: #1c4fd6; }
-.dark-room .folder i { background: #4d86ff; }
-.folder.free i { background: #fff; }
+.folder { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto 10px; align-items: center; gap: 14px; width: 100%; height: 44px; padding: 0 12px; border: 0; border-radius: 14px; background: none; text-align: left; font-size: 16px; animation: chip .3s var(--ease) backwards; }
+/* Ustun: qancha katta boʻlsa, shuncha baland. */
+.folder i { height: 24px; display: grid; place-items: center; }
+.folder i::after { content: ""; width: 14px; height: var(--h); border-radius: 3px; background: #1c4fd6; }
+.dark-room .folder i::after { background: #4d86ff; }
+.folder.rest i::after { background: #86a8f5; } .dark-room .folder.rest i::after { background: #6f8fdc; }
 .folder span { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .folder small { color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; }
 .folder em { font-weight: 500; min-width: 68px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -277,6 +283,7 @@ footer .langs { display: flex; gap: 20px; }
   article { min-height: 0; display: block; padding: 24px 0 72px; }
   article > .cube { display: block; aspect-ratio: 1 / .86; margin: 0 0 16px; }
   .hold { min-height: 0; }
+  #map > .cube { aspect-ratio: 1 / 1.1; }
   .night { margin-top: 0; }
   .menu { gap: 48px; padding-top: 40px; }
   .menu .words { max-width: 560px; margin: 0 auto; }
@@ -309,6 +316,7 @@ footer .langs { display: flex; gap: 20px; }
   .get .glaze { width: 100%; }
   .note { max-width: none; }
   .row { gap: 12px; }
+  .tops span { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

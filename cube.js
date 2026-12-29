@@ -241,7 +241,9 @@ function furnish() {
 }
 const SUN = v.norm([2.4, 10.5, 6.3]);
 /** Quyosh koʻzi bilan koʻrish: kub turgan joydan, yoki uzun qator boʻylab. */
-export const sunOver = middle => { const x = v.norm(v.cross([0, 1, 0], SUN)), y = v.cross(SUN, x), s = 1 / 2.3; return m4.mul(m4.rows([...v.mul(x, s), 0], [...v.mul(y, s), 0], [...v.mul(SUN, -2 / 7), 0], [0, 0, 0, 1]), m4.at(v.mul(middle, -1))); };
+/** Ustunlar orasida quyosh roʻparada turadi: balandining soyasi orqasiga tushadi, yonidagi nomga emas. */
+export const sunBefore = (m, k) => { const side = v.norm([m[0], m[1], m[2]]); return v.norm(v.sub(SUN, v.mul(side, v.dot(SUN, side) * k))); };
+export const sunOver = (middle, sun = SUN, wide = 2.3) => { const x = v.norm(v.cross([0, 1, 0], sun)), y = v.cross(sun, x), s = 1 / wide; return m4.mul(m4.rows([...v.mul(x, s), 0], [...v.mul(y, s), 0], [...v.mul(sun, -2 / 7), 0], [0, 0, 0, 1]), m4.at(v.mul(middle, -1))); };
 export const sunAlong = half => { const x = v.norm(v.sub(RIGHT, v.mul(SUN, v.dot(RIGHT, SUN)))), y = v.cross(SUN, x); return m4.rows([...v.mul(x, 1 / half), 0], [...v.mul(y, 1 / 2.2), 0], [...v.mul(SUN, -2 / 10), 0], [0, 0, 0, 1]); };
 
 /** Kunduzi nur toʻq moviy, aks holda oqda yoʻqoladi. Kechasi deyarli oq va yogʻdu sochadi. */
@@ -329,7 +331,7 @@ export class Painter {
     if (this.sizes.size > 3) { const [old, r] = this.sizes.entries().next().value; this.sizes.delete(old); for (const p of [r.whole, ...r.glow]) { gl.deleteTexture(p.t); gl.deleteFramebuffer(p.f); } gl.deleteRenderbuffer(r.color); gl.deleteRenderbuffer(r.depth); gl.deleteFramebuffer(r.many); }
     return out;
   }
-  /** `scene`: view, eye, sunView, toRoot, toInside, full, breath. `things`: boxes, clear, lamps, near. */
+  /** `scene`: view, eye, sun, sunView, toRoot, toInside, full, breath. `things`: boxes, clear, lamps, near. */
   draw(target, w, h, scene, things, dark) {
     const gl = this.gl, wear = WEAR[dark], r = this.room(w, h), canvas = this.canvas;
     if (canvas.width < w || canvas.height < h) { canvas.width = max(canvas.width, w); canvas.height = max(canvas.height, h); }
@@ -353,7 +355,7 @@ export class Painter {
     const pulse = 1 + 0.024 * (scene.breath ?? 0), p = this.solid;
     gl.useProgram(p.id);
     for (const k of ['view', 'sunView', 'toRoot', 'toInside']) gl.uniformMatrix4fv(p.at(k), false, scene[k]);
-    gl.uniform4fv(p.at('eye'), [...scene.eye, 1]); gl.uniform4fv(p.at('sun'), [...SUN, wear.sun]); gl.uniform4fv(p.at('sunColor'), wear.sunColor); gl.uniform4fv(p.at('rim'), wear.rim); gl.uniform4fv(p.at('paint'), [...wear.free, scene.full ?? 0.5]); gl.uniform4fv(p.at('near[0]'), near);
+    gl.uniform4fv(p.at('eye'), [...scene.eye, 1]); gl.uniform4fv(p.at('sun'), [...(scene.sun ?? SUN), wear.sun]); gl.uniform4fv(p.at('sunColor'), wear.sunColor); gl.uniform4fv(p.at('rim'), wear.rim); gl.uniform4fv(p.at('paint'), [...wear.free, scene.full ?? 0.5]); gl.uniform4fv(p.at('near[0]'), near);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.signs); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.map.t);
     box(things.boxes.length);
     if (things.lamps.length) {

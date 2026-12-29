@@ -1,5 +1,6 @@
 // Kub qanday turadi va qanday harakatlanadi: ilovadagi CubeBody.swift, InsideBody.swift va DaysBody.swift ning oʻzi.
-import { Camera, LIGHT, Painter, RIGHT, SIGHT, STUFF, UP, clamp, flatPlace, flatView, ink, line, m4, signAt, sunAlong, sunOver, v } from './cube.js';
+import { ANGLE, Columns, MIDDLE } from './columns.js';
+import { Camera, LIGHT, Painter, RIGHT, SIGHT, STUFF, UP, clamp, flatPlace, flatView, ink, line, m4, signAt, sunAlong, sunBefore, sunOver, v } from './cube.js';
 
 const { min, max, abs, sqrt, sin, exp, round, PI } = Math;
 const PARTS = ['back', 'ice', 'disk', 'apps', 'junk', 'agents', 'large', 'developer'], MOUTHS = ['junk', 'large', 'agents', 'developer'];
@@ -7,11 +8,11 @@ const SEAT = { back: [0, 0, 0], ice: [0, 1, 0], disk: [1, 1, 1], apps: [1, 0, 1]
 /** Kimning navbati uyga qaytishga, pastdan tepaga. */
 const TURN = { developer: 1, apps: 2, junk: 3, agents: 4, ice: 5 };
 const SIGN = { junk: 'crossed', agents: 'spark', large: 'large', developer: 'code', ice: 'flake' };
-const H = 0.5, ROUND = 0.032, WIDE = 0.88, RAISED = 0.09, AIR = 1.13, GAP = 0.022;
+const H = 0.5, ROUND = 0.032, WIDE = 0.88, RAISED = 0.09, AIR = 1.13;
 /** Shuncha gigabayt ochib turadigan tirqish. */
 const height = gb => gb > 0 ? 0.055 * gb ** 0.42 : 0;
 const sum = list => (list ?? []).reduce((n, s) => n + s.gb, 0);
-const COLORS = { false: { dim: ink(0xb3c1df), lit: ink(0x1c55e6), low: ink(0x8799c6), ice: ink(0xb8dcff), free: ink(0xeef3ff), shell: ink(0xeef2fb) }, true: { dim: ink(0x55659a), lit: ink(0xa9d0ff), low: ink(0x55659a), ice: ink(0x7fb4ea), free: ink(0x8ea4d6), shell: ink(0x3a4767) } };
+const COLORS = { false: { dim: ink(0xb3c1df), lit: ink(0x1c55e6), low: ink(0x8799c6), ice: ink(0xb8dcff), rest: ink(0x86a8f5), shell: ink(0xeef2fb) }, true: { dim: ink(0x55659a), lit: ink(0xa9d0ff), low: ink(0x55659a), ice: ink(0x7fb4ea), rest: ink(0x6f8fdc), shell: ink(0x3a4767) } };
 const BLUE = ink(0x1c4fd6), TICK = ink(0x2f74ff), DEEP = ink(0x1c55e6);
 /** Ichkariga qaragan yuzlar silliq moviy. Har biriga bitta bit. */
 const inner = (seat, up, down) => (seat[0] > 0 ? 2 : 1) | (up ? 4 : 0) | (down ? 8 : 0) | (seat[2] > 0 ? 32 : 16);
@@ -152,23 +153,28 @@ class Whole {
 }
 const hit = (o, d, a, b) => { let near = -Infinity, far = Infinity; for (let i = 0; i < 3; i++) { const s = (a[i] - o[i]) / d[i], t = (b[i] - o[i]) / d[i]; near = max(near, min(s, t)); far = min(far, max(s, t)); } return near <= far && far > 0 ? near : Infinity; };
 
-/** Ochilgan boʻlak: yana kub, sabablarga qarab kesilgan, diskda esa papkalar qavat-qavat. */
+/** Ustunlar oʻqiladigan burilish: oldi koʻzga, tepasidan 46 daraja qiyalikda. Va oʻrtasi oynaning oʻrtasida turadigan joyi. */
+const READ = (() => { const s = sin(ANGLE), c = Math.cos(ANGLE), y = v.add(v.mul(UP, c), v.mul(SIGHT, s)), z = v.add(v.mul(UP, -s), v.mul(SIGHT, c)); return [...RIGHT, 0, ...y, 0, ...z, 0, 0, 0, 0, 1]; })(), BLOCK = 1.7;
+/** Bir turishdan ikkinchisiga eng qisqa burilish, `t` ulushi. */
+const between = (a, b, t) => {
+  const d = m4.mul(b, m4.back(a)), angle = Math.acos(clamp((d[0] + d[5] + d[10] - 1) / 2, -1, 1)), axis = [d[6] - d[9], d[8] - d[2], d[1] - d[4]];
+  return t <= 0 || angle < 0.0001 ? a : m4.mul(m4.turn(angle * t, v.norm(axis)), a);
+};
+
+/** Ochilgan boʻlak: yana kub, sabablarga qarab kesilgan, diskda esa ustun-ustun. */
 class Inside {
-  constructor() { Object.assign(this, { facts: null, shown: null, next: undefined, hover: null, out: 0, speed: 0, since: 0, opens: [], acts: [], near: {}, heal: 0, bottom: -1, tall: 2, icy: 0, stands: [], still: false }); }
-  /** `facts`: from, parts [{ sign, gb, on }], hasRest, hasIce, layers [{ id, share, free }]. null boʻlsa butun kub. */
-  show(facts, isDeeper = false) {
+  constructor() { Object.assign(this, { facts: null, shown: null, next: undefined, hover: null, out: 0, speed: 0, since: 0, opens: [], acts: [], near: {}, heal: 0, icy: 0, stands: [], still: false, columns: new Columns() }); }
+  /** `facts`: from, parts [{ sign, gb, on }], hasRest, hasIce, layers [{ id, share, rest }], way. null boʻlsa butun kub. */
+  show(facts) {
     if (facts && this.shown && this.shown.from !== facts.from && this.out > 0.02) { this.next = facts; this.facts = null; this.hover = null; return; }
-    this.next = undefined; this.take(facts, isDeeper);
+    this.next = undefined; this.take(facts);
   }
-  take(facts, isDeeper) {
+  take(facts) {
     this.facts = facts; if (!facts) { this.hover = null; return; }
     const was = this.shown, fresh = !was || was.from !== facts.from || was.parts.length !== facts.parts.length;
-    if (fresh) { this.opens = facts.parts.map(() => 0); this.acts = facts.parts.map(() => 0); this.near = {}; this.heal = 0; this.icy = facts.hasIce ? 1 : 0; this.since = this.out > 0.9 ? 0.25 : 0; [this.bottom, this.tall] = [-1, 2]; }
-    if (!fresh && facts.layers?.length && was.key !== facts.key) {
-      // Papka oʻzi turgan qavatdan oʻsib chiqadi, orqaga qaytganda qavatlar yigʻiladi.
-      const s = isDeeper && this.stands.find(s => s.spot === this.hover);
-      [this.bottom, this.tall] = s ? [s.least[1], max(0.05, s.most[1] - s.least[1])] : [-1.12, 2.24];
-    }
+    if (fresh) { this.opens = facts.parts.map(() => 0); this.acts = facts.parts.map(() => 0); this.near = {}; this.heal = 0; this.icy = facts.hasIce ? 1 : 0; this.since = this.out > 0.9 ? 0.25 : 0; }
+    if (was?.from !== facts.from) this.columns.clear();
+    this.columns.take(facts.layers, facts.way);
     this.shown = facts; this.hover = null;
   }
   get goals() {
@@ -189,26 +195,20 @@ class Inside {
     });
     for (const s of this.spots) this.near[s] = (this.near[s] ?? 0) + (+(this.hover === s) - (this.near[s] ?? 0)) * ease(9);
     this.heal += (+!!f.isWhole - this.heal) * ease(4); this.icy += (+!!f.hasIce - this.icy) * ease(4);
-    this.bottom += (-1 - this.bottom) * ease(6); this.tall += (2 - this.tall) * ease(6);
+    this.columns.step(dt, !!open, this.hover, snap);
     this.stands = this.stand();
-    if (!this.facts && this.out < 0.02) { this.shown = null; this.out = this.speed = 0; this.stands = []; }
+    if (!this.facts && this.out < 0.02) { this.shown = null; this.out = this.speed = 0; this.stands = []; this.columns.clear(); }
   }
-  get spots() { const f = this.shown; return f ? [...f.parts.keys(), ...(f.layers ?? []).map(l => l.id), 'rest', 'ice'] : []; }
+  get spots() { const f = this.shown; return f ? [...f.parts.keys(), 'rest', 'ice'] : []; }
   get moving() {
     const f = this.shown; if (!f) return this.next !== undefined;
-    if (!this.facts || this.out < 0.999 || abs(this.speed) > 0.002 || this.since < 0.35 || abs(this.tall - 2) > 0.001 || abs(this.heal - +!!f.isWhole) > 0.002 || abs(this.icy - +!!f.hasIce) > 0.002) return true;
+    if (!this.facts || this.out < 0.999 || abs(this.speed) > 0.002 || this.since < 0.35 || this.columns.moving || abs(this.heal - +!!f.isWhole) > 0.002 || abs(this.icy - +!!f.hasIce) > 0.002) return true;
     const goals = this.goals;
     return this.opens.some((o, i) => abs(o - goals[i]) > 0.0007 || abs(this.acts[i] - (f.parts[i].gb <= 0 ? 0 : f.parts[i].on ? 1.3 : this.hover === i ? 1 : 0.6)) > 0.01) || this.spots.some(s => abs((this.near[s] ?? 0) - +(this.hover === s)) > 0.01);
   }
   stand() {
     const f = this.shown, n = f.parts.length;
-    if (f.layers?.length) {
-      let y = this.bottom;
-      return f.layers.map(l => {
-        const h = this.tall * l.share, heat = this.near[l.id] ?? 0, thick = max(0.012, h - GAP), w = 1 + 0.035 * heat, at = [0, y + h / 2 + heat * RAISED * 0.4, 0]; y += h;
-        return bounded({ spot: l.free ? null : l.id, seat: [1, 0, 1], top: { at, half: [w, thick / 2, w], round: min(ROUND, thick / 2.2) }, light: l.free ? { at: v.sub(at, [0, h / 2 + GAP / 2, 0]), half: [0.98, GAP, 0.98] } : null, act: l.free ? 1.2 : 0, heat: l.free ? 0 : heat, isWhole: true, isLayer: true, isFree: l.free, scale: 1 });
-      });
-    }
+    if (!this.columns.isEmpty) return this.columns.stands.map(bounded);
     const [low, top] = sums(this.opens), all = low + top, air = AIR + (1 - AIR) * this.heal, out = [];
     f.parts.forEach((p, i) => {
       const seat = f.ice ? [[0, 0, 1], [1, 0, 0]][i] : seats(n)[i], quarter = n > 3, whole = n === 1 && !f.ice, open = this.opens[i], lift = (this.near[i] ?? 0) * RAISED;
@@ -227,12 +227,14 @@ class Inside {
   /** Boshqa boʻlaklar qanchalik chekinib joy bergan. */
   get away() { return this.shown ? min(1, this.out * 1.5) : 0; }
   place(whole) {
-    const f = this.shown, home = m4.point(whole.root, whole.g[f.from].at), t = this.out ** 2 * (3 - 2 * this.out), layers = f.layers?.length;
-    const sink = layers ? -0.12 : f.parts.length === 3 ? -0.06 : f.parts.length < 2 || f.hasIce || f.isWhole ? -0.16 : -0.32, size = 0.5 + ((layers ? 1.22 : 1) - 0.5) * t, p = v.mix(home, v.mul(UP, sink), t);
-    return { p, matrix: m4.mul(m4.at(p, size), whole.pose) };
+    const f = this.shown, c = this.columns, home = m4.point(whole.root, whole.g[f.from].at), t = this.out ** 2 * (3 - 2 * this.out), k = c.turned;
+    // Avval bosh sahifadagi kubdek turadi, keyin tepasi oʻqiladigan boʻlib buriladi.
+    const sink = !c.isEmpty || f.parts.length < 2 || f.hasIce || f.isWhole ? -0.16 : f.parts.length === 3 ? -0.06 : -0.32, full = 1 + (BLOCK - 1) * k, size = 0.5 + (full - 0.5) * t, turn = between(whole.pose, READ, k);
+    const up = v.mul(UP, sink), goal = k ? v.mix(up, v.mul(m4.point(READ, [0, MIDDLE, 0], 0), -BLOCK), k) : up, p = v.mix(home, goal, t), matrix = m4.mul(m4.at(p, size), turn);
+    return { p: k ? m4.point(matrix, [0, MIDDLE * k, 0]) : p, matrix, turned: k };
   }
   part(whole, eye, ray) {
-    if (!this.facts || this.out < 0.6) return null;
+    if (!this.facts || this.out < 0.6 || !this.columns.isEmpty && !this.columns.canRead) return null;
     const back = m4.back(this.place(whole).matrix), o = m4.point(back, eye), d = m4.point(back, ray, 0); let best = null, near = Infinity;
     for (const s of this.stands) { const at = s.scale > 0.5 ? hit(o, d, s.least, s.most) : Infinity; if (at < near) { near = at; best = s.spot; } }
     return best;
@@ -244,7 +246,7 @@ class Inside {
       const mid = v.mul(v.add(s.least, s.most), 0.5), put = q => v.add(mid, v.mul(v.sub(q, mid), s.scale)), at = q => m4.mul(root, m4.at(put(q), s.scale));
       const add = (b, color, stuff, more, mark, cut = [0, 0]) => { (stuff === STUFF.ice ? out.clear : out.boxes).push({ place: at(b.at), half: [...b.half, b.round ?? ROUND], ink: [...color, stuff], more, mark, cut: [...cut, 0, 0], own: true }); out.near.push({ at: put(b.at), half: v.mul(b.half, s.scale) }); };
       const side = (up, down) => s.isWhole ? (up ? 4 : 0) | (down ? 8 : 0) : inner(s.seat, up, down);
-      if (s.isLayer) add(s.top, s.isFree ? ink.free : BLUE, s.isFree ? STUFF.shell : STUFF.layer, [0, 0, 0, s.heat * 0.4]);
+      if (s.isLayer) add(s.top, s.isRest ? v.mix(ink.rest, BLUE, s.plain) : BLUE, STUFF.layer, [0, 0, 0, s.heat * 0.4]);
       else if (s.low) {
         const glow = min(1.2, s.act) * min(1, (s.light?.half[1] ?? 0) * 26) * (dark ? 1 : 1.25), upper = s.seat[1] > 0;
         add(s.low, ink.shell, STUFF.shell, [side(true, upper), glow, -1, 0]);
@@ -267,7 +269,8 @@ export class Stage {
   constructor(isTouch) { this.painter = new Painter(isTouch); Object.assign(this, { all: [], dark: false, still: false, frame: 0, last: 0, isTouch }); this.painter.canvas.addEventListener('webglcontextlost', () => { this.lost = true; this.onlost?.(); }); }
   add(one) {
     one.stage = this; this.all.push(one);
-    const look = new IntersectionObserver(([e]) => { one.visible = e.isIntersecting; if (one.visible) { one.dirty = true; this.wake(); } }, { rootMargin: '80px' });
+    // Tez siljitilsa, bir necha xabar birga keladi: oxirgisi hozirgi holat.
+    const look = new IntersectionObserver(all => { one.visible = all.at(-1).isIntersecting; if (one.visible) { one.dirty = true; this.wake(); } }, { rootMargin: '80px' });
     look.observe(one.canvas); new ResizeObserver(() => { one.size(); one.dirty = true; this.wake(); }).observe(one.canvas);
     return one;
   }
@@ -293,7 +296,7 @@ export class Cube {
   size() { this.w = this.canvas.clientWidth; this.h = this.canvas.clientHeight; if (this.w) { this.camera = new Camera(this.w, this.h, this.tall); this.onsize?.(); } }
   rest(still) { this.whole.still = still; if (still) this.snap(); }
   set(facts) { Object.assign(this.whole.facts, facts); this.dirty = true; this.stage?.wake(); }
-  show(facts, deeper) { this.inside.show(facts, deeper); if (this.stage?.still) this.snap(); this.stage?.wake(); }
+  show(facts) { this.inside.show(facts); if (this.stage?.still) this.snap(); this.stage?.wake(); }
   snap() { this.whole.step(0, true); this.inside.step(0, true); if (this.inside.next !== undefined || !this.inside.shown) this.inside.step(0, true); this.dirty = true; }
   point(x, y) { this.whole.pointer = [x, y]; this.stage?.wake(); }
   light(spot) { if (this.inside.facts) this.inside.hover = spot; else this.whole.hover = spot; this.stage?.wake(); }
@@ -301,14 +304,23 @@ export class Cube {
   part(x, y) { if (!this.camera) return null; const ray = this.camera.ray(x, y); return this.inside.facts ? this.inside.part(this.whole, this.camera.eye, ray) : this.inside.shown ? null : this.whole.part(this.camera.eye, ray); }
   /** Nomlar joyi: kub tinch turgan paytdagi. */
   labels() { const calm = new Whole(); calm.facts = this.whole.facts; calm.still = true; calm.step(0, true); const root = calm.root; return Object.fromEntries(PARTS.slice(1).map(p => [p, this.camera.point(m4.point(root, calm.label(p)))])); }
+  /** Ustunlarning nomi turadigan joylar: tepasining oʻrtasi va eni, hammasi tinchigan paytdagi. */
+  tops(facts) {
+    const calm = new Whole(), i = new Inside(); calm.still = true; calm.step(0, true); i.take(facts); i.step(0, true);
+    const at = i.place(calm).matrix, seen = (s, x) => this.camera.point(m4.point(at, v.add(s.top.at, [x * s.top.half[0], s.top.half[1], 0])));
+    return i.stands.map(s => { const [x, y] = seen(s, 0); return { id: s.spot, x, y, wide: seen(s, 1)[0] - seen(s, -1)[0] }; });
+  }
+  /** Nomlar ustunlar tinchigach chiqadi. */
+  get canRead() { const i = this.inside; return !!i.facts && !i.columns.isEmpty && i.columns.canRead; }
   get moving() { return this.whole.moving || this.inside.moving; }
   step(dt) { this.whole.step(dt); this.inside.step(dt); return this.moving; }
   draw(painter, dark) {
     const k = min(devicePixelRatio || 1, 2, 1240 / this.h), out = { boxes: [], clear: [], lamps: [], near: [] }, { whole, inside } = this, root = whole.root;
-    let middle = [0, 0, 0], toInside = m4.one();
+    let middle = [0, 0, 0], toInside = m4.one(), turned = 0, sun;
     if (inside.away < 0.999) whole.things(out, dark, inside.away, inside.shown?.from);
-    if (inside.shown) { const at = inside.place(whole); middle = at.p; toInside = m4.back(at.matrix); inside.things(out, dark, at.matrix); }
-    painter.draw(this.canvas, round(this.w * k), round(this.h * k), { view: this.camera.view, eye: this.camera.eye, sunView: sunOver(middle), toRoot: m4.back(root), toInside, full: whole.full, breath: whole.breath }, out, dark);
+    if (inside.shown) { const at = inside.place(whole); middle = at.p; turned = at.turned; toInside = m4.back(at.matrix); if (turned) sun = sunBefore(at.matrix, turned); inside.things(out, dark, at.matrix); }
+    painter.draw(this.canvas, round(this.w * k), round(this.h * k), { view: this.camera.view, eye: this.camera.eye, sun, sunView: sunOver(middle, sun, 2.3 + 0.7 * turned), toRoot: m4.back(root), toInside, full: whole.full, breath: whole.breath }, out, dark);
+    if (this.read !== this.canRead) this.onread?.(this.read = this.canRead);
   }
 }
 
