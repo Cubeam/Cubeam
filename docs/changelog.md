@@ -5,6 +5,7 @@
 - Yangi nusxa birinchi ochilishida eskisining sozlamalari, disk tarixi, tarmoq hisobi, qaytariladigan loyiha nusxalari va yordamchi kalitini oʻzi olib oʻtadi, eski fon dasturlarini toʻxtatadi va kirishda ochilishni yangidan roʻyxatga oladi.
 - Applications papkasida eski nomda qolgan fayl `Cubeam.app` ga oʻzi almashadi, yonida shunday fayl boʻlmasa.
 - Toʻliq disk ruxsati, xabarlar va Bluetooth ruxsati bir marta qayta soʻraladi: macOS ularni identifikatorga bogʻlaydi.
+- Ilova koʻchirilgan yoki nomi almashgan boʻlsa ham, yordamchi kaliti oʻchadi va almashadi. Oldin macOS buni jimgina rad etardi.
 - Fikr `cubeam-fikr` manziliga ketadi, birinchi qatori `#cubeam`. Eski nusxalarning manzili ham ishlayveradi.
 
 ## 0.23.0 (2026-12-29)

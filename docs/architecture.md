@@ -64,6 +64,8 @@ macOS uchun id si boshqa ilova boshqa ilovadir: sozlamalar, `Application Support
 - Qayerdaligi `moved` da: 1–3 yordamchi hali yurmagan, 9 tugagan. Eski sozlamalar fayli 30 kun turadi, eski versiyaga qaytish kerak boʻlib qolsa.
 - Yordamchi faqat oʻz ichida bor narsani bekor qila oladi, shuning uchun ichida eski `.watch.plist` va `.menu` id li boʻsh ilova turadi. Ularsiz holat "topilmadi" boʻladi. Mahalliy imzoli nusxada kalit joyida qoladi: imzo kimniki ekanini isbotlab boʻlmaydi.
 - Oʻrnatish oynasidan ochilgan nusxa hech narsa koʻchirmaydi.
+- Keychain tuzogʻi: `SecItemDelete` yozuvni ilovaning **yoʻli** boʻyicha taniydi, ilova koʻchgan yoki nomi almashgan boʻlsa -25244 qaytaradi va kalit na oʻchadi, na almashadi. `Vault.remove` unda `SecKeychainItemDelete` ga oʻtadi (imzo boʻyicha). Oʻqishga yoʻl taʼsir qilmaydi.
+- Sinalgan (2026-12-29, sinov id lari, Developer ID): 0.23.0 kodidan Sparkle bilan yangilanish (14 soniyada yangi nom bilan ochildi) va ochiq turgan eski nusxa yoniga qoʻlda qoʻyish. Ikkalasida sozlamalar toʻliq, yozuvlar baytma-bayt, kalit joyida, eski fon dasturlari yoʻq. Haqiqiy menyu qatori, toʻliq disk ruxsati va xabar soʻrovi sinov nusxasida koʻrilmagan.
 - Eski nusxa yonida qolsa, u "Ilovalar" roʻyxatida oddiy ilova boʻlib turadi va oʻsha yerdan oʻchiriladi.
 - Hech kimda 0.23.0 va undan eskisi qolmagach, uchala fayl va `OldName` olib tashlanadi.
 
