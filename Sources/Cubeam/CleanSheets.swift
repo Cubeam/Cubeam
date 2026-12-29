@@ -330,7 +330,7 @@ struct TrashSheet: View {
                 SwiftUI.Section {
                     ForEach(g.all, id: \.item.id) { r in
                         let id = r.item.id
-                        SheetRow(item: r.item, about: app.place(r.item), isOn: chosen.contains(id)) { toggle(id) }
+                        SheetRow(item: r.item, about: about(r), isOn: chosen.contains(id)) { toggle(id) }
                     }
                 } header: { SheetGroup(title: g.reason?.title.text ?? (g.isOfApps ? Section.apps.title : tr("Qolgani")), figure: Self.figure(g.all, chosen), note: g.reason?.why.text) }
             }
@@ -379,10 +379,12 @@ struct TrashSheet: View {
             ForEach(SheetRow.order(items)) { SheetRow(item: $0, about: app.place($0)) }
         } header: { SheetGroup(title: title, figure: Format.size(CleanPlan.sum(items)), note: note) }
     }
+    /// Where it was, if anybody knows.
+    private func about(_ r: Removed) -> String { r.hasNoPlace ? "" : app.place(r.item) }
     private var closedGroup: some View {
-        let items = closed.map(\.item), lost = Set(closed.filter(\.hasNoPlace).map(\.item.id))
+        let items = closed.map(\.item)
         return SwiftUI.Section {
-            ForEach(SheetRow.order(items)) { SheetRow(item: $0, about: lost.contains($0.id) ? "" : app.place($0)) }
+            ForEach(closed.sorted { ($0.item.size, $1.item.id) > ($1.item.size, $0.item.id) }, id: \.item.id) { SheetRow(item: $0.item, about: about($0)) }
         } header: {
             // With nothing else in the sheet its own button leads there.
             SheetGroup(title: tr("Finderʼda öçiriş kerak"), figure: Format.size(CleanPlan.sum(items)), note: tr("macOS paroli söralişi mumkin"), opensTrash: !groups.isEmpty)
