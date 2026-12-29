@@ -25,7 +25,7 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/oyna-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/oyna-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/oyna-tun.webp">
-    <img src="docs/img/oyna.webp" width="100%" alt="Cubeam oynasi: AI agentlar qoldirgan fayllar röyxati. Har birining yonida nega ortiqçaligi, qaçon oçilgani va hajmi yozilgan. Pastda Savatga tugmasi.">
+    <img src="docs/img/oyna.webp" width="100%" alt="Cubeam oynasi: AI agentlar qoldirgan fayllar röyxati. Har birining yonida nega ortiqçaligi, qaçon oçilgani va hajmi yozilgan. Tugma ustida nima butunlay öçişi va nima Savatga köçişi yozilgan.">
   </picture>
 </a>
 
@@ -43,7 +43,7 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ilovalar-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ilovalar-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/ilovalar-tun.webp">
-    <img src="docs/img/ilovalar.webp" width="100%" alt="Ilovani izi bilan öçiriş: vaqtinça fayllari va sozlamalari ham birga ketadi. Diskda nima qança joy oladi: har papka kubning bir qavati, oq qavat hali böş.">
+    <img src="docs/img/ilovalar.webp" width="100%" alt="Ilovani izi bilan öçiriş: vaqtinça fayllari va sozlamalari ham birga ketadi. Diskda nima qança joy oladi: kubning har qavati bitta narsa, oq qavat hali böş.">
   </picture>
 </a>
 
