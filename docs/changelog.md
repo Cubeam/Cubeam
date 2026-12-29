@@ -1,6 +1,6 @@
 # Tarix
 
-## 0.24.0 (chiqarilmagan)
+## 0.24.0 (2026-12-29)
 - Ilova macOS uchun ham Cubeam: identifikatori `uz.cubeam.app`, paketdagi dasturlar `Cubeam` va `CubeamMenu`, havolasi `cubeam://`. Eskisi faqat koʻchirish uchun qoladi (`docs/architecture.md`, "Nomi").
 - Yangi nusxa birinchi ochilishida eskisining sozlamalari, disk tarixi, tarmoq hisobi, qaytariladigan loyiha nusxalari va yordamchi kalitini oʻzi olib oʻtadi, eski fon dasturlarini toʻxtatadi va kirishda ochilishni yangidan roʻyxatga oladi.
 - Applications papkasida eski nomda qolgan fayl `Cubeam.app` ga oʻzi almashadi, yonida shunday fayl boʻlmasa.
