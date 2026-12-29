@@ -579,6 +579,8 @@ import SwiftUI
         guard let window = NSApp.windows.first(where: { $0.canBecomeMain }) else { return }
         for word in keys.split(separator: ",") {
             guard let (code, letter) = codes[String(word)], let text = UnicodeScalar(letter).map(String.init) else { continue }
+            // A sheet has the keys while it is there.
+            let window = window.attachedSheet ?? window
             for type in [NSEvent.EventType.keyDown, .keyUp] {
                 let arrow = code > 100
                 if let event = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: arrow ? [.function, .numericPad] : [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
