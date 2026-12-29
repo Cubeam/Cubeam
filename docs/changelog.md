@@ -6,6 +6,9 @@
 - "Ilovalar" va "Katta fayllar" yonida butun kub emas, shu boʻlimning oʻz boʻlagi turadi, ikki barobar katta: belgilangan ilova va fayl darrov koʻrinadi.
 - Bitta ham katta fayl boʻlmasa, boʻsh roʻyxat oʻrniga yopiq boʻlak va "Katta fayllar aniqlanmadi" turadi.
 
+## 0.24.1 (2026-12-29)
+- 0.24.0 ga oʻtganda toʻliq disk ruxsati roʻyxatida "MoveIn" degan notanish qator chiqardi: bu Cubeamʼning eski identifikatoridagi qator, macOS uni ichki yordamchining nomi bilan koʻrsatgan. Endi yordamchi uni oʻzi olib tashlaydi, qolib ketsa, nomi "Cubeam (eski)".
+
 ## 0.24.0 (2026-12-29)
 - Ilova macOS uchun ham Cubeam: identifikatori `uz.cubeam.app`, paketdagi dasturlar `Cubeam` va `CubeamMenu`, havolasi `cubeam://`. Eskisi faqat koʻchirish uchun qoladi (`docs/architecture.md`, "Nomi").
 - Yangi nusxa birinchi ochilishida eskisining sozlamalari, disk tarixi, tarmoq hisobi, qaytariladigan loyiha nusxalari va yordamchi kalitini oʻzi olib oʻtadi, eski fon dasturlarini toʻxtatadi va kirishda ochilishni yangidan roʻyxatga oladi.

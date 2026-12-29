@@ -1,3 +1,4 @@
+import CoreServices
 import Foundation
 import Security
 import ServiceManagement
@@ -10,7 +11,7 @@ let old = Bundle.main.bundleIdentifier ?? "", families = (old: "uz.chinni.", new
 // macOS may start its inner copy once more at login, from an entry nobody took away.
 guard CommandLine.arguments.count == 1, old.hasPrefix(families.old), !old.hasSuffix(".menu") else { exit(0) }
 let new = families.new + old.dropFirst(families.old.count)
-/// Cubeam.app/Contents/Helpers/MoveIn.app
+/// Cubeam.app/Contents/Helpers/Cubeam (eski).app: macOS shows that name wherever something of the old identifier is left.
 let app = Bundle.main.bundleURL.appending(path: "../../..").standardizedFileURL
 
 func facts(_ code: SecStaticCode) -> [CFString: Any] {
@@ -28,6 +29,7 @@ func isOurs() -> Bool {
     else { return false }
     return SecStaticCodeCheckValidity(its, [], rule) == errSecSuccess
 }
+let ours = isOurs()
 
 func carryKeys() -> String {
     // Nobody is to be asked for a password here.
@@ -36,7 +38,7 @@ func carryKeys() -> String {
     let all: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: old + ".assistant", kSecMatchLimit: kSecMatchLimitAll, kSecReturnAttributes: true, kSecReturnRef: true]
     guard SecItemCopyMatching(all as CFDictionary, &found) == errSecSuccess, let items = found as? [[CFString: Any]], !items.isEmpty else { return "no key" }
     var reader: SecTrustedApplication?, access: SecAccess?
-    guard isOurs(), SecTrustedApplicationCreateFromPath(app.path, &reader) == errSecSuccess, let reader,
+    guard ours, SecTrustedApplicationCreateFromPath(app.path, &reader) == errSecSuccess, let reader,
           SecAccessCreate("Cubeam" as CFString, [reader] as CFArray, &access) == errSecSuccess, let access else { return "keys stay" }
     var carried = 0
     for item in items {
@@ -59,6 +61,25 @@ func leave(_ service: SMAppService) -> String {
     do { try service.unregister(); return "gone" } catch { return "failed: \(error.localizedDescription)" }
 }
 
-let said = [carryKeys(), "login " + leave(.loginItem(identifier: old + ".menu")), "daily look " + leave(.agent(plistName: old + ".watch.plist"))]
+/// Full Disk Access and the like stay with the old identifier, where nobody uses them any more. Only its own two rows go, the new ones are the person's to give.
+func forgetPermissions() -> String {
+    guard ours else { return "permissions stay" }
+    let inner = Bundle.main.bundleURL.appending(path: "Contents/Library/LoginItems/Cubeam (eski).app"), parts = [(old, Bundle.main.bundleURL), (old + ".menu", inner)]
+    let gone = parts.filter { id, place in
+        // `tccutil` takes only an identifier macOS knows.
+        LSRegisterURL(place as CFURL, true)
+        let p = Process()
+        p.executableURL = URL(filePath: "/usr/bin/tccutil")
+        p.arguments = ["reset", "All", id]
+        p.standardOutput = FileHandle.nullDevice
+        p.standardError = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return false }
+        p.waitUntilExit()
+        return p.terminationStatus == 0
+    }
+    return "permissions \(gone.count) of \(parts.count)"
+}
+
+let said = [carryKeys(), "login " + leave(.loginItem(identifier: old + ".menu")), "daily look " + leave(.agent(plistName: old + ".watch.plist")), forgetPermissions()]
 print(said.joined(separator: ", "))
 exit(said.contains { $0.contains("failed") } ? 1 : 0)
