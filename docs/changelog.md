@@ -1,6 +1,7 @@
 # Tarix
 
 ## Keyingi versiya
+- Menyu qatoridagi "Loyihalar" sahifasida "Orqa fonda" yarmi: terminal yoki Claude Code ochib, ishlab qolgan dasturlar va macOS oʻzi ishga tushiradigan skriptlar, nomi, joyi va vaqti bilan. Xato bilan tugayotgani va skripti yoʻqolgani alohida turadi. Bir bosishda toʻxtaydi yoki olib tashlanadi va qaytariladi, skriptning oʻziga tegilmaydi.
 - macOS oʻzi ishga tushiradigan skript turgan loyiha nusxasi tugagan deb hisoblanmaydi va taklif qilinmaydi, qatorida sababi yoziladi. Oldin u merge boʻlsa oʻchirilardi va macOS yoʻq skriptni ishga tushirishga urinaverardi.
 
 ## 0.24.1 (2026-12-29)

@@ -6014,5 +6014,193 @@ Force stop
 Keyin yana işga tuşişi mumkin
 Может запуститься снова
 It may start again
+
+Orqa fonda
+В фоне
+In the background
+
+%@ ta xato
+%1 {1:ошибка|ошибки|ошибок}
+%1 {1:error|errors}
+
+Skripti topilmadi
+Скрипт не найден
+Script not found
+
+Xato bilan tugayapti
+Завершается с ошибкой
+Ends with an error
+
+Oçiq qolgan
+Осталось открытым
+Left open
+
+Özi işga tuşadi
+Запускается сам
+Starts by itself
+
+oçiq
+раскрыто
+open
+
+Papkasi
+Папка
+Folder
+
+Qöşilgan
+Добавлен
+Added
+
+Işlaşi
+Работает
+Runs
+
+Oxirgi işi
+Запуск
+Last run
+
+Xato, kod %@
+Ошибка, код %1
+Error, code %1
+
+Yozuvi
+Журнал
+Log
+
+Oçgan
+Открыл
+Opened by
+
+%@ olib taşlansinmi?
+Убрать %1?
+Remove %1?
+
+%@: %@ tasi olib taşlansinmi?
+%1: убрать все %2?
+%1: remove all %2?
+
+Skriptning özi joyida qoladi
+Сам скрипт останется на месте
+The script itself stays in place
+
+Skriptlar joyida qoladi
+Скрипты останутся на месте
+The scripts stay in place
+
+%@ʼni olib taşlaş
+Убрать %1
+Remove %1
+
+%@ tasini olib taşlaş
+Убрать %1
+Remove %1
+
+Olib taşlandi
+Убрано
+Removed
+
+Olib taşlanmoqda
+Убирается
+Removing
+
+%@ olib taşlanmadi
+Не удалось убрать: %1
+%1 was not removed
+
+%@ tasi olib taşlanmadi
+Не удалось убрать: %1
+%1 {1:was|were} not removed
+
+Qaytarilmoqda
+Возвращается
+Putting back
+
+%@ qaytarilmadi
+Не удалось вернуть: %1
+%1 was not put back
+
+%@ qaytarildi
+Возвращено: %1
+%1 is back
+
+har %@ soniyada
+каждые %1 {1:секунду|секунды|секунд}
+every %1 {1:second|seconds}
+
+har daqiqada
+каждую минуту
+every minute
+
+har %@ daqiqada
+каждые %1 {1:минуту|минуты|минут}
+every %1 {1:minute|minutes}
+
+har soatda
+каждый час
+every hour
+
+har %@ soatda
+каждые %1 {1:час|часа|часов}
+every %1 {1:hour|hours}
+
+har kuni
+каждый день
+every day
+
+har %@ kunda
+каждые %1 {1:день|дня|дней}
+every %1 {1:day|days}
+
+har hafta
+каждую неделю
+every week
+
+har oy
+каждый месяц
+every month
+
+jadval böyiça
+по расписанию
+on a schedule
+
+kerak bölganda
+по необходимости
+when needed
+
+işlayapti
+работает
+running
+
+hozir töxtagan
+сейчас остановлен
+stopped now
+
+Mac yonganda
+при входе
+at login
+
+Mac yonganda işga tuşadi
+запускается при входе
+starts at login
+
+%@ diskida, disk uzilgan
+%1, диск отключён
+%1, not connected
+
+%@ ta, %@ tasi işlayapti
+{2:работает|работают|работают} %2 из %1
+%2 of %1 running
+
+%@ ta, Mac yonganda işga tuşadi
+%1, запускаются при входе
+%1, start at login
+
+%@ soatdan beri
+%1 {1:час|часа|часов}
+%1 {1:hour|hours}
+
+%@ kundan beri
+%1 {1:день|дня|дней}
+%1 {1:day|days}
 """#
 }

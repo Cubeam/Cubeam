@@ -513,10 +513,15 @@ struct ProjectsPage: View {
     @Environment(BarModel.self) private var model
     var body: some View {
         let all = model.projects, sessions = all.reduce(0) { $0 + $1.sessions }, servers = all.reduce(0) { $0 + $1.servers.count }
-        let rows = Set(all.map { BarModel.row($0) })
-        SideHead(tr("Loyihalar"))
-        SideNote([sessions > 0 ? tr("\(sessions) ta Claude") : nil, servers > 0 ? tr("\(servers) ta server") : nil].compactMap(\.self).joined(separator: ", ")).padding(.bottom, 8)
-        ForEach(all) { p in
+        let rows = Set(all.map { BarModel.row($0) }), background = model.background
+        if background.isEmpty {
+            SideHead(tr("Loyihalar"))
+            SideNote([sessions > 0 ? tr("\(sessions) ta Claude") : nil, servers > 0 ? tr("\(servers) ta server") : nil].compactMap(\.self).joined(separator: ", ")).padding(.bottom, 8)
+        } else {
+            PanelChoice(all: [false, true], on: background.isShown, id: "projects", isWide: true) { $0 ? tr("Orqa fonda") : tr("Loyihalar") } choose: { background.show($0) }
+                .padding(.top, -2).padding(.bottom, background.isShown ? 4 : 12)
+        }
+        if background.isShown, !background.isEmpty { BackgroundPage() } else { ForEach(all) { p in
             let id = "project-\(p.id)", value = "\(BarText.tenths(PanelLive.gigabytes(p.memory))) \(BarText.gb)"
             if let a = model.attempt(on: p, among: rows) { AttemptRow(row: a.row, attempt: a.what, name: p.name, height: 46) { EmptyView() } } else if model.asked == id {
                 RowQuestion(ask: RowAsk(title: tr("\(p.name) töxtatilsinmi?"), line: p.hasDatabase ? tr("Unga ulangan saytlar işlamay qoladi") : tr("Kodga tegilmaydi"), yes: tr("Töxtatiş")), height: 46) { yes in model.asked = nil; if yes { model.stop(p) } }
@@ -537,7 +542,7 @@ struct ProjectsPage: View {
                 .frame(height: 46)
             }
             if p.only == nil { ForEach(p.each) { PanelServerRow(server: $0) } }
-        }
+        } }
     }
 }
 /// One server of a project that has more in it, with the cross that stops only this one.

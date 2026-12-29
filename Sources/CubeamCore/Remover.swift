@@ -115,6 +115,12 @@ public struct Remover: Sendable {
             }
             return Removed(item: item, trashed: trashed)
         case .thawed(let proof): try Freezer(workspace).confirm(proof, of: item.url)
+        case .launcher(let proof):
+            let now = try rest(item, proof)
+            do { return Removed(item: item.launched(now), trashed: try await trash(item.url)) } catch {
+                if now.wasLoaded { _ = workspace.launchd.take(item.url) }
+                throw error
+            }
         // The list may be some days old, and the app open by now.
         case .junk:
             if JunkScanner.isOpen(item.url, runningApps()) { throw SafetyError.appIsRunning }

@@ -41,6 +41,8 @@ public struct CleanItem: Identifiable, Sendable, Equatable, Codable {
         case project(Frozen)
         /// A frozen copy whose project is back in its place.
         case thawed(Freezer.Proof)
+        /// A file by which macOS starts something. What it starts stays.
+        case launcher(LaunchProof)
     }
 
     public var id: String { switch kind { case .pieces(let p): p.id; case .trace(let t): t.id; default: url.path } }
@@ -126,6 +128,8 @@ extension CleanItem {
         guard parts.count < t.count else { return self }
         return parts.isEmpty ? nil : with(parts, of: t)
     }
+    /// How macOS had it at the moment it went.
+    func launched(_ proof: LaunchProof) -> CleanItem { CleanItem(url: url, kind: .launcher(proof), name: name, group: group, note: note, size: size, lastUsed: lastUsed, verdict: verdict) }
     func named(_ name: String) -> CleanItem { CleanItem(url: url, kind: kind, name: name, group: group, note: note, size: size, lastUsed: lastUsed, verdict: verdict) }
     func with(_ parts: [Trace.Part], of t: Trace) -> CleanItem {
         CleanItem(url: URL(filePath: parts.first?.path ?? url.path), kind: .trace(t.with(parts)), name: name, group: group, note: "\(parts.count) ta joyda", size: parts.reduce(0) { $0 + $1.size }, lastUsed: lastUsed, verdict: verdict, preselected: preselected)
@@ -168,6 +172,8 @@ public struct Workspace: Sendable {
     public var tools = DeveloperTools()
     /// Moves to the Trash what only an administrator may move.
     public var asking: Asking = .administrator
+    /// What macOS starts by launch files. Only the real Mac and the sandbox have one.
+    var launchd = Launchd.none
 
     public init(home: URL, applicationFolders: [URL], trashOverride: URL? = nil, tools: DeveloperTools = DeveloperTools()) {
         self.tools = tools
@@ -190,6 +196,7 @@ public struct Workspace: Sendable {
             URL(filePath: "/Applications"), home.appending(path: "Applications"),
         ], tools: .locate(home: home))
         w.temporary = URL(filePath: "/private/tmp")
+        w.launchd = .live
         return w
     }
 
@@ -200,6 +207,7 @@ public struct Workspace: Sendable {
                           trashOverride: root.appending(path: "Trash"), tools: .pretend(in: root))
         w.asking = .pretend(in: real(root).appending(path: "Trash"))
         w.temporary = real(root).appending(path: "tmp")
+        w.launchd = .pretend(in: real(root))
         return w
     }
 

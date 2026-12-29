@@ -149,7 +149,7 @@ final class SearchModel {
         case .worktree, .buildCache: "Loyiha nusxalari"
         case .agent, .pieces: "AI agentlar"
         case .junk: "Keraksiz fayllar"
-        case .developer, .simulator, .tool: "Dasturçi axlati"
+        case .developer, .simulator, .tool, .launcher: "Dasturçi axlati"
         case .largeFile: "Katta fayllar"
         case .copy: "Bir xil fayllar"
         case .application: "Ilovalar"

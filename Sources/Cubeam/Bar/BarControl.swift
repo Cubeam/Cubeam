@@ -146,6 +146,7 @@ import ServiceManagement
         }
         if a.contains(DiaryWork.argument) { DiaryWork.keepAndQuit() }
         if let i = a.firstIndex(of: QuickWords.argument) { QuickWords.answerAndQuit(Array(a[(i + 1)...])) }
+        if let i = a.firstIndex(of: BackgroundWords.argument) { BackgroundWords.answerAndQuit(Array(a[(i + 1)...])) }
         if let i = a.firstIndex(of: FinishedWords.argument) { FinishedWords.answerAndQuit(Array(a[(i + 1)...])) }
         guard let i = a.firstIndex(of: "--bar-login"), a.count > i + 1 else { return }
         if a[i + 1] == "look" { readLogin(); exit(0) }

@@ -504,6 +504,7 @@ struct ProjectsBlock: View {
         let all = model.projects, sessions = all.reduce(0) { $0 + $1.sessions }, servers = all.reduce(0) { $0 + $1.servers.count }
         PanelBlock(page: .projects, width: 184, height: 138) {
             Caption(tr("Loyihalar")).at(14, 12)
+            if model.background.news > 0 { Corner(tr("\(model.background.news) ta xato")) }
             Text(all.isEmpty ? model.isWhole ? BarText.no : BarText.none : tr("\(all.count) ta")).font(.panelFigure(22)).tracking(-0.2).paint(.text).frame(height: 30).at(14, 30)
             VStack(alignment: .leading, spacing: 8) {
                 if sessions > 0 { line(tr("\(sessions) ta Claude")) { AppPicture(source: Tool.claude.picture, size: 18) { Sign(name: Tool.claude.picture.symbol, box: 18) } } }

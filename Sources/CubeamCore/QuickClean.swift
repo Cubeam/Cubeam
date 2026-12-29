@@ -42,7 +42,7 @@ public struct QuickClean: Sendable {
         return switch i.kind {
         case .junk, .worktree, .buildCache, .developer, .simulator, .agent, .pieces: true
         // Its own program deletes it at once, the frozen have a way of their own, and files of the person are never sure.
-        case .tool, .project, .thawed, .largeFile, .copy, .application, .trace: false
+        case .tool, .project, .thawed, .largeFile, .copy, .application, .trace, .launcher: false
         }
     }
 

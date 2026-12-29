@@ -174,6 +174,7 @@ public struct SafetyGuard: Sendable {
             let relative = url.path.dropFirst(home.path.count + 1).split(separator: "/").map(String.init)
             guard relative.first != "Library", !relative.contains(where: { $0.hasPrefix(".") }), relative.count > 1 || !ProjectScanner.ordinary.contains(relative[0]),
                   (st.st_mode & S_IFMT) == S_IFDIR, url.path == item.url.path else { throw SafetyError.protectedPlace }
+        case .launcher(let proof): try check(url, st, launching: proof)
         case .tool, .pieces, .trace, .thawed: break
         }
     }

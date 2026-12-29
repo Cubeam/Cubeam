@@ -254,6 +254,19 @@ enum BarDebug {
         let t = ContinuousClock.now
         let s = await m.slow()
         say("slow in \(ContinuousClock.now - t): \(s.health as Any) \(s.drive as Any) \(s.firewall as Any) gadgets \((await m.gear() ?? []).map { "\($0.kind) \($0.charge as Any) \($0.caseCharge as Any) \($0.fed)" })")
+        // What goes on in the background, only looked at. A failure shows after ten minutes of the panel, not here.
+        let watch = BackgroundWatch(FinishedWords.workspace())
+        var b = Background()
+        for i in 0..<3 {
+            let c = cpu(), t = ContinuousClock.now
+            b = await watch.look(v.listeners)
+            say("background \(i): \(ContinuousClock.now - t), cpu \(((cpu() - c) * 1000).rounded()) ms")
+        }
+        func line(_ l: Launcher) -> String { "\(l.name) | \(l.place) | \(l.file.rhythm) | runs \(l.isRunning) \(l.disk ?? "")" }
+        for l in b.lost { say("  lost \(line(l))") }
+        for p in b.missed.keys.sorted() { say("  missed \(p)") }
+        for o in b.open { say("  open \(o.name) | \(o.place) | \(o.ports) | \(o.processes.count) processes, \(Format.memory(o.memory)), \(Int(-o.since.timeIntervalSinceNow / 3600)) h, Claude \(o.isOfClaude)") }
+        for r in b.own { switch r { case .one(let l): say("  own \(line(l))"); case .many(let g): say("  own \(g.name): \(g.members.map(line))") } }
     }
 }
 
