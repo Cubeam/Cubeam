@@ -16,7 +16,7 @@ public struct WorktreeScanner: Sendable {
     public func scan(_ repositories: [URL]? = nil, known: [String: [Pull]] = [:], progress: @escaping ProgressHandler) async throws -> [CleanItem] {
         let meter = ProgressMeter(progress)
         let repositories = if let repositories { repositories } else { try await findRepositories(meter) }
-        let busy = Self.workingDirectories()
+        let busy = Self.workingDirectories(), needs = LaunchNeeds(workspace)
         var jobs: [(URL, URL, Git.Listed)] = []
         let judge = FinishedJudge(workspace, git: git, github: nil), projects = repositories.filter(Self.hasWorktrees)
         let works = try await concurrentMap(projects) { (try? judge.stages(in: $0, known: known[$0.path] ?? [], asks: false, ofAgentsOnly: false)) ?? [] }.flatMap { $0 }
@@ -30,7 +30,7 @@ public struct WorktreeScanner: Sendable {
             meter.note(path: url.path)
             guard SafetyGuard.isInside(SafetyGuard.canonical(url), workspace.home) else { return [] }
             let measure = try TreeWalker.measure(url)
-            var state = inspect(url, repository: repo, listed: listed, nested: measure.nestedRepositories, busy: busy)
+            var state = inspect(url, repository: repo, listed: listed, nested: measure.nestedRepositories, busy: busy, needs: needs)
             // Nothing would be lost, and still the work may go on tomorrow: only a merge or a pull request ends it, never a number of days.
             let way = ways[listed.path]
             if state.verdict == .safe, way?.hasEnded != true {
@@ -127,16 +127,18 @@ public struct WorktreeScanner: Sendable {
             SafetyGuard.canonical(URL(filePath: $0.path)).path == real
         }) else { throw SafetyError.notAWorktree }
         let nested = try TreeWalker.measure(url).nestedRepositories
-        return inspect(url, repository: repository, listed: listed, nested: nested, busy: Self.workingDirectories())
+        return inspect(url, repository: repository, listed: listed, nested: nested, busy: Self.workingDirectories(), needs: LaunchNeeds(workspace))
     }
 
-    func inspect(_ url: URL, repository: URL, listed: Git.Listed, nested: [String], busy: [String]) -> State {
+    func inspect(_ url: URL, repository: URL, listed: Git.Listed, nested: [String], busy: [String], needs: LaunchNeeds) -> State {
         let activity = lastActivity(url)
         var ignored = Ignored()
         func state(_ v: Verdict, _ note: Phrase) -> State { State(verdict: v, note: note, lastActivity: activity, caches: ignored.caches) }
         let real = SafetyGuard.canonical(url).path
         if busy.contains(where: { $0 == real || $0.hasPrefix(real + "/") }) { return state(.blocked, "Hozir işlatilmoqda") }
         if listed.locked { return state(.blocked, "Git uni qulflab qöygan") }
+        // A site or a job set up in it goes on after the merge, and macOS would go on starting what is not there.
+        if let agent = needs.agent(needing: url) { return state(.blocked, "macOS tomonidan işlatiladi: \(agent)") }
         do {
             // Commits that no branch, tag or remote keeps would vanish with the worktree.
             let orphaned = try git.count(["HEAD", "--not", "--branches", "--tags", "--remotes"], in: url)
