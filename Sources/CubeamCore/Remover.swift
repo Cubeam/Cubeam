@@ -14,6 +14,8 @@ public struct Removed: Sendable, Equatable {
         /// Not there any more, or something else stands there under its name.
         var isGone: Bool { Remover.isGone(to) || isAnother }
         var isAnother: Bool { if let mark, let now = FileMark(to) { mark != now } else { false } }
+        /// A folder that still belongs to the administrator: only Finder moves or erases it, after the password.
+        var isOfAdministrator: Bool { var st = stat(); return lstat(to.path, &st) == 0 && st.st_mode & S_IFMT == S_IFDIR && st.st_uid != getuid() }
         /// Surely there, and the same.
         var isThere: Bool { mark != nil && FileMark(to) == mark }
     }
@@ -47,6 +49,8 @@ public struct Removed: Sendable, Equatable {
         if case .project = item.kind { return !moves.isEmpty && moves.allSatisfy { Remover.isGone($0.to) } }
         return !moves.isEmpty && moves.allSatisfy(\.isGone)
     }
+    /// Trying once more does not help, and Finder does.
+    public var needsFinder: Bool { moves.contains(where: \.isOfAdministrator) }
     /// Seen in the Trash with its own eyes, so there is really something to erase.
     public var isThere: Bool { moves.contains(where: \.isThere) }
 }
@@ -229,7 +233,7 @@ public struct Remover: Sendable {
             guard Self.isGone(m.from) else { throw SafetyError.placeTaken }
             // Finder can put it back, after the password.
             let folder = m.from.deletingLastPathComponent().path
-            if access(folder, F_OK) == 0, access(folder, W_OK) != 0 { throw SafetyError.lockedPlace }
+            if access(folder, F_OK) == 0, access(folder, W_OK) != 0 || m.isOfAdministrator { throw SafetyError.lockedPlace }
         }
         var done: [Removed.Move] = []
         do {
@@ -370,7 +374,12 @@ public struct Remover: Sendable {
 
     private func isInTrash(_ url: URL) -> Bool {
         if let folder = workspace.trashOverride { return SafetyGuard.isInside(url, folder) }
-        return url.deletingLastPathComponent().lastPathComponent == ".Trash" || url.path.contains("/.Trashes/")
+        return Self.isInRealTrash(url)
+    }
+    /// Right in the Trash, or in a folder there: what would not go on alone went with the one it stood in (`Asking.whole`).
+    static func isInRealTrash(_ url: URL) -> Bool {
+        let folder = url.deletingLastPathComponent()
+        return [folder, folder.deletingLastPathComponent()].contains { $0.lastPathComponent == ".Trash" } || url.path.contains("/.Trashes/")
     }
 
     private func erase(_ trashed: URL, _ meter: EraseMeter?) throws {
