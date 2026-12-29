@@ -4,40 +4,37 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
   <channel>
     <title>Cubeam</title>
     <item>
-      <title>0.25.0</title>
-      <pubDate>Tue, 29 Dec 2026 11:22:15 +0000</pubDate>
-      <sparkle:version>0.25.0</sparkle:version>
-      <sparkle:shortVersionString>0.25.0</sparkle:shortVersionString>
+      <title>0.25.1</title>
+      <pubDate>Tue, 29 Dec 2026 13:29:29 +0000</pubDate>
+      <sparkle:version>0.25.1</sparkle:version>
+      <sparkle:shortVersionString>0.25.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
       <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-      <description sparkle:format="plain-text"><![CDATA[Tozalaş endi bitta bosişda 👆 Bobur beş marta bosardi
-Vaqtinça fayllar darhol öçadi, qolgani Savatga
-Panelning özida tekşirib, tozalaysiz ⚡ Bobur çoyga ulgurdi
-Disk xaritasi nomi bilan aytadi 🔍 Bobur Dockerʼni tanidi
-Uzoq oçilmagan ilovalar kubda körinadi
-iPhone nusxalari “Katta fayllar”da
-Orqa fonda qolgan skriptlar panelda körinadi
-Cubeamʼni Sozlamalardan öçirsa böladi]]></description>
-      <notes-ru><![CDATA[Очистка теперь в одно нажатие 👆 Бобур бережёт палец
-Временные файлы удаляются сразу, остальное в Корзину
-Панель сама проверяет и чистит ⚡ Бобур успевает попить чаю
-Карта диска называет всё по имени 🔍 Бобур узнаёт Docker
-Давно не открытые приложения видны на кубе
-Копии iPhone видны в «Больших файлах»
-Забытые фоновые скрипты видны в панели
-Cubeam можно удалить из Настроек]]></notes-ru>
-      <notes-en><![CDATA[Cleaning takes one press now 👆 Bobur used to need five
-Temporary files go at once, the rest to the Trash
-The panel checks and cleans by itself ⚡ Bobur has time for tea
-The disk map calls things by name 🔍 Bobur recognised Docker
-Apps you have not opened for a month show on the cube
-iPhone backups are listed in Large files
-Scripts left running in the background show in the panel
-Cubeam can remove itself, from Settings]]></notes-en>
-      <enclosure url="https://github.com/Cubeam/Cubeam/releases/download/v0.25.0/Cubeam.zip" type="application/octet-stream" sparkle:edSignature="E1cji1iPeBrr+VKY/xpdmX017I7rmoXmiCUEd7Ajy7vnjJ8UqKApudz3CXUJLF0/WE+vEaDglp4etjRwyn6SBA==" length="28139441"></enclosure>
+      <description sparkle:format="plain-text"><![CDATA[Yangi versiya bölmasa, şu ham aytiladi
+Disk tarixida har kunning hisobi aniqroq
+Himoyalangan ilova Savatga oxirigaça yetadi
+Belgisi olingan ilovaning heç narsasiga tegilmaydi
+Faqat röyxatda körsatilgani tozalanadi
+AI agent işlayotgan dastur “Oçiq qolgan”ga tuşmaydi
+Tasdiqlaş va Savat oynalari klaviatura bilan yuradi]]></description>
+      <notes-ru><![CDATA[Если новой версии нет, об этом тоже сказано
+История диска точнее считает каждый день
+Защищённое приложение доходит до Корзины целиком
+Если снять отметку, приложение остаётся целым
+Очищается только то, что показано в списке
+Программа с AI-агентом не попадает в «Осталось открытым»
+Окна подтверждения и Корзины работают с клавиатуры]]></notes-ru>
+      <notes-en><![CDATA[Cubeam now says so when there is no new version
+Disk history counts each day more exactly
+A protected app makes it all the way to the Trash
+Untick an app and nothing of it is touched
+Only what the list shows is cleaned
+A program running an AI agent is not listed as “Left open”
+The confirmation and Trash windows work from the keyboard]]></notes-en>
+      <enclosure url="https://github.com/Cubeam/Cubeam/releases/download/v0.25.1/Cubeam.zip" type="application/octet-stream" sparkle:edSignature="2IdHyjjGrgYQ0mZUwx117+n6ayOwBLnmtAjEQk+YRVj8XE52UwB4VBKWSw0r4RiImc7uyKT6UJ65m3IMbYKpCQ==" length="28195074"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: iw3str/FAhSFNi2aeKOkAf9MN+gfmYpvwj5OUPSKY5h9pSTFfAn9QCM0p0xwjFYnS7cIki781k0oQAzVwQ9LDA==
-length: 2727
+edSignature: XoWlYJqZtdsG5f2qGJ95Zwk2t0SRdzb/J0U8NPY3VmiDwbzHH9w87vFev29hNTSKsgbCLbNtd81MEYxXTZVlAQ==
+length: 2505
 -->
