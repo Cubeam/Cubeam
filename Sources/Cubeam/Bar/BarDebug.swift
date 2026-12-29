@@ -31,6 +31,8 @@ enum BarDebug {
     /// `--bar CUBEAM_BAR="home/dark network/light/days disk/dark/bin"` shows only the panel, behind other windows and without a menu bar item: page, look
     /// and one more word (`hour`, `days`, `months`, `rest` or a state of `BarModel.act`).
     /// `CUBEAM_BAR_DEMO=namuna|calm|idle|many|login|busy|full|filling|frozen|low` fills it with a made-up Mac instead of this one; `namuna` is the one of the design, and `qotgan` the same after it stood still.
+    /// `CUBEAM_BAR_REAL=1` with a sandbox: the figures of the Mac are made up, but reading and cleaning are done for real, on the files of the sandbox.
+    static var isAtWork: Bool { let env = ProcessInfo.processInfo.environment; return env["CUBEAM_BAR_REAL"] != nil && env["CUBEAM_SANDBOX"] != nil }
     static var isPosing: Bool { ProcessInfo.processInfo.environment["CUBEAM_BAR"] != nil }
 
     @MainActor private static var stage: NSWindow?
@@ -258,19 +260,71 @@ enum BarDebug {
 }
 
 extension BarModel {
-    /// The clean-up as it is drawn: 4.4 GB a second, nothing is touched.
-    func pretend(_ word: QuickWords.Word, _ now: @escaping @MainActor (QuickClean.Step) -> CleanStage, _ end: @escaping @MainActor (BarModel, QuickClean.Step?, Bool) -> Void) {
-        let total = word == .move ? junk?.bytes ?? 0 : stage.waits ?? drawnBytes
-        drawnBytes = total
+    /// The work as it is drawn, nothing is read or touched: 4.4 GB a second, and a section in a second and a half.
+    func pretend(_ word: QuickWords.Word, _ say: @escaping @MainActor (Any) -> Void, end: @escaping @MainActor (Any?) -> Void) {
+        let list = junk?.list, all = word == .erase ? binned : list?.chosen ?? 0, gone = word == .erase ? binned : list?.erased ?? 0
         pretended = Task {
-            var done: Int64 = 0
-            while word == .move, done < total {
+            if word == .look {
+                let whole = BarDebug.junk()
+                var l = QuickLook(QuickList.Place.all(forDeveloper: isForDeveloper))
+                for p in l.places {
+                    for n in 0..<6 { l.path = "~/Library/Caches/\(p.rawValue)/\(n)"; say(l); try? await Task.sleep(for: .milliseconds(250)); guard !Task.isCancelled else { return } }
+                    l.end(p, whole.filter { QuickList.Place.of($0) == p })
+                }
+                l.isOver = true
+                junk = .of(whole, off: [], at: .now, home: "/")
+                return end(l)
+            }
+            var s = QuickClean.Step(done: 0, total: all)
+            for p in list?.parts ?? [] where p.on > 0 && word == .clean { s.left[p.place.rawValue, default: 0] += p.on }
+            while word != .back, s.done < all {
                 try? await Task.sleep(for: .milliseconds(250))
                 guard !Task.isCancelled else { return }
-                done = min(total, done + 1_100_000_000)
-                stage = now(.init(done: done, total: total))
+                let step = min(1_100_000_000, all - s.done)
+                s.done += step
+                s.name = ["Spotify", "Xcode", "npm", "Gradle"][Int(s.done / 1_100_000_000) % 4]
+                if let p = QuickList.Place.allCases.first(where: { s.left[$0.rawValue] ?? 0 > 0 }) { s.left[p.rawValue] = max(0, s.left[p.rawValue]! - step) }
+                say(s)
             }
-            end(self, .init(done: total, total: total, isOver: true, waits: word == .move ? total : 0), false)
+            s.isOver = true
+            s.before = vitals?.disk?.free ?? 0
+            (s.freed, s.moved, s.count) = (word == .back ? 0 : gone, word == .clean ? all - gone : 0, word == .back ? 12 : 40)
+            if word == .back { (s.done, s.total) = (binned, binned) }
+            s.waits = word == .clean ? binned + s.moved : 0
+            if word == .clean { junk = .of([], off: [], rest: list, at: .now) }
+            drawRoom(s.freed)
+            end(s)
+        }
+    }
+    /// One of the states of the page beside the panel, as it is drawn. The free room is what it would be then.
+    func drawJunk(_ word: String) {
+        let gb: Int64 = 1_000_000_000, all = BarDebug.junk(), list = QuickList(all), whole = QuickList.Place.all(forDeveloper: isForDeveloper), gone = JunkNote.of([], off: [], rest: list, at: .now)
+        (drawnFree, binned, asksBin) = (102 * gb, 0, false)
+        junk = .of(all, off: [], at: .now, home: "/")
+        switch word {
+        case "nothing": junk = .of(all.filter { !QuickClean.fits($0) }, off: [], at: .now, home: "/")
+        case "scan": junk = nil
+        case "partial": junk?.isPartial = true
+        case "unticked": for p in list.parts where p.place != .junk || p.reason == .logs { if QuickList.tick([junk!.list!.parts.first { $0.id == p.id }!]) == .on { tick(p.place, p.reason) } }
+        case "look":
+            var l = QuickLook(whole)
+            for p in whole.prefix(2) { l.end(p, all.filter { QuickList.Place.of($0) == p }) }
+            l.path = NSHomeDirectory() + "/.npm/_cacache"
+            stage = .looking(l)
+        case "run", "emptying":
+            var s = QuickClean.Step(done: 59 * gb / 10, total: word == "run" ? list.chosen : list.trashed)
+            for p in list.parts { s.left[p.place.rawValue, default: 0] += p.place == .junk ? 0 : p.on }
+            s.name = "Gradle"
+            stage = word == "run" ? .cleaning(s) : .erasing(s)
+            if word == "emptying" { junk = gone }
+        case "bin", "sure", "freed", "partly", "moved", "returned":
+            junk = gone
+            (drawnFree, binned, asksBin) = (word == "moved" ? drawnFree : drawnFree + (word == "freed" ? list.chosen : list.erased), ["freed", "returned"].contains(word) ? 0 : list.trashed, word == "sure")
+            var o = CleanStage.Outcome(before: 102 * gb, freed: drawnFree - 102 * gb, moved: list.trashed, erased: drawnFree - 102 * gb)
+            if word == "returned" { (o.moved, o.back) = (0, 12) }
+            if word == "partly" { (o.failed, o.name, o.why) = (1, "Figma", tr("Ular hozir işlatilyapti yoki özgargan")) }
+            stage = .done(o)
+        default: break
         }
     }
     /// A Mac that does not exist, for pictures that may be shown to others.
@@ -292,7 +346,7 @@ extension BarModel {
         }
         let growers = [(DiskOwner.program("Xcode"), 14.2), (.worktrees, 6.1), (.place("~/Movies"), 4.4), (.program("Docker"), 2.3)].map { DiskSum(owner: $0, added: Int64($1 * 1e9), removed: 0, peak: today - 3, place: nil) }
         let seconds = BarDebug.hour(busy: busy, frozen: mood == "frozen")
-        pose(v, slow: slow, history: DiskHistory(days), trash: 12 * gb, junk: JunkNote(at: .now, bytes: 16_400_000_000), idle: BarDebug.idle(mood), seconds: seconds, moment: { BarDebug.moment($0, of: v) }, growers: growers)
+        pose(v, slow: slow, history: DiskHistory(days), trash: 12 * gb, junk: .of(BarDebug.junk(), off: [], at: .now, home: "/"), idle: BarDebug.idle(mood), seconds: seconds, moment: { BarDebug.moment($0, of: v) }, growers: growers)
     }
 }
 
@@ -333,10 +387,12 @@ extension BarModel {
         let today = DiskHistory.day(), week = [95, 94.2, 92.8, 92.1, 88.4, 86.9, 80.2, 78.0]
         let days = (0..<24).map { i -> DiskHistory.Day in DiskHistory.Day(day: today - 23 + i, free: Int64((i < 16 ? 95 + Double(16 - i) * 1.05 : week[i - 16]) * gb)) }
         let growers = [(DiskOwner.program("Xcode"), 12.0), (.program("Claude"), 4.1), (.program("Telegram"), 1.3)].map { DiskSum(owner: $0, added: Int64($1 * gb), removed: 0, peak: today - 3, place: nil) }
-        let shares = [DiskParts.Kind.projects: 14.5, .apps: 12.0, .rest: 6.0].reduce(into: [String: Int64]()) { $0[$1.key.rawValue] = Int64($1.value * gb) }
+        let shares = [DiskParts.Kind.projects: 9.1, .apps: 7.5, .rest: 3.7].reduce(into: [String: Int64]()) { $0[$1.key.rawValue] = Int64($1.value * gb) }
+        var note = JunkNote.of(BarDebug.junk(), off: [], at: .now, home: "/")
+        note.shares = shares
         let idle = [Idler.app(program(21, "Photos", "/System/Applications/Photos.app", cpu: 0, 0.9)), .app(program(22, "Maps", "/System/Applications/Maps.app", cpu: 0, 0.6)), .app(program(23, "Notes", "/System/Applications/Notes.app", cpu: 0, 0.4)), .server(server(4000, .node, "eski", hours: 70, 0.6, isUsed: false))]
         let seconds = BarDebug.drawnHour(froze: froze), all = v.programs
-        pose(v, slow: slow, history: DiskHistory(days), trash: Int64(3.2 * gb), junk: JunkNote(at: .now, bytes: Int64(32.5 * gb), shares: shares), idle: idle, seconds: seconds, moment: { s in
+        pose(v, slow: slow, history: DiskHistory(days), trash: Int64(3.2 * gb), junk: note, idle: idle, seconds: seconds, moment: { s in
             // Xcode makes the hills, everybody has the same part of the rest.
             var here = all
             for i in here.indices { here[i].cpu *= s.load / 0.2 }
@@ -403,6 +459,17 @@ extension BarDebug {
 }
 
 extension BarDebug {
+    /// The files of the approved drawing: 20.3 GB that can go, 14.2 of them at once, and three things somebody has to look at.
+    static func junk() -> [CleanItem] {
+        func item(_ kind: CleanItem.Kind, _ name: String, _ group: Phrase, _ gb: Double, _ verdict: Verdict = .safe) -> CleanItem {
+            CleanItem(url: URL(filePath: "/p/\(name)"), kind: kind, name: name, group: group, note: "", size: Int64(gb * 1e9), lastUsed: nil, verdict: verdict, preselected: verdict == .safe)
+        }
+        let cache = try! JSONDecoder().decode(Pieces.self, from: Data(#"{"sort":"cache","id":"/p/claude","parts":[]}"#.utf8))
+        return [item(.junk, "Spotify", "Ilovalarning vaqtinça fayllari", 4.4), item(.junk, "Adobe", "Eski iş yozuvlari", 1.3),
+                item(.worktree(repository: URL(filePath: "/p")), "savat-sahifasi", "", 4.8), item(.pieces(cache), "Claude Code", AgentScanner.caches, 4.4), item(.agent, "2025", AgentScanner.chats, 2.4, .review),
+                item(.developer, "DerivedData", "Xcode", 3.4), item(.developer, "npm", "Paketlar keşi", 2.0), item(.simulator(id: "docker"), "Docker", "Docker", 3.2, .review),
+                item(.largeFile, "Ekran yozuvi", "Ekran va Zoom yozuvlari", 52.6, .review), item(.largeFile, "film.mov", "Bir yildan beri oçilmagan", 26, .review)]
+    }
     /// Names on the made-up Mac are not texts of the app, so they stay out of `Translations`.
     static func word(_ uz: String, _ ru: String, _ en: String) -> String { switch Language.current { case .uz: uz; case .ru: ru; case .en: en } }
 

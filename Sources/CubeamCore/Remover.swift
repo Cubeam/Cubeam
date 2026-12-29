@@ -22,8 +22,19 @@ public struct Removed: Sendable, Equatable {
     public let moves: [Move]
     /// Of what a program left in many places, those that could not go, and why. The rest has gone.
     public let refused: RemovalFailure?
+    public let why: Why
+    /// Why it went, and whether the person ticked it themselves. Kept beside the thing: one that is read back from the list of the Trash knows neither any more.
+    public struct Why: Sendable, Equatable {
+        public let reason: Reason?, isByHand: Bool
+        init(reason: Reason?, isByHand: Bool) { self.reason = reason; self.isByHand = isByHand }
+        init(_ item: CleanItem) {
+            reason = Reason.of(item)
+            // Nobody has to be reminded of having taken an app away. Of a copy one more is there, and of a spent installer its app.
+            isByHand = switch item.kind { case .application, .trace, .copy: false; default: item.verdict == .review && reason != .installers }
+        }
+    }
 
-    init(item: CleanItem, moves: [Move], refused: RemovalFailure? = nil) { self.item = item; self.moves = moves; self.refused = refused }
+    init(item: CleanItem, moves: [Move], refused: RemovalFailure? = nil, why: Why? = nil) { self.item = item; self.moves = moves; self.refused = refused; self.why = why ?? Why(item) }
     init(item: CleanItem, trashed: URL?) { self.init(item: item, moves: trashed.map { [Move(from: item.url, to: $0)] } ?? []) }
 
     /// nil when the item's own program deleted it at once.

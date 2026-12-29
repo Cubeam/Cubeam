@@ -8,7 +8,12 @@ import Foundation
     /// The same word is said of apps too, and English has another one for those.
     static var erase: String { Language.current == .en ? "Erase" : tr("Öçiriş") }
     /// How much of it is over, in the unit of the whole and never rounded up.
-    static func part(_ done: Int64, of total: Int64) -> String { "\(done / (total >= 1_000_000_000 ? 1_000_000_000 : total >= 1_000_000 ? 1_000_000 : 1_000))" }
+    static func part(_ done: Int64, of total: Int64) -> String {
+        let unit = total >= 1_000_000_000 ? 1_000_000_000.0 : total >= 1_000_000 ? 1_000_000 : 1_000
+        // As fine as the whole itself is written.
+        let isFine = Format.parts(total).number.contains { !$0.isNumber }, share = Double(done) / unit
+        return (isFine ? (share * 10).rounded(.down) / 10 : share.rounded(.down)).formatted(.number.precision(.fractionLength(isFine ? 1 : 0)).locale(Format.locale))
+    }
     static func capital(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
 
     // MARK: Figures
@@ -88,6 +93,7 @@ import Foundation
         case .battery: tr("Qurilmalar")
         case .projects: tr("Loyihalar")
         case .settings: tr("Sozlamalar")
+        case .junk: tr("Ortiqça")
         }
     }
     static func name(_ i: Idler) -> String { switch i { case .app(let p): name(p); case .server(let l): l.project ?? name(l) } }
@@ -132,6 +138,7 @@ import Foundation
         case .battery: "battery.75percent"
         case .projects: "hammer"
         case .settings: "slider.horizontal.3"
+        case .junk: "trash"
         }
     }
     static func title(_ s: BarModel.Stretch) -> String { switch s { case .minutes: tr("5 daqiqa"); case .hour: tr("1 soat") } }

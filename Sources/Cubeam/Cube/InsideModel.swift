@@ -17,7 +17,7 @@ final class InsideModel {
     var only: Reason?
     /// Groups somebody has folded.
     var folded: Set<String> = []
-    /// The question whether the Trash is to be emptied stands on the page.
+    /// The question whether the originals of the frozen projects may go stands on the page. Everything else is asked about in `TrashSheet`.
     var asks = false
 
     /// Somebody who came for one folder sees it first, in the list that is parted by kind.
@@ -38,6 +38,11 @@ final class InsideModel {
 
     @ObservationIgnored fileprivate var kept: (key: RowsKey, rows: [InsideGroup])?
     @ObservationIgnored var flat: [CubePart: (key: FlatKey, list: FlatList)] = [:]
+}
+
+extension CubePart {
+    /// Sections of junk: one press erases some of it and moves some to the Trash, so a line above the button says how much of each.
+    var saysPlan: Bool { [.junk, .agents, .developer].contains(self) }
 }
 
 /// What is left of one reason, as the cube shows it.
@@ -90,7 +95,7 @@ extension AppModel {
         case .done:
             if m.isErasing || p == .ice && freezer.isErasing { return .erasing }
             if m.outcome.erased || trashed(p).isEmpty && !m.outcome.removed.isEmpty { return .free }
-            return inside.asks ? .asking : .trash
+            return p == .ice && inside.asks ? .asking : .trash
         }
     }
     /// What this page has put in the Trash, as long as it lies there.
@@ -164,15 +169,10 @@ extension AppModel {
         if shelf.section == .freezer { freezer.toggle(shelf.id) } else if let pile = self[shelf.section].piles.first(where: { $0.id == shelf.id }) { self[shelf.section].toggle(pile) }
     }
 
-    /// For the question before anything moves.
-    func asked(_ p: CubePart, in list: InsideModel.List?) -> [ConfirmSheet.Part] {
-        going(p, in: list).flatMap { s, items in ConfirmSheet.parts(of: items, in: self[s]) }
-    }
-    func clean(_ p: CubePart, _ parts: [ConfirmSheet.Part]) {
+    func clean(_ p: CubePart, _ items: [CleanItem]) {
         guard let s = p.section else { return }
-        let items = parts.flatMap { part in part.items.filter { part.model.selection.contains($0.id) } }
         if !p.opensAsList { inside.show(nil) }
-        clean(s, only: items)
+        cleanUp(s, only: items)
     }
     /// Both lists of the large files, but only those that somebody has asked for before.
     func rescan(_ p: CubePart) {
@@ -226,9 +226,10 @@ extension AppModel {
             for l in map.layers where !l.isFree { out[.layer(l.id)] = .init(title: l.title, figure: Format.size(l.size), tick: nil, isInLine: true, leads: l.leads, isPicked: l.id == map.picked?.id, isFaint: map.picked != nil && l.id != map.picked?.id) }
             return out
         }
-        let isAway = [.trash, .asking, .erasing].contains(stage(p))
+        // One press erases the caches and moves the rest, so each reason says where its own things went.
+        let inTrash = Set(lists(p).flatMap { self[$0].outcome.trashed }.compactMap { Reason.of($0.item) })
         for (i, s) in shelves(p).enumerated() where facts.parts.indices.contains(i) {
-            out[.part(i)] = .init(title: s.id.title.text, figure: s.size > 0 ? Format.size(s.size) : p == .ice && s.whole > 0 ? tr("muzda") : isAway ? tr("Savatda") : tr("qolmadi"), tick: s.size > 0 ? s.tick : nil)
+            out[.part(i)] = .init(title: s.id.title.text, figure: s.size > 0 ? Format.size(s.size) : p == .ice && s.whole > 0 ? tr("muzda") : inTrash.contains(s.id) ? tr("Savatda") : tr("qolmadi"), tick: s.size > 0 ? s.tick : nil)
         }
         let r = rest(p)
         if r.size > 0 { out[.rest] = .init(title: restName(p), figure: Format.size(r.size), tick: nil) }
@@ -291,7 +292,29 @@ struct InsideGroup: Identifiable {
     var size: Int64 = 0
     /// What its tick stands for. Empty where every row wants a look of its own.
     var quick: [String] = []
+    /// Only the person can say whether these may go, so "select all" leaves them alone and they stand below the others.
+    var isByHand = false
     var count: Int { apps.isEmpty ? items.count + projects.count + disk.count : apps.count }
+}
+
+@MainActor private extension InsideGroup {
+    var halves: (safe: Self?, byHand: Self?) {
+        let split = items.partitioned { $0.verdict == .safe }
+        func half(_ own: [CleanItem], _ isByHand: Bool) -> Self? {
+            guard !own.isEmpty else { return nil }
+            let ids = Set(own.map(\.id))
+            // A cache under its worktree is not counted twice, so a group that stays whole keeps its size.
+            return Self(id: (isByHand ? "hand " : "") + id, title: title, section: section, items: own, size: own.count == items.count ? size : SectionModel.total(own), quick: quick.filter(ids.contains), isByHand: isByHand)
+        }
+        return (half(split.yes, false), half(split.no, true))
+    }
+}
+private extension [CleanItem] {
+    func partitioned(_ isIn: (CleanItem) -> Bool) -> (yes: Self, no: Self) {
+        var yes: Self = [], no: Self = []
+        for i in self { if isIn(i) { yes.append(i) } else { no.append(i) } }
+        return (yes, no)
+    }
 }
 
 private struct RowsKey: Equatable {
@@ -352,27 +375,30 @@ extension AppModel {
     private func part(_ p: CubePart, _ list: InsideModel.List, _ way: InsideModel.Way) -> [InsideGroup] {
         func group(_ s: Shelf) -> InsideGroup? {
             guard let pile = self[s.section].piles.first(where: { $0.id == s.id }) else { return nil }
-            return InsideGroup(id: s.id.rawValue, title: s.id.title.text, section: s.section, items: pile.items, size: pile.size, quick: pile.items.map(\.id))
+            return InsideGroup(id: s.id.rawValue, title: s.id.title.text, section: s.section, items: pile.items, size: pile.size, quick: Self.quick(pile.items))
         }
-        let m = main(p), rest = InsideGroup(id: "rest", title: restName(p), section: m.section, items: m.rest.items, size: m.rest.size)
+        let m = main(p), rest = InsideGroup(id: "rest", title: restName(p), section: m.section, items: m.rest.items, size: m.rest.size, quick: Self.quick(m.rest.items))
+        let all: [InsideGroup]
         switch list {
-        case .reason(let r): return shelves(p).filter { $0.id == r }.compactMap(group)
-        case .rest: return [rest]
+        case .reason(let r): all = shelves(p).filter { $0.id == r }.compactMap(group)
+        case .rest: all = [rest]
         case .ice: return []
-        case .all: break
-        }
-        switch way {
-        case .reason: return shelves(p).compactMap(group) + [rest]
-        case .kind:
-            return m.groups.map { InsideGroup(id: $0.title.text, title: $0.title.text, section: m.section, items: $0.items, size: SectionModel.total($0.items), quick: $0.quick.map(\.id)) }
-        case .age:
-            let items = m.piles.flatMap(\.items) + m.rest.items
-            return Age.allCases.map { a in
-                let own = items.filter { Age($0.lastUsed) == a }
-                return InsideGroup(id: "\(a)", title: a.title, section: m.section, items: m.order.sorted(own), size: own.reduce(0) { $0 + $1.size })
+        case .all:
+            all = switch way {
+            case .reason: shelves(p).compactMap(group) + [rest]
+            case .kind: m.groups.map { InsideGroup(id: $0.title.text, title: $0.title.text, section: m.section, items: $0.items, size: SectionModel.total($0.items), quick: Self.quick($0.items)) }
+            case .age: Age.allCases.map { a in
+                let own = m.order.sorted((m.piles.flatMap(\.items) + m.rest.items).filter { Age($0.lastUsed) == a })
+                return InsideGroup(id: "\(a)", title: a.title, section: m.section, items: own, size: SectionModel.total(own), quick: Self.quick(own))
+            }
             }
         }
+        // Parted once more, whatever the list is parted by: what is surely safe above, and below it what waits for the person.
+        let halves = all.map { $0.halves }
+        return halves.compactMap(\.safe) + halves.compactMap(\.byHand)
     }
+    /// What the tick of a group stands for.
+    private static func quick(_ items: [CleanItem]) -> [String] { items.filter { $0.verdict != .blocked && !$0.needsOwnTick }.map(\.id) }
 
     private enum Age: CaseIterable {
         case years, halfYear, month, fresh, unknown

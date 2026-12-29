@@ -1,7 +1,7 @@
 import Foundation
 
-/// The clean-up of the menu bar. The main window leaves a list of what is surely safe, the panel moves exactly that to the Trash with one press,
-/// and there it waits for a second one: back to its place, or erased. Everything goes through the same `Remover` as in the main window.
+/// The clean-up of the menu bar. The main window or a reading for the panel leaves a list of what is surely safe, and one press in the panel cleans what is ticked there:
+/// what its own program fills again is erased at once, the rest waits in the Trash to be put back or erased. Everything goes through the same `Remover` as in the main window.
 public struct QuickClean: Sendable {
     /// One line of what the main program tells the panel while it works, and the last one says how it ended.
     public struct Step: Codable, Sendable, Equatable {
@@ -12,11 +12,27 @@ public struct QuickClean: Sendable {
         public var failed = 0
         /// Why most of them could not: macOS did not allow it, or else in words.
         public var isForbidden = false, why = ""
+        /// What is under way, and at the end the first that stayed.
+        public var name = ""
+        /// What is still to come in each section, by `QuickList.Place`. Those that are through stay with a nought.
+        public var left: [String: Int64] = [:]
+        /// How many things it was about, how much of them went to the Trash only, and how much room the disk really has more than before.
+        public var count = 0, moved: Int64 = 0, freed: Int64 = 0
+        /// Why less came free than was erased, in words.
+        public var held = ""
+        /// The free room before the work.
+        public var before: Int64 = 0
         /// All that lies in the Trash because of the panel, also from earlier: this much an erasing takes and this much comes back.
         public var waits: Int64 = 0
+        /// The list is not the one the panel has shown, so nothing was touched.
+        public var isOther = false
         public init(done: Int64, total: Int64, isOver: Bool = false, failed: Int = 0, waits: Int64 = 0) { self.done = done; self.total = total; self.isOver = isOver; self.failed = failed; self.waits = waits }
     }
-    private struct Order: Codable { var version: String, at: Date, items: [CleanItem] }
+    private struct Order: Codable {
+        var version: String, at: Date, items: [CleanItem]
+        /// Those of them the person has unticked, in the window or in the panel.
+        var off: Set<String> = []
+    }
     private struct Line: Codable {
         struct Move: Codable { let from: String, to: String, mark: FileMark? }
         let item: CleanItem, moves: [Move]
@@ -36,7 +52,7 @@ public struct QuickClean: Sendable {
     private var orderFile: URL { folder.appending(path: "quick.json") }
     private var trashFile: URL { folder.appending(path: "quick-trash.json") }
 
-    /// What one press may move without a look at the list: surely safe, by way of the Trash, and without closing an app or asking for a password.
+    /// What the panel may take: surely safe, by way of the Trash, and without closing an app or asking for a password.
     public static func fits(_ i: CleanItem) -> Bool {
         guard i.verdict == .safe, !i.asksPassword, i.appID == nil, i.size > 0 else { return false }
         return switch i.kind {
@@ -55,10 +71,10 @@ public struct QuickClean: Sendable {
     /// The lock goes with the process that holds it.
     public final class Turn: Sendable {
         private let fd: Int32
-        fileprivate init?(_ file: URL) {
+        fileprivate init?(_ file: URL, waits: Bool = true) {
             fd = open(file.path, O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
             guard fd >= 0 else { return nil }
-            while flock(fd, LOCK_EX) != 0 { guard errno == EINTR else { close(fd); return nil } }
+            while flock(fd, LOCK_EX | (waits ? 0 : LOCK_NB)) != 0 { guard errno == EINTR else { close(fd); return nil } }
         }
         public func end() { flock(fd, LOCK_UN); close(fd) }
     }
@@ -68,12 +84,44 @@ public struct QuickClean: Sendable {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         return Turn(folder.appending(path: "quick.lock"))
     }
+    /// The whole Mac is read by one at a time, the window or the panel, or both would only be slower. The other waits, and then has the lists already.
+    public static func readingTurn(in w: Workspace, id: String) async throws -> Turn? {
+        let folder = folder(in: w, id: id), file = folder.appending(path: "reading.lock")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // Without a place for the lock there is nobody to wait for.
+        guard FileManager.default.fileExists(atPath: file.path) || FileManager.default.createFile(atPath: file.path, contents: nil) else { return nil }
+        while true {
+            if let turn = Turn(file, waits: false) { return turn }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+    }
 
     // MARK: The list
 
-    public func leave(_ items: [CleanItem], at: Date) { write(Order(version: version, at: at, items: items.filter(Self.fits)), to: orderFile) }
+    /// `off`: those the person has unticked. They stand in the panel too, without a tick.
+    public func leave(_ items: [CleanItem], off: Set<String> = [], at: Date) {
+        let all = CleanItem.once(items.filter(Self.fits))
+        write(Order(version: version, at: at, items: all, off: off.intersection(all.map(\.id))), to: orderFile)
+    }
     /// Empty when there is none, or when it is from another version or too old.
     public var items: [CleanItem] { order?.items ?? [] }
+    public var off: Set<String> { order?.off ?? [] }
+    /// The ticks of the panel, by `QuickList.key`, taken over into the list. Says which things are ticked now, those for the Trash first: whatever happens on the way, they can be brought back.
+    public func chosen(_ ticks: [String: Bool]) -> [CleanItem] {
+        guard var order else { return [] }
+        for i in order.items { if let on = QuickList.key(i).flatMap({ ticks[$0] }) { if on { order.off.remove(i.id) } else { order.off.insert(i.id) } } }
+        write(order, to: orderFile)
+        let all = order.items.filter { !order.off.contains($0.id) }
+        return all.filter { !$0.comesBack } + all.filter(\.comesBack)
+    }
+    /// How far a clean-up of these things is, for the rows of the panel. They go in this order.
+    public static func step(_ all: [CleanItem], _ p: EraseProgress) -> Step {
+        var s = Step(done: p.bytes, total: p.total)
+        s.name = p.name
+        s.count = p.count
+        for (n, i) in all.enumerated() { if let place = QuickList.Place.of(i)?.rawValue { s.left[place, default: 0] += n < p.finished ? 0 : i.size } }
+        return s
+    }
     public var hasList: Bool { order != nil }
     private var order: Order? {
         guard let o: Order = read(orderFile), o.version == version, o.at.timeIntervalSinceNow > -14 * 86_400 else { return nil }
@@ -96,38 +144,63 @@ public struct QuickClean: Sendable {
 
     // MARK: The work
 
-    /// The meter tells how far it is and can stop it after the thing under way.
-    public func move(_ meter: EraseMeter) async -> Step {
+    /// One press. The meter, made of the same things, tells how far it is and can stop it after the thing under way.
+    public func clean(_ all: [CleanItem], _ meter: EraseMeter) async -> Step {
         guard let order else { return Step(done: 0, total: 0, isOver: true, waits: Self.sum(waiting)) }
-        let all = CleanItem.inOrder(CleanItem.once(order.items))
-        var moved = waiting, done: Int64 = 0, gone: Set<String> = [], failed: [String] = [], failures: [RemovalFailure] = []
+        let home = workspace.home, before = DiskSpace.current(at: home)?.free
+        var trashed = waiting, erased: [CleanItem] = [], gone: Set<String> = [], failures: [RemovalFailure] = []
+        var end = Step(done: 0, total: all.reduce(0) { $0 + $1.size }, isOver: true)
+        if all.contains(where: \.comesBack) { meter.watchSnapshots(at: home) }
         for item in all where !meter.wasStopped {
             meter.begin(item)
             defer { meter.end() }
+            end.count += 1
             // Made anew by a list of another day, perhaps, but nothing here goes unless it still fits.
             guard Self.fits(item) else { gone.insert(item.id); continue }
             do {
                 let r = try await remover.moveToTrash(item)
                 gone.insert(item.id)
-                done += item.size
+                end.done += item.size
+                guard !r.moves.isEmpty else { continue }
                 // Whatever happens to this program, the way back is written down.
-                if !r.moves.isEmpty { moved.append(r); keep(moved) }
+                trashed.append(r)
+                keep(trashed)
+                // What is no cache after all, or would not go, waits in the Trash like the rest.
+                if item.comesBack, (try? remover.eraseAtOnce(r, meter)) == true { trashed.removeLast(); keep(trashed); erased.append(item) } else { end.moved += item.size }
             } catch SafetyError.missing { gone.insert(item.id) } catch {
                 let failure = RemovalFailure(item: item, error)
-                failed.append(failure.reason)
                 failures.append(failure)
                 // It has changed since the list was read, so it is not tried again before another look.
                 if !failure.canRetry { gone.insert(item.id) }
             }
         }
-        write(Order(version: order.version, at: order.at, items: order.items.filter { !gone.contains($0.id) }), to: orderFile)
-        ended([], failures)
-        var end = Step(done: done, total: order.items.reduce(0) { $0 + $1.size }, isOver: true, failed: failed.count, waits: Self.sum(moved))
-        end.why = Dictionary(failed.map { ($0, 1) }, uniquingKeysWith: +).max { ($0.value, $1.key) < ($1.value, $0.key) }?.key ?? ""
-        end.isForbidden = !failed.isEmpty && failed.allSatisfy { $0 == end.why } && end.why == SafetyError.noPermission.localizedDescription
+        write(Order(version: order.version, at: order.at, items: order.items.filter { !gone.contains($0.id) }, off: order.off.subtracting(gone)), to: orderFile)
+        ended(erased, failures)
+        end.waits = Self.sum(trashed)
+        end.failed = failures.count
+        end.name = failures.first?.item.fullName ?? ""
+        let why = failures.map(\.reason)
+        end.why = Dictionary(why.map { ($0, 1) }, uniquingKeysWith: +).max { ($0.value, $1.key) < ($1.value, $0.key) }?.key ?? ""
+        end.isForbidden = !why.isEmpty && why.allSatisfy { $0 == end.why } && end.why == SafetyError.noPermission.localizedDescription
+        end.before = before ?? 0
+        end.freed = await room(for: Self.size(erased) - (meter.held?.bytes ?? 0), since: before)
         return end
     }
-    private static func sum(_ all: [Removed]) -> Int64 { all.reduce(0) { $0 + $1.item.size } }
+    private static func sum(_ all: [Removed]) -> Int64 { size(all.map(\.item)) }
+    private static func size(_ all: [CleanItem]) -> Int64 { all.reduce(0) { $0 + $1.size } }
+
+    /// What the disk has really got back, as far as macOS tells within a few seconds.
+    private func room(for bytes: Int64, since before: Int64?) async -> Int64 {
+        guard bytes > 0, let before else { return max(0, bytes) }
+        var now = before
+        for _ in 1...12 {
+            try? await Task.sleep(for: .milliseconds(300))
+            now = DiskSpace.current(at: workspace.home)?.free ?? now
+            if now - before >= bytes / 10 * 9 { break }
+        }
+        // Other programs write meanwhile, so nearly all of it is all of it.
+        return now - before >= bytes / 10 * 9 ? bytes : max(0, now - before)
+    }
 
     /// Everything the panel has moved, back to its place and back on the list.
     public func putBack() -> Step {
@@ -136,33 +209,30 @@ public struct QuickClean: Sendable {
         // The last one first, as in the main window: a folder made anew for one must not stand in the way of another.
         for r in all.reversed() { do { try remover.putBack(r); back.append(r.item) } catch { left.insert(r, at: 0) } }
         keep(left)
-        if !back.isEmpty { write(Order(version: version, at: order?.at ?? .now, items: items + back.reversed()), to: orderFile) }
-        return Step(done: back.reduce(0) { $0 + $1.size }, total: total, isOver: true, failed: left.count, waits: Self.sum(left))
+        if !back.isEmpty { write(Order(version: version, at: order?.at ?? .now, items: items + back.reversed(), off: off), to: orderFile) }
+        var end = Step(done: Self.size(back), total: total, isOver: true, failed: left.count, waits: Self.sum(left))
+        end.count = back.count
+        return end
     }
 
-    /// For good. `done` is what the disk has really got back, as far as macOS tells within a few seconds.
+    /// For good.
     public func erase(_ meter: EraseMeter) async -> Step {
         let all = waiting, total = Self.sum(all), home = workspace.home, before = DiskSpace.current(at: home)?.free
-        var bytes: Int64 = 0, left: [Removed] = [], failed = 0, freed: [CleanItem] = []
+        var left: [Removed] = [], failed = 0, freed: [CleanItem] = []
         meter.watchSnapshots(at: home)
         for r in all {
             guard !meter.wasStopped else { left.append(r); continue }
             meter.begin(r.item)
-            do { try remover.erase(r, meter); bytes += r.item.size; freed.append(r.item) } catch { left.append(r); failed += 1 }
+            do { try remover.erase(r, meter); freed.append(r.item) } catch { left.append(r); failed += 1 }
             meter.end()
         }
         keep(left)
         ended(freed, [])
-        bytes -= min(bytes, meter.held?.bytes ?? 0)
-        guard bytes > 0, let before else { return Step(done: bytes, total: total, isOver: true, failed: failed, waits: Self.sum(left)) }
-        var now = before
-        for _ in 1...12 {
-            try? await Task.sleep(for: .milliseconds(300))
-            now = DiskSpace.current(at: home)?.free ?? now
-            if now - before >= bytes / 10 * 9 { break }
-        }
-        // Other programs write meanwhile, so nearly all of it is all of it.
-        return Step(done: now - before >= bytes / 10 * 9 ? bytes : max(0, now - before), total: total, isOver: true, failed: failed, waits: Self.sum(left))
+        var end = Step(done: Self.size(freed), total: total, isOver: true, failed: failed, waits: Self.sum(left))
+        end.count = freed.count
+        end.before = before ?? 0
+        end.freed = await room(for: end.done - (meter.held?.bytes ?? 0), since: before)
+        return end
     }
 
     private func read<T: Decodable>(_ file: URL) -> T? { (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(T.self, from: $0) } }

@@ -64,7 +64,15 @@ struct CubeRoom: View {
         .ignoresSafeArea()
         .background { SwipeBack { if ![.home, .welcome, .update].contains(app.page) { app.goBack() } }.accessibilityHidden(true) }
         .modifier(FollowedByMusic())
-        .onChange(of: page) { touch.forget(); app.inside.asks = false }
+        .onChange(of: page) {
+            touch.forget()
+            app.inside.asks = false
+            // A sheet about the Trash belongs to its own page.
+            if let s = app.trashSheet, s != app.current, CubePart(s) == nil || CubePart(s) != app.openPart { app.trashSheet = nil }
+        }
+        .sheet(isPresented: Binding(get: { app.trashSheet != nil }, set: { if !$0 { app.trashSheet = nil } })) {
+            if let s = app.trashSheet { TrashSheet(section: s, removed: app.inTrash(s), gone: app.goneForGood(s)).presentationBackground(.dialog) }
+        }
         .onChange(of: app.inside.list) { touch.forget() }
     }
 
@@ -145,13 +153,13 @@ enum CubeWords {
         guard let s = meter.secondsLeft(at: AppModel.uptime) else { return done }
         return done + ", " + (s < 60 ? tr("\(s) soniya qoldi") : tr("\(Int((Double(s) / 60).rounded(.up))) daqiqa qoldi"))
     }
-    /// Some things never lie in the Trash, and their room is free already.
-    static func trash(_ o: Outcome) -> String {
-        guard !o.removed.isEmpty else { return " " }
-        let trash = o.trashed.reduce(0) { $0 + $1.item.size }
-        if o.isHalfway { return tr("Savatda \(Format.size(trash)) qoldi") }
-        return o.bytes > trash ? tr("\(Format.size(o.bytes - trash)) butunlay öçirildi") : " "
+    /// How a clean-up ended: the room that came free, or how much waits in the Trash when none did.
+    static func result(_ o: Outcome) -> String {
+        if o.removed.isEmpty { return tr("Fayllar köçirilmadi") }
+        return o.cleared > 0 ? free(o) : tr("\(Format.size(CleanPlan.sum(o.trashed.map(\.item)))) Savatga köçirildi")
     }
+    /// Under it. Nothing to say while all of it lies in the Trash: the line above the button tells of that.
+    static func under(_ o: Outcome, goal: RoomGoal? = nil) -> String { o.removed.isEmpty || o.cleared == 0 ? " " : room(o, goal: goal) }
     static func room(_ o: Outcome) -> String {
         if o.tellsHeld { return held(o.held) }
         guard let r = o.room else { return " " }
@@ -166,9 +174,9 @@ enum CubeWords {
     }
     /// "Free" is said only when macOS really counts more room than before.
     static func free(_ o: Outcome) -> String {
-        // Whoever asked for room is told what there really is more of, not what the files weighed.
+        // Whoever asked for room is told what there really is more of, not what the files weighed. What other programs have freed meanwhile is not counted.
         // The same where a snapshot keeps a part of it.
-        if o.isForGood || o.tellsHeld, o.hasMadeRoom, let r = o.room { return tr("\(Format.size(r.gained)) joy böşatildi") }
+        if o.isForGood || o.tellsHeld, o.hasMadeRoom, let r = o.room { return tr("\(Format.size(min(r.gained, o.cleared))) joy böşatildi") }
         return o.hasMadeRoom ? tr("\(Format.size(o.cleared)) joy böşatildi") : tr("\(Format.size(o.cleared)) öçirildi")
     }
     /// Beside what they wanted.

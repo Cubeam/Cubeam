@@ -96,10 +96,10 @@ extension OwnTraces {
         let base = Workspace.real(app).path + "/"
         return Programs.now().all.filter { $0.name.hasPrefix(base) }.map(\.pid)
     }
-    /// Only the diary is asked to stop: it keeps what it has read, and what it reads goes in any case. Anything else finishes its work. False when that takes too long.
-    public static func waitForOthers(in app: URL, diary: String, limit: Double) async -> Bool {
+    /// Only what reads is asked to stop, the diary and a check of the panel: what they read goes in any case. Anything else finishes its work. False when that takes too long.
+    public static func waitForOthers(in app: URL, limit: Double, onlyReads: @Sendable ([String]) -> Bool) async -> Bool {
         let end = Date.now.addingTimeInterval(limit)
-        for pid in others(in: app) where ProcessTable.words(of: pid).contains(diary) { kill(pid, SIGTERM) }
+        for pid in others(in: app) where onlyReads(ProcessTable.words(of: pid)) { kill(pid, SIGTERM) }
         while !others(in: app).isEmpty {
             guard Date.now < end else { return false }
             try? await Task.sleep(for: .milliseconds(200))

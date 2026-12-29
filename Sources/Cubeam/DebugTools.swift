@@ -465,6 +465,18 @@ import SwiftUI
         // Already there, it would only close the page of a new version.
         if model.current != section { model.current = section }
         if let keys = env["CUBEAM_KEYS"] { Task { await press(keys) } }
+        // `CUBEAM_PANEL=1`: as if somebody came back to the window each second, after having used the panel. Says what the lists hold then.
+        if env["CUBEAM_PANEL"] != nil {
+            Task {
+                var last = ""
+                while true {
+                    try? await Task.sleep(for: .seconds(1))
+                    model.noticePanel()
+                    let now = model.parts.map { "\($0.rawValue) \(Format.size(model[$0].items.reduce(0) { $0 + $1.size })), \(Format.size(model[$0].selected.reduce(0) { $0 + $1.size }))" }.joined(separator: "; ") + "; \(model.cubeStage)"
+                    if now != last { print(now); fflush(stdout); last = now }
+                }
+            }
+        }
         if walk.first == "welcome" { model.showWelcome(); return }
         if section == .search {
             await driveSearch(model, step: String(step), sentence: env["CUBEAM_QUERY"] ?? "")
@@ -524,7 +536,7 @@ import SwiftUI
         // Nothing is ticked by itself in these two.
         if step == "clean", section == .large || section == .apps { model[section].selection = Set(model[section].items.filter { $0.verdict != .blocked }.map(\.id)) }
         try? await Task.sleep(for: .seconds(1))
-        model.clean(section)
+        if CubePart(section)?.opensAsList == false || section == .home { model.cleanUp(section) } else { model.clean(section) }
         // `:close` presses "Tayyor" and tells which page is there then. `:closeall` ticks everything first.
         if step.hasPrefix("close"), let part = CubePart(section) {
             while model[section].phase != .done { try? await Task.sleep(for: .milliseconds(50)) }
@@ -537,7 +549,7 @@ import SwiftUI
         if step == "ask" {
             while model[section].phase != .done { try? await Task.sleep(for: .milliseconds(50)) }
             try? await Task.sleep(for: .seconds(1))
-            if section == .home { model.asksWaiting = true } else { model.inside.asks = true }
+            if section == .freezer { model.inside.asks = true } else { model.trashSheet = section }
             return
         }
         // `:erase` presses "Savatdan ham öçiriş" twice, `:halt` stops it, `:emptied` empties the pretend Trash behind its back.
@@ -763,8 +775,8 @@ import SwiftUI
         guard let then = ProcessInfo.processInfo.environment["CUBEAM_THEN"] else { return }
         while model[section].phase != .done { try? await Task.sleep(for: .milliseconds(50)) }
         try? await Task.sleep(for: .seconds(1))
-        if then == "back" { model.putBack(section) } else { model.inside.asks = true }
-        if then == "erase" { try? await Task.sleep(for: .seconds(1)); model.inside.asks = false; model.eraseTrashed(section) }
+        if then == "back" { model.putBack(section) } else { model.trashSheet = section }
+        if then == "erase" { try? await Task.sleep(for: .seconds(1)); model.eraseFromSheet(section, Set(model.inTrash(section).map(\.item.id))) }
     }
 
     /// `assistant:connect`, `:ask`, `:typed`, `:review`, `:send`, `:plan`, `:picked`, `:done`, `:keys`, with `scripts/pretend-ai.py` answering.

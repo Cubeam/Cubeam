@@ -153,7 +153,7 @@ struct PanelBlock<Content: View>: View {
     @Environment(BarModel.self) private var model
     @State private var hovering = false
     var body: some View {
-        let isChosen = model.page == page
+        let isChosen = model.page == page || page == .disk && model.page == .junk
         ZStack(alignment: .topLeading) {
             Button { model.press(page) } label: {
                 RoundedRectangle(cornerRadius: PanelSize.block, style: .continuous).fill(isChosen ? Ink.chosen : hovering ? .over : .cell).contentShape(Rectangle())
@@ -283,57 +283,74 @@ struct DiskBlock: View {
     @Environment(BarModel.self) private var model
     var body: some View {
         PanelBlock(page: .disk, width: 184, height: 152) {
-            let d = model.disk, free = Format.parts(d?.free ?? 0), stage = model.stage, isTight = model.isDiskTight, junk = stage.waits ?? (model.stage == .idle ? model.junk?.bytes ?? 0 : 0)
+            let stage = model.stage, out = stage.outcome
             Caption(title).at(14, 12)
-            if let l = model.leftover, stage != .idle, !stage.isWork { Corner(tr("\(l.count) tasi qoldi")) }
-            if case .moving(let done, let total) = stage { progress(done, total) } else if case .erasing(let done, let total) = stage { progress(done, total) } else if let d {
-                if let waits = stage.waits { BlockFigure(text: Format.size(waits), value: Double(waits)).frame(height: 30).at(14, 30) } else {
-                    BlockFigure(text: free.number, value: Double(d.free), unit: " " + free.unit, word: tr("böş"), ink: isTight ? .lowText : .text).frame(height: 30).at(14, 30)
-                }
-                let total = Double(max(1, d.total)), used = Double(d.used) / total, can = min(used, Double(junk) / total)
-                HStack(spacing: 0) {
-                    Rectangle().fill(Ink.fill).frame(width: 156 * (used - can))
-                    Rectangle().fill(Ink.free).frame(width: 156 * can)
-                    Spacer(minLength: 0)
-                }
-                .frame(width: 156, height: 24).background(Ink.track).clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                .animation(.panelBar, value: [used, can]).accessibilityHidden(true).at(14, 68)
+            if let out, out.failed > 0 { Corner(tr("\(out.failed) tasi qoldi")) }
+            switch stage {
+            case .looking(let l): looking(l)
+            case .cleaning(let s), .erasing(let s): progress(s.done, s.total)
+            case .idle, .returning, .done: room
             }
             Group {
-                switch stage {
-                case .idle: button(junk > 0 ? tr("\(Format.size(junk)) tozalaş") : tr("Tekşiriş"), isQuiet: junk <= 0) { model.clean() }
-                case .moving, .erasing: button(tr("Töxtatiş"), isQuiet: true) { model.stopCleaning() }
-                case .trashed(_, asks: false): button(tr("Joyni böşatiş")) { model.askToErase(true) }
-                case .trashed(_, asks: true):
-                    HStack(spacing: 6) {
-                        button(tr("Qoldiriş"), id: "keep", isQuiet: true) { model.askToErase(false) }.frame(width: 74)
-                        button(BarText.erase, id: "erase") { model.eraseCleaned() }
+                if stage.isWork {
+                    if stage != .returning { button(tr("Töxtatiş"), isQuiet: true) { model.stopCleaning() }.disabled(model.isStopping) }
+                } else if let out, out.freed > 0 || model.binned > 0 {
+                    Text(out.freed > 0 ? tr("\(Format.size(out.freed)) böşadi") : tr("Savatga köçirildi")).font(.panelText).paint(.soft).line().frame(maxWidth: .infinity, alignment: .leading)
+                } else if model.found > 0 {
+                    let run = { @MainActor in model.showFound() }
+                    Button(action: run) {
+                        HStack(spacing: 7) { Image(systemName: "chevron.left").font(.system(size: 10, weight: .semibold)); Text(tr("\(Format.size(model.found)) keraksiz")) }
                     }
-                case .returning: EmptyView()
-                case .freed(let b): Text(tr("\(Format.size(b)) böşadi")).font(.panelText).paint(.soft).line().frame(maxWidth: .infinity, alignment: .leading)
-                }
+                    .buttonStyle(PanelButton()).place("clean", corner: 11, gap: 1, run: run)
+                } else { button(tr("Tekşiriş"), isQuiet: true) { model.look() } }
             }
             .foot(152)
         }
     }
     private var title: String {
         switch model.stage {
-        case .idle, .freed: tr("Disk")
-        case .moving: tr("Savatga köçirilyapti")
-        case .erasing: tr("Öçirilyapti")
-        case .trashed(_, asks: true): tr("Qayta tiklab bölmaydi")
-        case .trashed, .returning: BarText.capital(tr("Savatda"))
+        case .idle, .returning, .done: tr("Disk")
+        case .looking: tr("Tekşirilmoqda")
+        case .cleaning: tr("Tozalanmoqda")
+        case .erasing: tr("Savatdan öçirilmoqda")
         }
     }
-    private func button(_ title: String, id: String = "clean", isQuiet: Bool = false, _ run: @escaping @MainActor () -> Void) -> some View {
-        Button(title, action: run).buttonStyle(PanelButton(isQuiet: isQuiet)).place(id, corner: 11, gap: 1, run: run)
+    private func button(_ title: String, isQuiet: Bool = false, _ run: @escaping @MainActor () -> Void) -> some View {
+        Button(title, action: run).buttonStyle(PanelButton(isQuiet: isQuiet)).place("clean", corner: 11, gap: 1, run: run)
+    }
+    /// The free room, and in the bar the part of the used one that can go. What lies in the Trash because of the panel takes up room too.
+    @ViewBuilder private var room: some View {
+        if let d = model.disk {
+            let free = Format.parts(d.free), isTight = model.isDiskTight, total = Double(max(1, d.total)), used = Double(d.used) / total
+            let can = min(used, Double((model.stage.outcome == nil ? model.found : 0) + model.binned) / total)
+            BlockFigure(text: free.number, value: Double(d.free), unit: " " + free.unit, word: tr("böş"), ink: isTight ? .lowText : .text).frame(height: 30).at(14, 30)
+            HStack(spacing: 0) {
+                Rectangle().fill(Ink.fill).frame(width: 156 * (used - can))
+                Rectangle().fill(Ink.free).frame(width: 156 * can)
+                Spacer(minLength: 0)
+            }
+            .modifier(Bar(value: [used, can]))
+        }
+    }
+    /// One piece of the bar for each section.
+    @ViewBuilder private func looking(_ l: QuickLook) -> some View {
+        let size = Format.size(l.found)
+        // Before anything is found it says how far it is.
+        BlockFigure(text: l.found > 0 ? tr("\(size) topildi") : "\(l.done.count) / \(l.places.count)", value: Double(l.found), size: 20).frame(height: 30).at(14, 30)
+        HStack(spacing: 3) { ForEach(l.places, id: \.self) { p in Rectangle().fill(l.done.contains(p) ? Ink.free : .track) } }.modifier(Bar(value: [Double(l.done.count)], isParted: true))
     }
     @ViewBuilder private func progress(_ done: Int64, _ total: Int64) -> some View {
         let all = Format.parts(total), share = min(1, Double(done) / Double(max(1, total)))
-        BlockFigure(text: BarText.part(done, of: total), value: Double(done), unit: " / \(all.number) \(all.unit)").frame(height: 30).at(14, 30)
-        Rectangle().fill(Ink.track).overlay(alignment: .leading) { Rectangle().fill(Ink.free).frame(width: 156 * share) }
-            .frame(width: 156, height: 24).clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-            .animation(.linear(duration: 0.28), value: share).accessibilityHidden(true).at(14, 68)
+        BlockFigure(text: BarText.part(done, of: total), value: Double(done), unit: " / \(all.number) \(all.unit)", size: 20).frame(height: 30).at(14, 30)
+        HStack(spacing: 0) { Rectangle().fill(Ink.free).frame(width: 156 * share); Spacer(minLength: 0) }.modifier(Bar(value: [share]))
+    }
+    private struct Bar: ViewModifier {
+        let value: [Double]
+        var isParted = false
+        func body(content: Content) -> some View {
+            content.frame(width: 156, height: 24).background(isParted ? AnyShapeStyle(.clear) : AnyShapeStyle(Ink.track)).clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .animation(.panelBar, value: value).accessibilityHidden(true).at(14, 68)
+        }
     }
 }
 
