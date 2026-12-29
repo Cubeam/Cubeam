@@ -11,6 +11,8 @@ public struct FinishedWork: Sendable, Equatable, Codable, Identifiable {
     /// Why it stays. Whatever is not known for sure is a reason too.
     public enum Stay: Sendable, Equatable, Codable {
         case working, locked, unsaved(Int), onlyCommits(Int), unfinishedMerge, nested, noPull, unreadable
+        /// macOS starts something in it from this launch file.
+        case launched(String)
     }
     /// A file or a folder that is nowhere else and too large to be laid aside in passing.
     public struct OnlyHere: Sendable, Equatable, Codable {
@@ -234,6 +236,7 @@ public struct FinishedJudge: Sendable {
         w.stay = nil
         w.lastTouched = scanner.lastActivity(url)
         if listed.locked { return stays(.locked) }
+        if let agent = LaunchNeeds(workspace).agent(needing: url) { return stays(.launched(agent)) }
         guard w.stage != nil else { return stays(.noPull) }
         do {
             let status = try git.run(["status", "--porcelain", "-z", "--untracked-files=normal", "--ignore-submodules=none"], in: url).split(separator: "\0").count

@@ -213,16 +213,12 @@ public struct ProjectScanner: Sendable {
 
     /// Everything on this Mac that may need a project, asked once for all of them.
     private struct World {
-        var busy: [String], open: OpenFiles, agents: [(name: String, text: String)], leaning: [(repository: String, on: String)]
+        var busy: [String], open: OpenFiles, needs: LaunchNeeds, leaning: [(repository: String, on: String)]
 
         init(_ workspace: Workspace, repositories: [URL]) {
             busy = WorktreeScanner.workingDirectories()
             open = .now()
-            let folder = workspace.library.appending(path: "LaunchAgents")
-            agents = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []).filter { $0.pathExtension == "plist" }.compactMap { url in
-                guard let data = try? Data(contentsOf: url), let list = try? PropertyListSerialization.propertyList(from: data, format: nil) else { return nil }
-                return (url.deletingPathExtension().lastPathComponent, String(describing: list))
-            }
+            needs = LaunchNeeds(workspace)
             // A clone made with `--shared` keeps no history of its own.
             leaning = repositories.flatMap { r in
                 ((try? String(contentsOf: r.appending(path: ".git/objects/info/alternates"), encoding: .utf8)) ?? "").split(separator: "\n").map { (r.path, String($0)) }
@@ -232,7 +228,7 @@ public struct ProjectScanner: Sendable {
         func obstacle(to folder: URL) -> Phrase? {
             let real = SafetyGuard.canonical(folder).path, inside = real + "/"
             if ProjectScanner.isInUse(folder, busy: busy, open: open) { return ProjectScanner.inUse }
-            if let agent = agents.first(where: { $0.text.contains(inside) || $0.text.contains(folder.path + "/") }) { return "macOS tomonidan işlatiladi: \(agent.name)" }
+            if let agent = needs.agent(needing: folder) { return "macOS tomonidan işlatiladi: \(agent)" }
             if let other = leaning.first(where: { $0.on.hasPrefix(inside) && !$0.repository.hasPrefix(inside) && $0.repository != folder.path }) {
                 return "Git tarixi boşqa loyihaga kerak: \((other.repository as NSString).lastPathComponent)"
             }

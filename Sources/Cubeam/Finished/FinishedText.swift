@@ -61,6 +61,7 @@ enum FinishedText {
         switch w.stay {
         case .working: tr("Agent hozir işlayapti")
         case .locked: tr("Git uni qulflagan")
+        case .launched(let name): tr("macOS tomonidan işlatiladi: \(name)")
         case .unsaved(let n): tr("\(n) ta fayl saqlanmagan")
         case .onlyCommits(let n): tr("\(n) ta commit faqat şu yerda")
         case .unfinishedMerge: tr("Merge yarim yölda")

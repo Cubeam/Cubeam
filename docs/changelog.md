@@ -1,5 +1,8 @@
 # Tarix
 
+## Keyingi versiya
+- macOS oʻzi ishga tushiradigan skript turgan loyiha nusxasi tugagan deb hisoblanmaydi va taklif qilinmaydi, qatorida sababi yoziladi. Oldin u merge boʻlsa oʻchirilardi va macOS yoʻq skriptni ishga tushirishga urinaverardi.
+
 ## 0.24.1 (2026-12-29)
 - 0.24.0 ga oʻtganda toʻliq disk ruxsati roʻyxatida "MoveIn" degan notanish qator chiqardi: bu Cubeamʼning eski identifikatoridagi qator, macOS uni ichki yordamchining nomi bilan koʻrsatgan. Endi yordamchi uni oʻzi olib tashlaydi, qolib ketsa, nomi "Cubeam (eski)".
 
