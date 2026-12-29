@@ -193,7 +193,7 @@
           <button type="button" aria-pressed="true" data-ask="room">I need 50 GB for a video</button>
           <button type="button" aria-pressed="false" data-ask="slow">Why is my Mac slow?</button>
         </div>
-        <p class="aside">Still on trial. It needs your own Claude, OpenAI or Gemini key. The assistant is sent only names of folders and apps, sizes and dates, and you see the list before it goes.</p>
+        <p class="aside">Cubeam answers many questions itself, with no key and no internet. For harder ones you connect your own Claude, OpenAI or Gemini key, and that part is still on trial. The AI is sent only the names, sizes, dates and state of folders and apps, and you see the list before it goes.</p>
       </article>
     </div>
   </section>
@@ -231,6 +231,7 @@
           <button type="button" class="row" aria-pressed="false" data-sign="dead" data-mb="2500"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Simulators that cannot open</b><small>Their system is gone</small></span><em>2.5 GB</em></button>
           <div class="bar"><p aria-live="polite"><b data-sum>12.4 GB selected</b><small data-count>2, to the Trash first</small></p><button type="button" class="glaze small" data-clean>To the Trash</button></div>
         </div>
+        <p class="aside">Docker leftovers and iOS simulator systems do not go to the Trash, they are erased at once. That is why they are never ticked beforehand.</p>
       </article>
 
       <article data-step="freezer" id="freezer">
@@ -249,18 +250,22 @@
   <section class="menu" id="menyu">
     <div class="words">
       <h2>Why has my Mac slowed down?</h2>
-      <p>The panel in the menu bar names the reason in one sentence. The orange line on the graph is when the Mac froze: press it to see which program was keeping it busy.</p>
+      <p>The panel in the menu bar names the reason in one sentence. The orange mark on the graph is when the Mac froze: press it to see which program was keeping it busy.</p>
       <dl class="kinds">
-        <div><dt>Processor, memory, disk, battery, internet</dt><dd>Each is a piece of the cube. Press it for the details</dd></div>
+        <div><dt>Processor, memory, disk, battery, internet</dt><dd>Press a tile and the details open beside it</dd></div>
         <div><dt>Forgotten servers</dt><dd>See which port has been idle and for how many days, and stop it right there</dd></div>
         <div><dt>Device charge, internet speed</dt><dd>Shows the charge of your mouse and headphones, measures the speed, keeps the Mac awake as long as you need</dd></div>
+        <div><dt>Not needed? It can be turned off</dt><dd>The panel appears when Cubeam first opens and stays when the window is closed. It is turned off in Settings, under “Menu bar”</dd></div>
       </dl>
     </div>
-    <div class="desk">
-      <div class="popover" id="popover">
-        <img src="../img/panel/en/mac-light.webp" width="400" height="608" loading="lazy" alt="The menu bar panel: Xcode froze the Mac 20 seconds ago. In the middle a cube: processor, internet, memory, battery and disk. Below, a graph of the last minutes and a Take a look button.">
+    <div class="desk" id="desk">
+      <div class="panels">
+        <div class="side" id="side" aria-live="polite"></div>
+        <div class="popover" id="popover">
+          <img src="../img/panel/en/mac-light.webp" width="400" height="630" loading="lazy" alt="The menu bar panel. At the top it says “Xcode froze the Mac”. Below are tiles: processor 19%, 11.5 GB of memory in use, 78 GB of disk free, device charge, internet and projects.">
+        </div>
       </div>
-      <p class="hint" data-tip>Press any piece of the cube or the “Take a look” button</p>
+      <p class="hint">Press any tile</p>
     </div>
   </section>
 
@@ -269,9 +274,9 @@
       <h2>Don’t worry about deleting the wrong thing</h2>
       <dl>
         <div><dt>Anything doubtful stays unticked</dt><dd>If there is unsaved work or a one-of-a-kind file inside, the reason is written next to it. The choice is yours.</dd></div>
-        <div><dt>Everything goes to the Trash first</dt><dd>You can stop a cleanup halfway. Changed your mind? “Bring back” returns everything to its place.</dd></div>
-        <div><dt>Erasing for good is a separate question</dt><dd>Even then only what Cubeam moved is deleted. The other files in your Trash are left alone.</dd></div>
-        <div><dt>Your files stay on the Mac</dt><dd>It goes online only to check for a new version, when you open the Internet page of the panel, use the assistant with your own key, or send us feedback. If you agree, it also sends anonymous data once a day.</dd></div>
+        <div><dt>Files go to the Trash first</dt><dd>Changed your mind? “Bring back” returns them to their place. Erasing from the Trash is a separate question, and your other files there are left alone.</dd></div>
+        <div><dt>What is erased at once is named beforehand</dt><dd>If you ask the assistant for “50 GB of room”, temporary files that apps make again are erased for good after one confirmation. Docker leftovers and simulator systems do not go to the Trash either. If turned on in Settings, project copies whose work is already on GitHub are erased too, and can be brought back within 30 days.</dd></div>
+        <div><dt>Your files stay on the Mac</dt><dd>Cubeam goes online to check for a new version, to test the connection while the menu bar panel is open, when you use the assistant with your own key, or when you send us feedback. If you agree, it also sends anonymous data once a day. <a href="privacy/">The full list</a></dd></div>
       </dl>
     </section>
 

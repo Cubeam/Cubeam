@@ -204,9 +204,9 @@ Mac nega sekin?
 Почему Mac тормозит?
 Why is my Mac slow?
 
-Sinov bosqiçida. Öz Claude, OpenAI yoki Gemini kalitingiz kerak. Yordamçiga faqat papka va ilova nomlari, hajmi va sanasi boradi, röyxatni yuborişdan oldin körasiz.
-Функция пока пробная. Нужен ваш ключ Claude, OpenAI или Gemini. Помощник получает только названия папок и приложений, размеры и даты, список вы видите до отправки.
-Still on trial. It needs your own Claude, OpenAI or Gemini key. The assistant is sent only names of folders and apps, sizes and dates, and you see the list before it goes.
+Köp savolga Cubeam özi, kalitsiz va internetsiz javob beradi. Murakkabi uçun öz Claude, OpenAI yoki Gemini kalitingizni ulaysiz, bu qismi hali sinovda. AIʼga faqat papka va ilovalarning nomi, hajmi, sanasi va holati boradi, röyxatni yuborişdan oldin körasiz.
+На многие вопросы Cubeam отвечает сам, без ключа и интернета. Для сложных подключается ваш ключ Claude, OpenAI или Gemini, эта часть пока пробная. ИИ получает только названия, размеры, даты и состояние папок и приложений, список вы видите до отправки.
+Cubeam answers many questions itself, with no key and no internet. For harder ones you connect your own Claude, OpenAI or Gemini key, and that part is still on trial. The AI is sent only the names, sizes, dates and state of folders and apps, and you see the list before it goes.
 
 Mac nega sekinlaşdi?
 Почему Mac стал медленным?
@@ -236,17 +236,21 @@ Içida saqlanmagan iş yoki noyob fayl bölsa, yonida sababi yoziladi. Tanlov si
 Если внутри есть несохранённая работа или единственный экземпляр файла, рядом написана причина. Выбор остаётся за вами.
 If there is unsaved work or a one-of-a-kind file inside, the reason is written next to it. The choice is yours.
 
-Hammasi avval Savatga köçadi
-Всё сначала попадает в Корзину
-Everything goes to the Trash first
+Fayllar avval Savatga köçadi
+Файлы сначала попадают в Корзину
+Files go to the Trash first
 
-Tozalaşni yarmida töxtatsa ham böladi. Fikringizdan qaytsangiz, “Qaytariş” tugmasi hammasini joyiga qöyadi.
-Очистку можно остановить на полпути. Передумали? Кнопка «Вернуть» положит всё на место.
-You can stop a cleanup halfway. Changed your mind? “Bring back” returns everything to its place.
+Fikringizdan qaytsangiz, “Qaytariş” tugmasi ularni joyiga qöyadi. Savatdan öçiriş alohida söraladi, u yerdagi boşqa fayllaringizga tegilmaydi.
+Передумали? Кнопка «Вернуть» положит их на место. Удаление из Корзины подтверждается отдельно, остальные ваши файлы там не трогаются.
+Changed your mind? “Bring back” returns them to their place. Erasing from the Trash is a separate question, and your other files there are left alone.
 
-Butunlay öçiriş alohida söraladi
-Удаление навсегда подтверждается отдельно
-Erasing for good is a separate question
+Töliq röyxati
+Полный список
+The full list
+
+Darhol öçadigani oldindan aytiladi
+О том, что удаляется сразу, сказано заранее
+What is erased at once is named beforehand
 
 Yuklab olingan faylni oçing.
 Откройте скачанный файл.
@@ -324,9 +328,9 @@ Yana %@ ta
 Ещё %1
 %1 more
 
-Orqaga
-Назад
-Back
+Yopiş
+Закрыть
+Close
 
 Disk
 Диск
@@ -340,21 +344,21 @@ Protsessor
 Процессор
 Processor
 
-Batareya
-Батарея
-Battery
+Qurilmalar
+Устройства
+Devices
 
 Loyihalar
 Проекты
 Projects
 
-Protsessor: 13% band. Grafikda Mac qotgan payt belgilangan, pastda hozir eng köp işlatayotgan ilovalar.
-Процессор: занят на 13%. На графике отмечен момент зависания, ниже приложения, которые нагружают его сейчас.
-Processor: 13% busy. The graph marks the moment the Mac froze, and below are the busiest apps right now.
+Protsessor: 19% band. Grafikda Xcode Macʼni 12 soniya qotirgan payt belgilangan, pastda öşanda eng köp işlatgan ilovalar: Xcode 74%, Safari 7%, Music 6%.
+Процессор: занят на 19%. На графике отмечено, как Xcode подвесил Mac на 12 секунд, ниже приложения, которые нагружали его в тот момент: Xcode 74%, Safari 7%, Music 6%.
+Processor: 19% busy. The graph marks the 12 seconds when Xcode froze the Mac, and below are the busiest apps at that moment: Xcode 74%, Safari 7%, Music 6%.
 
-Loyihalar: har biri qança xotira olgani va oçiq portlar. 5173-port 3 kundan beri bekor, uni töxtatiş tugmasi bor.
-Проекты: сколько памяти занял каждый и открытые порты. Порт 5173 простаивает 3 дня, рядом кнопка, чтобы его остановить.
-Projects: how much memory each one takes, and the open ports. Port 5173 has been idle for 3 days, with a button to stop it.
+Loyihalar: har biri qança xotira olgani va oçiq portlar, yonida töxtatiş tugmasi.
+Проекты: сколько памяти занял каждый и открытые порты, рядом кнопка, чтобы остановить.
+Projects: how much memory each one takes and the open ports, with a button to stop them.
 
 Yakşanba kuni
 В воскресенье
@@ -549,18 +553,6 @@ Free space
 Ру
 
 En
-
-Oşa paytni köriş
-Показать этот момент
-Show that moment
-
-Hozirga qaytiş
-К текущему моменту
-Back to now
-
-22 soniya oldin Mac 3 soniya qotgan edi. Protsessorni band qilganlar: Xcode 68%, Safari 9%, ekran xizmati 6%.
-22 секунды назад Mac завис на 3 секунды. Процессор занимали Xcode 68%, Safari 9% и служба экрана 6%.
-22 seconds ago the Mac froze for 3 seconds. The processor was busy with Xcode 68%, Safari 9% and the screen service 6%.
 
 Cubeam: Mac uçun bepul tozalaş ilovasi
 Cubeam: бесплатная программа для очистки Mac
@@ -776,37 +768,53 @@ Muzlatilgan fayl asli bilan baytma-bayt soliştiriladi, faqat hammasi mos kelsa,
 Замороженный файл сверяется с оригиналом байт за байтом, и только если всё совпало, оригинал уходит в Корзину. Открыть его можно и без Cubeam.
 The frozen file is compared with the original byte by byte, and only if everything matches does the original go to the Trash. You can open it without Cubeam too.
 
-Menyu qatoridagi panel sababini bir gap bilan aytadi. Grafikdagi töq sariq çiziq Mac qotgan payt: bossangiz, öşanda uni qaysi dastur band qilgani çiqadi.
-Панель в строке меню называет причину одной фразой. Оранжевая черта на графике — момент, когда Mac завис: нажмите и увидите, какая программа его тогда заняла.
-The panel in the menu bar names the reason in one sentence. The orange line on the graph is when the Mac froze: press it to see which program was keeping it busy.
+Menyu qatoridagi panel sababini bir gap bilan aytadi. Grafikdagi töq sariq belgi Mac qotgan payt: bossangiz, öşanda uni qaysi dastur band qilgani çiqadi.
+Панель в строке меню называет причину одной фразой. Оранжевая метка на графике — момент, когда Mac завис: нажмите и увидите, какая программа его тогда заняла.
+The panel in the menu bar names the reason in one sentence. The orange mark on the graph is when the Mac froze: press it to see which program was keeping it busy.
 
 Protsessor, xotira, disk, batareya, internet
 Процессор, память, диск, батарея, интернет
 Processor, memory, disk, battery, internet
 
-Har biri kubning bir bölagi. Bosing, içida batafsili
-Каждый — часть куба. Нажмите, внутри подробности
-Each is a piece of the cube. Press it for the details
+Katak bosilsa, yonida batafsili oçiladi
+Нажмите на плитку, и рядом откроются подробности
+Press a tile and the details open beside it
 
 Siçqonça va quloqçin quvvatini körsatadi, tezlikni ölçaydi, Macʼni kerakli vaqtgaça uxlatmay turadi
 Показывает заряд мыши и наушников, измеряет скорость, не даёт Mac уснуть, сколько нужно
 Shows the charge of your mouse and headphones, measures the speed, keeps the Mac awake as long as you need
 
-Kubning istalgan bölagini yoki “Köriş” tugmasini bosing
-Нажмите на любую часть куба или на кнопку «Посмотреть»
-Press any piece of the cube or the “Take a look” button
+Istalgan katakni bosing
+Нажмите на любую плитку
+Press any tile
 
-Şunda ham faqat Cubeam köçirgan narsalar öçadi. Savatdagi boşqa fayllaringizga tegilmaydi.
-И даже тогда удаляется только то, что переместил Cubeam. Остальные файлы в Корзине не трогаются.
-Even then only what Cubeam moved is deleted. The other files in your Trash are left alone.
+Docker qoldiqlari va iOS simulyatori tizimi Savatga tuşmaydi, darhol öçadi. Şuning uçun ular belgilanmagan turadi.
+Остатки Docker и системы симулятора iOS не попадают в Корзину, а удаляются сразу. Поэтому они не отмечены заранее.
+Docker leftovers and iOS simulator systems do not go to the Trash, they are erased at once. That is why they are never ticked beforehand.
+
+Kerak bölmasa, öçiriladi
+Не нужна? Её можно выключить
+Not needed? It can be turned off
+
+Panel Cubeam birinçi oçilganda paydo böladi, oyna yopilsa ham qoladi. Sozlamalarning “Menyu qatori” bölimida öçirsa böladi
+Панель появляется при первом запуске Cubeam и остаётся, когда окно закрыто. Выключается в настройках, в разделе «Строка меню»
+The panel appears when Cubeam first opens and stays when the window is closed. It is turned off in Settings, under “Menu bar”
+
+Mac nega qotgani
+Почему Mac завис
+Why the Mac froze
+
+Yordamçidan “50 GB joy kerak” deb sörasangiz, qayta yaratiladigan vaqtinça fayllar bitta tasdiqdan keyin butunlay öçadi. Docker qoldiqlari va simulyator tizimi ham Savatga tuşmaydi. Sozlamada yoqilsa, işi GitHubʼga yetgan loyiha nusxalari ham öçadi, ular 30 kun içida qaytariladi.
+Если попросить помощника «нужно 50 ГБ», временные файлы, которые создаются заново, удаляются насовсем после одного подтверждения. Остатки Docker и системы симулятора тоже не попадают в Корзину. Если включить это в настройках, удаляются и копии проектов, работа которых уже на GitHub, вернуть их можно в течение 30 дней.
+If you ask the assistant for “50 GB of room”, temporary files that apps make again are erased for good after one confirmation. Docker leftovers and simulator systems do not go to the Trash either. If turned on in Settings, project copies whose work is already on GitHub are erased too, and can be brought back within 30 days.
 
 Fayllaringiz Macʼda qoladi
 Файлы остаются на Mac
 Your files stay on the Mac
 
-Internetga faqat şunda çiqadi: yangi versiyani tekşirganda, panelda Internet bölimini oçganingizda, yordamçini öz kalitingiz bilan işlatganingizda yoki bizga fikr yozganingizda. Rozi bölsangiz, kuniga bir marta anonim maʼlumot ham yuboradi.
-В интернет выходит только в этих случаях: проверяет новую версию, вы открыли раздел «Интернет» в панели, пользуетесь помощником со своим ключом или пишете нам отзыв. Если вы согласитесь, раз в день отправляет и анонимные данные.
-It goes online only to check for a new version, when you open the Internet page of the panel, use the assistant with your own key, or send us feedback. If you agree, it also sends anonymous data once a day.
+Cubeam internetga yangi versiyani tekşirganda, menyu paneli oçiq payt aloqani tekşirganda, yordamçini öz kalitingiz bilan işlatganingizda yoki bizga fikr yozganingizda çiqadi. Rozi bölsangiz, kuniga bir marta anonim maʼlumot ham yuboradi.
+Cubeam выходит в интернет, когда проверяет новую версию, когда при открытой панели меню проверяет связь, когда вы пользуетесь помощником со своим ключом или пишете нам отзыв. Если вы согласитесь, раз в день отправляет и анонимные данные.
+Cubeam goes online to check for a new version, to test the connection while the menu bar panel is open, when you use the assistant with your own key, or when you send us feedback. If you agree, it also sends anonymous data once a day.
 
 Macʼingizni tekşirib köring
 Проверьте свой Mac
@@ -830,9 +838,9 @@ Cubeam oynasi: AI agentlar qoldirgan fayllar röyxati, har birining sababi, sana
 Окно Cubeam: список файлов, оставленных ИИ-агентами, у каждого причина, дата и размер. Внизу кнопка «В Корзину».
 The Cubeam window: a list of files left by AI agents, each with its reason, date and size. A To the Trash button at the bottom.
 
-Menyu qatoridagi panel: Xcode Macʼni 20 soniya oldin qotirgan. Örtada kub: protsessor, internet, xotira, batareya va disk. Pastda oxirgi daqiqalar grafigi va Köriş tugmasi.
-Панель в строке меню: 20 секунд назад Xcode подвесил Mac. В центре куб: процессор, интернет, память, батарея и диск. Внизу график последних минут и кнопка «Посмотреть».
-The menu bar panel: Xcode froze the Mac 20 seconds ago. In the middle a cube: processor, internet, memory, battery and disk. Below, a graph of the last minutes and a Take a look button.
+Menyu qatoridagi panel. Tepasida “Xcode Macʼni qotirdi” deb yozilgan. Pastda kataklar: protsessor 19%, xotira 11,5 GB band, disk 78 GB böş, qurilmalar quvvati, internet va loyihalar.
+Панель в строке меню. Вверху написано: «Mac завис из-за Xcode». Ниже плитки: процессор 19%, занято 11,5 ГБ памяти, свободно 78 ГБ на диске, заряд устройств, интернет и проекты.
+The menu bar panel. At the top it says “Xcode froze the Mac”. Below are tiles: processor 19%, 11.5 GB of memory in use, 78 GB of disk free, device charge, internet and projects.
 
 Loyiha nusxasi
 Копия проекта
@@ -874,21 +882,21 @@ Internet
 Интернет
 Internet
 
-Disk: 412 GB böş, şunday ketsa 3 oyda töladi. Ortiqça fayllar 16,4 GB, Savatda 12 GB.
-Диск: свободно 412 ГБ, такими темпами заполнится за 3 месяца. Лишнего 16,4 ГБ, в Корзине 12 ГБ.
-Disk: 412 GB free, at this rate full in 3 months. 16.4 GB can go, 12 GB is in the Trash.
+Disk: 78 GB böş, şunday ketsa 63 kunda töladi. Ortiqça 32,5 GB, Savatda 3,2 GB.
+Диск: свободно 78 ГБ, такими темпами заполнится за 63 дня. Лишнего 32,5 ГБ, в Корзине 3,2 ГБ.
+Disk: 78 GB free, full in 63 days at this pace. 32.5 GB is extra, 3.2 GB is in the Trash.
 
-Xotira: 16 GB dan 8 GB böş, yetarli.
-Память: свободно 8 ГБ из 16, хватает.
-Memory: 8 of 16 GB free, enough.
+Xotira: 11,5 GB band. Eng köp olganlari Claude Code, Safari va Xcode. Bekor turgan ilovalarda 1,9 GB.
+Память: занято 11,5 ГБ. Больше всего у Claude Code, Safari и Xcode. В простаивающих приложениях 1,9 ГБ.
+Memory: 11.5 GB in use. Claude Code, Safari and Xcode take the most. Idle apps hold 1.9 GB.
 
-Batareya: 73%. Siçqonça 41%, AirPods Pro 64%. Music Macʼni uxlatmayapti.
-Батарея: 73%. Мышь 41%, AirPods Pro 64%. Music не даёт Mac уснуть.
-Battery: 73%. Mouse 41%, AirPods Pro 64%. Music is keeping the Mac awake.
+Qurilmalar: Mac 84%, AirPods Pro 64%, siçqonça 41%. Pastda batareyani eng köp sarflagan ilovalar.
+Устройства: Mac 84%, AirPods Pro 64%, мышь 41%. Ниже приложения, которые больше всего расходуют батарею.
+Devices: Mac 84%, AirPods Pro 64%, mouse 41%. Below, the apps that used the battery most.
 
-Internet: tezlik, lokal va taşqi IP, Wi-Fi, VPN va tezlikni ölçaş tugmasi.
-Интернет: скорость, локальный и внешний IP, Wi-Fi, VPN и кнопка измерения скорости.
-Internet: speed, local and external IP, Wi-Fi, VPN and a button to measure the speed.
+Internet: uy tarmoğida qaysi ilova qança olgani, bugun va şu oy, lokal va taşqi IP.
+Интернет: сколько трафика ушло у каждого приложения в домашней сети сегодня и за месяц, локальный и внешний IP.
+Internet: how much each app used on the home network, today and this month, plus the local and public IP.
 
 Cubeam: maxfiylik siyosati
 Cubeam: политика конфиденциальности
@@ -902,9 +910,9 @@ Fayllaringiz Macʼda qoladi. Internetga nima, qaçon va nima uçun yuborilişi �
 Ваши файлы остаются на Mac. Здесь написано, что, когда и зачем отправляется в интернет.
 Your files stay on your Mac. This page says what is sent to the internet, when and why.
 
-2026-yil 29-dekabr, uçinçi tahrir. Cubeam 0.21.0 va undan yangi versiyalar uçun.
-29 декабря 2026 года, третья редакция. Для Cubeam 0.21.0 и более новых версий.
-29 December 2026, third edition. For Cubeam 0.21.0 and later.
+2026-yil 29-dekabr, törtinçi tahrir. Cubeam 0.21.0 va undan yangi versiyalar uçun.
+29 декабря 2026 года, четвёртая редакция. Для Cubeam 0.21.0 и новее.
+29 December 2026, fourth edition. For Cubeam 0.21.0 and later.
 
 Savol bölsa
 Если есть вопросы
@@ -1062,25 +1070,29 @@ Yangi versiya
 Новая версия
 A new version
 
-Cubeam oçilganda va oçiq turganda kuniga bir marta GitHubʼdan yangi versiya bor-yöqligi tekşiriladi.
-При открытии и раз в день, пока Cubeam открыт, на GitHub проверяется, есть ли новая версия.
-When it opens, and once a day while it stays open, Cubeam checks GitHub for a new version.
+Cubeam oçilganda va oçiq turganda kuniga bir marta cubeam.app dan yangi versiya bor-yöqligi tekşiriladi. Örnatişga rozi bölsangiz, fayl GitHubʼdan yuklanadi. 0.21.0 versiya GitHubʼning özidan tekşiradi.
+При открытии и раз в день, пока Cubeam открыт, на cubeam.app проверяется, есть ли новая версия. Если вы согласитесь её установить, файл загружается с GitHub. Версия 0.21.0 проверяет на самом GitHub.
+When it opens, and once a day while it stays open, Cubeam checks cubeam.app for a new version. If you agree to install it, the file is downloaded from GitHub. Version 0.21.0 checks GitHub itself.
 
-Menyu panelidagi Internet bölimi
-Раздел «Интернет» в панели меню
-The Internet page of the menu bar panel
+Menyu paneli
+Панель меню
+The menu bar panel
 
-Bölim oçilganda taşqi IP manzil ipify.org saytidan söraladi. Tezlik esa faqat tugma bosilganda, Apple xizmati orqali ölçanadi.
-При открытии раздела внешний IP-адрес запрашивается у ipify.org. Скорость измеряется только по нажатию кнопки, через службу Apple.
-When the page is opened, the public IP address is asked from ipify.org. Speed is measured only when the button is pressed, through a service of Apple.
+Panel oçiq turganda aloqa bor-yöqligini biliş uçun Appleʼning captive.apple.com manziliga ulanib köriladi. U javob bermasa, www.apple.com va 1.1.1.1 ham tekşiriladi. Hisobingiz va Mac haqida heç narsa yuborilmaydi.
+Пока панель открыта, она проверяет, есть ли связь: подключается к captive.apple.com, это адрес Apple. Если он не отвечает, проверяются www.apple.com и 1.1.1.1. О вашей учётной записи и Mac ничего не отправляется.
+While the panel is open, it checks whether there is a connection by reaching captive.apple.com, an address of Apple. If that does not answer, www.apple.com and 1.1.1.1 are tried too. Nothing about your account or your Mac is sent.
+
+Internet bölimi oçilganda taşqi IP manzil ipify.org saytidan söraladi. Tezlik esa faqat tugma bosilganda, Apple xizmati orqali ölçanadi.
+При открытии раздела «Интернет» внешний IP-адрес запрашивается у ipify.org. Скорость измеряется только по нажатию кнопки, через службу Apple.
+When the Internet page is opened, the public IP address is asked from ipify.org. Speed is measured only when the button is pressed, through a service of Apple.
 
 AI yordamçi
 ИИ-помощник
 The AI assistant
 
-Öz kalitingizni ulasangiz, savolingiz, papka va ilovalarning nomi, hajmi, sanasi va holati Anthropic, OpenAI yoki Googleʼga yuboriladi. Röyxat yuborişdan oldin körsatiladi, kalit faqat Macʼda saqlanadi.
-Если подключить свой ключ, ваш вопрос, названия папок и приложений, их размер, даты и состояние отправляются в Anthropic, OpenAI или Google. Список показывается до отправки, ключ хранится только на Mac.
-If you connect your own key, your question and the names, sizes, dates and state of folders and apps are sent to Anthropic, OpenAI or Google. The list is shown before it is sent, and the key is kept only on the Mac.
+Kalitsiz javoblar Macʼning özida tayyorlanadi. Öz kalitingizni ulasangiz, savolingiz, papka va ilovalarning nomi, hajmi, sanasi va holati Anthropic, OpenAI yoki Googleʼga yuboriladi. Röyxat yuborişdan oldin körsatiladi, kalit faqat Macʼda saqlanadi.
+Ответы без ключа готовятся на самом Mac. Если подключить свой ключ, ваш вопрос, названия папок и приложений, их размер, даты и состояние отправляются в Anthropic, OpenAI или Google. Список показывается до отправки, ключ хранится только на Mac.
+Answers without a key are made on the Mac itself. If you connect your own key, your question and the names, sizes, dates and state of folders and apps are sent to Anthropic, OpenAI or Google. The list is shown before it is sent, and the key is kept only on the Mac.
 
 Dasturçi loyihalari
 Проекты разработчика

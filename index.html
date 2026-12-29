@@ -193,7 +193,7 @@
           <button type="button" aria-pressed="true" data-ask="room">Videoga 50 GB joy kerak</button>
           <button type="button" aria-pressed="false" data-ask="slow">Mac nega sekin?</button>
         </div>
-        <p class="aside">Sinov bosqiçida. Öz Claude, OpenAI yoki Gemini kalitingiz kerak. Yordamçiga faqat papka va ilova nomlari, hajmi va sanasi boradi, röyxatni yuborişdan oldin körasiz.</p>
+        <p class="aside">Köp savolga Cubeam özi, kalitsiz va internetsiz javob beradi. Murakkabi uçun öz Claude, OpenAI yoki Gemini kalitingizni ulaysiz, bu qismi hali sinovda. AIʼga faqat papka va ilovalarning nomi, hajmi, sanasi va holati boradi, röyxatni yuborişdan oldin körasiz.</p>
       </article>
     </div>
   </section>
@@ -231,6 +231,7 @@
           <button type="button" class="row" aria-pressed="false" data-sign="dead" data-mb="2500"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Oçilmaydigan simulyatorlar</b><small>Tizimi öçirilgan</small></span><em>2,5 GB</em></button>
           <div class="bar"><p aria-live="polite"><b data-sum>12,4 GB tanlandi</b><small data-count>2 ta, avval Savatga köçadi</small></p><button type="button" class="glaze small" data-clean>Savatga</button></div>
         </div>
+        <p class="aside">Docker qoldiqlari va iOS simulyatori tizimi Savatga tuşmaydi, darhol öçadi. Şuning uçun ular belgilanmagan turadi.</p>
       </article>
 
       <article data-step="freezer" id="freezer">
@@ -249,18 +250,22 @@
   <section class="menu" id="menyu">
     <div class="words">
       <h2>Mac nega sekinlaşdi?</h2>
-      <p>Menyu qatoridagi panel sababini bir gap bilan aytadi. Grafikdagi töq sariq çiziq Mac qotgan payt: bossangiz, öşanda uni qaysi dastur band qilgani çiqadi.</p>
+      <p>Menyu qatoridagi panel sababini bir gap bilan aytadi. Grafikdagi töq sariq belgi Mac qotgan payt: bossangiz, öşanda uni qaysi dastur band qilgani çiqadi.</p>
       <dl class="kinds">
-        <div><dt>Protsessor, xotira, disk, batareya, internet</dt><dd>Har biri kubning bir bölagi. Bosing, içida batafsili</dd></div>
+        <div><dt>Protsessor, xotira, disk, batareya, internet</dt><dd>Katak bosilsa, yonida batafsili oçiladi</dd></div>
         <div><dt>Unutilib qolgan serverlar</dt><dd>Qaysi port neça kundan beri bekor turganini körsatadi, şu yerning özida töxtatasiz</dd></div>
         <div><dt>Qurilmalar quvvati, internet tezligi</dt><dd>Siçqonça va quloqçin quvvatini körsatadi, tezlikni ölçaydi, Macʼni kerakli vaqtgaça uxlatmay turadi</dd></div>
+        <div><dt>Kerak bölmasa, öçiriladi</dt><dd>Panel Cubeam birinçi oçilganda paydo böladi, oyna yopilsa ham qoladi. Sozlamalarning “Menyu qatori” bölimida öçirsa böladi</dd></div>
       </dl>
     </div>
-    <div class="desk">
-      <div class="popover" id="popover">
-        <img src="img/panel/mac-light.webp" width="400" height="608" loading="lazy" alt="Menyu qatoridagi panel: Xcode Macʼni 20 soniya oldin qotirgan. Örtada kub: protsessor, internet, xotira, batareya va disk. Pastda oxirgi daqiqalar grafigi va Köriş tugmasi.">
+    <div class="desk" id="desk">
+      <div class="panels">
+        <div class="side" id="side" aria-live="polite"></div>
+        <div class="popover" id="popover">
+          <img src="img/panel/mac-light.webp" width="400" height="630" loading="lazy" alt="Menyu qatoridagi panel. Tepasida “Xcode Macʼni qotirdi” deb yozilgan. Pastda kataklar: protsessor 19%, xotira 11,5 GB band, disk 78 GB böş, qurilmalar quvvati, internet va loyihalar.">
+        </div>
       </div>
-      <p class="hint" data-tip>Kubning istalgan bölagini yoki “Köriş” tugmasini bosing</p>
+      <p class="hint">Istalgan katakni bosing</p>
     </div>
   </section>
 
@@ -269,9 +274,9 @@
       <h2>Adaşib öçirib yuborişdan qörqmang</h2>
       <dl>
         <div><dt>Şubhalisi belgilanmaydi</dt><dd>Içida saqlanmagan iş yoki noyob fayl bölsa, yonida sababi yoziladi. Tanlov sizga qoladi.</dd></div>
-        <div><dt>Hammasi avval Savatga köçadi</dt><dd>Tozalaşni yarmida töxtatsa ham böladi. Fikringizdan qaytsangiz, “Qaytariş” tugmasi hammasini joyiga qöyadi.</dd></div>
-        <div><dt>Butunlay öçiriş alohida söraladi</dt><dd>Şunda ham faqat Cubeam köçirgan narsalar öçadi. Savatdagi boşqa fayllaringizga tegilmaydi.</dd></div>
-        <div><dt>Fayllaringiz Macʼda qoladi</dt><dd>Internetga faqat şunda çiqadi: yangi versiyani tekşirganda, panelda Internet bölimini oçganingizda, yordamçini öz kalitingiz bilan işlatganingizda yoki bizga fikr yozganingizda. Rozi bölsangiz, kuniga bir marta anonim maʼlumot ham yuboradi.</dd></div>
+        <div><dt>Fayllar avval Savatga köçadi</dt><dd>Fikringizdan qaytsangiz, “Qaytariş” tugmasi ularni joyiga qöyadi. Savatdan öçiriş alohida söraladi, u yerdagi boşqa fayllaringizga tegilmaydi.</dd></div>
+        <div><dt>Darhol öçadigani oldindan aytiladi</dt><dd>Yordamçidan “50 GB joy kerak” deb sörasangiz, qayta yaratiladigan vaqtinça fayllar bitta tasdiqdan keyin butunlay öçadi. Docker qoldiqlari va simulyator tizimi ham Savatga tuşmaydi. Sozlamada yoqilsa, işi GitHubʼga yetgan loyiha nusxalari ham öçadi, ular 30 kun içida qaytariladi.</dd></div>
+        <div><dt>Fayllaringiz Macʼda qoladi</dt><dd>Cubeam internetga yangi versiyani tekşirganda, menyu paneli oçiq payt aloqani tekşirganda, yordamçini öz kalitingiz bilan işlatganingizda yoki bizga fikr yozganingizda çiqadi. Rozi bölsangiz, kuniga bir marta anonim maʼlumot ham yuboradi. <a href="privacy/">Töliq röyxati</a></dd></div>
       </dl>
     </section>
 

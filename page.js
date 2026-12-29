@@ -345,39 +345,47 @@ if (stage) {
   themed.push(fill);
 }
 
-// MARK: Menyu qatoridagi panel: ilovadan olingan rasmlar, kubning boʻlagi oʻz sahifasini ochadi
+// MARK: Menyu qatoridagi panel: ilovadan olingan rasmlar. Katak bosilsa, sahifasi yonida oçiladi, tor ekranda panelning ustida
 
 {
-  const box = $('#popover'), tip = $('[data-tip]'), W = 400, H = 608, home = $('img', box);
-  // Bosiladigan joylar: nomi, qaysi sahifa, chap, tepa, eni, boʻyi.
-  const NOW = [236, 514, 100, 46], SPOTS = {
-    mac: [[tr('Protsessor'), 'processor', 8, 190, 142, 104], [tr('Internet'), 'network', 250, 190, 144, 104], [tr('Xotira'), 'memory', 8, 297, 142, 98], [tr('Batareya'), 'battery', 250, 297, 144, 98], [tr('Disk'), 'disk', 147, 208, 106, 216], [tr('Oşa paytni köriş'), 'moment', 118, 512, 164, 50], [tr('Oşa paytni köriş'), 'moment', 296, 434, 46, 66]],
-    processor: [[tr('Loyihalar'), 'projects', 264, 450, 132, 48], [tr('Oşa paytni köriş'), 'moment', 326, 98, 46, 142]],
-  };
+  const desk = $('#desk'), box = $('#popover'), side = $('#side'), home = $('img', box), W = 400, H = 630;
+  // Kataklar: qaysi sahifa, nomi, chap, tepa, eni, boʻyi. Tepadagi gap ham protsessor sahifasini ochadi.
+  const SPOTS = [['processor', tr('Mac nega qotgani'), 14, 12, 330, 38], ['processor', tr('Protsessor'), 12, 58, 376, 134], ['memory', tr('Xotira'), 12, 200, 184, 152], ['disk', tr('Disk'), 204, 200, 184, 152], ['battery', tr('Qurilmalar'), 12, 360, 376, 78], ['network', tr('Internet'), 12, 446, 184, 138], ['projects', tr('Loyihalar'), 204, 446, 184, 138]];
+  const TALL = { processor: 585, memory: 513, disk: 630, battery: 586, network: 524, projects: 300 };
   const TOLD = {
-    moment: tr('22 soniya oldin Mac 3 soniya qotgan edi. Protsessorni band qilganlar: Xcode 68%, Safari 9%, ekran xizmati 6%.'),
-    disk: tr('Disk: 412 GB böş, şunday ketsa 3 oyda töladi. Ortiqça fayllar 16,4 GB, Savatda 12 GB.'), memory: tr('Xotira: 16 GB dan 8 GB böş, yetarli.'), processor: tr('Protsessor: 13% band. Grafikda Mac qotgan payt belgilangan, pastda hozir eng köp işlatayotgan ilovalar.'),
-    battery: tr('Batareya: 73%. Siçqonça 41%, AirPods Pro 64%. Music Macʼni uxlatmayapti.'), network: tr('Internet: tezlik, lokal va taşqi IP, Wi-Fi, VPN va tezlikni ölçaş tugmasi.'), projects: tr('Loyihalar: har biri qança xotira olgani va oçiq portlar. 5173-port 3 kundan beri bekor, uni töxtatiş tugmasi bor.'),
+    processor: tr('Protsessor: 19% band. Grafikda Xcode Macʼni 12 soniya qotirgan payt belgilangan, pastda öşanda eng köp işlatgan ilovalar: Xcode 74%, Safari 7%, Music 6%.'),
+    memory: tr('Xotira: 11,5 GB band. Eng köp olganlari Claude Code, Safari va Xcode. Bekor turgan ilovalarda 1,9 GB.'), disk: tr('Disk: 78 GB böş, şunday ketsa 63 kunda töladi. Ortiqça 32,5 GB, Savatda 3,2 GB.'),
+    battery: tr('Qurilmalar: Mac 84%, AirPods Pro 64%, siçqonça 41%. Pastda batareyani eng köp sarflagan ilovalar.'), network: tr('Internet: uy tarmoğida qaysi ilova qança olgani, bugun va şu oy, lokal va taşqi IP.'), projects: tr('Loyihalar: har biri qança xotira olgani va oçiq portlar, yonida töxtatiş tugmasi.'),
   };
   const src = page => picture(`panel/${lang === 'uz' ? '' : `${lang}/`}${page}-${root.classList.contains('dark-room') ? 'dark' : 'light'}.webp`);
-  const button = (name, [x, y, w, h], act) => { const b = make('button', { type: 'button', onclick: act }); b.setAttribute('aria-label', name); Object.assign(b.style, { left: `${x / W * 100}%`, top: `${y / H * 100}%`, width: `${w / W * 100}%`, height: `${h / H * 100}%` }); return b; };
-  const doors = page => (SPOTS[page] ?? []).map(([name, to, ...rect]) => { const b = button(name, rect, () => open(to, rect, b)); return b; });
-  const sheets = [];
-  const under = () => sheets.at(-1) ?? box, quiet = (at, isQuiet) => [...at.children].forEach(c => { if (c.tagName === 'BUTTON') c.inert = isQuiet; });
-  const slide = (sheet, [x, y, w, h], back) => { sheet.style.transformOrigin = `${(x + w / 2) / W * 100}% ${(y + h / 2) / H * 100}%`; return sheet.animate([{ opacity: 0, transform: 'scale(1.05)' }, { opacity: 1, transform: 'none' }], { duration: still.matches ? 0 : 280, easing: 'cubic-bezier(.3, .9, .3, 1)', fill: 'both', direction: back ? 'reverse' : 'normal' }); };
-  function open(page, rect, from) {
-    const below = under(), sheet = make('div', { className: 'sheet' }), img = Object.assign(new Image(W, H), { src: src(page), alt: TOLD[page] });
+  const isWide = () => side.offsetLeft + side.offsetWidth <= box.offsetLeft + 1;
+  let shown = null, from = null;
+  const doors = SPOTS.map(([page, name, x, y, w, h]) => {
+    const b = make('button', { type: 'button', onclick: () => { if (shown === page && !isWide()) close(); else open(page, b); } });
+    b.setAttribute('aria-label', name); b.dataset.page = page;
+    Object.assign(b.style, { left: `${x / W * 100}%`, top: `${y / H * 100}%`, width: `${w / W * 100}%`, height: `${h / H * 100}%` });
+    return b;
+  });
+  const mark = () => doors.forEach(b => b.setAttribute('aria-expanded', b.dataset.page === shown));
+  function open(page, button) {
+    const isNew = page !== shown, img = Object.assign(new Image(320, TALL[page]), { src: src(page), alt: TOLD[page] });
+    shown = page; from = button ?? null; mark();
+    desk.classList.add('open');
+    if (!isNew) return;
     img.dataset.page = page;
-    tip.style.opacity = 0;
-    const leave = async () => { quiet(sheet, true); await slide(sheet, rect, true).finished; sheet.remove(); sheets.pop(); quiet(below, false); from.focus({ preventScroll: true }); };
-    const close = button(tr('Orqaga'), [4, 6, 128, 36], leave);
-    sheet.append(img, close, ...doors(page), ...(page === 'moment' ? [button(tr('Hozirga qaytiş'), NOW, leave)] : []));
-    sheet.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); leave(); } });
-    quiet(below, true); box.append(sheet); sheets.push(sheet); sheet.style.opacity = 0;
-    img.decode().catch(() => {}).then(() => { sheet.style.opacity = ''; slide(sheet, rect, false); close.focus({ preventScroll: true }); });
+    side.replaceChildren(img);
+    if (button && !still.matches) side.animate([{ opacity: 0, transform: 'translateX(6px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' });
+    if (button && !isWide()) shut.focus({ preventScroll: true });
   }
-  box.append(...doors('mac'));
-  themed.push(() => { home.src = src('mac'); for (const i of $$('.sheet img', box)) i.src = src(i.dataset.page); });
+  function close() { desk.classList.remove('open'); shown = null; mark(); side.replaceChildren(); from?.focus({ preventScroll: true }); }
+  const shut = make('button', { type: 'button', className: 'shut', onclick: close });
+  shut.setAttribute('aria-label', tr('Yopiş'));
+  box.append(...doors); desk.querySelector('.panels').append(shut);
+  desk.addEventListener('keydown', e => { if (e.key === 'Escape' && shown && !isWide()) close(); });
+  // Keng ekranda bitta sahifa doim ochiq, tor ekranda faqat bosilganda.
+  const lay = () => { if (isWide()) { if (!shown) open('processor'); } else if (shown && !from) close(); };
+  new ResizeObserver(lay).observe(desk);
+  themed.push(() => { home.src = src('mac'); for (const i of $$('img', side)) i.src = src(i.dataset.page); });
   // Sahifalar panel koʻringanda yuklab qoʻyiladi, bosganda kutdirmaydi.
   once(box, 0, () => { for (const page of Object.keys(TOLD)) new Image().src = src(page); }, '300px');
 }
