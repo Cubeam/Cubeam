@@ -177,9 +177,8 @@ public final class OriginJudge {
             guard let e = atlas.entry(for: [o.id]) else { continue }
             o.listed = e.places
             // Two of three have to hold: the list knows its inner name, it is called as they are, it lies where a person puts apps. The Chrome that test tools bring along, the updater of Chrome and the shortcuts Drive makes have one each.
-            let n = InnerName.plain(o.name), isCalledSo = e.names.contains { let k = InnerName.plain($0); return !k.isEmpty && n.hasPrefix(k) }
             let isPutThere = o.standing != .elsewhere || o.path.map { !$0.contains("/Library/") && !$0.contains("/.") } == true
-            o.isOneOfThem = [e.ids.contains(o.id), isCalledSo, isPutThere].count { $0 } > 1
+            o.isOneOfThem = [e.ids.contains(o.id), Self.isCalled([InnerName.plain(o.name)], as: e), isPutThere].count { $0 } > 1
         }
         ofSystem = Set(facts.ofSystem.map { $0.lowercased() })
         systemMakers = Set(ofSystem.filter { $0.utf8.count(where: { $0 == 46 }) > 1 && !$0.hasPrefix("com.apple") }.map(InnerName.maker))
@@ -318,9 +317,14 @@ public final class OriginJudge {
         }
         for g in ghosts {
             guard let e = atlas.entry(for: g.own.union(g.units.map(\.core))) else { continue }
+            // Known by traces alone, it lies nowhere. Beside the app of the same line it has to be called so, as Firefox Nightly is: the settings of the emulator keep nothing for Android Studio.
+            let last = InnerName.plain(g.id.split(separator: ".").last.map(String.init) ?? "")
+            g.isOneOfThem = g.wasApp || Self.isCalled(g.names, as: e) || last.count > 3 && e.names.contains { InnerName.plain($0).contains(last) } || !apps.contains { $0.isOneOfThem && atlas.entry(for: [$0.id])?.ids == e.ids }
             g.listed = e.places; g.team = g.team ?? e.team; g.names.formUnion(e.names.map(InnerName.plain).filter { !living.contains($0) })
         }
     }
+
+    private static func isCalled(_ names: Set<String>, as e: Atlas.Entry) -> Bool { e.names.contains { let k = InnerName.plain($0); return !k.isEmpty && names.contains { $0.hasPrefix(k) } } }
 
     // MARK: What is certain
 

@@ -260,7 +260,7 @@ import Testing
         let chrome = Town.app("com.google.chrome", "Google Chrome", team: "EQHXZ8M8AV"), drive = Town.app("com.google.drivefs", "Google Drive", team: "EQHXZ8M8AV"), studio = Town.app("com.google.android.studio", "Android Studio", team: "EQHXZ8M8AV")
         let docs = Town.app("com.google.drivefs.shortcuts.docs", "Google Docs", team: "EQHXZ8M8AV"), folder = "Library/Application Support/Google", sdk = "Library/Android/sdk"
         let units = Town.usual(chrome.id, "m1") + Town.usual("com.google.chrome.for.testing", "m2", [5, 41, 77]) + Town.usual(drive.id, "m3", [7, 50, 60]) + Town.usual(studio.id, "m4", [9, 52, 63])
-            + [Town.unit(folder, [0, 5], "m1", Town.parts(("Chrome", [0, 30, 90], "m1"), ("Chrome for Testing", [5, 41, 77], "m2"), ("DriveFS", [7, 50, 60], "m3"))), Town.unit(sdk, [9, 52, 63], "m4")]
+            + [Town.unit(folder, [0, 5], "m1", Town.parts(("Chrome", [0, 30, 90], "m1"), ("Chrome for Testing", [5, 41, 77], "m2"), ("DriveFS", [7, 50, 60], "m3"))), Town.unit(sdk, [9, 52, 63], "m4"), Town.unit("Library/Preferences/com.android.Emulator.plist", [52], file: true)]
         let helpers = ["com.google.chrome.for.testing": "\(Town.home)/Library/Caches/ms-playwright/chromium-1/Google Chrome for Testing.app", "com.google.googleupdater": "\(Town.home)/\(folder)/GoogleUpdater/1/GoogleUpdater.app",
                        "com.android.emulator": "\(Town.home)/\(sdk)/emulator/qemu/Emulator.app"]
         let all = Town([chrome, drive, docs, studio], units) { $0.elsewhere = helpers }
@@ -268,6 +268,9 @@ import Testing
             all.check(place, "app:\(p.id)")
             Town([chrome, drive, docs, studio].filter { $0.id != p.id }, units) { f in f.elsewhere = helpers; f.departed = [.init(program: p, since: f.at.addingTimeInterval(-9000))] }.check(place, "leftover")
         }
+        // Known by its settings alone, an edition may still lie on a disk that is not here.
+        let fox = Town.app("org.mozilla.firefox", "Firefox", team: "43AQ936H96"), nightly = Town.unit("Library/Preferences/org.mozilla.nightly.plist", [52], file: true), place = "Library/Application Support/Firefox"
+        for (more, says) in [([], "app:\(fox.id)"), ([nightly], "shared")] { Town([fox], Town.usual(fox.id, "m1") + [Town.unit(place, [0, 30, 90], "m1")] + more).check(place, says) }
         // Another edition is an app like the first, wherever the person put it.
         for (id, path) in [("com.google.chrome.canary", "\(Town.home)/Downloads/Google Chrome Canary.app"), ("com.google.chrome.unheardof", "/Applications/Google Chrome Unheard.app")] {
             for t in [Town([chrome], units) { $0.elsewhere = [id: path] }, Town([chrome, Town.app(id, String((path as NSString).lastPathComponent.dropLast(4)), team: "EQHXZ8M8AV", path: path)], units)] where !(path.hasPrefix("/Applications") && t.facts.elsewhere.count == 1) {
