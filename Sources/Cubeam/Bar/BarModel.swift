@@ -125,6 +125,8 @@ final class BarModel {
     private(set) var isRelieving = false
     /// Closed a moment ago, though the last look still knows them.
     private(set) var closing: Set<Running.ID> = []
+    /// Who holds the most memory, as the block of the memory names it.
+    private(set) var heavy: Running.ID?
     /// Somebody who has just taken much memory.
     private(set) var taker: (program: Program, bytes: Int64, at: Date)?
 
@@ -169,6 +171,8 @@ final class BarModel {
     #if DEBUG
     @ObservationIgnored var isPretending = false
     @ObservationIgnored private var madeUp: (seconds: [Second], moment: (Second) -> Moment)?
+    /// What was drawn at first. One state does not leave its devices to the next.
+    @ObservationIgnored private var drawn: (gear: [Gadget], idle: [Idler]) = ([], [])
     #endif
 
     init(store: BarStore = BarStore()) {
@@ -491,6 +495,7 @@ final class BarModel {
         var v = v
         v.signs.forecast = history.forecast(total: v.disk?.total ?? 0)
         v.diagnosis = .of(v.signs)
+        v.sensors.settle(after: vitals?.sensors)
         notice(v)
         vitals = v
         self.isWhole = isWhole
@@ -499,6 +504,7 @@ final class BarModel {
         guard isWhole else { return }
         live.take(v.programs)
         live.take(fans: v.sensors.fans)
+        weigh()
         sort(again: false)
         if idle != found { idle = found }
         if let n = v.network.link == .wifi ? LinkKind.wifi : v.network.link == .cable ? .cable : nil { lastLink = book.now.map { LinkKind($0.network.kind) } ?? n }
@@ -530,6 +536,7 @@ final class BarModel {
     func pose(_ v: Vitals, slow: Slow, history: DiskHistory, trash: Int64, junk: JunkNote?, idle: [Idler], seconds: [Second], moment: @escaping (Second) -> Moment, growers: [DiskSum],
               book: NetworkBook = NetworkBook(), owners: [(owner: DiskOwner, size: Int64)] = [], grown: [Running.ID: Int64] = [:]) {
         isPretending = true
+        drawn = (slow.gadgets, idle)
         background.pose(Background())
         isOpen = true
         self.history = history; self.growers = growers
@@ -555,15 +562,23 @@ final class BarModel {
         count(owners)
         speak(atOnce: true)
     }
-    /// One of the states the drawing has beside the calm one.
     /// The room a drawn clean-up makes.
     func drawRoom(_ more: Int64) { vitals?.disk?.free += more }
-    func act(_ word: String) {
+    /// Everything back as it was drawn, so that one state leaves nothing to the next.
+    private func calm() {
         guard var v = vitals else { return }
         forgetAttempts(); binned = 0; asksBin = false; speed = .unknown; isJoining = false; isDiskTight = false; awake = .no; awakeUntil = nil; startsAtLogin = true; for i in v.programs.indices where v.programs[i].name == "Xcode" { v.programs[i].cpu = 0.03 * Measure.cores }; v.disk?.free = 78_000_000_000; v.network.address = "192.168.1.24"; v.network.router = "192.168.1.1"; v.sensors.fans = [0, 0]; v.sensors.chip = 52; v.thermal = .nominal
         outage = nil; stage = .idle; v.battery = BatteryState(charge: 84, isPluggedIn: false, isCharging: false, minutes: 310, cycles: 312, watts: -11)
         openedAt = .now
+        slow?.gadgets = drawn.gear; cutNow = []; idle = drawn.idle; isForDeveloper = true
         for i in slow?.gadgets.indices ?? 0..<0 where slow?.gadgets[i].kind == .mouse { slow?.gadgets[i].charge = 42 }
+        vitals = v
+    }
+    /// One of the states the drawing has beside the calm one. Several go together: "alone+plug".
+    func act(_ word: String) { for (i, w) in word.split(separator: "+").enumerated() { act(String(w), isFirst: i == 0) } }
+    private func act(_ word: String, isFirst: Bool) {
+        if isFirst { calm() }
+        guard var v = vitals else { return }
         let gb: Int64 = 1_000_000_000, safari = v.programs.first { $0.name == "Safari" }, shop = projects.first
         func refuse(_ p: Program, _ stage: Attempt.Stage) { attempts[Self.row(p)] = Attempt(stage: stage, title: tr("\(BarText.name(p)) yopilmadi"), line: tr("Oçiq oynalarini tekşiriş kerak"), force: Self.force(p)) }
         switch word {
@@ -610,6 +625,12 @@ final class BarModel {
             if let i = v.programs.firstIndex(where: { $0.name == "Xcode" }) { v.programs[i].memory = 22_760_000_000; live.take(v.programs) }
         case "awake": if let p = v.programs.first(where: { BarText.name($0) == Tool.claude.title }) { v.wakers = [Waker(pid: p.id.pid, name: p.name, since: .now, keepsScreen: false)] }
         case "vpn": v.network.hasTunnel = true
+        // Which cards stand side by side: nothing joined, only a mouse, no battery, nobody idle, no projects.
+        case "alone": slow?.gadgets = []
+        case "mouse": slow?.gadgets.removeAll { $0.kind != .mouse }
+        case "desk": v.battery = nil
+        case "used": idle = []
+        case "plain": isForDeveloper = false
         case _ where word.hasPrefix("rear"): rear(word)
         case "quit": asked = v.programs.first { $0.name == "Safari" }.map { "quit-\($0.id.pid)" }
         default: break
@@ -617,6 +638,7 @@ final class BarModel {
         vitals = v
         live.take(v.programs)
         live.take(fans: v.sensors.fans)
+        weigh()
         sort(again: true)
         speak(atOnce: true)
     }
@@ -665,6 +687,11 @@ final class BarModel {
     func back() -> Bool {
         if question != nil { question = nil; cursor = nil } else if let row = attempts.first(where: { $0.value.stage == .asks })?.key { put(row, nil); cursor = nil } else if asked != nil { asked = nil; cursor = nil } else if asksBin { asksBin = false; cursor = nil } else if pin != nil { hold(nil) } else if page == .network, calendar.back() {} else if page == .projects, background.opened != nil { background.opened = nil } else if page != nil { go(nil) } else { return false }
         return true
+    }
+
+    private func weigh() {
+        let next = Program.heaviest(vitals?.programs.filter { !closing.contains($0.id) } ?? [], before: heavy, margin: Int64(Measure.room / 32))
+        if heavy != next { heavy = next }
     }
 
     /// Rows stand as they stood when the page was opened, until somebody new clearly belongs among them.

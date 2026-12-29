@@ -4,6 +4,7 @@
 - "Yangilanişni tekşiriş" bosilganda yangi versiya boʻlmasa, "Eng yangi versiya örnatilgan" chiqadi va oʻzi yopilmaydi. Oldin javob bir soniyadan tez kelsa, sahifa xabarni koʻrsatmasdan yopilardi. Tekshirib boʻlmaganda sababi ham shunday yoʻqolardi.
 - Tugma ilova ochilgan zahoti bosilsa ham javob keladi. Oldin fondagi tekshiruv ketayotgan boʻlsa, "Yangi versiya qidirilmoqda" qotib qolardi.
 - Menyudagi "Yangi versiyani tekşiriş…" yopiq turgan bosh oynani ham ochadi.
+- Menyu qatoridagi panelda boʻsh joy qolmaydi, kartalar oʻzi moslashadi. Qurilma ulanmagan boʻlsa, zaryad yonida batareya qancha vaqtga yetishi va chip harorati turadi. Xotirada boʻshatadigan narsa boʻlmasa, eng koʻp xotira olgan ilova koʻrinadi. Loyihasi yoʻq odamda Internet kartasida uni ishlatayotgan ilovalar chiqadi. Batareyasiz Macʼda harorat va ventilyator. Uch qurilma ulangan panel oldingidek.
 
 ## 0.25.0 (2026-12-29)
 - Tozalash bitta bosishda tugaydi: qayta yaratiladigan vaqtincha fayllar darhol butunlay oʻchadi, qolgani Savatga koʻchadi. Qancha butunlay, qancha Savatga ketishi tugma ustida bosishdan oldin yoziladi, "Köriş" roʻyxatini belgilari bilan ochadi. Oldin besh marta bosish kerak edi.
