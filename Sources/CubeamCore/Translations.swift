@@ -2507,6 +2507,14 @@ Har biri 20 MB dan kiçik özgarişlar
 Изменения меньше 20 МБ каждое
 Changes smaller than 20 MB each
 
+Aniqlanmagan
+Не определено
+Unidentified
+
+Faqat böş joyda körindi, egasi aniqlanmadi
+Видно только по свободному месту, владелец не определён
+Seen only in the free space, owner not identified
+
 %@ %@ %@ yozgan
 %1 записано %3: %2
 %1 %2 wrote %3

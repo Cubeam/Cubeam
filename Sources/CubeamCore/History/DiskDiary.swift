@@ -82,6 +82,9 @@ public struct DiskDiary: Codable, Sendable, Equatable {
         Dictionary(grouping: arrivals, by: \.day).map { day, all in Page(day: day, changes: merged(all.map { Change($0.owner, $0.bytes, place: $0.place) }), isTraced: true) }
     }
 
+    /// Those that move all the time.
+    private static let steady: Set<DiskOwner> = [.system, .shared, .swap]
+
     private static func compare(_ a: DiskReading, _ b: DiskReading, _ arrivals: [Arrival], _ levels: DiskHistory) -> [Page] {
         let first = DiskHistory.day(a.at), last = DiskHistory.day(b.at)
         let old = a.sizes(comparedWith: b), new = b.sizes(comparedWith: a)
@@ -103,21 +106,41 @@ public struct DiskDiary: Codable, Sendable, Equatable {
             if left > 0 { undated.append(Change(owner, left)) }
         }
 
-        // What is still open on each day, judged by the free space, takes the undated ones, biggest first.
-        var open: [Int: Int64] = [:]
-        if last > first {
-            var free = a.free
-            for day in first...last {
-                guard let end = day == last ? b.free : levels.days.first(where: { $0.day == day })?.free else { continue }
-                open[day] = free - end - (pages[day] ?? []).reduce(0) { $0 + $1.bytes }
-                free = end
+        // What the free space of each day says beyond the dated ones. A day nobody wrote the free space of is told together with the next one,
+        // and the last one takes the rest, so that the days together are what lies between the two readings.
+        var open: [Int: Int64] = [:], free = a.free, dated: Int64 = 0
+        for day in first..<max(first, last) {
+            dated += (pages[day] ?? []).reduce(0) { $0 + $1.bytes }
+            guard let end = levels.days.first(where: { $0.day == day })?.free else { continue }
+            open[day] = free - end - dated
+            (free, dated) = (end, 0)
+        }
+        open[last] = undated.reduce(0) { $0 + $1.bytes } - open.values.reduce(0, +)
+
+        func put(_ c: Change, _ bytes: Int64, on day: Int) {
+            open[day, default: 0] -= bytes
+            pages[day, default: []].append(Change(c.owner, bytes, place: c.place))
+        }
+        /// The day with the most room for growth, or for something that went.
+        func roomiest(_ way: Int64) -> Int? {
+            open.max { ($0.value * way, $0.key) < ($1.value * way, $1.key) }.flatMap { $0.value * way > 0 ? $0.key : nil }
+        }
+        undated.sort { (abs($0.bytes), $1.owner.word) > (abs($1.bytes), $0.owner.word) }
+        // One with a name goes to one day whole: a clean-up is not something that happened a little every day.
+        for c in undated where !steady.contains(c.owner) { put(c, c.bytes, on: roomiest(c.bytes.signum()) ?? last) }
+        // macOS and its memory on the disk move all the time, so they are shared out among the days. How much they moved in all stays as measured.
+        for c in undated where steady.contains(c.owner) {
+            var left = c.bytes
+            while left != 0 {
+                let day = roomiest(left.signum())
+                let part = day.flatMap { open[$0] }.map { abs($0) < abs(left) ? $0 : left } ?? left
+                put(c, part, on: day ?? last)
+                left -= part
             }
         }
-        for c in undated.sorted(by: { abs($0.bytes) > abs($1.bytes) }) {
-            let best = open.max { ($0.value * c.bytes.signum(), $0.key) < ($1.value * c.bytes.signum(), $1.key) }
-            let day = best.flatMap { $0.value.signum() == c.bytes.signum() ? $0.key : nil } ?? last
-            open[day, default: 0] -= c.bytes
-            pages[day, default: []].append(c)
+        // What is open even now came and went in between, or its day is not the one its files tell. Nobody saw whose it was, so it is not put down to macOS.
+        if open.values.contains(where: { abs($0) >= least }) {
+            for (day, bytes) in open where bytes != 0 { pages[day, default: []].append(Change(.unknown, bytes)) }
         }
         return pages.map { Page(day: $0, changes: merged($1)) }
     }
@@ -128,7 +151,7 @@ public struct DiskDiary: Codable, Sendable, Equatable {
         guard let pool = changes.firstIndex(where: { $0.owner == .shared && $0.bytes != 0 }) else { return changes }
         var out = changes
         let way = out[pool].bytes.signum()
-        for i in out.indices.filter({ out[$0].bytes.signum() == -way && ![.system, .small, .swap].contains(out[$0].owner) }).sorted(by: { (abs(out[$0].bytes), out[$1].owner.word) > (abs(out[$1].bytes), out[$0].owner.word) }) {
+        for i in out.indices.filter({ out[$0].bytes.signum() == -way && ![.system, .small, .swap, .unknown].contains(out[$0].owner) }).sorted(by: { (abs(out[$0].bytes), out[$1].owner.word) > (abs(out[$1].bytes), out[$0].owner.word) }) {
             let same = min(abs(out[pool].bytes), abs(out[i].bytes)) * way
             out[i].bytes += same
             out[pool].bytes -= same
@@ -215,11 +238,11 @@ extension DiskDiary {
     public func answer(today: Int = DiskHistory.day()) -> DiskAnswer {
         for days in [7, Self.traces] {
             let pages = pages(last: days, today: today)
-            let jumps = pages.flatMap { page in page.changes.filter { $0.bytes >= Self.notable && $0.owner != .small && stays($0, since: page.day, in: pages) }.map { (day: page.day, change: $0) } }
+            let jumps = pages.flatMap { page in page.changes.filter { $0.bytes >= Self.notable && ![.small, .unknown].contains($0.owner) && stays($0, since: page.day, in: pages) }.map { (day: page.day, change: $0) } }
             // Of two that weigh about the same, the one with a name helps more.
             func weight(_ c: Change) -> Int64 { [.system, .shared, .swap].contains(c.owner) ? c.bytes / 2 : c.bytes }
             let top = jumps.max { (weight($0.change), $0.day) < (weight($1.change), $1.day) }
-            let slow = Self.sums(measured(last: days, today: today)).filter { $0.net >= Self.notable && $0.owner != .small }.max { weight(Change($0.owner, $0.net)) < weight(Change($1.owner, $1.net)) }
+            let slow = Self.sums(measured(last: days, today: today)).filter { $0.net >= Self.notable && ![.small, .unknown].contains($0.owner) }.max { weight(Change($0.owner, $0.net)) < weight(Change($1.owner, $1.net)) }
             if let top, slow.map({ $0.owner == top.change.owner ? $0.net < top.change.bytes * 2 : $0.net < top.change.bytes * 3 }) ?? true { return .day(top.day, top.change.owner, top.change.bytes) }
             if let slow { return .slowly(slow.owner, slow.net, days: days) }
             // The towers show whole days, so a day that brought much is not passed over because nobody brought much of it.

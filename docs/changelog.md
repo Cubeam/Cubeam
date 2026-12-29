@@ -4,6 +4,8 @@
 - "Yangilanişni tekşiriş" bosilganda yangi versiya boʻlmasa, "Eng yangi versiya örnatilgan" chiqadi va oʻzi yopilmaydi. Oldin javob bir soniyadan tez kelsa, sahifa xabarni koʻrsatmasdan yopilardi. Tekshirib boʻlmaganda sababi ham shunday yoʻqolardi.
 - Tugma ilova ochilgan zahoti bosilsa ham javob keladi. Oldin fondagi tekshiruv ketayotgan boʻlsa, "Yangi versiya qidirilmoqda" qotib qolardi.
 - Menyudagi "Yangi versiyani tekşiriş…" yopiq turgan bosh oynani ham ochadi.
+- Disk tarixida har bir kunning yigʻindisi oʻsha kuni disk haqiqatda qancha oʻzgarganiga teng. Oldin faqat hamma kunlarning jami toʻgʻri edi, kunlarga boʻlinishi 2 GB gacha adashardi: sanasi yoʻq katta oʻzgarish butunicha bitta kunga yozilardi. Yangi oʻqishlardan boshlab ishlaydi, eski kunlar oʻzgarmaydi.
+- Faqat boʻsh joydan bilingan oʻzgarish (masalan, ikki oʻqish orasida kelib ketgan fayl) alohida "Aniqlanmagan" qatorida turadi va macOS nomiga yozilmaydi.
 - Himoyalangan ilova Savatga oxirigacha yetadi. Oldin macOS uning papkalarini berishga qoʻymasa, ilova vaqtincha papkada qolib ketardi: na joyida, na Savatda. Shunday qolganlari birinchi ochilishda Savatga oʻtadi va bosh sahifada aytiladi.
 - Tasdiqlash oynasida belgisi olingan ilova yopilmaydi va vaqtincha fayllari ham qoladi.
 - Bosh sahifadagi roʻyxat oynasidan faqat oynada koʻrsatilgani tozalanadi. Oldin roʻyxat ochiqligida panelda belgi oʻzgarsa, koʻrsatilmagani ham ketardi.

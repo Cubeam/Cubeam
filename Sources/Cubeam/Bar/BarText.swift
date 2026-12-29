@@ -126,7 +126,7 @@ import Foundation
         case .messages: "message"
         case .trash: "trash"
         case .swap: "memorychip"
-        case .place, .temporary, .shared, .system, .small: "folder"
+        case .place, .temporary, .shared, .system, .small, .unknown: "folder"
         }
     }
     static func symbol(_ p: BarModel.Page) -> String {
