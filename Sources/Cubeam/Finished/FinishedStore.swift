@@ -53,6 +53,7 @@ struct FinishedStore {
 enum FinishedWords {
     static let argument = "--worktrees"
     enum Word: String { case look, judge, room, erase, back, tidy, find }
+    static func cleans(_ words: [String]) -> Bool { words.contains(argument) && words.contains(Word.erase.rawValue) }
     struct Room: Codable { var works: [FinishedWork], goal: Int64 }
 
     static func workspace() -> Workspace {

@@ -1274,8 +1274,17 @@ final class AppModel {
 
     /// From the menu bar: the question about what lies in the Trash, on the page that has it.
     func showWaiting() {
-        current = .home
-        trashSheet = !waiting.isEmpty && [.intro, .results].contains(self[.home].phase) ? .home : nil
+        // The panel may have put something there a moment ago.
+        lookIntoTrash()
+        let home = self[.home]
+        // A result shows only its own part of the Trash. With something of an earlier clean-up beside it, its page is closed as by "Tayyor", and all of it is one list.
+        if home.phase == .done, !home.isErasing, !home.isReturning, !waiting.isEmpty { finish(.home) }
+        let page = ([.home] + Section.allCases).first { s in
+            let m = self[s]
+            return s != .freezer && !m.isErasing && !m.isReturning && (m.phase == .done || s == .home && [.intro, .results].contains(m.phase)) && !inTrash(s).isEmpty
+        }
+        current = page ?? .home
+        trashSheet = page
     }
 
     /// ⌘R.

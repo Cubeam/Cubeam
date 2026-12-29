@@ -302,7 +302,7 @@ struct TrashSheet: View {
 
     private var waiting: some View {
         let byHand = removed.count { $0.why.isByHand && chosen.contains($0.item.id) }
-        return ListSheet(title: tr("Savatda \(Format.size(CleanPlan.sum(removed.map(\.item)))) qoldi"), stops: { groups.flatMap(\.all).map { KeyRow($0.item.id) } }, press: toggle, close: close) {
+        return ListSheet(title: Self.title(removed, chosen), stops: { groups.flatMap(\.all).map { KeyRow($0.item.id) } }, press: toggle, close: close) {
             Text(tr("Butunlay öçirilgan fayllarni qayta tiklab bölmaydi"))
             if byHand > 0 {
                 HStack(spacing: 7) {
@@ -317,7 +317,7 @@ struct TrashSheet: View {
                         let id = r.item.id
                         SheetRow(item: r.item, about: app.place(r.item), isOn: chosen.contains(id)) { toggle(id) }
                     }
-                } header: { SheetGroup(title: g.reason?.title.text ?? (g.isOfApps ? Section.apps.title : tr("Qolgani")), figure: Format.size(g.size), note: g.reason?.why.text) }
+                } header: { SheetGroup(title: g.reason?.title.text ?? (g.isOfApps ? Section.apps.title : tr("Qolgani")), figure: Self.figure(g.all, chosen), note: g.reason?.why.text) }
             }
             if !gone.isEmpty { goneGroup(tr("Butunlay öçirildi"), gone, note: tr("Kerak bölganda qayta yaratiladi yoki yuklanadi")) }
         } buttons: {
@@ -325,10 +325,20 @@ struct TrashSheet: View {
             // Without a key: what cannot be brought back is not to be pressed in passing.
             Button(tr("Butunlay öçiriş")) { app.eraseFromSheet(section, chosen) }.buttonStyle(GlazeButtonStyle()).disabled(chosen.isEmpty)
         }
-        .animation(.snappy(duration: 0.2), value: byHand)
+        .animation(.snappy(duration: 0.2), value: chosen.count)
         // The list has the keys. Escape comes up to here when no row is marked.
         .onKeyPress(.escape) { close(); return .handled }
         .onExitCommand(perform: close)
+    }
+
+    /// How much the two buttons take: what is ticked, and not all that lies there.
+    static func title(_ removed: [Removed], _ chosen: Set<String>) -> String {
+        let on = removed.filter { chosen.contains($0.item.id) }, size = Format.size(CleanPlan.sum(on.map(\.item)))
+        return on.isEmpty ? tr("Fayllar tanlanmagan") : on.count == removed.count ? tr("Savatda \(size) qoldi") : tr("Savatda \(size) tanlandi")
+    }
+    static func figure(_ group: [Removed], _ chosen: Set<String>) -> String {
+        let on = group.map(\.item).filter { chosen.contains($0.id) }
+        return on.isEmpty ? tr("qoladi") : Format.size(CleanPlan.sum(on))
     }
 
     private func toggle(_ id: String) { if chosen.contains(id) { chosen.remove(id) } else { chosen.insert(id) } }

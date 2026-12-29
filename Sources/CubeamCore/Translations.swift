@@ -371,6 +371,22 @@ Tozalaş tugaşi kutilmoqda
 Ожидание окончания очистки
 Waiting for the clean-up
 
+Boşlangan iş tugaşi kutilmoqda
+Ожидание окончания начатой работы
+Waiting for the current task
+
+Tozalaş hali tugamadi. Keyinroq qayta urinib köring
+Очистка ещё не закончена. Попробуйте позже
+The clean-up is not over yet. Try again later
+
+Boşlangan iş hali tugamadi. Keyinroq qayta urinib köring
+Начатая работа ещё не закончена. Попробуйте позже
+The current task is not over yet. Try again later
+
+Cubeam öçirilmoqda
+Удаление Cubeam
+Removing Cubeam
+
 Yangi versiya yuklanmadi
 Новая версия не загружена
 The new version was not downloaded
@@ -4774,6 +4790,10 @@ The files that are needed will be created again
 Savatda %@ qoldi
 В Корзине осталось %1
 %1 left in the Trash
+
+Savatda %@ tanlandi
+В Корзине выбрано %1
+%1 selected in the Trash
 
 Papka bir neça ilovaga tegişli
 Папка принадлежит нескольким программам
