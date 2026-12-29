@@ -722,6 +722,8 @@ final class AppModel {
             if gone.count == left.count { model.outcome.erased = true }
         }
         keepLedger()
+        // An empty sheet would tell of 0 KB that Cubeam has erased.
+        if let s = trashSheet, inTrash(s).isEmpty, goneForGood(s).isEmpty { trashSheet = nil }
     }
 
     @ObservationIgnored private var quickAt = BarStore().quickAt
@@ -958,6 +960,8 @@ final class AppModel {
         model.notice = nil
         letGo(of: model)
         model.progress = ScanProgress()
+        // The count of the last look is over, and this one may first have to wait for the panel.
+        if section == .home { counted = Survey(all: parts) }
         model.phase = .scanning
         model.task = Task {
             let began = ContinuousClock.now

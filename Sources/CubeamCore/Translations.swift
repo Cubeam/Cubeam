@@ -6139,6 +6139,10 @@ Fayllar öçirilmadi
 Файлы не удалены
 No files were erased
 
+Fayllar qaytarilmadi
+Файлы не возвращены
+No files were put back
+
 %@% qoldi
 Осталось %1%
 %1% left
