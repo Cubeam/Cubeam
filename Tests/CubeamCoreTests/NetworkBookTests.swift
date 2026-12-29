@@ -198,7 +198,7 @@ import Testing
     // MARK: On the disk
 
     private func scratch() throws -> URL {
-        let u = FileManager.default.temporaryDirectory.appending(path: "networks-\(UUID().uuidString)")
+        let u = Scratch.place("networks-")
         try FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
         return u.appending(path: "networks")
     }

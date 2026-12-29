@@ -157,7 +157,7 @@ extension AppModel {
             case .rest: s == p.section ? m.rest.items : []
             case .ice: []
             }
-            let on = all.filter { m.selection.contains($0.id) }
+            let on = Ticks.going(all, m.selection, with: m.apps)
             return on.isEmpty ? nil : (s, on)
         }
     }

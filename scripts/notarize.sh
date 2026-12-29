@@ -18,7 +18,18 @@ if [[ "$app" == *.dmg ]]; then
 fi
 team="$(codesign -dv "$app" 2>&1 | sed -n 's/^TeamIdentifier=//p')"
 [[ "$team" == ?????????? ]] || { echo "sign with a Developer ID first"; exit 1; }
-work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
+work="$(mktemp -d)"; touch "$work/began"
+# Xcode leaves in the temporary folder all it packs for Apple, about 40 MB each time, and nobody takes it away.
+# Only what has come since this run began and holds Cubeam goes: another project may be on its way to Apple at the same moment. The logs stay when something went wrong.
+tidy() {
+  local code=$? f
+  for f in "${work:h}"/XcodeDistPipeline*(N/) "${work:h}"/Cubeam_*.xcdistributionlogs(N); do
+    [[ "$f" -nt "$work/began" ]] || continue
+    if [[ -e "$f/Packages/Cubeam.zip" || -d "$f/Root/Applications/Cubeam.app" || ( "${f:t}" == Cubeam_* && $code == 0 ) ]]; then rm -rf "$f" || true; fi
+  done
+  rm -rf "$work"
+}
+trap tidy EXIT
 archive="$work/Cubeam.xcarchive"
 mkdir -p "$archive/Products/Applications"
 ditto "$app" "$archive/Products/Applications/Cubeam.app"

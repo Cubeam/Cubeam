@@ -1,0 +1,7 @@
+Cubeam now says so when there is no new version
+Disk history counts each day more exactly
+A protected app makes it all the way to the Trash
+Untick an app and nothing of it is touched
+Only what the list shows is cleaned
+A program running an AI agent is not listed as “Left open”
+The confirmation and Trash windows work from the keyboard

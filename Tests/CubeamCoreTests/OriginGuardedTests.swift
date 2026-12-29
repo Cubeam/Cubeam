@@ -164,7 +164,36 @@ import Testing
         #expect(lost.moved.isEmpty)
         // Cut short between the two moves: next time it goes on into the Trash.
         try s.fm.createDirectory(at: hall, withIntermediateDirectories: true); try Data("left".utf8).write(to: hall.appending(path: "x.plist"))
-        Asking.sweep(hall, to: trash)
+        #expect(Asking.sweep(hall, to: trash) == ["x.plist"])
         #expect(try String(contentsOf: trash.appending(path: "x 5.plist"), encoding: .utf8) == "left" && !s.exists(hall))
+        #expect(Asking.sweep(hall, to: trash).isEmpty)
+    }
+    /// On 28 December 2026 three apps stood between their place and the Trash for good: macOS had let the administrator move them and not give them away, and what is somebody else's cannot be moved out of its folder.
+    /// An app that is closed to writing stands here for one of these.
+    @Test func whatIsStillTheAdministratorsArrivesToo() async throws {
+        let s = try Sandbox(), trash = s.root.appending(path: "The Trash"), hall = s.root.appending(path: "uz.chinni.sinov.moving"), big = s.workspace.home.appending(path: "c/Katta.app")
+        try s.fm.createDirectory(at: trash, withIntermediateDirectories: true)
+        try s.file("c/Katta.app/Contents/Info.plist"); let list = try s.file("a/x.plist"), marks = [FileMark(big), FileMark(list)]
+        let (moved, error) = await Asking.carry([big, list], through: hall, to: trash) { told in
+            let code = Asking.run("/bin/sh", ["-c", Asking.carrier, "cubeam"] + told)
+            chmod(hall.path + "/Katta.app", 0o555)
+            return code
+        }
+        // What can go alone does, and the other is told of where it really lies.
+        #expect(error == nil && moved[list]?.lastPathComponent == "x.plist" && moved[big]?.path == trash.path + "/Katta/Katta.app")
+        #expect([big, list].map { moved[$0].flatMap { FileMark($0) } } == marks && marks.allSatisfy { $0 != nil } && Remover.isGone(big) && !s.exists(hall))
+        // Left by an older version, which could not get them any further.
+        for n in ["Bir", "Ikki"] {
+            try s.file("\(n).app/Contents/Info.plist", in: hall)
+            chmod(hall.path + "/\(n).app", 0o555)
+        }
+        #expect(Asking.sweep(hall, to: trash) == ["Bir.app", "Ikki.app"] && !s.exists(hall))
+        #expect(try Set(s.fm.contentsOfDirectory(atPath: trash.path)) == ["x.plist", "Katta", "Bir, Ikki"])
+        #expect(s.exists(trash.appending(path: "Bir, Ikki/Ikki.app/Contents/Info.plist")))
+    }
+    @Test func onlyWhatLiesInTheTrashIsErasedFromIt() {
+        func isThere(_ path: String) -> Bool { Remover.isInRealTrash(URL(filePath: path)) }
+        #expect(isThere("/Users/x/.Trash/Katta.app") && isThere("/Users/x/.Trash/Katta/Katta.app") && isThere("/Volumes/A/.Trashes/501/a"))
+        #expect(!isThere("/Users/x/.Trash") && !isThere("/Users/x/Documents/a") && !isThere("/Users/x/.Trash/a/b/c"))
     }
 }

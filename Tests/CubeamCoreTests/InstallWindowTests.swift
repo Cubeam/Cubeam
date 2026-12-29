@@ -14,7 +14,7 @@ import Testing
     }
 
     @Test func sendsBackOnlyFromTheInstallWindow() throws {
-        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let root = Scratch.place()
         defer { try? FileManager.default.removeItem(at: root) }
         let window = URL(filePath: "/Volumes/Cubeam")
         func advice(_ isOnImage: Bool, _ applications: [URL]) -> InstallWindow.Advice? {
