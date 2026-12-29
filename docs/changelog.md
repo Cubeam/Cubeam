@@ -1,6 +1,6 @@
 # Tarix
 
-## Keyingi versiya
+## 0.23.0 (2026-12-29)
 - Hammasi serverda boʻlsa ham, merge boʻlmagan va pull request ochilmagan loyiha nusxasi oʻzi belgilanmaydi va "bexatar" deyilmaydi, qatorida sababi yoziladi. Oldin uch kun tegilmasa belgilanardi.
 - Roʻyxatda ustun nomi yana bosilsa, tartib teskari boʻladi: kattasi yoki kichigi, eskisi yoki yangisi, nomi boshidan yoki oxiridan. Strelka qaysi tomonga ekanini koʻrsatadi. Muzlatgich va disk roʻyxatini ham ustun boʻyicha saralasa boʻladi, oldin ular faqat hajmi boʻyicha turardi.
 - Qatordagi papka belgisi ustiga borilsa, toʻliq yoʻl chiqadi, hamma sahifada bir xil.
@@ -12,7 +12,7 @@
 - Disk sahifasidagi Finder haqidagi gap tugallanmagan ishga oʻxshamaydi: "Finderʼda 96 GB körsatiladi: yana 18 GB joyni macOS kerak bölganda özi böşatadi".
 - Trekpadda ikki barmoq bilan oʻngga surilsa, bir sahifa orqaga qaytiladi, brauzerdagi kabi. macOS sozlamasidagi "Swipe between pages" ga boʻysunadi.
 - Sozlamalar, "Yordamçi": "Ulaş" yonida kalit olinadigan sahifaga havola, har provayder ostida toʻlov sharti, pastda haq provayderning oʻzida toʻlanishi yoziladi.
-- Fikr oynasida "Texnik maʼlumot qöşilsin" belgisi nima yuborilishini nomi bilan aytadi, qatorlariga kub harakatining ravonligi qoʻshildi (`Feedback.notice` 4). **Versiya chiqishidan oldin saytdagi "Maxfiylik siyosati" sahifasiga shu ham yozilishi shart.**
+- Fikr oynasida "Texnik maʼlumot qöşilsin" belgisi nima yuborilishini nomi bilan aytadi, qatorlariga kub harakatining ravonligi qoʻshildi (`Feedback.notice` 4). Saytdagi "Maxfiylik siyosati" sahifasida shu ham yozilgan.
 
 ## 0.22.0 (2026-12-29)
 - Repo `github.com/Cubeam/Cubeam` ga koʻchdi. Ilova yangilanishni `cubeam.app` dan soʻraydi, oldin GitHubdagi relizdan olardi. Eski nusxalar eski manzildan shu versiyaga oʻtadi.
