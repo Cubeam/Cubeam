@@ -43,7 +43,7 @@ enum Section: String, CaseIterable, Identifiable {
         case .copies: tr("Bir xil fayllar")
         case .apps: tr("Ilovalar")
         case .freezer: tr("Muzlatgiç")
-        case .map: tr("Disk xaritasi")
+        case .map: tr("Disk orbitasi")
         case .history: tr("Disk tarixi")
         }
     }

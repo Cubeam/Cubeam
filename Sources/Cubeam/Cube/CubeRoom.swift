@@ -11,6 +11,8 @@ final class CubeTouch {
     var isAway = false
     /// The light stands behind the cube, and no other words are to be seen.
     var isAlone = false
+    /// The search of the list is open, and what is typed goes there.
+    var isFinding = false
     var lit: CubeHit? { key ?? overName ?? overCube }
     var piece: CubePart? { lit?.piece }
     /// The place of the app that is pointed at.
@@ -42,7 +44,7 @@ struct CubeRoom: View {
                 // Asked here once more: a page that opened in the very moment the window came was now and then not passed on.
                 let at = CubeLayout(geo.size), page = app.page
                 ZStack {
-                    CubeView(facts: page == .update ? app.cube.telling : app.cube, inside: app.insideFacts, days: app.days, news: page == .update ? app.updates.news : nil, hover: hover, look: AppPictures.Look.shared.count, isLoose: app.isAtCube && [.start, .found, .free].contains(app.cubeStage) && app.working == 0, hand: hand, touch: touch, press: press)
+                    CubeView(facts: page == .update ? app.cube.telling : app.cube, inside: app.insideFacts, days: app.days, map: app.orbits, news: page == .update ? app.updates.news : nil, hover: hover, look: AppPictures.Look.shared.count, isLoose: app.isAtCube && [.start, .found, .free].contains(app.cubeStage) && app.working == 0, hand: hand, touch: touch, press: press)
                         .accessibilityHidden(true)
                         .onContinuousHover { phase in
                             if case .active(let p) = phase, app.page != .update { touch.point(hand.point(at: p).flatMap(known)) } else { touch.point(hand.point(at: nil)) }
@@ -137,7 +139,9 @@ extension AppModel {
             case .part(let i): let all = shelves(p); if all.indices.contains(i), all[i].size > 0 { inside.show(.reason(all[i].id)) }
             case .rest: if rest(p).count > 0 { inside.show(.rest) }
             case .ice: inside.show(.ice)
-            case .layer(let id): if let thing = map.layers.first(where: { $0.id == id })?.thing { map.press(thing) } else { inside.show(.all) }
+            case .thing(OrbitFacts.middle): map.climb()
+            case .thing(OrbitFacts.group): if let first = CubeCanvas.gathered { map.gather(from: first) }
+            case .thing(let id): if let thing = map.things.first(where: { $0.id == id }) { if let way = map.way(on: thing) { open(way.section, at: way.path) } else { map.press(thing) } }
             }
         }
     }

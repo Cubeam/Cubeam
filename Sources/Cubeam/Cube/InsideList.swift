@@ -50,8 +50,8 @@ struct InsideList: View {
                     let isOpen = !app.inside.folded.contains(g.id)
                     // Where nothing is safe all of it is picked by hand, and nobody has to be told where that begins.
                     if g.id == first, groups.first?.isByHand == false { ByHand(says: groups.contains { $0.isByHand && !$0.quick.isEmpty }) }
-                    if list == .all, part != .disk { GroupBar(group: g, isOpen: isOpen) }
-                    if isOpen { InsideRows(group: g).padding(.leading, list == .all && part != .disk ? 20 : 0) }
+                    if list == .all { GroupBar(group: g, isOpen: isOpen) }
+                    if isOpen { InsideRows(group: g).padding(.leading, list == .all ? 20 : 0) }
                 }
             }
             // The last row can be brought above the button.
@@ -65,14 +65,12 @@ struct InsideList: View {
 
     private func stops(_ groups: [InsideGroup]) -> [KeyRow] {
         groups.filter { !app.inside.folded.contains($0.id) }.flatMap { g -> [KeyRow] in
-            if !g.disk.isEmpty { return g.disk.filter(\.canOpen).map { KeyRow("\($0.id)") } }
             if !g.projects.isEmpty { return g.projects.filter { $0.blocked == nil }.map { KeyRow($0.id) } }
             return g.items.filter { $0.verdict != .blocked }.map { KeyRow($0.id) }
         }
     }
     private func press(_ id: String) {
         switch part {
-        case .disk: if let thing = app.map.things.first(where: { "\($0.id)" == id }) { LayerRow.open(thing, in: app) }
         case .ice: app.freezer.projects?.first { $0.id == id }.map(app.freezer.toggle)
         default: app.main(part).press(id)
         }
@@ -94,8 +92,7 @@ private struct InsideRows: View {
     @Environment(AppModel.self) private var app
     var body: some View {
         let model = app[group.section]
-        if !group.disk.isEmpty { ForEach(group.disk) { LayerRow(thing: $0) } }
-        else if !group.projects.isEmpty { ForEach(group.projects) { ProjectRow(item: $0) } }
+        if !group.projects.isEmpty { ForEach(group.projects) { ProjectRow(item: $0) } }
         else { ForEach(group.items) { ItemRow(model: model, item: $0, nested: false) } }
     }
 }
@@ -240,55 +237,7 @@ struct GroupBar: View {
     }
 }
 
-/// A thing on the disk. Nothing is ticked here: a press leads into it.
-private struct LayerRow: View {
-    let thing: DiskThing
-    @Environment(AppModel.self) private var app
-    @State private var hovering = false
-    @State private var isExplaining = false
-    private var leads: Bool { thing.canOpen || thing.kind == .snapshots }
-
-    static func open(_ thing: DiskThing, in app: AppModel) {
-        guard thing.canOpen else { return }
-        withAnimation(.easeInOut(duration: 0.35)) { app.inside.show(nil); app.map.press(thing) }
-    }
-
-    /// Where it lies too: its name need not be that of its folder.
-    private var about: String {
-        if thing.kind == .system || thing.kind == .shared { return MapText.about(thing) ?? "" }
-        if thing.kind == .snapshots { return MapText.snapshotsAbout(app.map.snapshots) }
-        return MapText.placed(MapText.share(Double(thing.size) / Double(max(1, app.map.focus?.size ?? 1))), thing, home: app.workspace.home.path)
-    }
-    private var sign: String { thing.canOpen ? "folder" : thing.kind == .file ? "doc" : thing.kind == .folder ? "cube" : "circle.dotted" }
-
-    var body: some View {
-        HStack(spacing: 13) {
-            Image(systemName: sign).font(.system(size: 14, weight: .medium)).foregroundStyle(CubeInk.mark).frame(width: 24)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(MapText.name(thing)).font(.ui(.body, .medium)).lineLimit(1).truncationMode(.middle)
-                Text(about).font(.ui(.note, digits: true)).foregroundStyle(.soft).lineLimit(1).truncationMode(.middle)
-            }
-            Spacer(minLength: 12)
-            if let url = thing.places[0].url { RevealButton(url: url) }
-            // Never a zero and never a guess where macOS keeps the size to itself.
-            if thing.kind == .snapshots { Text(tr("hajmi nomaʼlum")).font(.ui(.note)).foregroundStyle(.soft) } else { Text(Format.size(thing.size)).font(.ui(.body, .medium, digits: true)).frame(width: 84, alignment: .trailing) }
-            Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.faint).opacity(leads ? 1 : 0)
-        }
-        .padding(.horizontal, 12)
-        .frame(height: 52)
-        .contentShape(Rectangle())
-        .modifier(RowBackground(hovering: hovering && leads, id: "\(thing.id)"))
-        .onHover { hovering = $0 }
-        .onTapGesture(perform: press)
-        .popover(isPresented: $isExplaining, arrowEdge: .bottom) { SnapshotsNote() }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(leads ? .isButton : [])
-        .accessibilityAction(.default, press)
-    }
-    private func press() { if thing.kind == .snapshots { isExplaining = true } else { Self.open(thing, in: app) } }
-}
-
-/// One line under the cube of the disk. The rest is told to whoever presses it.
+/// One line under the map of the disk. The rest is told to whoever presses it.
 struct SnapshotsLink: View {
     @Environment(AppModel.self) private var app
     @State private var isExplaining = false

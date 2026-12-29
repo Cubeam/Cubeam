@@ -5,7 +5,7 @@ import QuartzCore
 import simd
 
 /// The same layout as `Scene` in `CubeShader`.
-private struct Scene {
+struct CubeScene {
     typealias F4 = SIMD4<Float>
     var view = matrix_identity_float4x4, sunView = matrix_identity_float4x4, toRoot = matrix_identity_float4x4, toInside = matrix_identity_float4x4, toLayer = matrix_identity_float4x4
     var eye = F4(), sun = F4(), sunColor = F4(), rim = F4(), paint = F4(), deep = F4(), hot = F4()
@@ -21,7 +21,7 @@ private struct Scene {
 }
 /// The same layout as `Dawn` in `CubeShader`.
 private struct Dawn { var at = SIMD4<Float>(), light = SIMD4<Float>(), size = SIMD4<Float>(), night = SIMD4<Float>() }
-private struct Box {
+struct CubeBox {
     var place = matrix_identity_float4x4
     /// Half its size, and how round its edges are.
     var half = SIMD4<Float>()
@@ -38,8 +38,8 @@ private struct Box {
     var seam = SIMD4<Float>()
 }
 /// A box as the contact shade sees it, in the frame of its cube.
-private struct Near { var at = SIMD4<Float>(), half = SIMD4<Float>() }
-private struct Lamp {
+struct CubeNear { var at = SIMD4<Float>(), half = SIMD4<Float>() }
+struct CubeLamp {
     var place = matrix_identity_float4x4
     var size = SIMD4<Float>(), at = SIMD4<Float>(), act = SIMD4<Float>()
 }
@@ -49,10 +49,13 @@ private enum Light { static let even: Float = 0, points: Float = 1, layer: Float
 
 /// From `0xrrggbb`: as written, and as light adds up.
 private func coded(_ hex: UInt32) -> SIMD3<Float> { SIMD3(Float(hex >> 16 & 255), Float(hex >> 8 & 255), Float(hex & 255)) / 255 }
-private func ink(_ hex: UInt32) -> SIMD3<Float> {
-    let c = coded(hex)
-    func line(_ x: Float) -> Float { x <= 0.04045 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
-    return SIMD3(line(c.x), line(c.y), line(c.z))
+private func ink(_ hex: UInt32) -> SIMD3<Float> { CubeScene.ink(hex) }
+extension CubeScene {
+    static func ink(_ hex: UInt32) -> SIMD3<Float> {
+        let c = coded(hex)
+        func line(_ x: Float) -> Float { x <= 0.04045 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
+        return SIMD3(line(c.x), line(c.y), line(c.z))
+    }
 }
 private func line(_ c: SIMD3<Float>) -> SIMD3<Float> { ink(UInt32(c.x * 255 + 0.5) << 16 | UInt32(c.y * 255 + 0.5) << 8 | UInt32(c.z * 255 + 0.5)) }
 private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutableBytes(of: &t) { $0.bindMemory(to: SIMD4<Float>.self)[n] = v } }
@@ -185,12 +188,29 @@ struct CubeKit: @unchecked Sendable {
     private var glow: [MTLTexture] = []
     /// How everything stood when the shadow and the glow were drawn last.
     private var stood: [SIMD4<Float>] = []
+    /// The folders of the disk around their own, once they have been asked for.
+    private(set) var map: OrbitRenderer?
+    private var isFurnishing = false
+    /// macOS translates its shaders the first time, and nothing may stand still meanwhile.
+    func furnishMap(_ done: @escaping @MainActor () -> Void) {
+        guard map == nil, !isFurnishing else { return }
+        isFurnishing = true
+        let kit = kit
+        Task {
+            let made = await Task.detached(priority: .userInitiated) { OrbitKit(kit) }.value
+            map = made.flatMap { OrbitRenderer($0) }
+            map?.body.isStill = body.isStill
+            done()
+        }
+    }
     /// Only there while `body.dawn` goes on.
     var dawn: DawnKit? { didSet { if dawn == nil { (sky, words, rays, fineRays, air, tile) = (nil, nil, nil, nil, nil, nil) } } }
     private var sky, words, rays, fineRays, air, tile: MTLTexture?
     /// The sun and the light of the room by day.
     private var noon = SIMD2<Float>()
-    private var scene = Scene(), sunView = matrix_identity_float4x4, sunSide = (x: SIMD3<Float>(), y: SIMD3<Float>())
+    /// The lamps, the sun and the sky of the room, for the other scenes that stand in it.
+    var room: CubeScene { scene }
+    private var scene = CubeScene(), sunView = matrix_identity_float4x4, sunSide = (x: SIMD3<Float>(), y: SIMD3<Float>())
 
     init?(kit: CubeKit?) {
         guard let kit else { return nil }
@@ -353,6 +373,12 @@ struct CubeKit: @unchecked Sendable {
 
     /// `drawable` is shown as soon as the picture is ready; `isResizing` ties it to the edge of the window that is being pulled.
     func draw(to target: MTLTexture, size: CGSize, drawable: CAMetalDrawable? = nil, isResizing: Bool = false, waits: Bool = false) {
+        if let map, map.body.isShown {
+            // The cube has left, and what it was drawn on goes with it.
+            if resolve != nil { letGo() }
+            return map.draw(room: scene, isDark: isDark, to: target, drawable: drawable, isResizing: isResizing, waits: waits)
+        }
+        if map?.isFurnished == true { map?.letGo() }
         let w = target.width, h = target.height, camera = body.camera(size), scale = Double(w) / max(1, size.width)
         let row = days.shown.map { DaysFrame($0, size: size) }, night = body.dawn.isBusy && row == nil ? dawn : nil
         var stage = stage(w, h)
@@ -601,7 +627,7 @@ struct CubeKit: @unchecked Sendable {
             var all = [SIMD4(f.p, f.size), f.q.vector, [o.out, Float(lamps), Float(o.stands.count), 0]]
             for s in o.stands {
                 all.append(SIMD4(s.top.at, s.scale))
-                all.append(SIMD4(s.top.half, s.act + s.heat + 2 * s.pale))
+                all.append(SIMD4(s.top.half, s.act))
                 if let low = s.low { all.append(SIMD4(low.at, low.half.y)) }
             }
             return all
@@ -627,8 +653,8 @@ struct CubeKit: @unchecked Sendable {
 
     // MARK: What stands there
 
-    private func things() -> (boxes: [Box], clear: [Box], lamps: [Lamp], near: [Near]) {
-        var boxes: [Box] = [], clear: [Box] = [], lamps: [Lamp] = [], near: [Near] = []
+    private func things() -> (boxes: [CubeBox], clear: [CubeBox], lamps: [CubeLamp], near: [CubeNear]) {
+        var boxes: [CubeBox] = [], clear: [CubeBox] = [], lamps: [CubeLamp] = [], near: [CubeNear] = []
         boxes.reserveCapacity(40)
         let away = max(inside.away, body.gone)
         if away < 0.999 { pieces(&boxes, &clear, &lamps, &near) }
@@ -642,12 +668,12 @@ struct CubeKit: @unchecked Sendable {
             for i in own.1..<clear.count { (clear[i].cut.z, clear[i].cut.w) = (count.x, count.y) }
         }
         // Metal wants a buffer even when nothing reads it.
-        if near.isEmpty { near.append(Near()) }
+        if near.isEmpty { near.append(CubeNear()) }
         return (boxes, clear, lamps, near)
     }
 
     /// The cube of the Mac. While one piece opens, the others give way to it.
-    private func pieces(_ boxes: inout [Box], _ clear: inout [Box], _ lamps: inout [Lamp], _ near: inout [Near]) {
+    private func pieces(_ boxes: inout [CubeBox], _ clear: inout [CubeBox], _ lamps: inout [CubeLamp], _ near: inout [CubeNear]) {
         let root = body.root, h: Float = 0.5, round: Float = 0.032, shell = SIMD3(scene.rim.x, scene.rim.y, scene.rim.z), whole = SIMD4<Float>(h, h, h, round), all = max(inside.away, body.gone)
         var away = all, small = 1 - all
         var middle = SIMD3<Float>(), spin: simd_quatf?, taken: CubeBody.Taken?
@@ -673,10 +699,10 @@ struct CubeKit: @unchecked Sendable {
             if let taken {
                 // By whole quarters, so it still stands straight in its layer. The layer that rests is only pushed aside a little.
                 let at = taken.own.act(p), rest = taken.isMoving ? SIMD4<Float>() : taken.layer.columns.3
-                near.append(Near(at: SIMD4(at + [rest.x, rest.y, rest.z], 0), half: SIMD4(abs(taken.own.act(half)), 0)))
+                near.append(CubeNear(at: SIMD4(at + [rest.x, rest.y, rest.z], 0), half: SIMD4(abs(taken.own.act(half)), 0)))
                 return
             }
-            near.append(Near(at: SIMD4(away > 0 ? middle * (1 + 0.5 * away) + (p - middle) * small : p, 0), half: SIMD4(half * small, 0)))
+            near.append(CubeNear(at: SIMD4(away > 0 ? middle * (1 + 0.5 * away) + (p - middle) * small : p, 0), half: SIMD4(half * small, 0)))
         }
         // Those of a layer that turns come last, because they see another part of what stands near.
         let now = body.turn.now, order = now == nil ? CubePart.allCases : CubePart.allCases.filter { body.taken($0)?.isMoving == false } + CubePart.allCases.filter { body.taken($0)?.isMoving == true }
@@ -696,29 +722,29 @@ struct CubeKit: @unchecked Sendable {
                 // While it tells the news its halves are one: the groove between them fills up, and the sign slides from the upper half to the middle.
                 let joined = told * max(0, 1 - g.open * 40), sign = mark(p), cut: SIMD4<Float> = [0.4 + 0.04 * joined, 0.13 * (1 - joined), 0, 0], height = h / 2 * (1 - joined)
                 if joined < 0.995 {
-                    boxes.append(Box(place: at(low), half: SIMD4(half, round), ink: SIMD4(shell, Stuff.shell), more: [inner(p.seat, up: true, down: p.seat.y > 0), glow, -1, body.shine],
+                    boxes.append(CubeBox(place: at(low), half: SIMD4(half, round), ink: SIMD4(shell, Stuff.shell), more: [inner(p.seat, up: true, down: p.seat.y > 0), glow, -1, body.shine],
                                      mark: joined > 0 ? sign : [-1, 0, 0, 0], cut: cut, frame: [0, height + h / 2, 0, 0], seam: seam(p, -h / 2)))
-                    boxes.append(Box(place: at(top), half: SIMD4(half, round), ink: SIMD4(shell, Stuff.shell), more: [inner(p.seat, up: p.seat.y == 0, down: true), glow, 1, body.shine],
+                    boxes.append(CubeBox(place: at(top), half: SIMD4(half, round), ink: SIMD4(shell, Stuff.shell), more: [inner(p.seat, up: p.seat.y == 0, down: true), glow, 1, body.shine],
                                      mark: sign, cut: cut, frame: [0, height - h / 2, 0, 0], seam: seam(p, h / 2)))
                     stand(low, half)
                     stand(top, half)
                 } else { stand(g.at, [h, h, h]) }
                 if joined > 0.01 {
-                    boxes.append(Box(place: at(g.at), half: whole - (joined < 0.995 ? 0.002 + 0.03 * (1 - joined) : 0) * [1, 1, 1, 0], ink: SIMD4(shell, Stuff.shell),
+                    boxes.append(CubeBox(place: at(g.at), half: whole - (joined < 0.995 ? 0.002 + 0.03 * (1 - joined) : 0) * [1, 1, 1, 0], ink: SIMD4(shell, Stuff.shell),
                                      more: [inner(p.seat, up: p.seat.y == 0, down: p.seat.y > 0), 0, 0, 0], mark: sign, cut: cut, frame: [0, height, 0, 0], seam: seam(p)))
                 }
                 if g.open > 0.003 { lamps += strips(p, g, at(g.at)) }
             case .ice:
-                clear.append(Box(place: at(g.at), half: whole, ink: SIMD4(ink(isDark ? 0x7fb4ea : 0xb8dcff), Stuff.ice), more: .zero, mark: mark(p), seam: seam(p)))
+                clear.append(CubeBox(place: at(g.at), half: whole, ink: SIMD4(ink(isDark ? 0x7fb4ea : 0xb8dcff), Stuff.ice), more: .zero, mark: mark(p), seam: seam(p)))
                 stand(g.at, [h, h, h])
             case .disk:
-                boxes.append(Box(place: at(g.at), half: whole, ink: SIMD4(ink(0x1c4fd6), Stuff.disk), seam: seam(p)))
+                boxes.append(CubeBox(place: at(g.at), half: whole, ink: SIMD4(ink(0x1c4fd6), Stuff.disk), seam: seam(p)))
                 stand(g.at, [h, h, h])
                 if body.wait > 0.004 {
-                    lamps.append(Lamp(place: at(g.at - [0, h + body.wait, 0]), size: [CubeBody.wide, body.wait, CubeBody.wide, Light.even], at: [0, 0, 0, body.wait], act: [1, 0, 0, 0]))
+                    lamps.append(CubeLamp(place: at(g.at - [0, h + body.wait, 0]), size: [CubeBody.wide, body.wait, CubeBody.wide, Light.even], at: [0, 0, 0, body.wait], act: [1, 0, 0, 0]))
                 }
             case .apps, .back:
-                boxes.append(Box(place: at(g.at), half: whole, ink: SIMD4(shell, Stuff.shell), more: [inner(p.seat, up: true, down: false), 0, 0, body.shine], seam: seam(p)))
+                boxes.append(CubeBox(place: at(g.at), half: whole, ink: SIMD4(shell, Stuff.shell), more: [inner(p.seat, up: true, down: false), 0, 0, body.shine], seam: seam(p)))
                 stand(g.at, [h, h, h])
                 if p == .apps { boxes += tiles(shell) { at(g.at + $0) } }
             }
@@ -738,23 +764,23 @@ struct CubeKit: @unchecked Sendable {
             var m = matrix_identity_float4x4
             m.columns.3 = [0, (axis == 1 ? body.tale.top * told : 0) / 2 - size.y / 2, 0, 1]
             // A wide opening shows more light, so each point of it gives less.
-            lamps.append(Lamp(place: root * m, size: SIMD4(size, Light.seam), act: [1 / (1 + 3.2 * thick), Float(axis), 0, 0]))
+            lamps.append(CubeLamp(place: root * m, size: SIMD4(size, Light.seam), act: [1 / (1 + 3.2 * thick), Float(axis), 0, 0]))
         }
     }
 
     /// Two layers, one of which turns. Each sees only what stands in it, and of the other one a square that surely covers it, however it is turned. And the light that comes out between them.
-    private func apart(_ now: CubeTurn.Now, _ resting: (boxes: Int, clear: Int, near: Int), _ boxes: inout [Box], _ clear: inout [Box], _ lamps: inout [Lamp], _ near: inout [Near]) {
+    private func apart(_ now: CubeTurn.Now, _ resting: (boxes: Int, clear: Int, near: Int), _ boxes: inout [CubeBox], _ clear: inout [CubeBox], _ lamps: inout [CubeLamp], _ near: inout [CubeNear]) {
         let axis = CubeTurn.axis(now.axis), side = Float(now.side), wide = now.open * CubeTurn.slit, root = body.root
-        func other(_ side: Float, _ gap: Float) -> Near {
+        func other(_ side: Float, _ gap: Float) -> CubeNear {
             let across: Float = 1.006 / (abs(cos(now.angle)) + abs(sin(now.angle)))
             var half = SIMD3<Float>(repeating: across)
             half[now.axis] = 0.5
-            return Near(at: SIMD4(axis * (side * (0.506 + gap)), 0), half: SIMD4(half, 0))
+            return CubeNear(at: SIMD4(axis * (side * (0.506 + gap)), 0), half: SIMD4(half, 0))
         }
         near.insert(other(side, wide / 2), at: resting.near)
         near.append(other(-side, wide))
         let own = Float(resting.near + 1), rest = Float(near.count) - own
-        func see(_ b: inout Box, _ isResting: Bool) {
+        func see(_ b: inout CubeBox, _ isResting: Bool) {
             (b.cut.z, b.cut.w) = isResting ? (0, own) : (own, rest)
             b.frame.x = isResting ? 0 : 2
         }
@@ -773,11 +799,11 @@ struct CubeKit: @unchecked Sendable {
         let tall = wide + 0.008
         var lamp = float4x4(simd_quatf(from: [0, 1, 0], to: axis))
         lamp.columns.3 = SIMD4(axis * (-tall / 2), 1)
-        lamps.append(Lamp(place: root * lamp, size: [1.88, tall, 1.88, Light.round], at: [0, 0, 0, tall], act: [1.15, 0, 0, 0]))
+        lamps.append(CubeLamp(place: root * lamp, size: [1.88, tall, 1.88, Light.round], at: [0, 0, 0, tall], act: [1.15, 0, 0, 0]))
     }
 
     /// The opened piece, cut into its own.
-    private func open(_ o: CubeOpening, _ boxes: inout [Box], _ clear: inout [Box], _ lamps: inout [Lamp], _ near: inout [Near]) {
+    private func open(_ o: CubeOpening, _ boxes: inout [CubeBox], _ clear: inout [CubeBox], _ lamps: inout [CubeLamp], _ near: inout [CubeNear]) {
         let root = o.root, shell = SIMD3(scene.rim.x, scene.rim.y, scene.rim.z), dim = ink(isDark ? 0x55659a : 0x8799c6), lit = ink(isDark ? 0xa9d0ff : 0x1c55e6)
         for s in o.stands where s.scale > 0.01 {
             let middle = s.middle
@@ -788,15 +814,12 @@ struct CubeKit: @unchecked Sendable {
                 return root * m
             }
             func add(_ b: InsideBody.Solid, _ color: SIMD3<Float>, _ stuff: Float, _ more: SIMD4<Float>, _ mark: SIMD4<Float> = [-1, 0, 0, 0], _ cut: SIMD4<Float> = .zero) {
-                let one = Box(place: at(b.at), half: SIMD4(b.half, b.radius), ink: SIMD4(color, stuff), more: more, mark: mark, cut: cut)
+                let one = CubeBox(place: at(b.at), half: SIMD4(b.half, b.radius), ink: SIMD4(color, stuff), more: more, mark: mark, cut: cut)
                 if stuff == Stuff.ice { clear.append(one) } else { boxes.append(one) }
-                near.append(Near(at: SIMD4(middle + (b.at - middle) * s.scale, 0), half: SIMD4(b.half * s.scale, 0)))
+                near.append(CubeNear(at: SIMD4(middle + (b.at - middle) * s.scale, 0), half: SIMD4(b.half * s.scale, 0)))
             }
             func side(_ up: Bool, _ down: Bool) -> Float { s.isWhole ? Float((up ? 4 : 0) | (down ? 8 : 0)) : inner(s.seat, up: up, down: down) }
-            if s.isLayer {
-                let blue = simd_mix(ink(0x1c4fd6), ink(isDark ? 0x1b2c63 : 0x7f9ade), SIMD3(repeating: 0.72 * s.pale))
-                add(s.top, s.isFree ? ink(isDark ? 0x8ea4d6 : 0xeef3ff) : blue, s.isFree ? Stuff.shell : Stuff.layer, [0, 0, 0, 0.4 * max(s.heat * (1 - 0.6 * s.pale), s.pull)])
-            } else if let low = s.low {
+            if let low = s.low {
                 let open = s.light?.half.y ?? 0, glow = min(1.2, s.act) * min(1, open * 26) * (isDark ? 1 : 1.25), color = s.isBright ? lit : dim, isUpper = s.seat.y > 0
                 add(low, shell, Stuff.shell, [side(true, isUpper), glow, -1, 0])
                 add(s.top, shell, Stuff.shell, [side(!s.isTall && !isUpper, true), glow, 1, 0], [s.sign.map { Float($0.rawValue) } ?? -1, color.x, color.y, color.z],
@@ -810,15 +833,15 @@ struct CubeKit: @unchecked Sendable {
                 if sign == .rest { boxes[boxes.count - 1].frame.z = 1 }
             }
             if let l = s.light, l.half.y > 0.003 {
-                lamps.append(Lamp(place: at(l.at), size: [l.half.x * 2, l.half.y, l.half.z * 2, Light.even], at: [0, 0, 0, l.half.y], act: [s.act, 0, 0, 0]))
+                lamps.append(CubeLamp(place: at(l.at), size: [l.half.x * 2, l.half.y, l.half.z * 2, Light.even], at: [0, 0, 0, l.half.y], act: [s.act, 0, 0, 0]))
             }
         }
     }
 
     /// A month of the disk: towers of what came, each on the tile of its day, and what went as clear blocks under it.
-    private func row(_ f: DaysFrame) -> (boxes: [Box], clear: [Box], lamps: [Lamp], near: [Near]) {
-        var boxes: [Box] = [], clear: [Box] = [], lamps: [Lamp] = [], near: [Near] = []
-        guard let facts = days.shown else { return (boxes, clear, lamps, [Near()]) }
+    private func row(_ f: DaysFrame) -> (boxes: [CubeBox], clear: [CubeBox], lamps: [CubeLamp], near: [CubeNear]) {
+        var boxes: [CubeBox] = [], clear: [CubeBox] = [], lamps: [CubeLamp] = [], near: [CubeNear] = []
+        guard let facts = days.shown else { return (boxes, clear, lamps, [CubeNear()]) }
         let u = DaysBody.unit, shell = SIMD3(scene.rim.x, scene.rim.y, scene.rim.z), pale = ink(isDark ? 0x2c3a63 : 0xb9c9ec), ice = ink(isDark ? 0x7fb4ea : 0xc9e4ff)
         let inks = HistoryModel.inks(isDark).map(line), high = Float(f.scale) / u / DaysBody.tall, side = Float(f.pitch) * 0.70 / Float(2).squareRoot() / u, half = side / 2, round = min(0.012, half * 0.4)
         let thick: Float = 0.026, wide = half * 1.32, out = days.out * days.out * (3 - 2 * days.out), last = facts.days.count + (facts.ahead ?? 0) - 1
@@ -827,9 +850,9 @@ struct CubeKit: @unchecked Sendable {
             m.columns.3 = SIMD4(p, 1)
             return m
         }
-        func tile(_ p: SIMD3<Float>, _ size: Float) -> Box {
+        func tile(_ p: SIMD3<Float>, _ size: Float) -> CubeBox {
             let half = max(0.001, wide * size)
-            return Box(place: at(p - [0, thick / 2, 0]), half: SIMD4(half, thick / 2, half, min(0.008, half * 0.4)), ink: SIMD4(shell, Stuff.shell))
+            return CubeBox(place: at(p - [0, thick / 2, 0]), half: SIMD4(half, thick / 2, half, min(0.008, half * 0.4)), ink: SIMD4(shell, Stuff.shell))
         }
         for i in 0...max(0, last) {
             let p = DaysBody.place(CGPoint(x: f.x(i), y: f.ground), in: f.size), from = (boxes.count, clear.count)
@@ -838,9 +861,9 @@ struct CubeKit: @unchecked Sendable {
                 if i < last { boxes.append(tile(p, 0.42 * out)) } else {
                     boxes.append(tile(p, out))
                     let tall = 0.5 * high * days.towers.reduce(1) { min($0, max(0, $1.grown)) }
-                    if tall > 0.01 { boxes.append(Box(place: at(p + [0, tall / 2, 0]), half: [half, tall / 2, half, min(round, tall / 2.2)], ink: SIMD4(ink(isDark ? 0xe58a4c : 0xd9743a), Stuff.shell), more: [0, 0, 0, 0])) }
+                    if tall > 0.01 { boxes.append(CubeBox(place: at(p + [0, tall / 2, 0]), half: [half, tall / 2, half, min(round, tall / 2.2)], ink: SIMD4(ink(isDark ? 0xe58a4c : 0xd9743a), Stuff.shell), more: [0, 0, 0, 0])) }
                 }
-                near.append(Near(at: SIMD4(p - [0, thick / 2, 0], 0), half: [half, thick / 2, half, 0]))
+                near.append(CubeNear(at: SIMD4(p - [0, thick / 2, 0], 0), half: [half, thick / 2, half, 0]))
                 near.append(near[near.count - 1])
                 for k in from.0..<boxes.count { (boxes[k].cut.z, boxes[k].cut.w, boxes[k].frame.x) = (Float(near.count - 2), 2, 1) }
                 continue
@@ -852,18 +875,18 @@ struct CubeKit: @unchecked Sendable {
                 let low = b.from * grown, h = max(0.008, (b.to - b.from) * grown - 0.012)
                 guard grown > 0.01 else { break }
                 let isLit = facts.lit == b.ink
-                boxes.append(Box(place: at(foot + [0, low + h / 2, 0]), half: [half, h / 2, half, min(round, h / 2.2)], ink: SIMD4(own(b), Stuff.layer), more: [0, 0, 0, 0.30 * t.heat + (isLit ? 0.30 * days.lit : 0)]))
+                boxes.append(CubeBox(place: at(foot + [0, low + h / 2, 0]), half: [half, h / 2, half, min(round, h / 2.2)], ink: SIMD4(own(b), Stuff.layer), more: [0, 0, 0, 0.30 * t.heat + (isLit ? 0.30 * days.lit : 0)]))
             }
-            if t.lift > 0.002, !day.came.isEmpty { lamps.append(Lamp(place: at(p), size: [side * 0.86, t.lift, side * 0.86, Light.even], at: [0, 0, 0, t.lift], act: [1.15, 0, 0, 0])) }
+            if t.lift > 0.002, !day.came.isEmpty { lamps.append(CubeLamp(place: at(p), size: [side * 0.86, t.lift, side * 0.86, Light.even], at: [0, 0, 0, t.lift], act: [1.15, 0, 0, 0])) }
             for b in day.went {
                 let low = b.from * grown, h = max(0.008, (b.to - b.from) * grown - 0.012)
                 guard grown > 0.01 else { break }
                 let color = simd_mix(simd_mix(ice, inks[b.ink], SIMD3(repeating: 0.25)), pale, SIMD3(repeating: 0.7 * max(t.hush, facts.lit == nil || facts.lit == b.ink ? 0 : days.lit)))
-                clear.append(Box(place: at(p - [0, Float(DaysBody.sill) / u / DaysBody.tall + low + h / 2, 0]), half: [half, h / 2, half, min(round, h / 2.2)], ink: SIMD4(color, Stuff.ice)))
+                clear.append(CubeBox(place: at(p - [0, Float(DaysBody.sill) / u / DaysBody.tall + low + h / 2, 0]), half: [half, h / 2, half, min(round, h / 2.2)], ink: SIMD4(color, Stuff.ice)))
             }
             let tall = (day.came.last?.to ?? 0) * grown / 2
-            near.append(Near(at: SIMD4(p - [0, thick / 2, 0], 0), half: [half, thick / 2, half, 0]))
-            near.append(Near(at: SIMD4(foot + [0, tall, 0], 0), half: [half, max(0.001, tall), half, 0]))
+            near.append(CubeNear(at: SIMD4(p - [0, thick / 2, 0], 0), half: [half, thick / 2, half, 0]))
+            near.append(CubeNear(at: SIMD4(foot + [0, tall, 0], 0), half: [half, max(0.001, tall), half, 0]))
             // Only its own and those beside it can shade a tower.
             let first = max(0, near.count - 4), count = Float(near.count - first + (i + 1 < facts.days.count ? 2 : 0))
             for k in from.0..<boxes.count { (boxes[k].cut.z, boxes[k].cut.w, boxes[k].frame.x) = (Float(first), count, 1) }
@@ -885,10 +908,10 @@ struct CubeKit: @unchecked Sendable {
     }
 
     /// The light in a slit, shared out by size: junk as small points, agents in layers, projects side by side, large files as one.
-    private func strips(_ p: CubePart, _ g: CubeBody.Piece, _ place: float4x4) -> [Lamp] {
+    private func strips(_ p: CubePart, _ g: CubeBody.Piece, _ place: float4x4) -> [CubeLamp] {
         let list = body.facts.strips[p] ?? [], all = max(0.0001, body.facts.sum(p)), wide = CubeBody.wide
         // Emptied a moment ago: what is left of the slit still shines while it falls shut.
-        guard !list.isEmpty else { return [Lamp(place: place, size: [wide, g.open, wide, Light.even], at: [0, 0, 0, g.open], act: [g.glow, 0, 0, 0])] }
+        guard !list.isEmpty else { return [CubeLamp(place: place, size: [wide, g.open, wide, Light.even], at: [0, 0, 0, g.open], act: [g.glow, 0, 0, 0])] }
         var from: Float = 0
         return list.map { one in
             let share = one.gb / all
@@ -909,18 +932,18 @@ struct CubeKit: @unchecked Sendable {
                 size.x = share * wide
             default: act = g.glow
             }
-            return Lamp(place: place, size: SIMD4(size, kind), at: SIMD4(at, g.open), act: [act, 0, 0, 0])
+            return CubeLamp(place: place, size: SIMD4(size, kind), at: SIMD4(at, g.open), act: [act, 0, 0, 0])
         }
     }
 
     /// Nine on each side, each with the picture of its app, as it is. One that comes out grows from within, so it is a solid part of the cube at every moment: its back never leaves it.
-    private func tiles(_ shell: SIMD3<Float>, _ at: (SIMD3<Float>) -> float4x4) -> [Box] {
+    private func tiles(_ shell: SIMD3<Float>, _ at: (SIMD3<Float>) -> float4x4) -> [CubeBox] {
         let side: Float = 0.125, sunk: Float = 0.02, stands: Float = 0.03
         return body.tiles.enumerated().map { i, t in
             let isRight = i % AppWall.row > 2, deep = (sunk + stands + t.lift) / 2
             let layer = body.facts.apps[i].flatMap { sheet.layers[$0.path] }.map { Float($0) } ?? -1
             // The picture and its ground take the whole tile, and those of a ticked one leave a frame of blue around them.
-            return Box(place: at(CubeBody.place(i, out: 0.5 - sunk + deep)), half: SIMD4(isRight ? [deep, side, side] : [side, side, deep], 0.024), ink: SIMD4(simd_mix(shell, ink(0x2f74ff), SIMD3(repeating: 0.9 * t.tick)), Stuff.tile), more: [0, 0, 0, 0.75 * t.tick],
+            return CubeBox(place: at(CubeBody.place(i, out: 0.5 - sunk + deep)), half: SIMD4(isRight ? [deep, side, side] : [side, side, deep], 0.024), ink: SIMD4(simd_mix(shell, ink(0x2f74ff), SIMD3(repeating: 0.9 * t.tick)), Stuff.tile), more: [0, 0, 0, 0.75 * t.tick],
                        mark: [layer, 2 * side - 0.045 * t.tick, sunk, t.tick], cut: [t.light, t.there, 0, 0])
         }
     }

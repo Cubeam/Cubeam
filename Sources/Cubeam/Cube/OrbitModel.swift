@@ -1,0 +1,65 @@
+import AppKit
+import CubeamCore
+
+struct OrbitKey: Equatable { var way: [Int], spare: SpareRoom, language: Language, reading: Int }
+
+extension MapModel {
+    /// What stands around the middle: all of the folder but the free room, the largest first.
+    var cubes: [DiskThing] { things.filter { $0.kind != .free && $0.size > 0 }.sorted { $0.size > $1.size } }
+
+    /// How much of it can be freed, when that is worth a word: a hundredth of the folder and 100 MB at least.
+    func gain(_ thing: DiskThing) -> Int64 {
+        // Where nothing else is shown it goes without saying.
+        guard !isSpare else { return 0 }
+        let g = spare.size(in: thing)
+        return g >= 100_000_000 && Double(g) >= 0.01 * Double(thing.size) ? g : 0
+    }
+
+    /// What the cube has to know of the folder that is open.
+    func orbits(_ language: Language) -> OrbitFacts? {
+        guard let focus else { return nil }
+        let key = OrbitKey(way: path.map(\.id), spare: spare, language: language, reading: reading)
+        if let kept = readKept(key) { return kept }
+        // Only the first ones can have a cube of their own.
+        let all = cubes, top = Orbits.most + 2
+        var f = OrbitFacts(way: path.map { $0.gathered.isEmpty || $0.isSpare ? $0.id : OrbitFacts.group }, size: focus.size, number: language.size(focus.size), name: MapText.name(focus), things: [])
+        func told(_ gain: Int64) -> String { gain > 0 ? MapText.gain(gain) : "" }
+        f.more = isAtTop ? "" : told(gain(focus))
+        f.wide = OrbitWords.half(f.name, f.more)
+        f.things = all.enumerated().map { i, t in
+            let way = self.way(on: t)
+            var one = OrbitFacts.Thing(id: t.id, size: t.size, number: language.number(t.size, inUnitOf: focus.size), opens: t.canOpen || way != nil, isRest: t.kind == .small, gain: gain(t))
+            if i < top { (one.name, one.more) = (MapText.name(t), way?.section.title ?? told(one.gain)); one.wide = OrbitWords.half(one.name, one.more) }
+            return one
+        }
+        f.gathered = (0..<min(top, all.count)).map { i in OrbitWords.half(MapText.more(all.count - i), told(all[i...].reduce(0) { $0 + gain($1) })) }
+        keep(key, f)
+        return f
+    }
+}
+
+extension DiskThing {
+    /// The one that holds what can be freed, and not the small things of a folder.
+    var isSpare: Bool { !gathered.isEmpty && !name.text.isEmpty }
+}
+
+/// The words under a cube, and how much room they take.
+@MainActor enum OrbitWords {
+    static let name = NSFont.systemFont(ofSize: TextSize.note.rawValue, weight: .semibold), more = NSFont.systemFont(ofSize: TextSize.small.rawValue, weight: .medium)
+    /// A longer name is cut: it is written in full in the list.
+    static let widest = 72.0
+    static func width(_ text: String, _ font: NSFont) -> Double { (text as NSString).size(withAttributes: [.font: font]).width.rounded(.up) }
+    static func half(_ title: String, _ under: String) -> Double { max(min(widest, width(title, name) / 2), under.isEmpty ? 0 : width(under, more) / 2) }
+}
+
+extension AppModel {
+    /// What the page of the disk shows in place of the cube.
+    var orbits: OrbitFacts? {
+        guard openPart == .disk, stage(.disk) == .found, inside.list == nil, var f = map.orbits(language) else { return nil }
+        f.hover = map.picked?.id
+        return f
+    }
+
+    /// The sections that hold what nobody needs. Whole apps, large files and frozen projects are the person's own, so they are never promised.
+    func countSpare() { map.know([Section.junk, .agents, .developer].map { ($0, self[$0].items) }) }
+}

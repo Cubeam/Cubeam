@@ -39,7 +39,7 @@ public struct RoomGoal: Sendable, Equatable {
         let l = Language.current
         if isMet(free, adding: max(offered, ticked)) { return tr("\(l.size(want)) siz uçun, \(l.size(reserve)) macOS uçun. Böş joy qolmasa, Mac sekinlaşadi va yangilanmaydi.") }
         if free + ticked >= want { return tr("Keyin \(l.size(free + ticked - want)) böş qoladi, macOS uçun \(l.size(reserve)) kerak.") }
-        return offered > ticked ? tr("Yana \(l.size(offered - ticked)) fayl orasidan tanlaş mumkin.") : tr("Qolgan joyni disk xaritasidan tanlab böşatiş mumkin.")
+        return offered > ticked ? tr("Yana \(l.size(offered - ticked)) fayl orasidan tanlaş mumkin.") : tr("Qolgan joyni “Disk orbitasi” sahifasidan tanlab böşatiş mumkin.")
     }
     /// The larger of two, for when somebody who knows the world thinks the work takes more.
     public func atLeast(_ other: RoomGoal?) -> RoomGoal { other.map { $0.whole > whole ? $0 : self } ?? self }

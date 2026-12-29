@@ -1,6 +1,9 @@
 # Tarix
 
 ## Keyingi versiya
+- Disk xaritasi oʻrnida yangi sahifa, "Disk orbitasi": ochiq papka oʻrtada koʻk kub, ichidagilari uning atrofida oʻz orbitasida. Hajmi qopqogʻiga yozilgan, nomi ostida turadi, kattasi oldinroqda. Bosilsa, papka oʻrtaga keladi. Mayda papkalar bitta kubda, "Yana 58 ta". Oldin yettitadan ortigʻi "Boşqa" boʻlib qolardi.
+- Diskda qancha joy boʻshashi papkaning oʻzida koʻrinadi: nur oʻsha kubga boradi, ostida "26,2 GB böşaydi" yoziladi. Faqat boʻlimlar rostdan topgan bexatar narsalar sanaladi. "Yana 62,3 GB böşatiş mumkin" bosilsa, faqat shular qoladi, kub esa oʻz boʻlimiga olib boradi.
+- Disk sahifasida oʻngda roʻyxat turadi: hammasi hajmi, ulushi va yoʻli bilan, qidiruv ⌘F.
 - Menyu qatoridagi panelda boʻsh joy qolmaydi, kartalar oʻzi moslashadi. Qurilma ulanmagan boʻlsa, zaryad yonida batareya qancha vaqtga yetishi va chip harorati turadi. Xotirada boʻshatadigan narsa boʻlmasa, eng koʻp xotira olgan ilova koʻrinadi. Loyihasi yoʻq odamda Internet kartasida uni ishlatayotgan ilovalar chiqadi. Batareyasiz Macʼda harorat va ventilyator. Uch qurilma ulangan panel oldingidek.
 - Paneldagi kartalarni oʻzingiz tanlaysiz: panel sozlamalari, "Kartalar". Keraksizi olib qoʻyiladi, yonidagisi uning oʻrniga yoyiladi, panel shunga qarab kichrayadi. Yangi karta "Savat" undagi fayllar hajmini koʻrsatadi. Olingan kartada muammo chiqsa, buni paneldagi gap aytadi.
 - Bir necha ilova birga ishlatadigan papka ulardan biri Macʼda qolsa oʻchmaydi: Firefox va Firefox Developer Edition, Zed va Zed Preview, ikki xil Zen, Microsoft dasturlari. Oldin papka ichida ikkinchi ilovaning izi topilmasa, u birinchisi bilan ketishi mumkin edi.

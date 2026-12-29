@@ -18,13 +18,13 @@ extension AppModel {
         case .search: all.append(step(Section.search.title) {})
         case .assistant: all.append(step(Section.assistant.title) {})
         case .history:
-            all.append(step(Section.map.rowTitle) { self.current = .map; if let disk = self.map.path.first { self.map.go(to: disk) } })
+            all.append(step(Section.map.title) { self.current = .map; if let disk = self.map.path.first { self.map.go(to: disk) } })
             all.append(step(tr("Tarix")) {})
         case .part(.disk) where !map.isEmpty:
             for thing in map.path {
-                all.append(step(thing.kind == .disk ? Section.map.rowTitle : MapText.name(thing)) { self.inside.show(nil); self.map.go(to: thing) })
+                all.append(step(thing.kind == .disk ? Section.map.title : MapText.name(thing)) { self.inside.show(nil); self.map.go(to: thing) })
             }
-        case .part(let p): all.append(step(p.section?.rowTitle ?? "") { self.inside.show(nil) })
+        case .part(let p): all.append(step(p.section?.title ?? "") { self.inside.show(nil) })
         }
         if let list, case .part(let p) = page, !p.opensAsList { all.append(step(name(of: list, in: p)) {}) }
         all[all.count - 1].go = nil

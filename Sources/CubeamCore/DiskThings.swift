@@ -15,20 +15,26 @@ public struct DiskThing: Identifiable, Sendable {
     public let about: Phrase?
     /// Whose each place is, so that what lies in it can be named too.
     let spots: [DiskNames.Spot]
+    /// Small things that the map shows as one. Then nothing else of this has a meaning but their size.
+    public let gathered: [DiskThing]
 
-    init(places: [DiskNode], name: Phrase, size: Int64, count: Int, isWhole: Bool, about: Phrase?, spots: [DiskNames.Spot]) {
-        (self.places, self.name, self.size, self.count, self.isWhole, self.about, self.spots) = (places, name, size, count, isWhole, about, spots)
+    init(places: [DiskNode], name: Phrase, size: Int64, count: Int, isWhole: Bool, about: Phrase?, spots: [DiskNames.Spot], gathered: [DiskThing] = []) {
+        (self.places, self.name, self.size, self.count, self.isWhole, self.about, self.spots, self.gathered) = (places, name, size, count, isWhole, about, spots, gathered)
+    }
+    /// All of these as one, to be entered like a folder. Never of nothing.
+    public init(gathering all: [DiskThing], name: Phrase = .plain(""), size: Int64? = nil) {
+        self.init(places: all[0].places, name: name, size: size ?? all.reduce(0) { $0 + $1.size }, count: all.count, isWhole: false, about: nil, spots: all[0].spots, gathered: all)
     }
     /// What is no folder: macOS, the free room, its snapshots. Its words are those of its kind.
     public init(_ node: DiskNode) {
         self.init(places: [node], name: .plain(node.name), size: node.size, count: node.count, isWhole: true, about: nil, spots: [.init(part: .init(owner: .system, zone: .sealed), inside: nil)])
     }
 
-    /// Every node is in one thing only, so its number does for the thing as well.
-    public var id: Int { places[0].id }
+    /// Every node is in one thing only, so its number does for the thing as well. Those that are gathered may each be there by themselves too.
+    public var id: Int { gathered.isEmpty ? places[0].id : -1000 - places[0].id }
     public var kind: DiskNode.Kind { places[0].kind }
-    public var canOpen: Bool { !isWhole && places.contains(where: \.canOpen) }
-    public var paths: [String] { places.map(\.path).filter { !$0.isEmpty } }
+    public var canOpen: Bool { !gathered.isEmpty || !isWhole && places.contains(where: \.canOpen) }
+    public var paths: [String] { gathered.isEmpty ? places.map(\.path).filter { !$0.isEmpty } : [] }
     /// The one file a folder is there for, or the thing itself.
     public var heart: DiskNode {
         var at = places[0]
@@ -60,10 +66,25 @@ public struct DiskNames: Sendable {
         DiskThing(places: [map.root], name: .plain(""), size: map.root.size, count: map.root.count, isWhole: false, about: nil, spots: [Spot(part: .init(owner: .system, zone: .sealed), inside: nil)])
     }
 
+    /// What can surely go, wherever it lies, the largest first: a folder of which nearly all can go is one thing, and of the others what lies in them.
+    public func loose(in thing: DiskThing, _ spare: SpareRoom) -> [DiskThing] {
+        var out: [DiskThing] = []
+        func look(_ t: DiskThing) {
+            let g = spare.size(in: t)
+            guard g > 0 else { return }
+            if t.kind != .disk, !t.canOpen || Double(g) >= 0.9 * Double(t.size) {
+                out.append(DiskThing(places: t.places, name: t.name, size: g, count: t.count, isWhole: true, about: t.about, spots: t.spots))
+            } else { things(in: t).forEach(look) }
+        }
+        look(thing)
+        return out.sorted { ($0.size, $1.id) > ($1.size, $0.id) }
+    }
+
     // MARK: What lies in a thing
 
     /// The largest first, and what is too small for a name last.
     public func things(in thing: DiskThing) -> [DiskThing] {
+        guard thing.gathered.isEmpty else { return thing.gathered }
         var found = Found()
         for (place, spot) in zip(thing.places, thing.spots) {
             // Of a program with parts the other places have none. They stay one thing each.

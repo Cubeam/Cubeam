@@ -99,7 +99,7 @@ import Foundation
             p.isUnsure = true
         case .notFound(let name):
             p.answer = tr("“\(name)” topilmadi")
-            p.detail = tr("Nomini tekşiring yoki disk xaritasidan izlang.")
+            p.detail = tr("Nomini tekşiring yoki “Disk orbitasi” sahifasidan izlang.")
             p.isUnsure = true
         }
     }

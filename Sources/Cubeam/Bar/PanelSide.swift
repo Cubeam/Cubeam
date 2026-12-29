@@ -303,7 +303,7 @@ struct DiskPage: View {
         HStack(spacing: 8) {
             SideHead(tr("Disk"))
             Spacer(minLength: 0)
-            WordButton(title: tr("Disk xaritasi"), id: "map") { BarControl.openMain("map") }
+            WordButton(title: tr("Disk orbitasi"), id: "map") { BarControl.openMain("map") }
         }
         if let o = model.stage.outcome, o.failed > 0 {
             Text(o.why).font(.panelText).paint(.lowText).lineLimit(2).fixedSize(horizontal: false, vertical: true).lineSpacing(2).frame(minHeight: 18).padding(.top, 2)

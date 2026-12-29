@@ -153,4 +153,11 @@ extension Language {
         return (v.formatted(.number.precision(.fractionLength(0...digits)).locale(locale)), sizeUnits[i])
     }
     public func size(_ bytes: Int64) -> String { let p = sizeParts(bytes); return "\(p.number)\u{00A0}\(p.unit)" }
+    /// Only the number, in the unit the whole is told in, so that a part can be compared with it: 300 MB of 2,4 GB are "0,3" and never "300".
+    public func number(_ bytes: Int64, inUnitOf whole: Int64) -> String {
+        let unit = sizeUnits.firstIndex(of: sizeParts(whole).unit) ?? 0, v = Double(max(0, bytes)) / pow(1000, Double(unit)), digits = v >= 9.95 || unit < 2 ? 0 : v >= 0.95 ? 1 : unit == 4 || v < 0.095 ? 2 : 1
+        // Beside it the same size is told as "24,5", and nobody would call that 24.
+        let told = digits == 0 && unit >= 3 && v < 100 ? ((v * 10).rounded(.toNearestOrEven) / 10).rounded() : v
+        return told.formatted(.number.precision(.fractionLength(0...digits)).grouping(.never).locale(locale))
+    }
 }
