@@ -322,8 +322,10 @@ extension [InsideBody.Stand] {
         if !columns.isEmpty {
             // First as the cube of the home page stands, then so that its top can be read.
             let q = CubeCamera.turned(0, DiskColumns.angle)
-            func read(_ at: CGPoint, _ size: Float) -> Frame { Frame(p: camera.place(at: at) - q.act([0, ColumnsBody.middle, 0]) * size, q: q, size: size) }
-            let page = read(CGPoint(x: size.width / 2, y: size.height / 2), ColumnsBody.size), small = read(spot, 78 * camera.step)
+            func read(_ at: SIMD3<Float>, _ q: simd_quatf, _ size: Float) -> Frame { Frame(p: at - q.act([0, ColumnsBody.middle, 0]) * size, q: q, size: size) }
+            // Beside a list it stands far from the middle and would show its side, so there it turns to the eye.
+            let there = camera.place(at: spot), toEye = simd_quatf(from: CubeCamera.sight, to: simd_normalize(camera.eye - there))
+            let page = read(camera.place(at: CGPoint(x: size.width / 2, y: size.height / 2)), q, ColumnsBody.size), small = read(there, toEye * q, 78 * camera.step)
             return Frame(p: camera.up * -0.16, q: pose, size: 1).mixed(page.mixed(small, aside), columns.turned)
         }
         if facts != nil {

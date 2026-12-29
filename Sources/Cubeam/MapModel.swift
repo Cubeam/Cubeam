@@ -39,6 +39,8 @@ enum MapText {
         case .snapshots, .folder, .file: thing.name.text
         }
     }
+    /// All that have no column of their own. Where that is only the small files, it is their name: "1 more" would hide how many they are.
+    static func others(_ all: [DiskThing]) -> String { all.count == 1 ? name(all[0]) : tr("Yana \(all.count.formatted(.number.locale(Format.locale))) ta") }
     /// The same words, and where the thing lies: its name is not that of its folder, so whoever looks for it needs this.
     static func placed(_ words: String, _ thing: DiskThing, home: String) -> String {
         let all = thing.paths
@@ -155,10 +157,12 @@ struct Layer: Identifiable {
     let size: Int64
     /// nil for the rest.
     var thing: DiskThing?
+    /// What the rest is made of.
+    var others: [DiskThing] = []
     var isFree: Bool { thing?.kind == .free }
     /// A press leads into it, or for the rest to its list.
     var leads: Bool { thing?.canOpen ?? true }
-    @MainActor var title: String { thing.map(MapText.name) ?? tr("Boşqa") }
+    @MainActor var title: String { thing.map(MapText.name) ?? MapText.others(others) }
     static let others = -1, snapshots = -2
 }
 
@@ -172,8 +176,8 @@ extension MapModel {
 
     /// The columns: by size, on the disk itself with the room that is free among them, and at the end all the others as one.
     var layers: [Layer] {
-        let rest = others.reduce(0) { $0 + $1.size }
+        let others = others, rest = others.reduce(0) { $0 + $1.size }
         let all = named.prefix(own).map { Layer(id: $0.id, size: $0.size, thing: $0) } + things.filter { $0.kind == .free && $0.size > 0 }.map { Layer(id: $0.id, size: free ?? $0.size, thing: $0) }
-        return all.enumerated().sorted { ($1.element.size, $0.offset) < ($0.element.size, $1.offset) }.map(\.element) + (rest > 0 ? [Layer(id: Layer.others, size: rest)] : [])
+        return all.enumerated().sorted { ($1.element.size, $0.offset) < ($0.element.size, $1.offset) }.map(\.element) + (rest > 0 ? [Layer(id: Layer.others, size: rest, others: others)] : [])
     }
 }

@@ -2783,6 +2783,10 @@ Hisoblanmoqda
 Идёт подсчёт
 Calculating
 
+Yana %@ ta
+Ещё %1
+%1 more
+
 Yana %@ ta ilova
 Ещё %1 {1:приложение|приложения|приложений}
 %1 more {1:app|apps}

@@ -59,6 +59,14 @@ import simd
             small.view = .all
             let aside = InsideBody.rest(small, size: size), r = aside.stands.reduce(CGRect.null) { $0.union(aside.reach($1, in: camera)) }
             check(aside.isResting && r.minX > 12 && r.maxX < InsideList.left(size.width) - 8, "beside a list it reaches from \(r.minX) to \(r.maxX)")
+            // Small and far from the middle of the window it still stands upright.
+            for s in aside.stands where s.top.at.x == 0 {
+                func across(_ y: Float) -> CGFloat {
+                    let w = aside.root * SIMD4<Float>(s.top.at + SIMD3<Float>(0, y * s.top.half.y, 0), 1)
+                    return camera.point(of: SIMD3<Float>(w.x, w.y, w.z)).x
+                }
+                check(abs(across(1) - across(-1)) < 1.5, "beside a list a column leans by \(across(1) - across(-1))")
+            }
         }
         return wrong
     }
