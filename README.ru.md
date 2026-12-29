@@ -110,7 +110,7 @@
 2. В открывшемся окне перетащите Cubeam на папку «Программы».
 3. Откройте и нажмите «Первая проверка».
 
-О новой версии сообщит само приложение. Для Mac с процессором Intel есть [версия 0.8.2](https://github.com/Cubeam/Cubeam/releases/download/v0.8.2/Chinni.zip) без новых обновлений.
+О новой версии сообщит само приложение. Для Mac с процессором Intel есть [версия 0.8.2](https://github.com/Cubeam/Cubeam/releases/download/v0.8.2/Cubeam-0.8.2-Intel.zip) без новых обновлений.
 
 <details>
 <summary>Сборка из исходного кода</summary>

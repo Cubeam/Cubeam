@@ -1,0 +1,4 @@
+Cubeam to macOS as well: the inner name is new
+Settings, disk history and the AI key move over by themselves
+Full Disk Access has to be given once more
+A file with the old name in Applications becomes Cubeam

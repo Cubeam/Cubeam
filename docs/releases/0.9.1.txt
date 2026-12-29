@@ -1,4 +1,4 @@
-Bu versiyadan boşlab Çinni faqat M çipli (M1 va undan keyingi) Maclar uçun. Intel Macʼda 0.8.2 işlayveradi, lekin yangilanmaydi
+Bu versiyadan boşlab Cubeam faqat M çipli (M1 va undan keyingi) Maclar uçun. Intel Macʼda 0.8.2 işlayveradi, lekin yangilanmaydi
 Menyu qatoridagi panel yangi: har qiymat öz kartasida, oxirgi beş daqiqa grafigi doim körinib turadi
 Mac qotib qolsa, panel qaçon va qaysi dastur sababli ekanini aytadi. Grafikni bossangiz, öşa paytda Macʼni nima band qilgani çiqadi
 Tozalaş endi qança qolganini körsatadi, töxtatsa ham, natijadan keyin "Qaytariş" bilan joyiga qaytarsa ham böladi

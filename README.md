@@ -110,7 +110,7 @@ Bu bölimlar faqat kerak bölgan Macʼda çiqadi.
 2. Oçilgan oynada Cubeamʼni Applications papkasiga sudrang.
 3. Oçib, “Birinçi tekşiruv” tugmasini bosing.
 
-Yangi versiya çiqsa, ilova özi aytadi. Intel protsessorli Mac uçun [0.8.2 versiyasi](https://github.com/Cubeam/Cubeam/releases/download/v0.8.2/Chinni.zip) bor, u endi yangilanmaydi.
+Yangi versiya çiqsa, ilova özi aytadi. Intel protsessorli Mac uçun [0.8.2 versiyasi](https://github.com/Cubeam/Cubeam/releases/download/v0.8.2/Cubeam-0.8.2-Intel.zip) bor, u endi yangilanmaydi.
 
 <details>
 <summary>Kodidan yiğiş</summary>

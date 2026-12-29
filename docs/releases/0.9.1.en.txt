@@ -1,4 +1,4 @@
-From this version on, Çinni needs a Mac with an M chip (M1 or newer). On Intel Macs 0.8.2 keeps working but gets no more updates
+From this version on, Cubeam needs a Mac with an M chip (M1 or newer). On Intel Macs 0.8.2 keeps working but gets no more updates
 New menu bar panel: every reading has its own card, and the last five minutes are always on the graph
 If your Mac froze, the panel says when and which app caused it. Press a graph to see what kept the Mac busy at that moment
 Cleaning shows how much is left and can be stopped, and afterwards you can put everything back

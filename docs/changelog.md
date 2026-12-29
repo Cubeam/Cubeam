@@ -1,5 +1,12 @@
 # Tarix
 
+## 0.24.0 (chiqarilmagan)
+- Ilova macOS uchun ham Cubeam: identifikatori `uz.cubeam.app`, paketdagi dasturlar `Cubeam` va `CubeamMenu`, havolasi `cubeam://`. Eskisi faqat koʻchirish uchun qoladi (`docs/architecture.md`, "Nomi").
+- Yangi nusxa birinchi ochilishida eskisining sozlamalari, disk tarixi, tarmoq hisobi, qaytariladigan loyiha nusxalari va yordamchi kalitini oʻzi olib oʻtadi, eski fon dasturlarini toʻxtatadi va kirishda ochilishni yangidan roʻyxatga oladi.
+- Applications papkasida eski nomda qolgan fayl `Cubeam.app` ga oʻzi almashadi, yonida shunday fayl boʻlmasa.
+- Toʻliq disk ruxsati, xabarlar va Bluetooth ruxsati bir marta qayta soʻraladi: macOS ularni identifikatorga bogʻlaydi.
+- Fikr `cubeam-fikr` manziliga ketadi, birinchi qatori `#cubeam`. Eski nusxalarning manzili ham ishlayveradi.
+
 ## 0.23.0 (2026-12-29)
 - Hammasi serverda boʻlsa ham, merge boʻlmagan va pull request ochilmagan loyiha nusxasi oʻzi belgilanmaydi va "bexatar" deyilmaydi, qatorida sababi yoziladi. Oldin uch kun tegilmasa belgilanardi.
 - Roʻyxatda ustun nomi yana bosilsa, tartib teskari boʻladi: kattasi yoki kichigi, eskisi yoki yangisi, nomi boshidan yoki oxiridan. Strelka qaysi tomonga ekanini koʻrsatadi. Muzlatgich va disk roʻyxatini ham ustun boʻyicha saralasa boʻladi, oldin ular faqat hajmi boʻyicha turardi.
@@ -41,7 +48,7 @@
 - Boʻlimga kirganda va undan qaytganda kub qotib, keyin sakrab ketmaydi. Kub toʻxtab turadigan vaqt ikki baravar qisqardi, Katta fayllar va Ilovalarda ikki baravardan ham koʻp.
 - Yopilgan fayl git ishga tushayotgan lahzada "band" deb chiqmaydi, disk tarixi ham oʻsha lahzada oʻqishni bekorga oʻtkazib yubormaydi.
 - Oʻchirish yoki qaytarish oʻxshamasa, asl sababi aytiladi: diskda joy yetmadi, diskka yozish mumkin emas, bu diskda Savat yoʻq yoki xato raqami. Oldin hammasi "macOS ruxsat bermadi" deyilib, odam keraksiz joyga, ruxsat sozlamalariga yuborilardi.
-- Tugagan worktreeʼlarni oʻchirish qismi rasmiy ohangda gapiradi. "Fikr" hamma sahifada bir joyda turadi, fikr oynasida eski "#chinni" belgisi koʻrinmaydi.
+- Tugagan worktreeʼlarni oʻchirish qismi rasmiy ohangda gapiradi. "Fikr" hamma sahifada bir joyda turadi, fikr oynasida bot uchun yoziladigan "#" belgisi koʻrinmaydi.
 - Savat boʻsh boʻlsa, panel "Böş" deydi. Oldin Finderʼning xizmat faylini ham sanab, "549 KB" deb turar, Savat ochilsa ichida hech narsa koʻrinmasdi. Yordamchi ham Savatni savol berilgan paytda oʻlchaydi, oldin disk tarixidagi eskiroq raqamni aytardi.
 
 ## 0.21.0 (2026-12-28)
@@ -197,10 +204,10 @@
 - Menyu qatoridagi panel qotmaydi. Kub, Wi‑Fi, ilova belgilari va xotira sahifasidagi roʻyxat endi asosiy oqimni kuttirmaydi. Sahifadan sahifaga oʻtgandagi eng uzun kutish 54 ms edi, 31 ms boʻldi.
 - Wi‑Fiʼni qayta ulash avval soʻraydi, chunki bir necha soniya internet uziladi. Oldin katak bosilishi bilan uzilardi.
 - "Cubeamʼni ochish" kichraytirilgan oynani ham qaytaradi. Ilova ochilmasa, panel shuni aytadi.
-- Yangilangan Macʼda ham ilova nomi "Cubeam": Finder va ilovalar roʻyxatida "Chinni" yoki "Çinni" chiqmaydi.
+- Yangilangan Macʼda ham ilova nomi "Cubeam": Finder va ilovalar roʻyxatida eski nom chiqmaydi.
 - Xotira sahifasidagi bekor ilovalar har qarashda oʻrnini almashtirmaydi, grafikdagi soniyalar siljimaydi.
 - Har dastur yonida oʻz belgisi: Claude Code endi terminal emas. Simulator, Instruments va DeviceHub "Xcode" deb, Steam terminal deb koʻrinmaydi, Claude ilovasi bilan Claude Code alohida qatorda. Ilovasi yoʻq vositalar (PHP, Node, baza, Docker) nima ekanini bildiradigan belgi oldi. Mac koʻrinishi almashsa yoki ilova yangilansa, belgi ham yangilanadi.
-- Panelda Cubeamʼning oʻzi ham "Cubeam" deb yoziladi, fayl nomi `Chinni.app` boʻlsa ham.
+- Panelda Cubeamʼning oʻzi ham "Cubeam" deb yoziladi, faylning nomi eski boʻlsa ham.
 - Qidiruvga juda katta son yozilsa ("99999999999 GB dan katta"), ilova yopilib ketmaydi.
 - Xcode 27 da Simulator oʻrniga kelgan DeviceHub ham taniladi: u ochiq turganda simulyator keshiga tegilmaydi, panelda loyiha ishi sifatida koʻrinadi.
 - Savatdan oʻchirish koʻp mayda faylli papkada taxminan ikki baravar tez: ish M chipning toʻrt yadrosiga boʻlinadi, quvvat 20 % ga koʻproq ketadi.
@@ -209,9 +216,9 @@
 
 ## 0.10.0 (2026-12-26)
 - Ilovaning yangi nomi: Cubeam. Belgisi ham yangi, qorongʻi va shaffof koʻrinishi bor. Sozlamalar, ruxsatlar va yozuvlar joyida qoladi, yangilanish odatdagidek keladi.
-- Yangilangan Macʼda fayl nomi `Chinni.app` boʻlib qoladi. Ilovani yopib, uni `Cubeam.app` deb nomlasa boʻladi.
+- Yangilangan Macʼda faylning eski nomi qoladi. Ilovani yopib, uni `Cubeam.app` deb nomlasa boʻladi.
 - "Laganim" sahifasi va uni ulashish olib tashlandi. Tanishtiruv sahifasida lagan oʻrnida kub turadi.
-- Yangi muzlatgich papkasi "Cubeam Muzlatgich". Oldingi "Chinni Muzlatgich" bor boʻlsa, oʻsha ishlatilaveradi, ichidagi loyihalarga tegilmaydi.
+- Yangi muzlatgich papkasi "Cubeam Muzlatgich". Eski nomdagi papka bor boʻlsa, oʻsha ishlatilaveradi, ichidagi loyihalarga tegilmaydi.
 - "Umumiy" endi nur sochadigan kub: yetti boʻlagi yetti boʻlim, kubning oʻzi menyu. Har boʻlakdagi nur shu boʻlimda belgilangan joyni koʻrsatadi, diskdagi koʻk toʻlgan qismini. Tozalashda nur fayllar Savatga oʻtgan sari oʻchadi, disk ostidagi nur esa joy rostdan boʻshaguncha turadi. Yorugʻ va qorongʻi koʻrinishda.
 - Har boʻlim ham kub: boʻlakni bossangiz, u oldinga chiqib sabablarga boʻlinadi (tugagan ishlar, eski versiyalar, vaqtincha fayllar…). Sababni belgilasa yoki ichini ochib koʻrsa boʻladi. Diskda papkalar qavat-qavat turadi, muzlatgichda muzdagi loyihalar oldinda.
 - Disk tarixi, qidiruv va AI yordamchi ham kub atrofida. Tarixda har kun bitta ustun: balandligi oʻsha kuni qancha joy olingani, ostidagi muz boʻlagi oʻchirilgani, toʻq sariq ustun disk toʻladigan kun.
@@ -249,7 +256,7 @@
 - "AI agentlar" va "Dasturchi axlati" jami yonida bexatarini ham yozadi, "Umumiy"dagi son bilan bir xil. Yon menyudagi "Katta fayllar" soniga bir xil fayllar ham kirdi, almashtirgichda har birining hajmi turadi.
 - Panel: soʻralganda yopilmagan dastur yonida "Majburan yopish…" chiqadi va saqlanmagan ish yoʻqolishi aytiladi. Bazaga taklif qilinmaydi.
 - Panel: internet tezligini oʻlchashda qancha qolgani koʻrinadi, "Toʻxtatish" bor (kartaning oʻzida ham).
-- Panel: Savat qatorida Chinni koʻchirgan hajm va "boʻshatish…" turadi, u ilovadagi tasdiq savolini ochadi.
+- Panel: Savat qatorida Cubeam koʻchirgan hajm va "boʻshatish…" turadi, u ilovadagi tasdiq savolini ochadi.
 - Panel: disk uzilayotganda "Uzilmoqda" yoziladi va panel ishlab turadi. Uzilmasa, faylni qaysi ilova ushlab turgani aytiladi.
 - Panel: xotira holatiga hamma joyda bitta soʻz.
 - Tekshiruvni toʻxtatsangiz yoki boʻlimni tozalab tugatsangiz, boshlangʻich sahifaga qaytarmaydi: oldingi natijalar joyida qoladi, "Umumiy" qaysi boʻlim hali koʻrilmaganini aytadi.
@@ -257,7 +264,7 @@
 - Ilovani yopib ochsangiz, oxirgi natijalar joyida turadi (uch kungacha) va qachon tekshirilgani yoziladi. "Umumiy" lagan bilan ochiladi, "Oxirgi natijani koʻrish" shu yerda.
 - Paneldagi "Joy boʻshatish" bugungi tayyor natijani ochadi, tekshiruvni boshidan boshlamaydi.
 - Ikki yilga yaqin sana "24 oy oldin" emas, "2 yil oldin" deb yoziladi.
-- Tozalanganlar Savatda turgan boʻlsa, "Umumiy" buni aytib turadi ("542 MB Savatda turibdi, joyi hali boʻshamagan") va shu yerdan oʻchirsa boʻladi. Ilovani yopib ochganda ham esda qoladi. Faqat Çinni koʻchirgan narsalar oʻchadi, Savatdagi boshqa fayllarga tegilmaydi.
+- Tozalanganlar Savatda turgan boʻlsa, "Umumiy" buni aytib turadi ("542 MB Savatda turibdi, joyi hali boʻshamagan") va shu yerdan oʻchirsa boʻladi. Ilovani yopib ochganda ham esda qoladi. Faqat Cubeam koʻchirgan narsalar oʻchadi, Savatdagi boshqa fayllarga tegilmaydi.
 - "Umumiy"dagi "Tozalash" endi "Katta fayllar" va "Ilovalar"da oʻzingiz belgilaganlarni ham oladi va nechtaligini yozadi. Oldin ular indamay qolib ketardi.
 - Koʻchmay qolgan narsalar: umumiy sababi, toʻliq roʻyxati va "Qayta urinish". Qayta urinish natijasi oldingisiga qoʻshiladi, "Qaytarish" ikkalasini ham qaytaradi.
 - Tozalangandan keyin "Umumiy"da "0 B" va bosilmaydigan tugma oʻrniga "Hammasi toza" va keyingi foydali qadam turadi.
@@ -278,14 +285,14 @@ _Chiqqan kuni toʻxtatib turildi: menyu qatoridagi panel yopilib qolishi mumkin.
 - Grafikni bossangiz yoki sursangiz, oʻsha soniyada qaysi dasturlar ishlagani chiqadi: nomi, belgisi, qancha ishlatgani va hali ochiq boʻlsa yopish tugmasi. "5 daqiqa" va "1 soat" koʻrinishi bor.
 - Mac qotib qolgan boʻlsa, panel buni birinchi aytadi: necha soniya, qachon va kim sababchi. Grafikda oʻsha joy toʻq sariq.
 - Tozalash, Savatdan oʻchirish yoki muzlatish paytida oyna yopilsa, ish yarmida uzilmaydi: orqada davom etadi, Dockʼdagi belgi bosilsa oyna natijasi bilan qaytadi. Ilovadan chiqishda "Iş hali tugamadi" deb soʻraladi: tugatib chiqish, toʻxtatib chiqish yoki bekor qilish. Mac oʻchirilayotganda soʻralmaydi, hozirgi narsa tugatiladi va qolganiga tegilmaydi.
-- Çinni endi faqat M chipli (M1 va undan keyingi) Maclar uchun yigʻiladi. Intel Macʼdagi nusxaga bu versiya taklif qilinmaydi, u 0.8.2 da qoladi. Ilova 64 MB dan 33 MB ga, yuklanadigan fayl 19 MB dan 10 MB ga tushdi.
+- Cubeam endi faqat M chipli (M1 va undan keyingi) Maclar uchun yigʻiladi. Intel Macʼdagi nusxaga bu versiya taklif qilinmaydi, u 0.8.2 da qoladi. Ilova 64 MB dan 33 MB ga, yuklanadigan fayl 19 MB dan 10 MB ga tushdi.
 - Papkalar tezroq va yengilroq oʻqiladi (240 ming fayl, M1 Pro): qidirishda protsessor ishi 10,6 dan taxminan 3 soniyaga tushdi.
 - macOS siqib qoʻygan fayllar hajmi 0 deb koʻrsatilardi, endi haqiqiy hajmi sanaladi. Ilovalar hajmi shuning hisobiga kattaroq chiqishi mumkin.
 
 ## 0.8.2 (2026-12-25)
-- Savatdan oʻchirish paytida nima boʻlayotgani koʻrinadi: necha GB dan qanchasi, nechta narsa, foizi va hozir nima oʻchayotgani. Qolgan vaqt faqat taxmin barqaror boʻlsa yoziladi. Toʻxtatsa boʻladi (hozirgi narsa oxirigacha oʻchadi), boshqa boʻlimga oʻtsa davom etadi. "Çinnidek toza" faqat tugagach chiqadi, yonida boʻsh joy oldin va keyin.
+- Savatdan oʻchirish paytida nima boʻlayotgani koʻrinadi: necha GB dan qanchasi, nechta narsa, foizi va hozir nima oʻchayotgani. Qolgan vaqt faqat taxmin barqaror boʻlsa yoziladi. Toʻxtatsa boʻladi (hozirgi narsa oxirigacha oʻchadi), boshqa boʻlimga oʻtsa davom etadi. Tozalik haqidagi soʻz faqat tugagach chiqadi, yonida boʻsh joy oldin va keyin.
 - Ilova menyusida ikkita "Sozlamalar" bor edi: biri bizniki, biri macOSʼniki. Bittasi qoldi.
-- macOS oʻzi qoʻshadigan menyular ham (Tahrir, Koʻrinish, Oyna, Yashirish, Chiqish) endi Çinni tilida, til almashtirilganda darhol oʻzgaradi. Avval ular Mac tilida chiqardi.
+- macOS oʻzi qoʻshadigan menyular ham (Tahrir, Koʻrinish, Oyna, Yashirish, Chiqish) endi Cubeam tilida, til almashtirilganda darhol oʻzgaradi. Avval ular Mac tilida chiqardi.
 
 ## 0.8.1 (2026-12-25)
 - Sayt va README 0.8.0 koʻrinishida, uch tilda: Mac shrifti, bitta moviy rang, boʻlimlar ilovadagi tartib va nomlarda, rasmlar chiqqan versiyadan. README rasmlarining qorongʻi koʻrinishi ham bor. Sinov nusxasi panel sahifalarini bitta ishga tushishda ketma-ket koʻrsatadi (`CUBEAM_BAR="home/light disk/dark"`).
@@ -300,7 +307,7 @@ _Chiqqan kuni toʻxtatib turildi: menyu qatoridagi panel yopilib qolishi mumkin.
 - Oʻqish osonlashdi: butun ilova va menyu qatoridagi panel macOS ning oʻz shriftida, uch tilda bir xil. Eng kichik yozuv 11 dan 12 ga, roʻyxatdagi nomlar 13 dan 14 ga oʻsdi, izohlar ancha toʻqlashdi, qatorlar orasi kengaydi. Oʻlchamlar 21 xildan 10 taga tushdi.
 - Bosiladigan soʻzlar (Qayta tekshirish, Hammasini tanlash, Ogohlantirish) endi tugma rangida, oddiy matndan ajralib turadi. Paneldagi kataklarda ichkariga olib kiradigan belgi doim koʻrinadi.
 - "Keraksiz fayllar"da har qatorda takrorlanadigan "bugun" olib tashlandi. Panelda sahifa matni ortidan lagan koʻrinib turmaydi.
-- Ranglar tinchlandi: butun ilova va panelda bitta chinni moviysi, toʻq sariq faqat ogohlantirishda. Boʻlim laganlari oq-moviy boʻldi, changi kamaydi, natijalar sahifasida lagan kichik va butun turadi. Har Macʼning oʻz lagani rangini saqlaydi.
+- Ranglar tinchlandi: butun ilova va panelda bitta moviy, toʻq sariq faqat ogohlantirishda. Boʻlim laganlari oq-moviy boʻldi, changi kamaydi, natijalar sahifasida lagan kichik va butun turadi. Har Macʼning oʻz lagani rangini saqlaydi.
 - Disk xaritasi, disk tarixi va xotira sahifasi ham moviyning och-toʻqlarida: qancha katta boʻlsa, shuncha toʻq. Qorongʻi koʻrinishda savol oynalari fondan ajralib turadi.
 - Menyu qatoridagi belgi soddalashdi: bitta halqa va yirikroq gul.
 - Yon menyu 12 tadan 9 taga tushdi. Bir savolga javob beradigan boʻlimlar bitta qatorda, tepasidan almashtiriladi: qidiruv va yordamchi, katta va bir xil fayllar, disk xaritasi va tarixi. AI agentlar, Dasturchi axlati va Muzlatgich "Dasturchilar uchun" sarlavhasi ostida, faqat dasturchi vositalari bor Macʼda chiqadi (Koʻrinish menyusidan yoqib-oʻchirsa ham boʻladi).
@@ -308,7 +315,7 @@ _Chiqqan kuni toʻxtatib turildi: menyu qatoridagi panel yopilib qolishi mumkin.
 - "Keraksiz fayllar"da `com.tinyspeck.slackmacgap` oʻrniga Slack: har ilova oʻz nomi va belgisi bilan.
 - Kundalik boʻlimlarda texnik soʻzlar oddiyiga almashdi: kesh "vaqtincha fayllar", jurnal "eski ish yozuvlari", worktree "loyiha nusxasi". Qidiruv eski soʻzlarni ham, yangilarini ham tushunadi.
 - Menyu qatoridagi panel tinchroq: hammasi joyida boʻlsa katakda faqat nom, son va chiziq. Muammo boʻlsa, u ikki soʻzda yoziladi va yechim tugmasi darhol koʻrinadi. Uxlatish va sozlamalar belgisi yoniga yozuv qoʻshildi. Loyihalar va portlar faqat dasturchi vositalari bor Macʼda chiqadi.
-- Birinchi ochilishda bitta sahifa Çinni nima qilishi va nima qilmasligini aytadi: avval soʻraydi, fayllar Savatga koʻchadi, hech narsa Macʼdan chiqmaydi. Til ham, ruxsat ham shu yerda. Keyin Yordam menyusidan ochsa boʻladi.
+- Birinchi ochilishda bitta sahifa Cubeam nima qilishi va nima qilmasligini aytadi: avval soʻraydi, fayllar Savatga koʻchadi, hech narsa Macʼdan chiqmaydi. Til ham, ruxsat ham shu yerda. Keyin Yordam menyusidan ochsa boʻladi.
 - Sozlamalar oynasi (⌘, yoki ilova nomi yonidagi belgi): toʻrt sahifa, asosiy, menyu qatori, ogohlantirish va yordamchi. Har sozlama belgi, qisqa nom va kichik rasm bilan: menyu qatorida nima turishi, xabar qanday kelishi oldindan koʻrinadi. Yoqilgani moviy. Panelning oʻz sozlamalari ham shu koʻrinishda.
 - Klaviatura: ↑↓ roʻyxatda yuradi, probel belgilaydi, → ilova qoldiqlarini ochadi, ⌘⏎ tozalaydi, ⌘1–⌘9 boʻlimlar, ⌘R qayta tekshirish.
 - Boʻsh sahifalar keyingi qadamni aytadi: qaysi boʻlimda yana joy topilishi mumkin yoki qanday qidirib koʻrish kerak.
@@ -317,13 +324,13 @@ _Chiqqan kuni toʻxtatib turildi: menyu qatoridagi panel yopilib qolishi mumkin.
 
 ## 0.7.1 (2026-12-25)
 - Fikr bildirish: ilova nomi yonidagi "Fikr" tugmasi (Yordam menyusida ham). Xato, taklif yoki savol yoziladi, xabar qanday ketishi oʻsha oynaning oʻzida koʻrinadi. U Telegram bot orqali muallifga boradi, odamning ismi va fayllari haqida hech narsa qoʻshilmaydi. Javobni Telegramda olsa boʻladi.
-- Toʻliq disk ruxsati toʻgʻri taniladi. Çinni uni bitta faylni ochib bilardi, macOS 27.3 da esa oʻsha fayl boʻlmasligi mumkin: ruxsat berilgan boʻlsa ham "yoʻq" derdi, disk tarixining kundalik yozuvi ham yurmasdi.
+- Toʻliq disk ruxsati toʻgʻri taniladi. Cubeam uni bitta faylni ochib bilardi, macOS 27.3 da esa oʻsha fayl boʻlmasligi mumkin: ruxsat berilgan boʻlsa ham "yoʻq" derdi, disk tarixining kundalik yozuvi ham yurmasdi.
 - Ruxsat haqidagi yozuv ruxsat ishlashi bilan oʻzi yoʻqoladi va uni yopib qoʻyish mumkin.
 - Sayt va GitHub sahifasi rus va ingliz tillarida ham bor: matni, menyu paneli va ilova rasmlari oʻsha tilda. Til sahifaning tepasidan tanlanadi.
 - Naqsh nomlaridagi ikki imlo xatosi tuzatildi (kulollari, qoʻchqorogʻi).
 
 ## 0.7.0 (2026-12-25)
-- Muzlatgich: uzoq tegilmagan loyihalar oʻchirilmasdan bitta faylga siqiladi, git tarixi, saqlanmagan ishlar, ruxsat va havolalar bilan. Asli faqat arxiv baytma-bayt tekshirilgandan keyin Savatga koʻchadi. Kerak boʻlganda bir bosishda joyiga qaytadi, Çinni boʻlmasa macOS oʻzi ochadi.
+- Muzlatgich: uzoq tegilmagan loyihalar oʻchirilmasdan bitta faylga siqiladi, git tarixi, saqlanmagan ishlar, ruxsat va havolalar bilan. Asli faqat arxiv baytma-bayt tekshirilgandan keyin Savatga koʻchadi. Kerak boʻlganda bir bosishda joyiga qaytadi, Cubeam boʻlmasa macOS oʻzi ochadi.
 - Disk tarixi: "disk nega toʻldi?" degan savolga aniq javob ("Seshanba kuni Xcode 14,2 GB qoʻshdi"). Oxirgi 30 kun abr atlasi koʻrinishidagi tasmada: har kun bitta sarv, balandligi oʻsha kuni qoʻshilgan joy. Kunga yoki dasturga bosilsa, faqat oʻshaniki yorishadi.
 - Tarix birinchi kundanoq bor: oxirgi 30 kun fayllar diskka tushgan sanadan tiklanadi, keyingi kunlar aniq oʻlchanadi.
 - Bashorat: shu surʼatda disk necha kunda va qaysi sanada toʻlishi ilovada, menyu qatoridagi panelda va, yoqilsa, ikki hafta oldin xabar boʻlib aytiladi. Panelda oxirgi haftada kim eng koʻp qoʻshgani ham bor.
@@ -341,8 +348,8 @@ _Chiqqan kuni toʻxtatib turildi: menyu qatoridagi panel yopilib qolishi mumkin.
 ## 0.6.0 (2026-12-25)
 - Dasturchi axlati boʻlimi: Xcode, simulyatorlar, paketlar keshi, muharrirlar, Android, Docker.
 - Ilova boshqa papkaga koʻchirilsa, ogohlantirish oʻzi qayta roʻyxatdan oʻtadi.
-- Disk xaritasi: diskdagi papkalar laganga boʻlak boʻlib chiziladi, bosib ichiga kiriladi. Oq chinni boʻsh joyni bildiradi.
-- Menyu qatoridagi Çinni: disk, xotira, protsessor, batareya, tarmoq va loyihalar holati, Mac nega sekinlashgani bir gapda. Unutilgan serverni toʻxtatish, ogʻir ilovani yopish, internet tezligini oʻlchash, uxlatmay turish shu yerning oʻzida. Kataklar tanlanadi va joyi almashadi.
+- Disk xaritasi: diskdagi papkalar laganga boʻlak boʻlib chiziladi, bosib ichiga kiriladi. Oq joy boʻsh joyni bildiradi.
+- Menyu qatoridagi Cubeam: disk, xotira, protsessor, batareya, tarmoq va loyihalar holati, Mac nega sekinlashgani bir gapda. Unutilgan serverni toʻxtatish, ogʻir ilovani yopish, internet tezligini oʻlchash, uxlatmay turish shu yerning oʻzida. Kataklar tanlanadi va joyi almashadi.
 - Bir xil fayllar: ikki marta saqlangan rasm, video va hujjatlar mazmuni boʻyicha topiladi. Bittasi doim joyida qoladi, qaysi biri ekanini tanlash mumkin.
 - Rus va ingliz tillari: butun interfeys, songa mos shakllar, oʻlchov birliklari, qidiruv misollari. Til ilova nomi yonidan almashtiriladi.
 - Ruscha matn uchun Montserrat va Google Sans.
@@ -365,7 +372,7 @@ _Chiqqan kuni toʻxtatib turildi: menyu qatoridagi panel yopilib qolishi mumkin.
 - `scripts/release.sh`: zip, imzo va `appcast.xml`.
 
 ## 0.2.0 (2026-12-25)
-- Interfeys yangi oʻzbek alifbosida (Ö, Ğ, Ş, Ç). Ekrandagi nomi Çinni.
+- Interfeys yangi oʻzbek alifbosida (Ö, Ğ, Ş, Ç). Ilova hali eski nomida.
 - Google Fonts shriftlari: sarlavha va raqamlarga Noto Serif Display, matnga Geist.
 
 ## 0.1.0 (2026-12-25)
