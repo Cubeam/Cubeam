@@ -18,6 +18,7 @@
 - Birinchi ochilishdagi vaʼdalar aniq: "Vaqtinça fayllar butunlay öçiriladi", "Qolgan fayllar Savatga köçiriladi", "Fayllar mazmuni heç qayerga yuborilmaydi", AI ulansa unga nom, hajm va sanalar boradi.
 - "Katta fayllar"da iPhone va iPad nusxalari chiqadi: har biri nomi, sanasi va hajmi bilan, qaysi biri eng yangisi yozilgan. Hech biri oʻzi belgilanmaydi, yordamchi ham taklif qilmaydi. Oldin ular faqat disk tarixida koʻrinardi.
 - Tozalashdan keyin vaqtinchalik fayllar yana yigʻilishi aytiladi: "Şundan 3,1 GB vaqtinça fayl, ular keyinroq yana yiğiladi".
+- macOS oʻzi ishga tushiradigan skript turgan loyiha nusxasi tugagan deb hisoblanmaydi va taklif qilinmaydi, qatorida sababi yoziladi. Oldin u merge boʻlsa oʻchirilardi va macOS yoʻq skriptni ishga tushirishga urinaverardi.
 
 ## 0.24.1 (2026-12-29)
 - 0.24.0 ga oʻtganda toʻliq disk ruxsati roʻyxatida "MoveIn" degan notanish qator chiqardi: bu Cubeamʼning eski identifikatoridagi qator, macOS uni ichki yordamchining nomi bilan koʻrsatgan. Endi yordamchi uni oʻzi olib tashlaydi, qolib ketsa, nomi "Cubeam (eski)".

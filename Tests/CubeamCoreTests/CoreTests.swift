@@ -27,6 +27,15 @@ final class Sandbox {
     func exists(_ url: URL?) -> Bool { url.map { fm.fileExists(atPath: $0.path) } ?? false }
     func remover(running: Set<String> = []) -> Remover { Remover(workspace, git: git, runningApps: { running }) }
 
+    /// A made-up launch file in the pretend home folder. macOS never hears of it.
+    @discardableResult
+    func launch(_ label: String, _ what: [String: Any]) throws -> URL {
+        let url = workspace.library.appending(path: "LaunchAgents/\(label).plist")
+        try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try PropertyListSerialization.data(fromPropertyList: what.merging(["Label": label]) { a, _ in a }, format: .xml, options: 0).write(to: url)
+        return url
+    }
+
     /// A repository with a pushed main branch.
     func repository() throws -> URL {
         let server = root.appending(path: "server.git"), repo = workspace.home.appending(path: "Projects/repo")
@@ -100,6 +109,24 @@ final class Sandbox {
             #expect(r[name]?.verdict == .review && r[name]?.preselected == false, "\(name)")
         }
         for name in ["lost", "locked"] { #expect(r[name]?.verdict == .blocked, "\(name)") }
+    }
+
+    /// macOS would go on starting a script that is not there any more, every minute perhaps.
+    @Test func whatMacOSStartsStays() async throws {
+        let s = try Sandbox(), repo = try s.repository(), site = try s.merged("sayt", in: repo), old = try s.merged("sayt-eski", in: repo)
+        try s.age(site, days: 10); try s.age(old, days: 10)
+        try s.launch("uz.namuna.sayt", ["ProgramArguments": ["/bin/bash", "-c", "cd ~/Projects/repo/.claude/worktrees/sayt && ./run.sh"]])
+        var r = try await s.scanWorktrees()
+        #expect(r["sayt"]?.verdict == .blocked && r["sayt"]?.note == "macOS tomonidan işlatiladi: \("uz.namuna.sayt")")
+        // Another whose name only begins the same.
+        #expect(r["sayt-eski"]?.verdict == .safe && r["sayt-eski"]?.preselected == true)
+        // It was set up after the list was made.
+        let listed = try #require(r["sayt-eski"])
+        try s.launch("uz.namuna.eski", ["ProgramArguments": ["/usr/bin/true"], "WorkingDirectory": old.path])
+        await #expect(throws: SafetyError.self) { try await s.remover().moveToTrash(listed) }
+        #expect(s.exists(old))
+        r = try await s.scanWorktrees()
+        #expect(r["sayt-eski"]?.verdict == .blocked)
     }
 
     /// Finished is what was merged or sent as a pull request, and no number of quiet days makes up for it.

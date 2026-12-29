@@ -73,6 +73,20 @@ extension Sandbox {
         #expect(s.exists(w))
     }
 
+    /// Merged, and still macOS starts something in it.
+    @Test func whatMacOSStartsIsNotFinished() throws {
+        let s = try Sandbox(), repo = try s.repository(), w = try s.work("login", in: repo)
+        try s.hub([Pull(number: 1, state: .merged, head: s.head(w), branch: "login")])
+        let quick = try s.found("login", in: repo)
+        #expect(s.judge.judge(quick).isFinished)
+        let file = try s.launch("uz.namuna.login", ["ProgramArguments": [w.path + "/run.sh", "sync"], "StartInterval": 60])
+        #expect(s.judge.judge(quick).stay == .launched("uz.namuna.login"))
+        #expect(throws: Remover.FinishedError.notFinished) { try s.remover().eraseFinished(quick, .asked, shelf: s.shelf) }
+        #expect(s.exists(w))
+        try s.fm.removeItem(at: file)
+        #expect(s.judge.judge(quick).isFinished)
+    }
+
     @Test func onlyWorktreesOfAgents() throws {
         let s = try Sandbox(), repo = try s.repository(), own = s.workspace.home.appending(path: "Projects/own")
         try s.git.run(["worktree", "add", "-q", "-b", "own", own.path], in: repo)
