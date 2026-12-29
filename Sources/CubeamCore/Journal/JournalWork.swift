@@ -94,7 +94,7 @@ extension Journal {
     /// What Mac this is and what Cubeam may do on it: the same words in every language, no name and no number that belongs to this Mac alone.
     public static func state(access: FullAccess, home: URL) -> [String] {
         let v = ProcessInfo.processInfo.operatingSystemVersion, disk = DiskSpace.current(at: home)
-        return ["macOS \(v.majorVersion).\(v.minorVersion).\(v.patchVersion)", Feedback.text("hw.model"), Feedback.text("machdep.cpu.brand_string"), "\(ProcessInfo.processInfo.physicalMemory >> 30)GB memory",
+        return ["macOS \(v.majorVersion).\(v.minorVersion).\(v.patchVersion)", Feedback.text("hw.model"), Feedback.text("machdep.cpu.brand_string")?.filter { !"()".contains($0) }, "\(ProcessInfo.processInfo.physicalMemory >> 30)GB memory",
                 disk.map { "free \(mb($0.free)) of \(mb($0.total))" }, "full access \(access)", "language \(Language.current.rawValue)"].compactMap(\.self)
     }
     /// The free room and the memory this program holds, at this moment.

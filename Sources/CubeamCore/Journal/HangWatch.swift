@@ -23,7 +23,8 @@ public final class HangWatch: Sendable {
 
     @MainActor init(_ journal: Journal, every: Double) {
         (self.journal, main) = (journal, mach_thread_self())
-        let clock = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
+        // A Mac hangs when it has too much to do. Then a shared queue may have no thread free until the hang is over, and the place is lost.
+        let clock = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "hang", qos: .userInitiated))
         timer = clock
         clock.schedule(deadline: .now() + every, repeating: every, leeway: .milliseconds(Int(every * 400)))
         clock.setEventHandler { @Sendable [weak self] in self?.look() }
@@ -42,7 +43,7 @@ public final class HangWatch: Sendable {
     private func turn(rests: Bool) {
         let began = since.exchange(rests ? 0 : Self.now, ordering: .relaxed), length = Self.seconds(began)
         guard length >= Self.least else { return }
-        let frames = seen.withLock { s in s.since == began ? s.frames : [] }
+        let frames = seen.withLock { s in s.since == began ? s.frames : ["not looked in time"] }
         let journal = journal
         DispatchQueue.global(qos: .utility).async { journal.hung(length, frames, isOver: true) }
     }
@@ -57,7 +58,7 @@ public final class HangWatch: Sendable {
         }
         if isNew {
             let frames = MainStack.frames(of: main)
-            seen.withLock { s in if s.since == began { s.frames = frames } }
+            seen.withLock { s in if s.since == began { s.frames = frames.isEmpty ? ["place not readable"] : frames } }
         }
         // It may never come back, and then nobody else tells of it.
         let tells: [String]? = seen.withLock { s in

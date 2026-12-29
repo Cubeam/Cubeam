@@ -249,6 +249,13 @@ import Testing
         #expect(d.act == .hung && d.isTrouble && d.details?[1] == "over" && ["3s", "4s", "5s"].contains(d.details?.first), "\(String(describing: d.details))")
         #expect(d.details?.contains { $0.contains("+") } == true, "\(String(describing: d.details))")
     }
+    @MainActor @Test func thePlaceOfTheMainThreadIsReadFromAnother() {
+        let main = mach_thread_self(), done = DispatchSemaphore(value: 0)
+        nonisolated(unsafe) var frames: [String] = []
+        Thread { usleep(100_000); frames = MainStack.frames(of: main); done.signal() }.start()
+        done.wait()
+        #expect(frames.count > 2 && frames.allSatisfy { $0.contains("+") && JournalText.plain($0) != nil }, "\(frames)")
+    }
     @Test func aReportOfMacOSAboutABusyProgramIsReadOnce() throws {
         let m = try Mac(), now = Date.now, f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS Z"
