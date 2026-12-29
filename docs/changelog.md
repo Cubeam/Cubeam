@@ -9,6 +9,9 @@
 - Telegram oʻchirilsa, boshqa dastur boʻlgan Telegram Desktopʼning papkasi unga yozilmaydi.
 - Disk tarixi himoyalangan papkalarni (Savat, Mail, iCloud Drive) tashlab ketmaydi: macOS band boʻlib javob bermasa, papka oʻqish oxirida yana soʻraladi. Oldin bunday papka oʻsha kuni oʻqilmay qolardi. Baribir ochilmasa, farqi "Aniqlanmagan" qatoriga yoziladi, macOS nomiga emas.
 - Faqat worktreeʼning oʻzida bor katta fayl haqidagi rozilik uning savol paytidagi ichiga tegishli. Savol ochiq turganda fayl oʻzgarsa, u oʻchmaydi va savol yangidan chiqadi. Oldin hajmi oʻsha qolsa, oʻzgargani sezilmas, fayl butunlay oʻchib ketardi.
+- Kubdagi ilovalar doim oʻz rangida, har bir katak belgining fon rangiga toʻliq boʻyalgan, yonlari ham: Zoom koʻk, E-IMZO qora. Oldin sichqoncha kelguncha hammasi koʻk edi, ayrimlarini tanib boʻlmasdi.
+- Sichqoncha kelgan ilova kub ichidan butun boʻlak boʻlib chiqadi. Oldin undan uzilib qolgandek koʻrinardi.
+- Kubdagi ilova bosilsa, roʻyxat oʻsha ilovaning qatorida ochiladi va qator bir marta yonib oʻchadi. "Ilovalar" sahifasida yondagi kubda ham shunday. Oldin ilova roʻyxat boshiga chiqardi, lekin buni hech narsa bildirmasdi, yondagi kub esa bosh sahifaga qaytarardi.
 
 ## 0.25.1 (2026-12-29)
 - "Yangilanişni tekşiriş" bosilganda yangi versiya boʻlmasa, "Eng yangi versiya örnatilgan" chiqadi va oʻzi yopilmaydi. Oldin javob bir soniyadan tez kelsa, sahifa xabarni koʻrsatmasdan yopilardi. Tekshirib boʻlmaganda sababi ham shunday yoʻqolardi.

@@ -171,7 +171,7 @@ struct CubeKit: @unchecked Sendable {
     var isDark = false { didSet { if isDark != oldValue { wear() } } }
 
     /// The pictures of the apps on their tiles.
-    private var sheet: AppSheet
+    private(set) var sheet: AppSheet
     private let kit: CubeKit
     private var queue: MTLCommandQueue { kit.queue }
     private let shade: MTLTexture
@@ -475,7 +475,6 @@ struct CubeKit: @unchecked Sendable {
             e.setFragmentTexture(shade, index: 0)
             e.setFragmentTexture(kit.signs, index: 1)
             e.setFragmentTexture(sheet.colors, index: 2)
-            e.setFragmentTexture(sheet.inks, index: 3)
             e.setRenderPipelineState(kit.solid)
             e.setDepthStencilState(kit.near)
             box(e, things.boxes.count)
@@ -613,9 +612,9 @@ struct CubeKit: @unchecked Sendable {
         all.append(SIMD4(body.pose.vector))
         all.append([body.spring, body.wait, body.full, Float(lamps) + body.aside])
         all.append([body.beside, body.gone, body.telling, body.telling * body.tale.up])
-        // A tile that comes out throws its shadow, and one that lights up shines. Weighed by their places, or one that rises would hide another that sinks.
+        // A tile that comes out throws its shadow and brings light along. Weighed by their places, or one that rises would hide another that sinks.
         var wall = SIMD4<Float>()
-        for (i, t) in body.tiles.enumerated() { wall += SIMD4(t.lift * 10, t.color, t.there, t.tick) * (1 + Float(i) * 0.1) }
+        for (i, t) in body.tiles.enumerated() { wall += SIMD4(t.lift * 10, t.light, t.there, t.tick) * (1 + Float(i) * 0.1) }
         all.append(wall)
         if body.dawn.isBusy { all.append([Float(body.dawn.bar) * 4, Float(body.dawn.black), scene.window.z, 1]) }
         if let now = body.turn.now { all.append([Float(now.axis * 4 + now.side), now.angle, now.open, body.shine]) }
@@ -914,15 +913,15 @@ struct CubeKit: @unchecked Sendable {
         }
     }
 
-    /// Nine on each side, each with the picture of its app in the ink of the signs. A ticked one stands out, blue with a white picture.
+    /// Nine on each side, each with the picture of its app, as it is. One that comes out grows from within, so it is a solid part of the cube at every moment: its back never leaves it.
     private func tiles(_ shell: SIMD3<Float>, _ at: (SIMD3<Float>) -> float4x4) -> [Box] {
-        let side: Float = 0.125, deep: Float = 0.05, sign = ink(isDark ? 0xa9d0ff : 0x1c55e6)
+        let side: Float = 0.125, sunk: Float = 0.02, stands: Float = 0.03
         return body.tiles.enumerated().map { i, t in
-            let c = i % AppWall.row, isRight = c > 2, x = Float(c % 3 - 1) * CubeBody.pitch, y = Float(1 - i / AppWall.row) * CubeBody.pitch, out = 0.48 + deep / 2 + t.lift
-            let color = simd_mix(shell, ink(0x2f74ff), SIMD3(repeating: 0.9 * t.tick)), own = simd_mix(sign, SIMD3(repeating: 1), SIMD3(repeating: t.tick))
+            let isRight = i % AppWall.row > 2, deep = (sunk + stands + t.lift) / 2
             let layer = body.facts.apps[i].flatMap { sheet.layers[$0.path] }.map { Float($0) } ?? -1
-            return Box(place: at(isRight ? [out, y, -x] : [x, y, out]), half: SIMD4(isRight ? [deep / 2, side, side] : [side, side, deep / 2], 0.024), ink: SIMD4(color, Stuff.tile), more: [0, 0, 0, 0.75 * t.tick],
-                       mark: [layer, own.x, own.y, own.z], cut: [t.color, t.there, 0, 0])
+            // The picture and its ground take the whole tile, and those of a ticked one leave a frame of blue around them.
+            return Box(place: at(CubeBody.place(i, out: 0.5 - sunk + deep)), half: SIMD4(isRight ? [deep, side, side] : [side, side, deep], 0.024), ink: SIMD4(simd_mix(shell, ink(0x2f74ff), SIMD3(repeating: 0.9 * t.tick)), Stuff.tile), more: [0, 0, 0, 0.75 * t.tick],
+                       mark: [layer, 2 * side - 0.045 * t.tick, sunk, t.tick], cut: [t.light, t.there, 0, 0])
         }
     }
 }

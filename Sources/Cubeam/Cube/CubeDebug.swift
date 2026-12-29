@@ -27,7 +27,7 @@ import simd
         func go(_ seconds: Float) { for _ in 0..<Int((seconds / rate).rounded()) { for _ in 0..<2 { body.step(rate / 2) } } }
 
         if words.contains("apps") {
-            Task { await drawApps(r, size, go, shoot) }
+            Task { await drawApps(r, size, to, go, shoot) }
             dispatchMain()
         }
         body.isStill = true
@@ -84,8 +84,8 @@ import simd
         exit(0)
     }
 
-    /// `apps`: those of this Mac that nobody opened for a month, on their tiles, and whether every tile answers to the pointer with its own. Only reads.
-    private static func drawApps(_ r: CubeRenderer, _ size: CGSize, _ go: (Float) -> Void, _ shoot: (String) -> Void) async {
+    /// `apps`: those of this Mac that nobody opened for a month, on their tiles, whether every tile answers to the pointer with its own, and how near every picture comes to its own colours. Only reads.
+    private static func drawApps(_ r: CubeRenderer, _ size: CGSize, _ to: MTLTexture, _ go: (Float) -> Void, _ shoot: (String) -> Void) async {
         let body = r.body, all = (try? await AppScanner(.live, runningApps: AppModel.runningApps(), fullAccess: false).scan { _ in }) ?? [], idle = AppWall.idle(all)
         print("\(all.count) apps, \(idle.count) of them not opened for a month")
         for a in idle { print("  ", Format.ago(a.opened) ?? "-", a.app.name) }
@@ -104,18 +104,43 @@ import simd
         let camera = body.camera(size), root = body.root
         var right = 0
         for (i, tile) in body.facts.apps {
-            let c = i % AppWall.row, x = Float(c % 3 - 1) * CubeBody.pitch, y = Float(1 - i / AppWall.row) * CubeBody.pitch, p = root * SIMD4(body[.apps].at + (c > 2 ? [0.53, y, -x] : [x, y, 0.53]), 1)
+            let p = root * SIMD4(body[.apps].at + CubeBody.place(i), 1)
             if body.hit(from: camera.eye, along: camera.ray(at: camera.point(of: [p.x, p.y, p.z]))) == .app(tile.path) { right += 1 }
         }
         let isRight = right == body.facts.apps.count
         print(isRight ? "every tile answers with its own app" : "WRONG: only \(right) of \(body.facts.apps.count) tiles answer with their own app")
+        // The cube may light them, but it may not colour them.
+        var shifts: [(name: String, by: Double)] = []
+        for (i, tile) in body.facts.apps {
+            guard let n = r.sheet.layers[tile.path] else { continue }
+            let side = AppSheet.side
+            var own = [UInt8](repeating: 0, count: side * side * 4), sum = 0.0, count = 0.0
+            r.sheet.colors.getBytes(&own, bytesPerRow: side * 4, bytesPerImage: own.count, from: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0, slice: n)
+            for v in stride(from: -0.3, through: 0.3, by: 0.1) {
+                for u in stride(from: -0.3, through: 0.3, by: 0.1) {
+                    let x = Float(u) * 0.25, y = Float(v) * 0.25, p = root * SIMD4(body[.apps].at + CubeBody.place(i) + (i % AppWall.row > 2 ? [0, y, -x] : [x, y, 0]), 1), at = camera.point(of: [p.x, p.y, p.z])
+                    var seen = [UInt8](repeating: 0, count: 4)
+                    to.getBytes(&seen, bytesPerRow: 4, from: MTLRegionMake2D(Int(at.x * 2), Int(at.y * 2), 1, 1), mipmapLevel: 0)
+                    let o = (Int((0.5 - v) * Double(side)) * side + Int((u + 0.5) * Double(side))) * 4
+                    // Only where the picture is even: a thin line that is made smaller is no other colour.
+                    let isEven = own[o + 3] == 255 && [-8, 0, 8].allSatisfy { dy in [-8, 0, 8].allSatisfy { dx in (0..<4).allSatisfy { abs(Int(own[o + (dy * side + dx) * 4 + $0]) - Int(own[o + $0])) < 12 } } }
+                    guard isEven else { continue }
+                    // Blue comes first in the picture of the screen.
+                    sum += (0..<3).reduce(0) { $0 + abs(Double(own[o + $1]) - Double(seen[2 - $1])) } / 3
+                    count += 1
+                }
+            }
+            shifts.append((String(format: "%2.0f points, ", count) + (tile.path as NSString).lastPathComponent, sum / max(1, count)))
+        }
+        for s in shifts.sorted(by: { $0.by > $1.by }) { print(String(format: "  %5.1f of 255 from its own colours: ", s.by), s.name) }
+        // One after another it comes out and goes back, for a film: every second picture of the screen.
+        var frame = 0
+        func film(_ seconds: Float) { for _ in 0..<Int(seconds * 30) { go(rate * 2); shoot(String(format: "film-%03d", frame)); frame += 1 } }
         body.hover = .apps
-        body.pointed = body.facts.apps.keys.contains(8) ? 8 : body.facts.apps.keys.min()
-        go(0.12)
-        shoot("apps-wave")
-        go(1.5)
+        for i in [0, 8, 3].filter({ body.facts.apps.keys.contains($0) }) { body.pointed = i; film(0.8) }
         shoot("apps-pointed")
         (body.hover, body.pointed) = (nil, nil)
+        film(0.6)
         seat(idle.prefix(8), ticked: [1, 3])
         go(2)
         shoot("apps-eight-two-ticked")
@@ -158,10 +183,62 @@ import simd
         fflush(stdout)
     }
 
+    /// Points at the apps on the cube and presses them, on the first page and on the piece beside their list. Says how much was wrong.
+    @discardableResult static func tryApps(_ model: AppModel) async -> Int {
+        func find<V: NSView>(_ v: NSView?) -> V? { (v as? V) ?? v?.subviews.lazy.compactMap { find($0) }.first }
+        guard let window = NSApp.windows.first(where: \.canBecomeMain), let canvas: CubeCanvas = find(window.contentView), let body = canvas.renderer?.body,
+              let first = body.facts.apps.min(by: { $0.key < $1.key }), let last = body.facts.apps.max(by: { $0.key < $1.key }) else { print("no apps on the cube"); return 1 }
+        let size = canvas.bounds.size
+        var wrong = 0
+        func check(_ isRight: Bool, _ word: String) { print(isRight ? "ok   " : "WRONG", word); if !isRight { wrong += 1 }; fflush(stdout) }
+        func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+        func place(_ p: SIMD3<Float>) -> CGPoint { let w = body.root * SIMD4(body[.apps].at + p, 1); return body.camera(size).point(of: [w.x, w.y, w.z]) }
+        func press(_ p: CGPoint) async {
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                guard let e = NSEvent.mouseEvent(with: type, location: NSPoint(x: p.x, y: size.height - p.y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { continue }
+                NSApp.postEvent(e, atStart: false)
+                await wait(0.05)
+            }
+        }
+        func point(_ i: Int, _ tile: CubeFacts.Tile) async {
+            canvas.touch?.name(.app(tile.path), true); await wait(1)
+            check(body.tiles[i].lift > 0.078 && body.tiles.indices.allSatisfy { $0 == i || body.tiles[$0].lift < 0.001 }, "the tile that is pointed at has come out, and no other")
+        }
+        /// The row of that app lights up, stands in sight then, and goes out again.
+        func leads(_ path: String, _ word: String) async {
+            let began = CACurrentMediaTime()
+            while model.inside.lit == nil, CACurrentMediaTime() - began < 4 { await wait(0.02) }
+            let rows = model.flat(.apps).apps, i = rows.firstIndex { $0.id == model.inside.lit }, view: NSScrollView? = find(window.contentView), seen = view?.documentVisibleRect ?? .zero
+            let y = Double(i ?? 0) * 62 + 31 + (model.flat(.apps).gone.isEmpty ? 0 : 62)
+            check(model.current == .apps && i.map { rows[$0].app.url.path } == path, "\(word): its own row lights up after \(String(format: "%.2f", CACurrentMediaTime() - began)) s")
+            check(y > seen.minY && y < seen.maxY, "row \(i ?? -1) of \(rows.count) is in sight, at \(Int(y)) of \(Int(seen.minY)) to \(Int(seen.maxY))")
+            await wait(1.7)
+            check(model.inside.lit == nil && model.inside.goal == nil && model[.apps].selection.isEmpty, "and goes out, and nothing is ticked")
+        }
+        await wait(0.8)
+        await point(first.key, first.value)
+        await press(place(CubeBody.place(first.key)))
+        await leads(first.value.path, "an app on the cube")
+        // On the piece beside the list as well, whatever is chosen or searched for above it.
+        await point(last.key, last.value)
+        await press(place(CubeBody.place(last.key)))
+        await leads(last.value.path, "an app beside the list")
+        model.inside.query = "qqq"
+        await wait(0.5)
+        await press(place(CubeBody.place(last.key)))
+        await leads(last.value.path, "an app that the search has left out")
+        check(model.inside.query.isEmpty, "and the search is empty again")
+        canvas.touch?.name(.app(last.value.path), false)
+        await press(place([0, 0.5, 0])); await wait(1.2)
+        check(model.current == .home, "the lid of the piece still leads home")
+        return wrong
+    }
+
     static func tryHand(_ model: AppModel) async {
         func find(_ v: NSView?) -> CubeCanvas? { (v as? CubeCanvas) ?? v?.subviews.lazy.compactMap(find).first }
         guard let window = NSApp.windows.first(where: \.canBecomeMain), let canvas = find(window.contentView), let body = canvas.renderer?.body else { return print("no cube") }
-        let size = canvas.bounds.size, middle = CGPoint(x: size.width / 2, y: size.height / 2)
+        // The hand takes hold above the name of the disk, which is a button of its own.
+        let size = canvas.bounds.size, middle = CGPoint(x: size.width / 2, y: size.height / 2 - 40)
         func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
         func post(_ type: NSEvent.EventType, _ p: CGPoint) {
             guard let e = NSEvent.mouseEvent(with: type, location: NSPoint(x: p.x, y: size.height - p.y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { return }
@@ -192,12 +269,8 @@ import simd
         await pull(CGSize(width: 3, height: 2), in: 0.1, from: large); await wait(1.2)
         check(model.current == .large, "a hand that slips by three points still presses")
         model.goHome(); await wait(1.5)
-        if let (seat, tile) = body.facts.apps.min(by: { $0.key < $1.key }) {
-            let c = seat % AppWall.row, x = Float(c % 3 - 1) * CubeBody.pitch, y = Float(1 - seat / AppWall.row) * CubeBody.pitch, w = root * SIMD4(body[.apps].at + (c > 2 ? [0.53, y, -x] : [x, y, 0.53]), 1)
-            await press(camera.point(of: [w.x, w.y, w.z])); await wait(1.2)
-            check(model.current == .apps && model.flat(.apps).apps.first?.app.url.path == tile.path, "an app on the cube stands on top of the list")
-            model.goHome(); await wait(1.5)
-        }
+        wrong += await tryApps(model)
+        model.goHome(); await wait(1.5)
         await pull(CGSize(width: 200, height: 30), in: 1, from: middle)
         check(!body.turn.isRunning && body.turn.yaw > 0.2 && model.current == .home, "a slow pull turns it a little and opens nothing")
         await wait(1.2)

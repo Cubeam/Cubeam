@@ -64,6 +64,7 @@ private extension CleanItem {
 struct FlatListView: View {
     let part: CubePart
     let stage: CubeStage
+    let touch: CubeTouch
     let at: CubeLayout
     @Environment(AppModel.self) private var app
     /// How many rows are there. They come one by one while the words of the page cannot be seen yet: all of them at once would hold up the cube on its way.
@@ -97,6 +98,7 @@ struct FlatListView: View {
             }
             .frame(width: at.size.width - left - right, height: foot - top, alignment: .top)
             .position(x: (left + at.size.width - right) / 2, y: (top + foot) / 2)
+            if part == .apps { PointedApp(touch: touch, at: at) }
         }
         .environment(\.isQuiet, true)
         .environment(\.isAtRest, !isOpen)
@@ -144,7 +146,7 @@ struct FlatListView: View {
                     if isOpen { ForEach(all.gone) { GoneLine(app: $0) } }
                 }
                 if all.near > 0 {
-                    // An app that was pressed on the cube needs no word above it: its row says what it is.
+                    // An app needs no word above it: its row says what it is.
                     if let spot = app.lists(part).lazy.compactMap({ app[$0].spot }).first, spot.pathExtension != "app" {
                         Text(tr("Tanlangan papka: \(spot.lastPathComponent)")).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).truncationMode(.middle)
                             .padding(.horizontal, 20).frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
@@ -157,6 +159,7 @@ struct FlatListView: View {
             // The last row can be brought above the button.
             .padding(.bottom, 64)
         }
+        .modifier(LeadsToRow(isWhole: grown == .max))
         .modifier(KeyWalk(rows: { stops(all) }, press: { press($0, all) }, look: { id in app.lists(part).contains { app[$0].look(id) } }, fold: { id, on in app.lists(part).forEach { app[$0].unfold(id, on) } }))
     }
 
@@ -189,6 +192,71 @@ struct FlatListView: View {
     }
     private func press(_ id: String, _ all: FlatList) {
         if id == GoneRow.id { app[.apps].toggle(all.gone) } else if part == .apps { app[.apps].press(id) } else if let item = all.files.first(where: { $0.id == id }) { app[item.home].press(id) }
+    }
+}
+
+/// Brings the row of the app that was pressed on the cube into sight and lights it up once.
+private struct LeadsToRow: ViewModifier {
+    /// Whether all rows are there: one that is still missing could not be found.
+    let isWhole: Bool
+    @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The goal whose row stands in sight already.
+    @State private var found: UUID?
+    private struct Step: Equatable { let goal: UUID?, isWhole: Bool }
+
+    func body(content: Content) -> some View {
+        let goal = app.inside.goal
+        // A list that opens for one row is not shown from its top first. Never quite away, as the words of a page on their way in.
+        let isLooking = goal.map { $0.isFresh && $0.id != found } == true
+        ScrollViewReader { proxy in
+            content
+                .opacity(isLooking ? 0.001 : 1)
+                .animation(.easeOut(duration: 0.25), value: isLooking)
+                .task(id: Step(goal: goal?.id, isWhole: isWhole)) { if isWhole, let goal { await lead(goal, proxy) } }
+        }
+    }
+
+    private func lead(_ goal: InsideModel.Goal, _ proxy: ScrollViewProxy) async {
+        func wait(_ s: Double) async -> Bool { (try? await Task.sleep(for: .seconds(s))) != nil }
+        guard let row = app.flat(.apps).apps.first(where: { $0.app.url.path == goal.path }) else { return app.inside.goal = nil }
+        if goal.isFresh || reduceMotion {
+            proxy.scrollTo(row.id, anchor: .center)
+            // Rows that were never on screen are guessed the first time, and stand in their places after it.
+            guard await wait(0.05) else { return }
+            proxy.scrollTo(row.id, anchor: .center)
+            found = goal.id
+        } else { withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo(row.id, anchor: .center) } }
+        // The cube and the words have to be in their places, or the light would be missed.
+        guard await wait(goal.isFresh ? 0.45 : reduceMotion ? 0.1 : 0.35) else { return }
+        AccessibilityNotification.Announcement(row.app.name).post()
+        withAnimation(.easeOut(duration: 0.2)) { app.inside.lit = row.id }
+        guard await wait(0.55) else { return }
+        withAnimation(.easeInOut(duration: 0.8)) { app.inside.lit = nil }
+        app.inside.goal = nil
+    }
+}
+
+/// Under the piece beside the list: which of its apps is pointed at, in the same words as on the first page.
+private struct PointedApp: View {
+    /// Asked here and not in the list, or every step of the pointer would lay out all its rows.
+    let touch: CubeTouch
+    let at: CubeLayout
+    @Environment(AppModel.self) private var app
+    var body: some View {
+        let one = touch.app.flatMap(app.pointed(at:))
+        VStack(spacing: 1) {
+            Text(one?.name ?? " ").font(.ui(.body, .medium)).foregroundStyle(CubeInk.mark)
+            Text(one?.line ?? " ").font(.ui(.note, digits: true)).foregroundStyle(CubeInk.soft)
+        }
+        .lineLimit(1)
+        .fixedSize()
+        .opacity(one == nil ? 0 : 1)
+        .animation(.easeOut(duration: 0.18), value: one == nil)
+        .position(x: InsideBody.side.x, y: at.size.height * InsideBody.side.y + 116)
+        .allowsHitTesting(false)
+        // The list says the same, and there VoiceOver can do something with it.
+        .accessibilityHidden(true)
     }
 }
 
