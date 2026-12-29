@@ -187,7 +187,7 @@ public struct DiskNames: Sendable {
         case .trash: "Savat"
         case .temporary: "Vaqtinça fayllar"
         case .system: "macOS fayllari"
-        case .photos, .place, .swap, .shared, .small: nil
+        case .photos, .place, .swap, .shared, .small, .unknown: nil
         }
     }
 
