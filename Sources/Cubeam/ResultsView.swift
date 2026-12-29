@@ -140,6 +140,9 @@ struct ConfirmSheet: View {
                 .padding(.bottom, 6)
             }
             .frame(height: 300)
+            .modifier(KeyWalk(rows: { parts.flatMap(\.items).map { KeyRow($0.id) } }, press: { id in
+                for p in parts { if let i = p.items.first(where: { $0.id == id }) { return toggle(i, p) } }
+            }))
             .background(.primary.opacity(0.04))
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .padding(.vertical, 18)
@@ -184,7 +187,9 @@ struct ConfirmSheet: View {
             Text(Format.size(item.size)).font(.ui(.note, digits: true)).foregroundStyle(.soft)
         }
         .opacity(on ? 1 : 0.55)
-        .padding(.horizontal, 14).padding(.vertical, 8)
+        .padding(8)
+        .modifier(KeyMark(id: item.id))
+        .padding(.horizontal, 6)
         .contentShape(Rectangle())
         .onTapGesture { toggle(item, part) }
         .accessibilityElement(children: .combine)
@@ -493,7 +498,9 @@ struct AppRow: View {
                     Button(open ? tr("Qoldiqlarni yaşiriş") : tr("Qoldiqlarni körsatiş")) { model.unfold(app.id, !open) }
                 }
             }
+            .accessibilityElement(children: .combine)
             .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { model.toggle(app) }
             if open {
                 ForEach(app.leftovers) { LeftoverRow(model: model, item: $0) }
                 StayingRows(app: app)
@@ -510,9 +517,9 @@ struct LeftoverRow: View {
     /// Under the name of its app.
     var inset: CGFloat = 58
     var body: some View {
-        let isFree = model.isFree(item)
+        let isFree = model.isFree(item), canTick = item.verdict != .blocked && isFree, on = isFree && model.selection.contains(item.id)
         HStack(spacing: 10) {
-            Tick(isOn: isFree && model.selection.contains(item.id), enabled: item.verdict != .blocked && isFree)
+            Tick(isOn: on, enabled: canTick)
             Text(item.fullName).font(.ui(.note)).lineLimit(1).truncationMode(.middle)
             Text([item.note.text, item.goesOnlyWith == nil ? nil : tr("faqat ilova bilan"), item.asksPassword ? tr("parol söraladi") : nil].compactMap { $0 }.joined(separator: ", ")).font(.ui(.small)).foregroundStyle(.soft).lineLimit(1)
             Spacer()
@@ -525,6 +532,9 @@ struct LeftoverRow: View {
         .contentShape(Rectangle())
         .onTapGesture { model.toggle(item) }
         .contextMenu { RowMenu(model: model, item: item) }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(!canTick ? [] : on ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { model.toggle(item) }
     }
 }
 
