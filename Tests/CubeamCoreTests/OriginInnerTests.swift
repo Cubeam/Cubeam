@@ -231,14 +231,63 @@ import Testing
         // The app is here, so its folder is.
         #expect(verdict(list, Town([paint], units), folder) == .app)
     }
+    /// Firefox and its edition for developers write into one folder, two different apps called Zen into another, and Microsoft's into many. While one of them is here such a folder goes with none.
+    @Test(arguments: [("org.mozilla.firefox", "Firefox", "org.mozilla.firefoxdeveloperedition", "Firefox Developer Edition", "Library/Application Support/Firefox"),
+                      ("app.zen-browser.zen", "Zen", "net.zenprivacy.zen", "Zen", "Library/Application Support/zen"),
+                      ("com.openai.codex", "Codex", "com.openai.sky.cuaservice", "ChatGPT", "Library/Logs/com.openai.codex"),
+                      ("com.microsoft.word", "Microsoft Word", "com.microsoft.excel", "Microsoft Excel", "Library/Group Containers/UBF8T346G9.Office"),
+                      ("com.microsoft.word", "Microsoft Word", "com.microsoft.unheardof", "Unheard", "Library/Group Containers/UBF8T346G9.Office"),
+                      ("com.microsoft.word", "Microsoft Word", "com.microsoft.unheardof", "Unheard", "Library/Application Support/Microsoft")])
+    func whatSeveralAppsKeep(_ one: String, _ name: String, _ two: String, _ other: String, _ place: String) {
+        let team = Atlas.known.entry(for: [one])?.team ?? "-", isBoth = Atlas.known.entry(for: [two])?.places.contains(place.lowercased()) == true
+        let a = Town.app(one, name, team: team), b = Town.app(two, other, team: team == "UBF8T346G9" ? team : "CCCCCCCCCC")
+        let units = Town.usual(one, "m1") + Town.usual(two, "m2", [5, 41, 77]) + [Town.unit(place, [0, 5, 30, 90], "m1", Town.parts(("Inner", [0, 30], "m1"), ("inner.ini", [0, 5, 90], "m1")))]
+        let all = [place, place + "/Inner", place + "/inner.ini"], stays = ["shared", "mixed", "kept", "unknown"]
+        for x in all { Town([a, b], units).check(x, stays) }
+        for (p, q) in isBoth ? [(a, b), (b, a)] : [(a, b)] {
+            // Seen here before, and known by its traces only.
+            for t in [Town([q], units) { f in f.departed = [.init(program: p, since: f.at.addingTimeInterval(-9000))] }, Town([q], units)] {
+                for x in all { t.check(x, stays + ["app:\(q.id)"]) }
+                for f in Town.usualPlaces { t.check("Library/\(f)/\(q.id)", "app:\(q.id)") }
+            }
+        }
+        // Nobody else is here: the list and the marks tell whose it was.
+        let alone = Town.usual(one, "m1") + [Town.unit(place, [0, 30, 90], "m1")]
+        Town([], alone).check(place, "leftover"); Town([a], alone).check(place, "app:\(one)")
+    }
+    /// The end of "com.fakemaker.neo.RunCat" looks like the six signs macOS adds to some files. Taken for them, the things of an app that is here were left by "com.fakemaker.neo".
+    @Test func aNameThatEndsLikeSixSigns() {
+        for id in ["com.fakemaker.neo.RunCat", "org.fakemaker.macos.fake9x"] {
+            let app = Town.app(id.lowercased(), "Zoo", team: "CCCCCCCCCC"), t = Town([app], Town.usual(id, "m1"))
+            for f in Town.usualPlaces { t.check("Library/\(f)/\(id)", "app:\(app.id)") }
+            t.check("Library/Preferences/\(id).plist", "app:\(app.id)")
+        }
+        #expect(InnerName.core("com.fakemaker.neo.RunCat.A1b2C3.plist") == "com.fakemaker.neo.runcat" && InnerName.core("com.fakemaker.neo.RunCat.plist") { $0 == "com.fakemaker.neo.runcat" } == "com.fakemaker.neo.runcat")
+    }
+    /// Of a maker's folder an app takes what bears its own name, whoever else works there.
+    @Test func itsOwnPartOfAFolderOfSeveral() {
+        let list = Atlas("com.fakemaker.paint\tFakepaint\tLibrary/Application Support/Fakemaker\t\ncom.fakemaker.draw\tFakedraw\tLibrary/Application Support/Fakemaker\t"), folder = "Library/Application Support/Fakemaker"
+        let t = Town([Town.app("com.fakemaker.draw", "Fakedraw")], Town.usual(paint.id, "m1") + Town.usual("com.fakemaker.draw", "m2", [5, 41, 77]) + [Town.unit(folder, [0, 5], "m1", Town.parts(("Fakepaint", [0, 30, 90], "m1"), ("Fakedraw", [5, 41, 77], "m2"), ("common.db", [0, 30, 90], "m1")))])
+        let all = OriginJudge(t.facts, atlas: list).everything(); func verdict(_ p: String) -> OriginRuling.Verdict? { all.first { $0.path == Town.home + "/" + p }?.verdict }
+        #expect(verdict(folder) == .mixed && verdict(folder + "/Fakepaint") == .leftover && verdict(folder + "/Fakedraw") == .app && verdict(folder + "/common.db") != .leftover)
+    }
     @Test func theListItself() {
         #expect(Atlas("").entry(for: ["com.fakemaker.paint"]) == nil && Atlas("bad line\n\n").entry(for: ["x.y"]) == nil)
         #expect(list.entry(for: ["com.fakemaker.paint.helper"])?.names == ["Fakepaint"] && list.entry(for: ["com.fakemaker"]) == nil)
-        #expect(Atlas.has(["library/caches/fake*"], "library/caches/fakepaint") && !Atlas.has(["library/caches/fake*"], "library/caches/fakepaint/x") && !Atlas.has(["library/caches/fake"], "library/caches/fakepaint"))
+        #expect(list.has(["library/caches/fake*"], "library/caches/fakepaint") && !list.has(["library/caches/fake*"], "library/caches/fakepaint/x") && !list.has(["library/caches/fake"], "library/caches/fakepaint"))
+        // "Telegram*" does not reach the folder of Telegram Desktop, which is somebody else's.
+        #expect(!list.has(["library/application support/fake*"], "library/application support/fakenotion"))
         // The one that ships: every place lies where Cubeam looks at all, and none is a folder of everybody's.
         let all = AtlasText.all.split(separator: "\n").map { $0.split(separator: "\t", omittingEmptySubsequences: false) }
-        #expect(all.count > 3000 && all.allSatisfy { $0.count == 3 })
-        for p in all.flatMap({ $0[2].split(separator: "|") }) { let c = p.lowercased().split(separator: "/"); #expect(!p.contains("..") && !p.hasPrefix("/") && (c.count > 1 || c.first?.hasPrefix(".") == true) && !(c.count == 2 && c[0] == "library" && ["application support", "caches", "preferences", "containers", "logs"].contains(c[1])), "\(p)") }
+        #expect(all.count > 4000 && all.allSatisfy { $0.count == 4 && ($0[3].isEmpty || $0[3].wholeMatch(of: /[A-Z0-9]{10}/) != nil) })
+        for p in all.flatMap({ $0[2].split(separator: "|") }) { let c = p.lowercased().split(separator: "/"); #expect(!p.contains("..") && !p.hasPrefix("/") && (c.count > 1 || c.first?.hasPrefix(".") == true) && !(c.count == 2 && c[0] == "library" && ["application support", "caches", "preferences", "containers", "group containers", "logs"].contains(c[1])), "\(p)") }
+        // An inner name leads to one app. The parts that many are built with, and the helper that an installer only stops, lead to none.
+        let ids = all.flatMap { $0[0].split(separator: ",") }; #expect(Set(ids).count == ids.count)
+        for i in ["com.tcltk.tcllibrary", "org.sparkle-project.sparkle", "org.nixos.nix-daemon"] { #expect(Atlas.known.entry(for: [i]) == nil, "\(i)") }
+        // Apps that come with an installer, and one that others name too.
+        for (i, name) in [("com.microsoft.vscode", "Visual Studio Code"), ("com.microsoft.word", "Microsoft Word"), ("com.microsoft.autoupdate2", "Microsoft AutoUpdate"), ("us.zoom.xos", "zoom.us"), ("com.google.drivefs", "Google Drive"), ("blockbench", "Blockbench")] {
+            let e = Atlas.known.entry(for: [i]); #expect(e?.names.first == name && e?.team != nil, "\(i)")
+        }
     }
     /// A copy of the app among its own things does not make it be here.
     @Test func itsOwnCopyGoesWithIt() {

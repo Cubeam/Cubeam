@@ -54,13 +54,14 @@ public final class OriginJudge {
     enum Standing: String { case app, elsewhere, ghost, part, unsure, alive, fresh, weak, ghostpart }
 
     final class Owner: Hashable {
-        let id: String, name: String, path: String?, maker: String, team: String?
+        let id: String, name: String, path: String?, maker: String
+        var team: String?
         var standing: Standing, own: Set<String>, borrowed: Set<String>, groups: Set<String>, declared: Set<String>, names: Set<String>, spoken: Set<String>, words: Set<String>, runs: Set<String>
         let packages: Set<String>
         // Of a program known only by its traces.
         var units: [Node] = [], said: Set<String> = [], into: Owner?, scores: [(bits: Double, who: Owner, isHard: Bool)] = [], places: Set<String> = [], isWhole = false, wasApp = false, last: Double?, was: String?, ran: Double?
-        /// Folders everybody knows it by.
-        var listed: [String] = []
+        /// Folders everybody knows it by, and the inner names that go with them.
+        var listed: [String] = [], alias: Set<String> = []
 
         init(_ id: String, _ name: String, _ standing: Standing, path: String? = nil, from d: OriginFacts.Program? = nil, ids more: [String] = []) {
             self.id = id; self.name = name; self.standing = standing; self.path = path ?? d?.path; team = d?.team
@@ -91,9 +92,9 @@ public final class OriginJudge {
     final class Node {
         let unit: OriginFacts.Unit, depth: Int, name: String, place: String, core: String, isTemporary: Bool, born: Double?, changed: Double?
         unowned let up: Node?
-        var parts: [Node] = [], ghost: Owner?, taught: Owner?, proofs: [(who: Owner, bits: Double, why: Reason)]?, sittings: [[Int]]?, claims: [Claim]?, ruling: (verdict: Verdict, claims: [Claim])?, held: Owner?
-        init(_ u: OriginFacts.Unit, up: Node?, home: String) {
-            unit = u; self.up = up; depth = (up?.depth ?? -1) + 1; name = u.name; core = InnerName.core(name)
+        var parts: [Node] = [], ghost: Owner?, taught: Owner?, proofs: [(who: Owner, bits: Double, why: Reason)]?, sittings: [[Int]]?, claims: [Claim]?, ruling: (verdict: Verdict, claims: [Claim])?, held: Owner?, keepers: [Owner]?
+        init(_ u: OriginFacts.Unit, up: Node?, home: String, isKnown: (String) -> Bool) {
+            unit = u; self.up = up; depth = (up?.depth ?? -1) + 1; name = u.name; core = InnerName.core(name, isKnown: isKnown)
             place = u.path.hasPrefix(home + "/") ? String(u.path.dropFirst(home.count + 1)) : u.path
             isTemporary = u.path.contains("/var/folders/"); born = u.born?.timeIntervalSince1970; changed = u.changed?.timeIntervalSince1970
         }
@@ -170,11 +171,12 @@ public final class OriginJudge {
             o.isWhole = true; o.wasApp = true; o.was = d.program.path; o.said = [d.program.name]; o.isRemembered = true
             byID[o.id] = o; apps.append(o)
         }
-        for o in apps { o.listed = atlas.entry(for: [o.id])?.places ?? [] }
+        for o in apps { if let e = atlas.entry(for: [o.id]) { o.listed = e.places; o.alias = Set(e.ids) } }
         ofSystem = Set(facts.ofSystem.map { $0.lowercased() })
         systemMakers = Set(ofSystem.filter { $0.utf8.count(where: { $0 == 46 }) > 1 && !$0.hasPrefix("com.apple") }.map(InnerName.maker))
         homes = (Array(facts.tools.values) + facts.lostTools.values).filter { $0.hasPrefix("/") }
-        func add(_ u: OriginFacts.Unit, _ up: Node?) -> Node { let n = Node(u, up: up, home: facts.home); units.append(n); n.parts = u.parts.map { add($0, n) }; return n }
+        let ids = Set(apps.flatMap { $0.own.union($0.borrowed) })
+        func add(_ u: OriginFacts.Unit, _ up: Node?) -> Node { let n = Node(u, up: up, home: facts.home) { ids.contains($0) || atlas.isID($0) }; units.append(n); n.parts = u.parts.map { add($0, n) }; return n }
         for u in facts.units { _ = add(u, nil) }
     }
 
@@ -307,7 +309,7 @@ public final class OriginJudge {
         }
         for g in ghosts {
             guard let e = atlas.entry(for: g.own.union(g.units.map(\.core))) else { continue }
-            g.listed = e.places; g.names.formUnion(e.names.map(InnerName.plain).filter { !living.contains($0) })
+            g.listed = e.places; g.alias = Set(e.ids); g.team = g.team ?? e.team; g.names.formUnion(e.names.map(InnerName.plain).filter { !living.contains($0) })
         }
     }
 
@@ -509,8 +511,9 @@ public final class OriginJudge {
         }
         weighName(u, everyone, add)
         if let k = placeCount[u.place] { for p in apps where p.spoken.contains(u.place) { add(p, .code, min(Weight.spoken, n - log2(Double(k)) + 2), .speaksPlace) } }
-        let place = u.place.lowercased(), listed = u.depth < 3 ? everyone.filter { !$0.listed.isEmpty && Atlas.has($0.listed, place) } : []
-        for p in listed { add(p, .code, min(Weight.spoken, n - log2(Double(listed.count)) + 2), .listed) }
+        // While another app that keeps things there is here, the list says nothing about who is gone.
+        let listed = keepers(u)
+        for p in listed where p.isHere || !isKept(u, beside: p) { add(p, .code, min(Weight.spoken, n - log2(Double(listed.count)) + 2), .listed) }
         if let k = wordCount[u.name], u.name.count > 4 { for p in apps where p.words.contains(u.name) { add(p, .code, min(Weight.word, n - log2(Double(k)) - 1), .speaksName) } }
         for t in x.signers where !t.contains("/") {
             let same = apps.filter { $0.team == t && (x.packages.isEmpty || x.packages.isSubset(of: $0.packages)) }
@@ -742,6 +745,7 @@ public final class OriginJudge {
         // The home of a program run in the terminal.
         if u.depth == 0, !a.isCertain, homes.contains(where: { $0.hasPrefix(u.path + "/") }) { return .tool }
         if !a.isNamed, a.said[.name] == nil && !covers(u, who) || hasTwin(s) { return .shared }
+        if isAnothers(u, than: who) { return .shared }
         if !a.isCertain, name < 8, serves(u, who) { return .shared }
         if !a.isCertain, !(name >= 8 && [.trace, .inside, .code].contains { a[$0] >= 4 }), facts.shell.contains(where: { $0 == u.place || $0.hasPrefix(u.place + "/") }) { return .shared }
         let isProven = (a.said[.proof]?.bits ?? 0) >= Weight.part
@@ -814,6 +818,36 @@ public final class OriginJudge {
     private func serves(_ u: Node, _ p: Owner) -> Bool {
         guard let t = p.team, (byTeam[t]?.count ?? 0) > 1 else { return false }
         return u.unit.signers.contains { x in x.hasPrefix(t + "/") && { $0 != p.id && !$0.hasPrefix(p.id + ".") }(x.dropFirst(t.count + 1).lowercased()) }
+    }
+
+    /// All that are said to keep this folder. Firefox and its edition for developers have one together, and so have two different apps called Zen.
+    private func keepers(_ u: Node) -> [Owner] {
+        if let known = u.keepers { return known }
+        let place = u.place.lowercased()
+        u.keepers = u.depth < 3 ? (apps + ghosts).filter { !$0.listed.isEmpty && atlas.has($0.listed, place) } : []
+        return u.keepers!
+    }
+    /// Whether one that is not surely gone keeps it beside `p`: by the list, or as one more app of the maker whose name the folder bears or whose apps it is for.
+    private func isKept(_ u: Node, beside p: Owner) -> Bool {
+        let all = keepers(u), n = InnerName.plain(u.name), isListed = all.contains(p)
+        let isOfMaker = isListed && (u.folderName == "Group Containers" || n == p.maker.split(separator: ".").last.map(String.init) && !p.names.contains(n))
+        return (apps + ghosts).contains { o in
+            guard isStaying(o, beside: p) else { return false }
+            return all.contains(o) || isListed && p.alias.contains(o.id) || isOfMaker && (o.maker == p.maker && !InnerName.hosts.contains(p.maker) || o.team != nil && o.team == p.team)
+        }
+    }
+    private func isStaying(_ o: Owner, beside p: Owner) -> Bool { o.end !== p.end && o.end.standing != .ghost }
+    /// Such a folder goes with none of them, and of what lies in it only what bears the name of the one that goes.
+    private func isAnothers(_ u: Node, than p: Owner) -> Bool {
+        var at: Node? = u
+        while let x = at {
+            // By its inner name a folder is one app's, whoever else its maker has here. Only who is said to keep that very folder has a word: ChatGPT writes into "com.openai.codex".
+            let isNamed = claims(x).contains { $0.who === p && ($0.said[.proof]?.bits ?? 0) >= Weight.part }
+            if isNamed ? keepers(x).contains(where: { isStaying($0, beside: p) }) : isKept(x, beside: p) { return true }
+            if isNamed || keepers(x).contains(p) || bears(x, p) { return false }
+            at = x.up
+        }
+        return false
     }
 
     /// What goes by the name of such a program, or starts it, serves them all as well: also when only one of them carries it inside.

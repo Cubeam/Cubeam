@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""The atlas: which folders an app keeps that do not bear its inner name. Made from the public list of Homebrew (homebrew-cask, BSD 2-Clause).
-make-atlas.py <cask.json> [out.tsv]       the list: https://formulae.brew.sh/api/cask.json
-Writes Sources/CubeamCore/Origin/AtlasText.swift, or a table for a look with a second argument.
+"""The atlas: by which inner names an app goes, and which folders it keeps that do not bear them.
+make-atlas.py <cask.json> <seals.tsv> [out.tsv]
+  cask.json   the public list of Homebrew (homebrew-cask, BSD 2-Clause): https://formulae.brew.sh/api/cask.json
+  seals.tsv   what the apps say themselves, read from downloads whose Apple seal is whole and none of which was ever run. One bundle a line:
+              name in the list, name, team, inner names (its own first), folders. Made and kept outside of this repository; "-" does without it.
+Writes Sources/CubeamCore/Origin/AtlasText.swift, or a table for a look with a third argument.
 And from the same list which apps are public at all, for the data people agree to send: Sources/CubeamCore/Share/PublicText.swift for the app
 and share/known.json for the server. That list proves nothing about whose a file is, so it is kept apart from the atlas."""
 import json, re, sys, collections, os, datetime
@@ -21,72 +24,101 @@ def isTold(p):
         if len(parts) < 2 or parts[1] in ("Containers", "Group Containers", "Application Scripts", "LaunchAgents", "Mobile Documents", "Cookies", "WebKit", "HTTPStorages", "Saved Application State") or len(parts) == 2 and parts[1] in madeBySystem + ("Logs",): return False
     elif not parts[0].startswith(".") or p in (".config", ".cache", ".local", ".local/share"): return False
     return not ("*" in p[:-1] or p.endswith("*") and len(parts[-1]) < 5)
+# Kits that many apps are built with: their names are nobody's.
+kits = ("com.tcltk.", "org.sparkle-project.", "com.electron.mantle", "com.electron.reactive", "com.github.electron", "com.github.squirrel", "org.cocoapods.", "org.chromium.chromium.helper", "com.crashlytics.", "org.mozilla.crashreporter", "com.oracle.java", "net.java.", "com.install4j.installations")
 casks = json.load(open(sys.argv[1]))
-rows = []
-for c in casks:
-    names, ids, zap = [], set(), []
-    for a in c["artifacts"]:
-        for k, v in a.items():
-            if k == "app":
-                for x in v:
-                    x = x if isinstance(x, str) else x.get("target", "")
-                    if x.endswith(".app"): names.append(x.rsplit("/", 1)[-1][:-4])
-            if k in ("zap", "uninstall"):
-                for d in v:
-                    for kk, vv in d.items():
-                        if kk in ("quit",): ids |= {s.lower() for s in strings(vv) if inner.match(s)}
-                        if k == "zap" and kk in ("trash", "delete"): zap += strings(vv)
-    if not names or not zap: continue
-    places = set()
-    for z in zap:
-        if not z.startswith("~/"): continue
-        p = z[2:].rstrip("/"); parts = p.split("/"); last = parts[-1]; bare = ends.sub("", last.rstrip("*").rstrip("."))
-        if len(parts) > 2 and parts[0] == "Library" and parts[1] in madeBySystem and len(parts) == 3 or "sharedfilelist" in p:
-            m = inner.match(bare)
-            if m and not m.group(1).lower().startswith("com.apple."):
-                i = m.group(1).lower()
-                if parts[1] in ("Preferences", "Saved Application State", "HTTPStorages") or "sharedfilelist" in p: ids.add(i)
-                continue
-        if not isTold(p): continue
-        places.add(p)
-    ids = {i for i in ids if not i.startswith("com.apple.")}
-    # The shortest ones speak for their helpers too.
-    ids = {i for i in ids if not any(i != j and i.startswith(j + ".") for j in ids)}
-    if ids: rows.append([names, ids, places, c["token"]])
-# A name in the list of one app that is another app's own, or a kit's that many are built with, names no app here.
-word = lambda r: r[0][0].lower().split()[0]
-seen = collections.defaultdict(set)
-for r in rows:
-    for i in r[1]: seen[i].add(word(r))
+table = len(sys.argv) > 3 and sys.argv[3]
+class Seal:
+    def __init__(self, line): self.cask, self.name, self.team, ids, places = line.rstrip("\n").split("\t"); self.ids = [i.rstrip("/") for i in ids.split(",")]; self.places = [p for p in places.split("|") if p]
+seals = [] if sys.argv[2] == "-" else [Seal(l) for l in open(sys.argv[2])]
 plain = lambda x: re.sub("[^a-z0-9]", "", x.lower())
-def bears(i, r): return any(len(plain(n)) > 3 and (plain(n) in plain(i) or len(plain(i.split(".")[-1])) > 3 and plain(i.split(".")[-1]) in plain(n)) for n in r[0])
-theirs = collections.defaultdict(set)
+base = lambda token: token.split("@")[0]
+class App:
+    def __init__(self, c):
+        self.cask, self.seals = c["token"], [s for s in sealed[c["token"]]]
+        self.proven = {i for s in self.seals for i in s.ids}
+        names, self.listed, self.quits, self.places = [], set(), set(), {}
+        for a in c["artifacts"]:
+            for k, v in a.items():
+                if k == "app": names += [x.rsplit("/", 1)[-1][:-4] for x in (x if isinstance(x, str) else x.get("target", "") for x in v) if x.endswith(".app")]
+                if k not in ("zap", "uninstall"): continue
+                for kk, vv in ((kk, vv) for d in v for kk, vv in d.items()):
+                    if kk == "quit": self.quits |= {s.lower() for s in strings(vv) if inner.match(s)}
+                    if k == "zap" and kk in ("trash", "delete"):
+                        for z in strings(vv): self.keep(z)
+        # An app that comes with an installer is told by the name of the list and by its seal.
+        self.isInstalled = not names
+        self.names = list(dict.fromkeys(names + [s.name for s in self.seals] + ([] if names else c["name"][:1])))
+        self.listed = {i for i in self.listed | self.quits if not i.startswith("com.apple.") and not i.startswith(kits)}
+        for s in self.seals:
+            self.places.update({p.lower(): p for p in s.places if ".." not in p})
+    def keep(self, z):
+        if not z.startswith("~/") or "\ufffd" in z: return
+        p = z[2:].rstrip("/"); parts = p.split("/"); isRecent = "sharedfilelist" in p
+        if len(parts) == 3 and parts[0] == "Library" and parts[1] in madeBySystem or isRecent:
+            m = inner.match(ends.sub("", parts[-1].rstrip("*").rstrip(".")))
+            if m and not m.group(1).lower().startswith("com.apple."):
+                if isRecent or parts[1] in ("Preferences", "Saved Application State", "HTTPStorages", "Containers"): self.listed.add(m.group(1).lower())
+                return
+        if isTold(p): self.places.setdefault(p.lower(), p)
+    def bears(self, i):
+        last = plain(i.split(".")[-1])
+        return any(len(plain(n)) > 3 and (plain(n) in plain(i) or len(last) > 3 and last in plain(n)) for n in self.names)
+    @property
+    def word(self): return self.names[0].lower().split()[0]
+sealed, main, carried = collections.defaultdict(list), collections.defaultdict(set), collections.defaultdict(set)
+for s in seals:
+    sealed[s.cask].append(s); main[s.ids[0]].add(s.cask)
+    for i in s.ids: carried[i].add(s.ids[0])
+rows = [a for a in map(App, casks) if a.names]
+seen = collections.defaultdict(list)
 for r in rows:
-    for i in r[1]:
-        if bears(i, r): theirs[i].add(word(r))
-# Named in several lists: it is the app's whose name it bears.
-def keeps(i, r): return len(seen[i]) == 1 or theirs[i] == {word(r)}
-rows = [[r[0], {i for i in r[1] if keeps(i, r)}, r[2], r[3]] for r in rows]
-# Several editions of one app under one inner name are one entry.
-by = {}
-for n, ids, p, t in rows:
+    for i in r.listed | r.proven: seen[i].append(r)
+def owns(i, r):
+    """A name in the list of one app may be another app's own. An app's seal decides, then the names."""
+    def isOther(i): return r.cask not in main[i] if r.seals else base(r.cask) not in map(base, main[i]) or bool(r.quits) and i not in r.quits
+    if i in main: return not isOther(i)
+    # A part that several apps carry inside is none's.
+    if i in r.proven: return len(carried[i]) == 1
+    if i in carried: return False
+    parts = i.split(".")
+    for n in range(len(parts) - 1, 1, -1):
+        up = ".".join(parts[:n])
+        if up in main and isOther(up): return False
+    bearing = [x for x in seen[i] if x.bears(i)]
+    if bearing: return r in bearing and len({x.word for x in bearing}) == 1
+    # It says nothing of the app's name, and no seal speaks for it: "flox" quits the helper of Nix.
+    if r.isInstalled: return parts[1] == plain(r.word) and len({base(x.cask) for x in seen[i]}) == 1
+    return len({x.word for x in seen[i]}) == 1
+# Several editions of one app share an inner name and are one entry.
+entries, at = [], {}
+for r in rows:
+    ids = {i for i in r.listed | r.proven if owns(i, r)}
+    # The shortest ones speak for their helpers too.
+    ids = {i for i in ids if not any(i != j and i.startswith(j + ".") for j in ids)} | {s.ids[0] for s in r.seals}
     if not ids: continue
-    k = tuple(sorted(ids)); o = by.setdefault(k, [[], set()]); o[0] += [x for x in n if x not in o[0]]; o[1] |= p
-lines = ["\t".join([",".join(k), "|".join(n), "|".join(sorted(p, key=lambda x: (x.lower(), x)))]) for k, (n, p) in sorted(by.items())]
-if len(sys.argv) > 2: open(sys.argv[2], "w").write("\n".join(lines) + "\n")
+    e = dict(ids=ids, names=list(r.names), places=dict(r.places), teams={s.team for s in r.seals})
+    for o in {id(at[i]): at[i] for i in sorted(ids) if i in at}.values():
+        e["ids"] |= o["ids"]; e["names"] = list(dict.fromkeys(o["names"] + e["names"])); e["places"] = {**e["places"], **o["places"]}; e["teams"] |= o["teams"]; entries.remove(o)
+    entries.append(e)
+    for i in e["ids"]: at[i] = e
+low = lambda x: (x.lower(), x)
+def written(e): return "\t".join([",".join(sorted(e["ids"])), "|".join(e["names"]), "|".join(sorted(e["places"].values(), key=low)), next(iter(e["teams"])) if len(e["teams"]) == 1 else ""])
+lines = sorted(map(written, entries))
+if table: open(table, "w").write("\n".join(lines) + "\n")
 else:
     out, quotes = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../Sources/CubeamCore/Origin/AtlasText.swift"), '"' * 3
     with open(out, "w") as f:
         f.write("\n".join([f"// Made by scripts/make-atlas.py on {datetime.date.today()}. Do not edit by hand.",
-            "// From homebrew-cask, https://github.com/Homebrew/homebrew-cask, under the BSD 2-Clause License (docs/licenses/homebrew-cask.txt).",
-            "enum AtlasText {", "    /// Inner names, names of the app, folders from the home folder on.", "    static let all = #" + quotes, *lines, quotes + "#", "}", ""]))
-print(len(lines), "apps,", sum(len(p) for _, p in by.values()), "places")
+            "// From homebrew-cask, https://github.com/Homebrew/homebrew-cask, under the BSD 2-Clause License (docs/licenses/homebrew-cask.txt), and from the seals of the apps themselves.",
+            "enum AtlasText {", "    /// Inner names, names of the app, folders from the home folder on, the maker's number at Apple where a seal told it.", "    static let all = #" + quotes, *lines, quotes + "#", "}", ""]))
+print(len(lines), "apps,", sum(len(e["places"]) for e in entries), "places,", sum(len(e["teams"]) == 1 for e in entries), "with the maker's number")
 
 # Which apps are public at all: every inner name the list speaks of, also those that several apps are named with.
 def public():
     named, rows = {}, collections.defaultdict(list)
-    for k in by:
-        for i in k: named[i] = by[k]
+    for e in entries:
+        for i in e["ids"]: named[i] = e
     for c in casks:
         names, ids, places = [], set(), set()
         for a in c["artifacts"]:
@@ -114,7 +146,7 @@ def public():
     joined = {}
     for (i,), (n, p) in sorted(out.items()): joined.setdefault((tuple(n), tuple(sorted(p, key=lambda x: (x.lower(), x)))), []).append(i)
     return sorted("\t".join([",".join(ids), "|".join(n), "|".join(p)]) for (n, p), ids in joined.items())
-if len(sys.argv) < 3:
+if not table:
     here = os.path.dirname(os.path.abspath(__file__)); rest = public()
     with open(os.path.join(here, "../Sources/CubeamCore/Share/PublicText.swift"), "w") as f:
         f.write("\n".join([f"// Made by scripts/make-atlas.py on {datetime.date.today()}. Do not edit by hand.",

@@ -6,6 +6,10 @@
 - Menyudagi "Yangi versiyani tekşiriş…" yopiq turgan bosh oynani ham ochadi.
 - Disk tarixida har bir kunning yigʻindisi oʻsha kuni disk haqiqatda qancha oʻzgarganiga teng. Oldin faqat hamma kunlarning jami toʻgʻri edi, kunlarga boʻlinishi 2 GB gacha adashardi: sanasi yoʻq katta oʻzgarish butunicha bitta kunga yozilardi. Yangi oʻqishlardan boshlab ishlaydi, eski kunlar oʻzgarmaydi.
 - Faqat boʻsh joydan bilingan oʻzgarish (masalan, ikki oʻqish orasida kelib ketgan fayl) alohida "Aniqlanmagan" qatorida turadi va macOS nomiga yozilmaydi.
+- Bir necha ilova birga ishlatadigan papka ulardan biri Macʼda qolsa oʻchmaydi: Firefox va Firefox Developer Edition, Zed va Zed Preview, ikki xil Zen, Microsoft dasturlari. Oldin papka ichida ikkinchi ilovaning izi topilmasa, u birinchisi bilan ketishi mumkin edi.
+- RunCat Neo, OpenRefine, Tabula, Snes9x kabi sakkizta ilovaning fayllari ilova Macʼda turganda ham "ketgan ilovaning qoldigʻi" boʻlib chiqishi mumkin edi: ichki nomining oxiri macOS qoʻshadigan belgilarga oʻxshaydi.
+- Cubeam oʻrnatilishidan oldin oʻchirilgan ilovalar qoldigʻi koʻproq taniladi: bilgan ilovalari 3 623 tadan 4 318 taga yetdi. VS Code, Word, Excel, Zoom, Teams va Google Drive oldin roʻyxatda yoʻq edi.
+- Telegram oʻchirilsa, boshqa dastur boʻlgan Telegram Desktopʼning papkasi unga yozilmaydi.
 
 ## 0.25.0 (2026-12-29)
 - Tozalash bitta bosishda tugaydi: qayta yaratiladigan vaqtincha fayllar darhol butunlay oʻchadi, qolgani Savatga koʻchadi. Qancha butunlay, qancha Savatga ketishi tugma ustida bosishdan oldin yoziladi, "Köriş" roʻyxatini belgilari bilan ochadi. Oldin besh marta bosish kerak edi.
