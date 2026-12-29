@@ -238,6 +238,20 @@ import Testing
                    run(36, "/usr/libexec/a"), run(37, "/Users/a/.local/bin/claude"), run(38, "/Users/a/Library/Firma/agent"), run(39, "/opt/firma/agent"), run(40, "/opt/homebrew/bin/tmux")]
         #expect(find(all, kept: [32], vendor: ["/opt/firma/agent"]).isEmpty)
     }
+    /// A script that keeps an agent at work, or a window open, would take them along when it is stopped.
+    @Test func whatHoldsSomebodysWorkIsLeftOut() {
+        let node = "/opt/homebrew/bin/node", head = run(50, "/bin/bash"), child = run(51, node, parent: 50)
+        func isFound(_ below: [Running], kept: Set<pid_t> = [], _ words: [String] = ["node", "/Users/a/dokon/server.js"]) -> Bool {
+            !find([head] + below, kept: kept, words: [50: ["/bin/bash", "/Users/a/dokon/aylan.sh"], 51: words]).isEmpty
+        }
+        #expect(isFound([]) && isFound([child]))
+        #expect(!isFound([run(51, "/Users/a/.local/bin/claude", parent: 50)]) && !isFound([child], ["node", "/opt/homebrew/bin/codex"]))
+        // The agent of an app lies in a bundle, and it may be deeper.
+        #expect(!isFound([child, run(52, "/Users/a/Library/Application Support/Claude/claude-code/2.1.0/claude.app/Contents/MacOS/claude", parent: 51)]))
+        var seen = run(52, "/bin/zsh", parent: 51)
+        seen.hasTerminal = true
+        #expect(!isFound([child, seen]) && !isFound([child], kept: [51]))
+    }
     /// Only names are looked at, and what is only spoken of is not given.
     @Test func knowsWhatItWasGiven() {
         func raw(_ words: [String], _ environment: [String]) -> [UInt8] { (words + environment).flatMap { Array($0.utf8) + [0] } + [0, 0] }
