@@ -4,6 +4,8 @@
 - "Yangilanişni tekşiriş" bosilganda yangi versiya boʻlmasa, "Eng yangi versiya örnatilgan" chiqadi va oʻzi yopilmaydi. Oldin javob bir soniyadan tez kelsa, sahifa xabarni koʻrsatmasdan yopilardi. Tekshirib boʻlmaganda sababi ham shunday yoʻqolardi.
 - Tugma ilova ochilgan zahoti bosilsa ham javob keladi. Oldin fondagi tekshiruv ketayotgan boʻlsa, "Yangi versiya qidirilmoqda" qotib qolardi.
 - Menyudagi "Yangi versiyani tekşiriş…" yopiq turgan bosh oynani ham ochadi.
+- Disk tarixida har bir kunning yigʻindisi oʻsha kuni disk haqiqatda qancha oʻzgarganiga teng. Oldin faqat hamma kunlarning jami toʻgʻri edi, kunlarga boʻlinishi 2 GB gacha adashardi: sanasi yoʻq katta oʻzgarish butunicha bitta kunga yozilardi. Yangi oʻqishlardan boshlab ishlaydi, eski kunlar oʻzgarmaydi.
+- Faqat boʻsh joydan bilingan oʻzgarish (masalan, ikki oʻqish orasida kelib ketgan fayl) alohida "Aniqlanmagan" qatorida turadi va macOS nomiga yozilmaydi.
 
 ## 0.25.0 (2026-12-29)
 - Tozalash bitta bosishda tugaydi: qayta yaratiladigan vaqtincha fayllar darhol butunlay oʻchadi, qolgani Savatga koʻchadi. Qancha butunlay, qancha Savatga ketishi tugma ustida bosishdan oldin yoziladi, "Köriş" roʻyxatini belgilari bilan ochadi. Oldin besh marta bosish kerak edi.

@@ -16,11 +16,13 @@ public enum DiskOwner: Hashable, Sendable {
     case system
     /// Many small changes together.
     case small
+    /// Seen only in the free space of a day, as what came and went between two readings is. Nothing tells whose it was.
+    case unknown
 }
 
 /// Saved as one short word. Not `RawRepresentable`: that would make `==` compare the words.
 extension DiskOwner: Codable {
-    private static let plain: [DiskOwner] = [.worktrees, .backups, .photos, .mail, .messages, .trash, .temporary, .swap, .shared, .system, .small]
+    private static let plain: [DiskOwner] = [.worktrees, .backups, .photos, .mail, .messages, .trash, .temporary, .swap, .shared, .system, .small, .unknown]
     public init?(word: String) {
         if word.hasPrefix("program:") { self = .program(String(word.dropFirst(8))) }
         else if word.hasPrefix("place:") { self = .place(String(word.dropFirst(6))) }
@@ -41,6 +43,7 @@ extension DiskOwner: Codable {
         case .shared: "shared"
         case .system: "system"
         case .small: "small"
+        case .unknown: "unknown"
         }
     }
     public init(from decoder: any Decoder) throws { self = DiskOwner(word: try decoder.singleValueContainer().decode(String.self)) ?? .small }

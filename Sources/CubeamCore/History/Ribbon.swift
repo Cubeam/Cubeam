@@ -77,5 +77,5 @@ public struct Ribbon: Equatable, Sendable {
 
 extension DiskOwner {
     /// Speaks of no program and no folder in particular, so it never gets a colour of its own.
-    public var isVague: Bool { [.small, .system, .shared].contains(self) }
+    public var isVague: Bool { [.small, .system, .shared, .unknown].contains(self) }
 }

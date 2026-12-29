@@ -305,6 +305,38 @@ private let gb: Int64 = 1_000_000_000
         d.note(reading(noon(1002), used: 109 * gb, ["x": (xcode, 57 * gb), "a": (.photos, 5 * gb + 3), "t": (.trash, 4 * gb)]),
                arrivals: [.init(owner: xcode, day: 1001, bytes: 5 * gb), .init(owner: .trash, day: 1002, bytes: 9 * gb)])
         #expect(d.pages.flatMap(\.changes).reduce(0) { $0 + $1.bytes } == 9 * gb)
+        // Nobody wrote down the free space of the day between, which is no reason to find something unknown.
+        #expect(!d.pages.flatMap(\.changes).contains { $0.owner == .unknown })
+    }
+
+    @Test func everyDayAddsUpToItsFreeSpace() {
+        let game = DiskOwner.place("~/oyin")
+        var d = DiskDiary()
+        d.note(reading(noon(1000), used: 100 * gb, ["g": (game, 30 * gb), "d": (docker, 9 * gb), "s": (.swap, 5 * gb)]), arrivals: [])
+        // The disk won 3 GB on the first evening, lost 8 the day after and 6 on the last one. Docker's one file grew by 3 GB, macOS gave back 4 and its memory 3.
+        d.note(reading(noon(1002), used: 111 * gb, ["g": (game, 45 * gb), "d": (docker, 12 * gb), "s": (.swap, 2 * gb)]),
+               arrivals: [(1000, 1), (1001, 10), (1002, 4)].map { Arrival(owner: game, day: $0, bytes: $1 * gb) },
+               levels: DiskHistory([.init(day: 1000, free: 903 * gb), .init(day: 1001, free: 895 * gb)]))
+        #expect(d.pages == [.init(day: 1000, changes: [.init(game, gb), .init(.system, -4 * gb)]),
+                            .init(day: 1001, changes: [.init(game, 10 * gb), .init(.swap, -2 * gb)]),
+                            .init(day: 1002, changes: [.init(game, 4 * gb), .init(docker, 3 * gb), .init(.swap, -gb)])])
+    }
+
+    /// 12 GB came in the evening and were gone by noon. macOS is not said to have done it, and nobody else either.
+    @Test func whatCameAndWentUnseenIsNobodys() {
+        func diary(evening free: Int64) -> DiskDiary {
+            var d = DiskDiary()
+            d.note(reading(noon(1000), used: 100 * gb, ["x": (xcode, 5 * gb)]), arrivals: [])
+            d.note(reading(noon(1001), used: 102 * gb, ["x": (xcode, 7 * gb)]), arrivals: [.init(owner: xcode, day: 1001, bytes: 2 * gb)], levels: DiskHistory([.init(day: 1000, free: free)]))
+            return d
+        }
+        let d = diary(evening: 888 * gb)
+        #expect(d.pages == [.init(day: 1000, changes: [.init(.unknown, 12 * gb)]), .init(day: 1001, changes: [.init(xcode, 2 * gb), .init(.unknown, -12 * gb)])])
+        #expect(d.answer(today: 1001) == .day(1001, xcode, 2 * gb))
+        #expect(FillWatch.growers(d, today: 1001).map(\.owner) == [xcode])
+        #expect(DiskOwner(word: DiskOwner.unknown.word) == .unknown)
+        // Crumbs are not worth a line.
+        #expect(diary(evening: 900 * gb - 10_000_000).pages == [.init(day: 1001, changes: [.init(xcode, 2 * gb)])])
     }
 
     @Test func forgetsAfterThreeMonthsAndSurvivesTheClock() throws {

@@ -61,6 +61,7 @@ enum HistoryText {
         case .shared: tr("Umumiy nusxalar")
         case .system: tr("macOS va boşqalar")
         case .small: tr("Kiçik fayllar")
+        case .unknown: tr("Aniqlanmagan")
         }
     }
     private static func folder(_ path: String) -> String {
@@ -74,6 +75,7 @@ enum HistoryText {
         case .shared: tr("Bir neça nusxa uçun umumiy joy")
         case .system: tr("Yangilanişlar, xizmat fayllari va himoyalangan papkalar")
         case .small: tr("Har biri 20 MB dan kiçik özgarişlar")
+        case .unknown: tr("Faqat böş joyda körindi, egasi aniqlanmadi")
         default: nil
         }
     }
