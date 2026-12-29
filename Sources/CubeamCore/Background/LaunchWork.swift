@@ -75,7 +75,15 @@ extension Remover {
         else { throw SafetyError.changedSinceScan("fayl özgargan") }
         var proof = proof
         proof.wasLoaded = workspace.launchd.holds(proof.label)
-        if proof.wasLoaded, !workspace.launchd.letGo(proof.label) { throw SafetyError.inUse }
+        if proof.wasLoaded, !workspace.launchd.letGo(proof.label) {
+            // It has been told to end and may still do so a moment later, and then nothing would start it before the next login.
+            // Its file stays, so macOS has to have it again. Until the old one has ended it answers that it has it still.
+            for _ in 0..<20 {
+                if workspace.launchd.take(item.url) { break }
+                usleep(500_000)
+            }
+            throw SafetyError.inUse
+        }
         return proof
     }
 }

@@ -18,4 +18,21 @@ public enum Ticks {
         for item in new { if let parent = item.parentID, next.contains(parent) { next.remove(item.id) } }
         return (next, old.count { !$0.preselected && ticked.contains($0.id) } - kept)
     }
+
+    /// The sign-ins, settings and parts of an app go only while the app itself is ticked: one that stays needs them.
+    public static func isFree(_ item: CleanItem, _ ticked: Set<String>, with apps: [InstalledApp]) -> Bool {
+        guard let id = item.goesOnlyWith else { return true }
+        return apps.contains { $0.bundleID.lowercased() == id && ticked.contains($0.id) }
+    }
+    /// Of these, what a press on the button really takes.
+    public static func going(_ items: [CleanItem], _ ticked: Set<String>, with apps: [InstalledApp]) -> [CleanItem] {
+        items.filter { ticked.contains($0.id) && isFree($0, ticked, with: apps) }
+    }
+    /// An app loses its tick together with all it keeps: a cache that stayed ticked would still go, and for that the app would be closed.
+    /// `among`: only these get one, where nothing else is in sight.
+    public static func turned(_ app: InstalledApp, in ticked: Set<String>, among: Set<String>? = nil) -> Set<String> {
+        if ticked.contains(app.id) { return ticked.subtracting([app.id] + app.leftovers.map(\.id)) }
+        // The memory of an app that is gone waits for a tick of its own, unless it is all there is.
+        return ticked.union(([app.id] + app.parts.map(\.id)).filter { among?.contains($0) ?? true })
+    }
 }

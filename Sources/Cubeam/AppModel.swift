@@ -260,8 +260,10 @@ final class SectionModel: Identifiable {
         if next != selection { selection = next }
     }
     /// The row the arrow keys are at.
-    func press(_ id: String) {
-        if let app = apps.first(where: { $0.id == id }) { toggle(app) } else if let item = items.first(where: { $0.id == id }) { toggle(item) }
+    func press(_ id: String) { press(id, among: nil) }
+    /// `among`: the rows of a sheet that shows only some of the list.
+    func press(_ id: String, among: Set<String>?) {
+        if let app = apps.first(where: { $0.id == id }) { toggle(app, among: among) } else if let item = items.first(where: { $0.id == id }) { toggle(item) }
     }
     @ObservationIgnored var task: Task<Void, Never>?
 
@@ -329,7 +331,7 @@ final class SectionModel: Identifiable {
         var piles = piles
         for i in piles.indices {
             (piles[i].ticked, piles[i].tickedSize) = (0, 0)
-            for item in piles[i].items where selection.contains(item.id) { piles[i].ticked += 1; piles[i].tickedSize += item.size }
+            for item in Ticks.going(piles[i].items, selection, with: apps) { piles[i].ticked += 1; piles[i].tickedSize += item.size }
         }
         if piles != self.piles { self.piles = piles }
     }
@@ -416,12 +418,10 @@ final class SectionModel: Identifiable {
         return items.reduce(0) { $1.parentID.map(ids.contains) == true ? $0 : $0 + $1.size }
     }
 
-    var selected: [CleanItem] { items.filter { selection.contains($0.id) && isFree($0) } }
-    /// The sign-ins, settings and parts of an app are ticked only while the app itself is: one that stays needs them.
-    func isFree(_ item: CleanItem) -> Bool {
-        guard let id = item.goesOnlyWith else { return true }
-        return apps.contains { $0.bundleID.lowercased() == id && selection.contains($0.app.id) }
-    }
+    var selected: [CleanItem] { Ticks.going(items, selection, with: apps) }
+    func isFree(_ item: CleanItem) -> Bool { Ticks.isFree(item, selection, with: apps) }
+    /// Ticked, and it would really go.
+    func isGoing(_ item: CleanItem) -> Bool { selection.contains(item.id) && isFree(item) }
 
     func toggle(_ item: CleanItem) {
         guard item.verdict != .blocked, isFree(item) else { return }
@@ -437,10 +437,9 @@ final class SectionModel: Identifiable {
         selection = next
         ticked?(self)
     }
-    func toggle(_ app: InstalledApp) {
+    func toggle(_ app: InstalledApp, among: Set<String>? = nil) {
         guard app.app.verdict != .blocked else { return }
-        // The memory of an app that is gone waits for a tick of its own, unless it is all there is.
-        if selection.contains(app.app.id) { selection.subtract([app.app.id] + app.leftovers.map(\.id)) } else { selection.formUnion([app.app.id] + app.parts.map(\.id)) }
+        selection = Ticks.turned(app, in: selection, among: among)
         ticked?(self)
     }
     /// The group tick never touches a row that needs a look of its own.
@@ -491,7 +490,7 @@ final class SectionModel: Identifiable {
         if !lost.isEmpty { drop(lost) }
     }
     private func recount() {
-        selectedSize = items.reduce(0) { selection.contains($1.id) ? $0 + $1.size : $0 }
+        selectedSize = selected.reduce(0) { $0 + $1.size }
         if !piles.isEmpty { count() }
     }
 }
@@ -596,7 +595,13 @@ final class AppModel {
         updates.isAppBusy = { [weak self] in (self?.working ?? 0) > 0 }
         updates.settle = { [weak self] in if let self, !isWelcome, current != .home { current = .home } }
         ledger = TrashLedger.load(in: workspace, id: BarControl.mainID)
-        if workspace.trashOverride == nil { Task.detached { Asking.finishMoving() } }
+        if workspace.trashOverride == nil {
+            Task {
+                let came = await Task.detached { Asking.finishMoving() }.value.map { ($0 as NSString).deletingPathExtension }
+                // Somebody took these away some day, and until now they were neither in their place nor in the Trash.
+                if !came.isEmpty { await tell("Oldingi köçiriş yakunlandi. Savatda: \(came.prefix(3).joined(separator: ", "))", on: self[.home], for: 120) }
+            }
+        }
         // macOS tells of every program that comes or goes this way, also of one without a window.
         openWatch = NSWorkspace.shared.observe(\.runningApplications, options: [.initial]) { [weak self] _, _ in
             Task { @MainActor in self?.lookAtOpenApps() }
@@ -717,6 +722,8 @@ final class AppModel {
             if gone.count == left.count { model.outcome.erased = true }
         }
         keepLedger()
+        // An empty sheet would tell of 0 KB that Cubeam has erased.
+        if let s = trashSheet, inTrash(s).isEmpty, goneForGood(s).isEmpty { trashSheet = nil }
     }
 
     @ObservationIgnored private var quickAt = BarStore().quickAt
@@ -953,6 +960,8 @@ final class AppModel {
         model.notice = nil
         letGo(of: model)
         model.progress = ScanProgress()
+        // The count of the last look is over, and this one may first have to wait for the panel.
+        if section == .home { counted = Survey(all: parts) }
         model.phase = .scanning
         model.task = Task {
             let began = ContinuousClock.now
@@ -1591,6 +1600,8 @@ final class AppModel {
             } else {
                 model.notice = Self.access() == .missing
                     ? "\(failed.count) tasi Savatdan öçirilmadi. Töliq disk ruxsati kerak"
+                    : failed.allSatisfy(\.needsFinder)
+                    ? "\(failed.count) tasi Savatdan öçirilmadi. Ularni Finderʼda öçiriş kerak"
                     : "\(failed.count) tasi Savatdan öçirilmadi. Keyinroq qayta urinib köring"
             }
         }

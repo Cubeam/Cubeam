@@ -5,7 +5,7 @@ import Testing
 /// The app of 0.23.0 and older kept its things under another identifier. Nobody may lose them.
 struct OldHomeTests {
     private func home() throws -> URL {
-        let root = FileManager.default.temporaryDirectory.appending(path: "cubeam-old-home-\(UUID().uuidString)")
+        let root = Scratch.place("old-home-")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         return root
     }

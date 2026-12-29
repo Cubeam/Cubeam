@@ -51,12 +51,17 @@ public struct LeftOpen: Sendable, Equatable, Identifiable {
             case .other: if head.path.hasPrefix(home + "/Library/") || ask.isOfVendor(head.path) { continue }
             default: break
             }
-            var tree = [head], i = 0
+            var tree = [head], i = 0, isAwaited = false
             var known: Set = [head.id]
-            while i < tree.count, tree.count < 400 {
-                for c in below[tree[i].pid] ?? [] where !isInBundle(c.path) && known.insert(c.id).inserted { tree.append(c) }
+            while i < tree.count, tree.count < 400, !isAwaited {
+                for c in below[tree[i].pid] ?? [] {
+                    // To stop the head is to stop these too: a session of an agent, a window somebody types in, what macOS looks after.
+                    isAwaited = isAwaited || c.hasTerminal || kept.contains(c.pid) || [.claude, .codex, .cursor].contains(Tool.of(name: c.name, path: c.path, words: ask.words(c.pid)))
+                    if !isInBundle(c.path), known.insert(c.id).inserted { tree.append(c) }
+                }
                 i += 1
             }
+            if isAwaited { continue }
             // A shell with its work written in the command is called after what it has started.
             var said = LaunchWords(words), face = head
             if said.name == nil || words.isEmpty, let child = tree.dropFirst().first(where: { Tool.of(name: $0.name, path: $0.path, words: []) != .shell }) { (said, face) = (LaunchWords(ask.words(child.pid)), child) }
