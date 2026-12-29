@@ -20,23 +20,44 @@ import SwiftUI
     /// The key may still lie under the old identifier: a copy without a Developer ID could not carry it over (`MoveInHelper`).
     private static func vaults(_ w: Workspace) -> [Vault] { OwnTraces.leaving(BarControl.mainID, app, in: w).map { Vault(service: "\($0).assistant") } }
 
-    /// Ends the app when it has gone. Otherwise everything is as it was, and the reason is thrown.
-    static func begin(_ model: AppModel, _ watch: Watch) async throws {
+    /// What has to end before Cubeam can go.
+    enum Wait: LocalizedError {
+        case cleaning, work
+        /// Programs of ours, by the words they were started with. nil when there are none.
+        init?(_ others: [[String]]) {
+            guard !others.isEmpty else { return nil }
+            self = others.contains(where: { QuickWords.cleans($0) || FinishedWords.cleans($0) }) ? .cleaning : .work
+        }
+        var words: String { self == .cleaning ? tr("Tozalaş tugaşi kutilmoqda") : tr("Boşlangan iş tugaşi kutilmoqda") }
+        /// It took too long.
+        var errorDescription: String? { self == .cleaning ? tr("Tozalaş hali tugamadi. Keyinroq qayta urinib köring") : tr("Boşlangan iş hali tugamadi. Keyinroq qayta urinib köring") }
+    }
+    /// What is under way in this window.
+    static func wait(_ model: AppModel) -> Wait? {
+        guard model.working > 0 else { return nil }
+        let cleans = model.stopFinished != nil || Section.allCases.contains { $0 != .freezer && (model[$0].phase == .cleaning || model[$0].isErasing) }
+        return cleans ? .cleaning : .work
+    }
+
+    /// Ends the app when it has gone. Otherwise everything is as it was, and the reason is thrown. `tell` hears what is waited for.
+    static func begin(_ model: AppModel, _ watch: Watch, tell: @escaping @MainActor @Sendable (Wait?) -> Void) async throws {
         model.beginWork()
-        do { try await go(in: model.workspace) { model.settleAll() } } catch {
+        do { try await go(in: model.workspace, tell: tell) { model.settleAll() } } catch {
             model.endWork()
             watch.comeBack()
             BarControl.show()
             throw error
         }
     }
-    private static func go(in w: Workspace, last: () -> Void) async throws -> Never {
+    private static func go(in w: Workspace, tell: @escaping @MainActor @Sendable (Wait?) -> Void = { _ in }, last: () -> Void) async throws -> Never {
         guard isPossible else { throw SafetyError.protectedPlace }
         let app = app
         // macOS lets go of them only while the app still stands in its place.
         await BarControl.leave()
         await Watch.leave()
-        guard await OwnTraces.waitForOthers(in: app, limit: 20, onlyReads: { $0.contains(DiaryWork.argument) || QuickWords.onlyReads($0) }) else { throw SafetyError.inUse }
+        let left = await OwnTraces.waitForOthers(in: app, limit: 20, onlyReads: { $0.contains(DiaryWork.argument) || QuickWords.onlyReads($0) }) { tell(Wait($0)) }
+        if let wait = Wait(left) { throw wait }
+        tell(nil)
         // A worktree that was left half-way goes back now: later nobody would know of it.
         await Task.detached(priority: .userInitiated) { FinishedWords.desk(w)?.tidy() }.value
         Asking.finishMoving()
@@ -119,6 +140,8 @@ struct SelfRemovalSheet: View {
     let traces: OwnTraces
     /// Under way. Nothing can be pressed then.
     var isGoing = false
+    /// What has to end first.
+    var wait: SelfRemoval.Wait?
     /// Why nothing came of it.
     var problem: String?
     let remove: () -> Void
@@ -145,16 +168,20 @@ struct SelfRemovalSheet: View {
                     if traces.hasShared { row("chart.bar", tr("Yuborilgan anonim maʼlumot"), tr("Serverda, ismsiz"), isOn: false) }
                 }
             }
-            if let problem { Label(problem, systemImage: "exclamationmark.triangle").font(.ui(.note)).fixedSize(horizontal: false, vertical: true).padding(.top, 16) }
-            HStack(spacing: 12) {
-                if isGoing { ProgressView().controlSize(.small) }
-                SheetButtons {
-                    Button(tr("Bekor qiliş"), action: cancel).buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-                    // Without a key: nobody should lose the app by pressing Return.
-                    Button(tr("Öçiriş"), action: remove).buttonStyle(GlazeButtonStyle())
+            if isGoing || wait != nil {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text(wait?.words ?? tr("Cubeam öçirilmoqda")).font(.ui(.note))
                 }
-                .disabled(isGoing)
+                .padding(.top, 16)
+                .accessibilityElement(children: .combine)
+            } else if let problem { Label(problem, systemImage: "exclamationmark.triangle").font(.ui(.note)).fixedSize(horizontal: false, vertical: true).padding(.top, 16) }
+            SheetButtons {
+                Button(tr("Bekor qiliş"), action: cancel).buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
+                // Without a key: nobody should lose the app by pressing Return.
+                Button(tr("Öçiriş"), action: remove).buttonStyle(GlazeButtonStyle()).disabled(wait != nil)
             }
+            .disabled(isGoing)
             .padding(.top, 24)
         }
         .padding(28)

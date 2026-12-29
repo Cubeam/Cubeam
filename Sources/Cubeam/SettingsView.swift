@@ -243,15 +243,23 @@ private struct RemovalRow: View {
     @State private var traces: OwnTraces?
     @State private var isLooking = false
     @State private var isGoing = false
+    /// What the removal that has begun waits for.
+    @State private var step: SelfRemoval.Wait?
     @State private var problem: String?
+    private var wait: SelfRemoval.Wait? { isGoing ? step : SelfRemoval.wait(app) }
     var body: some View {
-        Row(symbol: "trash", title: tr("Cubeamʼni Macʼdan öçiriş"), isOn: false) {
+        Row(symbol: "trash", title: tr("Cubeamʼni Macʼdan öçiriş"), isOn: false, note: isGoing ? "" : wait?.words ?? "") {
             Button(tr("Öçiriş…"), action: look).disabled(!SelfRemoval.isPossible || isLooking || app.working > 0 || updates.stage.isHolding)
         }
         .sheet(isPresented: Binding(get: { traces != nil }, set: { if !$0 { traces = nil } })) {
             if let traces {
-                SelfRemovalSheet(traces: traces, isGoing: isGoing, problem: problem, remove: remove) { self.traces = nil }.font(.ui(.body)).presentationBackground(.dialog)
+                SelfRemovalSheet(traces: traces, isGoing: isGoing, wait: wait, problem: problem, remove: remove) { self.traces = nil }.font(.ui(.body)).presentationBackground(.dialog)
             }
+        }
+        // A clean-up that went on beside the open sheet has changed what goes and what stays.
+        .onChange(of: app.working == 0) {
+            guard app.working == 0, traces != nil, !isGoing else { return }
+            Task { let now = await SelfRemoval.look(app); if traces != nil { traces = now } }
         }
     }
     private func look() {
@@ -262,9 +270,10 @@ private struct RemovalRow: View {
     private func remove() {
         guard app.working == 0 else { return }
         isGoing = true
+        step = nil
         problem = nil
         Task {
-            do { try await SelfRemoval.begin(app, watch) } catch { problem = SafetyError.words(error) }
+            do { try await SelfRemoval.begin(app, watch) { step = $0 } } catch { problem = SafetyError.words(error) }
             isGoing = false
         }
     }
