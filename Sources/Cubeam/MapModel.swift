@@ -117,12 +117,14 @@ final class MapModel {
 
     /// A section that can clean a thing safely, and how much of it lies where that section looks. The map itself never removes anything.
     struct Cleaner: Equatable { var section: Section, size: Int64, path: String, isAll: Bool }
-    static func cleaner(of thing: DiskThing, in w: Workspace) -> Cleaner? {
+    nonisolated static func cleaner(of thing: DiskThing, in w: Workspace) -> Cleaner? {
         var found: [Section: Cleaner] = [:]
         let heart = thing.canOpen ? thing.places[0].children.first : thing.heart
         let isOwn = heart.map { $0.kind == .file && $0.size >= LargeFileScanner.minimum && !LargeFileScanner.isPart(URL(filePath: $0.path), home: w.home) } == true
         for place in thing.places {
             guard !place.path.isEmpty, let s = cleaner(place.path, in: w, isOwn: isOwn) else { continue }
+            // An app that says itself where its parts are removed knows better than the list of the apps.
+            if s == .apps, thing.about != nil { continue }
             found[s, default: Cleaner(section: s, size: 0, path: place.path, isAll: false)].size += place.size
         }
         guard var best = found.values.max(by: { $0.size < $1.size }) else { return nil }
@@ -131,12 +133,13 @@ final class MapModel {
     }
 
     /// The same for any path. `isOwn` says that the person's own big files lie there.
-    static func cleaner(_ path: String, in w: Workspace, isOwn: Bool) -> Section? {
+    nonisolated static func cleaner(_ path: String, in w: Workspace, isOwn: Bool) -> Section? {
         let p = path + "/", h = w.home.path
         let match: Section? = if AgentScanner.covers(path, home: h) { .agents }
             else if DeveloperScanner.covers(path, in: w) { .developer }
             else if p.hasPrefix(h + "/Library/Caches/") || p.hasPrefix(h + "/Library/Logs/") { .junk }
-            else if p.hasPrefix(h + "/Library/Developer/") { .developer }
+            // The simulators, and Xcode as a whole. What nobody cleans in it, such as its settings, leads nowhere.
+            else if p.hasPrefix(h + "/Library/Developer/CoreSimulator/") || [h + "/Library/Developer/", h + "/Library/Developer/Xcode/"].contains(p) { .developer }
             else if p.hasPrefix("/Applications/") || p.hasPrefix(h + "/Applications/") { .apps }
             else if Workspace.freezerNames.contains(where: { p.hasPrefix("\(h)/\($0)/") }) { .freezer }
             else if isOwn, !p.contains("/."), !p.hasPrefix(h + "/Library/"), p.hasPrefix(h + "/") { .large }

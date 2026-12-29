@@ -578,6 +578,7 @@ struct CubeKit: @unchecked Sendable {
         }
         var all = CubePart.allCases.map { p in let g = body[p]; return SIMD4(g.at / (1 + body.breath * 0.014), g.open) }
         all += CubePart.mouths.map { SIMD4(body[$0].glow, body[$0].sign, 0, 0) }
+        all.append([body.lone, CubePart.allCases.reduce(0) { $0 + body[$1].away }, 0, 0])
         all.append(SIMD4(body.pose.vector))
         all.append([body.spring, body.wait, body.full, Float(lamps) + body.aside])
         all.append([body.beside, body.gone, body.telling, body.telling * body.tale.up])
@@ -613,7 +614,8 @@ struct CubeKit: @unchecked Sendable {
 
     /// The cube of the Mac. While one piece opens, the others give way to it.
     private func pieces(_ boxes: inout [Box], _ clear: inout [Box], _ lamps: inout [Lamp], _ near: inout [Near]) {
-        let root = body.root, h: Float = 0.5, round: Float = 0.032, shell = SIMD3(scene.rim.x, scene.rim.y, scene.rim.z), whole = SIMD4<Float>(h, h, h, round), away = max(inside.away, body.gone), small = 1 - away
+        let root = body.root, h: Float = 0.5, round: Float = 0.032, shell = SIMD3(scene.rim.x, scene.rim.y, scene.rim.z), whole = SIMD4<Float>(h, h, h, round), all = max(inside.away, body.gone)
+        var away = all, small = 1 - all
         var middle = SIMD3<Float>(), spin: simd_quatf?, taken: CubeBody.Taken?
         func at(_ p: SIMD3<Float>) -> float4x4 {
             var m = matrix_identity_float4x4
@@ -647,6 +649,9 @@ struct CubeKit: @unchecked Sendable {
         var resting: (boxes: Int, clear: Int, near: Int)?
         for p in order where p != inside.shown?.from {
             let g = body[p]
+            guard g.away < 0.999 else { continue }
+            away = max(all, g.away)
+            small = 1 - away
             middle = g.at
             taken = body.taken(p)
             if taken?.isMoving == true, resting == nil { resting = (boxes.count, clear.count, near.count) }

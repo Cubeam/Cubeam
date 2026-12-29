@@ -879,6 +879,10 @@ Konteyner va obrazlar. Docker ilovasida tozalanadi
 Контейнеры и образы. Очищаются в приложении Docker
 Containers and images. Cleaned in the Docker app
 
+Konteyner va obrazlar saqlanadigan virtual kompyuter
+Виртуальный компьютер с контейнерами и образами
+A virtual computer with containers and images
+
 Virtual kompyuterlar. UTM ilovasida öçiriladi
 Виртуальные компьютеры. Удаляются в приложении UTM
 Virtual computers. Deleted in the UTM app
@@ -916,8 +920,8 @@ Deleted in Unity Hub
 %1 source code
 
 %@ emulyator tizimi
-Система %1 для эмулятора
-%1 system for the emulator
+%1 для эмулятора
+%1 for the emulator
 
 Emulyator: %@
 Эмулятор: %1
@@ -3735,9 +3739,9 @@ Işlatilmaydigan ilovalar yöq
 Неиспользуемых приложений нет
 No unused apps
 
-Katta fayllar yöq
-Больших файлов нет
-No large files
+Katta fayllar aniqlanmadi
+Большие файлы не найдены
+No large files found
 
 Katta fayllar aniqlanmadi
 Больших файлов не обнаружено

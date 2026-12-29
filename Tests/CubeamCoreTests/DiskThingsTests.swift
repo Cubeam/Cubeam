@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import ChinniCore
+@testable import CubeamCore
 
 private let gb: Int64 = 1_000_000_000
 
@@ -54,6 +54,8 @@ private let gb: Int64 = 1_000_000_000
         #expect(all.map(\.places.count) == [1, 2, 2] && all.map(\.size) == [314, 100, 16].map { $0 * gb / 10 })
         #expect(all.allSatisfy { $0.isWhole && !$0.canOpen })
         #expect(all[1].places[0].path.contains("Group Containers"))
+        // A dot folder of a known program says what it is as well.
+        #expect(try things(disk([(".colima/_lima/disk", 700), ("Movies/a", 1)])).first { $0.name.text(in: .uz) == "Colima" }?.about != nil)
         #expect(all[0].about != nil && all[1].about != nil && all[2].about == nil)
     }
 

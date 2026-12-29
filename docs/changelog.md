@@ -1,5 +1,11 @@
 # Tarix
 
+## Keyingi versiya
+- Disk xaritasi papkalarni emas, narsalarni nomi bilan koʻrsatadi: "Android NDK 28.2", "Docker", "Telegram". Ichida bitta papka bor papkalar oʻtkazib yuboriladi, bir dasturning turli joydagi papkalari qoʻshiladi ("2 ta joyda"). Oldin bitta narsaga yetguncha toʻqqiz martagacha bosish kerak boʻlardi.
+- Diskda dasturning papkasi bosilsa, u kubdan oldinga chiqadi: hajmi, yoʻli, nima ekani, qayerda oʻchirilishi va "Finderʼda körsatiş". Cubeam tozalay oladigan joy uchun boʻlimga havola turadi.
+- "Ilovalar" va "Katta fayllar" yonida butun kub emas, shu boʻlimning oʻz boʻlagi turadi, ikki barobar katta: belgilangan ilova va fayl darrov koʻrinadi.
+- Bitta ham katta fayl boʻlmasa, boʻsh roʻyxat oʻrniga yopiq boʻlak va "Katta fayllar aniqlanmadi" turadi.
+
 ## 0.24.0 (chiqarilmagan)
 - Ilova macOS uchun ham Cubeam: identifikatori `uz.cubeam.app`, paketdagi dasturlar `Cubeam` va `CubeamMenu`, havolasi `cubeam://`. Eskisi faqat koʻchirish uchun qoladi (`docs/architecture.md`, "Nomi").
 - Yangi nusxa birinchi ochilishida eskisining sozlamalari, disk tarixi, tarmoq hisobi, qaytariladigan loyiha nusxalari va yordamchi kalitini oʻzi olib oʻtadi, eski fon dasturlarini toʻxtatadi va kirishda ochilishni yangidan roʻyxatga oladi.

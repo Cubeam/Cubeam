@@ -200,6 +200,7 @@ public struct DiskNames: Sendable {
         case "Docker" where has("com.docker.docker"): return "Konteyner va obrazlar. Docker ilovasida tozalanadi"
         case "UTM" where has("com.utmapp.utm"): return "Virtual kompyuterlar. UTM ilovasida öçiriladi"
         case "Telegram" where has("ru.keepcoder.telegram"): return "Suhbatlardagi rasm va videolar. Telegram sozlamalarida tozalanadi"
+        case "Colima": return "Konteyner va obrazlar saqlanadigan virtual kompyuter"
         case "Google Chrome": return "Brauzer maʼlumotlari: tarix, saytlar va kengaytmalar"
         case "VS Code": return "Kengaytmalar, sozlamalar va loyihalar tarixi"
         case "iCloud Drive": return "iCloud Driveʼdagi fayllarning Macʼdagi nusxasi"

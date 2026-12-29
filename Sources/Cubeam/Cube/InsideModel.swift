@@ -202,6 +202,7 @@ extension AppModel {
         }
         f.hasRest = rest(p).size > 0
         f.isLocked = isRefused(p)
+        f.isBare = isBare(p)
         // There is no list yet, or macOS keeps it closed, and the piece stands alone in the middle.
         guard !p.opensAsList else { return f }
         switch inside.list {

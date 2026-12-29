@@ -37,6 +37,9 @@ import SwiftUI
             f.layers = raw.enumerated().map { .init(id: $0, share: $1 / sum, isFree: $0 == n) }
             all.append(("\(n) layers, \(skew)", f))
         } }
+        var bare = InsideFacts(from: .large)
+        bare.isBare = true
+        all.append(("nothing in it", bare))
         for size in sizes { for (name, facts) in all {
             count += 1
             func check(_ isRight: Bool, _ word: String) { if !isRight { wrong.append("\(Int(size.width))x\(Int(size.height)), \(name): \(word)") } }
@@ -63,6 +66,7 @@ import SwiftUI
                 check(n.side == .left ? n.at.x > 210 : n.side == .right ? size.width - n.at.x > 210 : true, "no room for a long name beside the cube")
             }
         } }
+        for size in sizes { wrong += measurePicks(all.map(\.1).filter { !$0.layers.isEmpty }, size) + measureLone(size) }
         // The first page and the page of the disk say one and the same free room, however long ago the disk was read.
         let map = MapModel()
         map.show(MapDemo.make())
@@ -71,6 +75,60 @@ import SwiftUI
         wrong += measureUpdate(sizes)
         print(wrong.isEmpty ? "even: \(count) cubes" : wrong.prefix(40).joined(separator: "\n") + "\n\(wrong.count) wrong")
         exit(wrong.isEmpty ? 0 : 1)
+    }
+
+    /// A layer that comes out of the cube: the same at the left and at the right, clear of the names, which do not move, and of the words above and below.
+    private static func measurePicks(_ all: [InsideFacts], _ size: CGSize) -> [String] {
+        var wrong: [String] = []
+        let at = CubeLayout(size), camera = CubeCamera(size: size)
+        for facts in all {
+            let labels = InsideBody.labels(facts, size: size)
+            for l in facts.layers where !l.isFree {
+            func check(_ isRight: Bool, _ word: String) { if !isRight { wrong.append("\(Int(size.width))x\(Int(size.height)), layer \(l.id) of \(facts.layers.count) out: \(word)") } }
+            var out = facts
+            out.picked = l.id
+            let body = InsideBody.rest(out, size: size)
+            guard let s = body.stands.first(where: { $0.spot == .layer(l.id) }) else { check(false, "is not there"); continue }
+            let r = body.reach(s, in: camera)
+            check(body.isResting, "is not at rest")
+            check(s.pull == 1 && body.stands.allSatisfy { $0.pale == ($0.spot == s.spot ? 0 : 1) }, "the others are not pale")
+            check(abs(r.midX - size.width / 2) < 0.7, "it stands \(r.midX - size.width / 2) from the middle")
+            // Only the first one: the names are reckoned without what stands out.
+            if l.id == facts.layers[0].id { check(labels == InsideBody.labels(out, size: size), "the names moved") }
+            // Names keep clear of its corners, each at its own height.
+            let half = CGFloat(s.top.half.y * body.place.size / camera.step)
+            for n in labels {
+                let edge = body.edge(s, isLeft: n.side == .left, in: camera), room = n.side == .left ? edge.x - n.at.x : n.at.x - edge.x
+                check(abs(n.at.y - edge.y) > half + 12 || room > 8, "it comes to \(room) of a name")
+            }
+            check(r.minY > at.title + 40 && r.maxY < at.line - 12, "from \(r.minY) to \(r.maxY) it meets the words above or below")
+            }
+        }
+        return wrong
+    }
+
+    /// One piece alone beside its list: as wide as it should be, in its place, the same at both sides, and clear of the list.
+    private static func measureLone(_ size: CGSize) -> [String] {
+        var wrong: [String] = []
+        for (part, gb) in [(CubePart.apps, Float(0)), (.large, 0.1), (.large, 40), (.large, 900)] {
+            func check(_ isRight: Bool, _ word: String) { if !isRight { wrong.append("\(Int(size.width))x\(Int(size.height)), \(part) alone with \(gb) GB: \(word)") } }
+            var facts = CubeFacts(strips: gb > 0 ? [part: [.init(gb: gb)], .junk: [.init(gb: 30)]] : [.junk: [.init(gb: 30)]], isChecked: true, stand: .beside)
+            facts.lone = part
+            let body = CubeBody()
+            (body.facts, body.isStill) = (facts, true)
+            for _ in 0..<2 { body.step(0, snap: true) }
+            let camera = body.camera(size), g = body[part], root = body.root
+            func seen(_ p: SIMD3<Float>) -> CGPoint { let w = root * SIMD4(p, 1); return camera.point(of: [w.x, w.y, w.z]) }
+            let out: Float = part == .apps ? 0.68 : 0.5, corners = [-out, out].flatMap { x in [-0.5, 0.5 + g.open].flatMap { y in [-out, out].map { seen(g.at + [x, y, $0]) } } }
+            let xs = corners.map(\.x), middle = seen(g.at + [0, g.open / 2, 0]), left = xs.min()!, right = xs.max()!
+            check(body.isResting, "is not at rest")
+            check(CubePart.allCases.allSatisfy { body[$0].away == ($0 == part ? 0 : 1) }, "the others are still there")
+            check(abs(middle.x - InsideBody.side.x) < 0.7 && abs(middle.y - size.height * InsideBody.side.y) < 0.7, "it stands at \(middle)")
+            check(abs(left + right - 2 * middle.x) < 1.5, "the sides differ: \(middle.x - left) and \(right - middle.x)")
+            check(abs(Float(right - left) / (2 * out) / Float(2).squareRoot() - CubeCamera.single) < 12, "it is \((right - left) / CGFloat(2 * out) / 2.0.squareRoot()) wide")
+            check(left > 12 && right < InsideList.left(size.width) - 8, "from \(left) to \(right) it meets the list or the edge")
+        }
+        return wrong
     }
 
     /// The page of a new version: the cube stays between the words and the list, and the list off the buttons. And the buttons of every foot have room for their words in three languages.
@@ -453,6 +511,8 @@ import SwiftUI
             // Another copy stays instead, and the one kept so far goes with the rest.
             if step == "swap", let set = m.groups.flatMap(\.sets).first(where: \.canSwap) { m.keep(set.extras[0], in: set) }
         }
+        // Two ticked rows beside the piece of the section.
+        if step == "two", env["CUBEAM_SANDBOX"] != nil { model[section].selection = Set(model[section].items.filter { $0.verdict != .blocked }.sorted { $0.size > $1.size }.prefix(2).map(\.id)) }
         openList(model, env)
         // `CUBEAM_HAND=1` pulls the cube, throws it and presses things meanwhile, with events of its own window only.
         // `CUBEAM_HAND=dawn` presses the version in the settings.
@@ -597,6 +657,15 @@ import SwiftUI
         }
         openList(model, env)
         await pretendSnapshots(model, env)
+        // `CUBEAM_PICKS=1` lets everything on the page come out in turn, and tells how evenly the cube moved.
+        if env["CUBEAM_PICKS"] != nil {
+            try? await Task.sleep(for: .seconds(2))
+            CubeSurface.flow = Smoothness()
+            for thing in model.map.things.filter({ !$0.canOpen }) + model.map.things.filter({ !$0.canOpen }) { model.map.press(thing); try? await Task.sleep(for: .milliseconds(600)) }
+            model.map.drop()
+            try? await Task.sleep(for: .seconds(1))
+            print("picks:", CubeSurface.flow.summary.map { "\($0.rate) pictures a second, longest pause \($0.pause) ms" } ?? "too little motion"); fflush(stdout)
+        }
         // `CUBEAM_CRUMB=1` goes back to every step of the path in turn, from here each time, and tells where it led. Then the same from the history, and one step at a time.
         guard env["CUBEAM_CRUMB"] != nil else { return }
         let list = model.inside.list, path = model.map.path
@@ -841,9 +910,16 @@ import SwiftUI
             }
             let home = build(.dir("home", [
                 .dir("Library", [
-                    .dir("Developer", [.many("Xcode", 38, 9), .many("CoreSimulator", 21, 6)]),
-                    .dir("Containers", [.many("Docker", 31, 3), .many("Pochta", 4.2, 5)]),
-                    .many("Application Support", 26, 16), .many("Caches", 17, 14), .many("Mail", 6, 5)]),
+                    .dir("Developer", [.dir("Xcode", [.many("DerivedData", 24, 9), .many("Archives", 3.1, 4), .many("iOS DeviceSupport", 5.2, 2)]), .dir("CoreSimulator", [.many("Devices", 21, 6)])]),
+                    .dir("Android", [.dir("sdk", [
+                        .dir("ndk", [.many("28.2.13676358", 2.9, 3), .many("27.1.12297006", 2.8, 3), .many("26.3.11579264", 2.5, 3)]),
+                        .dir("system-images", [.dir("android-36", [.dir("google_apis_playstore", [.many("arm64-v8a", 7.1, 3)])]), .dir("android-34", [.dir("google_apis", [.many("arm64-v8a", 6.3, 3)])])]),
+                        .dir("platforms", [.many("android-36", 0.62, 4), .many("android-34", 0.41, 4)]), .many("emulator", 1.3, 5), .dir("build-tools", [.many("36.0.0", 0.35, 4)]), .dir("cmake", [.many("3.22.1", 0.2, 3)])])]),
+                    .dir("Containers", [.dir("com.docker.docker", [.dir("Data", [.file("Docker.raw", 31.4)])]), .many("uz.pochta.mac", 4.2, 5)]),
+                    .dir("Group Containers", [.many("6N38VWS5BX.ru.keepcoder.Telegram", 9.7, 6)]),
+                    .dir("Application Support", [.dir("Google", [.many("Chrome", 8.8, 9)]), .many("Code", 3.7, 9), .many("Rasm muharriri", 2.6, 9)]),
+                    .dir("Caches", [.many("ru.keepcoder.Telegram", 0.6, 4), .dir("Google", [.many("Chrome", 2.2, 4)]), .many("uz.pochta.mac", 1.1, 4)]), .many("Mail", 6, 5)]),
+                .dir(".android", [.dir("avd", [.many("Pixel_9.avd", 8.6, 4)])]),
                 .dir("Projects", [
                     .dir("dokon", [.many("worktrees", 34, 12), .many("node_modules", 2.1, 20), .many("media", 3.4, 7)]),
                     .many("bozor", 22, 10), .many("taqvim", 11, 8), .many("oyin", 8.5, 9), .many("sayt", 3.1, 9)]),

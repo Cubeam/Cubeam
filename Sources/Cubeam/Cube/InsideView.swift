@@ -116,7 +116,7 @@ struct InsideView: View {
     private func room(_ l: InsideBody.Label) -> CGFloat {
         switch l.side { case .left: l.at.x - 16; case .right: at.size.width - l.at.x - 16; default: 260 }
     }
-    private func alone(_ stage: CubeStage) -> String? { stage == .found && part != .disk && part != .ice ? part.section?.rowTitle : nil }
+    private func alone(_ stage: CubeStage) -> String? { stage == .found && part != .disk && part != .ice && !app.isBare(part) ? part.section?.rowTitle : nil }
 
     @ViewBuilder private func menu(_ spot: InsideFacts.Spot) -> some View {
         if case .layer(let id) = spot, let thing = app.map.layers.first(where: { $0.id == id })?.thing, !thing.paths.isEmpty {
@@ -340,6 +340,7 @@ private struct InsideTitle: View {
             return app.map.focus.map { Format.size($0.size) } ?? ""
         }
         if app.isRefused(part) { return tr("Körişga ruxsat yöq") }
+        if app.isBare(part) { return tr("Katta fayllar aniqlanmadi") }
         let on = app.goingSize(part, in: nil), all = app.shelves(part).reduce(0) { $0 + $1.size }
         if part == .ice {
             if on > 0 { return tr("\(Format.size(on)) böşaydi") }
@@ -358,10 +359,11 @@ private struct InsideTitle: View {
                 Text(m.progress.path.isEmpty ? tr("Boşlanmoqda") : m.progress.path.replacingOccurrences(of: app.workspace.home.path, with: "~")).truncationMode(.middle)
             case .found:
                 HStack(spacing: 12) {
-                    Text(m.notice?.text ?? whole)
+                    // Its name is in the title already.
+                    if m.notice != nil || !app.isBare(part) { Text(m.notice?.text ?? whole) }
                     if part == .disk { if app.map.isStale { Text(MapText.stale) } }
                     if m.notice == nil || m.phase == .results {
-                        CubeLooked(isLooking: app.isLooking(m.section), at: part == .disk || part == .ice ? nil : m.readAt, canAsk: hasLeft) { app.rescan(part) }
+                        CubeLooked(isLooking: app.isLooking(m.section), at: part == .disk || part == .ice ? nil : m.readAt, canAsk: hasLeft || app.isBare(part)) { app.rescan(part) }
                     }
                 }
             case .cleaning, .erasing:
@@ -547,7 +549,12 @@ private struct InsideFoot: View {
             }
         } else if part == .ice, let need {
             Text(tr("Muzlatiş uçun \(Format.size(need)) böş joy kerak. Nusxa asli öçirilmasdan oldin yoziladi"))
-        } else if !app.isRefused(part), part != .ice || app.freezer.projects != nil, !app.shelves(part).contains(where: { $0.size > 0 }), let next = m.section.next {
+        } else if app.isBare(part), !app.hasCopies {
+            // Smaller files may still be there twice, and there is no list with that word above it.
+            Button(tr("Bir xil fayllarni qidiriş")) { withAnimation(.easeInOut(duration: 0.35)) { app.inside.only = .copies } }.buttonStyle(CubeLinkStyle())
+        } else if !app.isRefused(part), part != .ice || app.freezer.projects != nil, !app.shelves(part).contains(where: { $0.size > 0 }),
+                  // Files that are there twice are on this very page.
+                  let next = m.section.next.flatMap({ CubePart($0) == part ? $0.next : $0 }) {
             HStack(spacing: 10) {
                 Text(tr("Keyingi bölim:"))
                 Button(next.rowTitle) { withAnimation(.easeInOut(duration: 0.35)) { app.current = next } }.buttonStyle(CubeLinkStyle())

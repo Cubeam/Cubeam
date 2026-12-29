@@ -57,7 +57,7 @@ struct CubeRoom: View {
                         }
                     }
                     .id("\(page)\(app.language)")
-                    .transition(.words)
+                    .transition(app.listed == nil ? .words : .list)
                 }
             }
         }
@@ -77,7 +77,7 @@ struct CubeRoom: View {
     private func press(_ hit: CubeHit?) {
         switch hit {
         case nil: if app.openPart == .disk { app.map.drop() }
-        // Beside a list the whole of it is the way back.
+        // Beside a list the piece itself is the way back.
         case .piece(let p): if known(.piece(p)) != nil { app.open(p) } else if app.listed != nil { app.goHome() }
         case .spot(let s): app.open(s)
         }
@@ -92,8 +92,11 @@ private struct Faint: ViewModifier {
 private extension AnyTransition {
     /// The words of the next page come when the pieces have nearly found their places.
     /// They are never quite away: macOS draws words only when they can be seen, and all of them at once would hold the pieces up on their way.
-    static var words: AnyTransition {
-        .asymmetric(insertion: .modifier(active: Faint(share: 0.001), identity: Faint(share: 1)).animation(.easeOut(duration: 0.35).delay(0.45)), removal: .opacity.animation(.easeIn(duration: 0.15)))
+    static var words: AnyTransition { come(after: 0.45) }
+    /// Beside a list only one piece is left, and the others are gone sooner than that.
+    static var list: AnyTransition { come(after: 0.16) }
+    private static func come(after wait: Double) -> AnyTransition {
+        .asymmetric(insertion: .modifier(active: Faint(share: 0.001), identity: Faint(share: 1)).animation(.easeOut(duration: 0.35).delay(wait)), removal: .opacity.animation(.easeIn(duration: 0.15)))
     }
 }
 
