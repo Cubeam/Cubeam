@@ -378,7 +378,10 @@ extension AppModel {
         for (s, items) in groups {
             for i in items { if lists[i.id] == nil { first.append((s, i)) }; lists[i.id, default: []].append(self[s]) }
         }
-        return first.map { s, i in
+        // Counted like the press counts them: a cache that is named twice, or a file inside a folder that goes whole, is told once.
+        let once = Dictionary(CleanItem.once(first.map(\.1)).map { ($0.id, $0) }) { a, _ in a }
+        return first.compactMap { s, all in
+            guard let i = once[all.id] else { return nil }
             let owner = s == .apps ? self[s].apps.first { a in a.app.id != i.id && a.leftovers.contains { $0.id == i.id } }?.app.name : nil
             return PlanSheet.Row(item: i, why: Reason.of(i)?.title.text ?? owner ?? (s == .apps ? "" : s.rowTitle), lists: lists[i.id] ?? [])
         }
