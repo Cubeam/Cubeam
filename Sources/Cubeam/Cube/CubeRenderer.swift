@@ -282,11 +282,17 @@ struct CubeKit: @unchecked Sendable {
         let shares: [Float] = [0.282095, 0.325735, 0.325735, 0.325735, 0.273137, 0.273137, 0.078848, 0.273137, 0.136569]
         for i in 0..<9 { set(&scene.sky, i, SIMD4(sums[i] * shares[i], 0)) }
 
-        let to = simd_normalize(SIMD3<Float>(2.4, 10.5, 6.3)), x = simd_normalize(simd_cross([0, 1, 0], to)), y = simd_cross(to, x), s: Float = 1 / 2.3, far: Float = 7
+        let to = Self.sun
         scene.sun = SIMD4(to, scene.sun.w)
-        sunView = float4x4(rows: [SIMD4(x * s, 0), SIMD4(y * s, 0), SIMD4(-to / far, 0.5), [0, 0, 0, 1]])
+        sunView = Self.sunView(from: to)
         let along = simd_normalize(DaysBody.right - to * simd_dot(DaysBody.right, to))
         sunSide = (along, simd_cross(to, along))
+    }
+    /// Where the sun stands.
+    private static let sun = simd_normalize(SIMD3<Float>(2.4, 10.5, 6.3))
+    private static func sunView(from to: SIMD3<Float>) -> float4x4 {
+        let x = simd_normalize(simd_cross([0, 1, 0], to)), y = simd_cross(to, x), s: Float = 1 / 2.3, far: Float = 7
+        return float4x4(rows: [SIMD4(x * s, 0), SIMD4(y * s, 0), SIMD4(-to / far, 0.5), [0, 0, 0, 1]])
     }
     /// The shadow of a long row: its picture is turned along it and drawn out to its length.
     private func sunView(over width: CGFloat) -> float4x4 {
@@ -323,7 +329,7 @@ struct CubeKit: @unchecked Sendable {
         stage.x += Int((from.x - middle.x) * scale)
         stage.y += Int((from.y - middle.y) * scale)
         guard inside.shown != nil else { return }
-        let to = camera.point(of: inside.place.p)
+        let to = camera.point(of: inside.middle)
         stage.x += Int((to.x - from.x) * scale)
         stage.y += Int((to.y - from.y) * scale)
     }
@@ -370,15 +376,20 @@ struct CubeKit: @unchecked Sendable {
         scene.eye = SIMD4(row == nil ? camera.eye : DaysBody.eye, 1)
         scene.toRoot = body.root.inverse
         scene.sunView = sunView
+        scene.sun = SIMD4(Self.sun, scene.sun.w)
         if row != nil {
             scene.toInside = matrix_identity_float4x4
             scene.sunView = sunView(over: size.width)
         } else if let opening {
             scene.toInside = opening.root.inverse
-            // The shadow is cast where the cube is.
-            var m = matrix_identity_float4x4
-            m.columns.3 = SIMD4(-opening.place.p, 1)
-            scene.sunView = sunView * m
+            // The shadow is cast where the cube is, and its picture is as wide as that needs.
+            var m = matrix_identity_float4x4, wide = matrix_identity_float4x4
+            m.columns.3 = SIMD4(-opening.middle, 1)
+            (wide[0][0], wide[1][1]) = (2.3 / opening.reach, 2.3 / opening.reach)
+            // Between columns the sun stands straight before them: the shadow of a high one falls behind it, never across the name beside it.
+            let along = simd_normalize(opening.root.columns.0), side = SIMD3(along.x, along.y, along.z), to = simd_normalize(Self.sun - side * simd_dot(Self.sun, side) * opening.columns)
+            scene.sun = SIMD4(to, scene.sun.w)
+            scene.sunView = wide * (opening.columns > 0 ? Self.sunView(from: to) : sunView) * m
         }
         scene.stage = [Float(stage.x), Float(stage.y), Float(stage.w), Float(stage.h)]
         scene.window = [Float(w), Float(h), isDark ? 0.36 : 0.27, CubeCamera.right * body.aside / 2]
@@ -599,10 +610,10 @@ struct CubeKit: @unchecked Sendable {
         }
         if let o = opening {
             let f = o.place
-            var all = [SIMD4(f.p, f.size), f.q.vector, [o.out, Float(lamps), Float(o.stands.count), 0]]
+            var all = [SIMD4(f.p, f.size), f.q.vector, [o.out, Float(lamps), Float(o.stands.count), o.columns]]
             for s in o.stands {
                 all.append(SIMD4(s.top.at, s.scale))
-                all.append(SIMD4(s.top.half, s.act + s.heat + 2 * s.pale))
+                all.append(SIMD4(s.top.half, s.act + s.heat + 2 * s.pale + 4 * s.plain + 8 * s.veil))
                 if let low = s.low { all.append(SIMD4(low.at, low.half.y)) }
             }
             return all
@@ -795,8 +806,10 @@ struct CubeKit: @unchecked Sendable {
             }
             func side(_ up: Bool, _ down: Bool) -> Float { s.isWhole ? Float((up ? 4 : 0) | (down ? 8 : 0)) : inner(s.seat, up: up, down: down) }
             if s.isLayer {
-                let blue = simd_mix(ink(0x1c4fd6), ink(isDark ? 0x1b2c63 : 0x7f9ade), SIMD3(repeating: 0.72 * s.pale))
-                add(s.top, s.isFree ? ink(isDark ? 0x8ea4d6 : 0xeef3ff) : blue, s.isFree ? Stuff.shell : Stuff.layer, [0, 0, 0, 0.4 * max(s.heat * (1 - 0.6 * s.pale), s.pull)])
+                // Free room is white and all that has no column of its own a lighter blue, but only once they stand for themselves.
+                let blue = ink(0x1c4fd6), own = s.isFree ? ink(isDark ? 0x8ea4d6 : 0xeef3ff) : s.isRest ? ink(isDark ? 0x6f8fdc : 0x86a8f5) : blue
+                let color = simd_mix(simd_mix(own, blue, SIMD3(repeating: s.plain)), ink(isDark ? 0x1b2c63 : 0x7f9ade), SIMD3(repeating: (s.isFree ? 0.5 : 0.72) * s.pale))
+                add(s.top, simd_mix(color, shell, SIMD3(repeating: s.veil)), Stuff.layer, [0, 0, 0, 0.4 * s.heat])
             } else if let low = s.low {
                 let open = s.light?.half.y ?? 0, glow = min(1.2, s.act) * min(1, open * 26) * (isDark ? 1 : 1.25), color = s.isBright ? lit : dim, isUpper = s.seat.y > 0
                 add(low, shell, Stuff.shell, [side(true, isUpper), glow, -1, 0])

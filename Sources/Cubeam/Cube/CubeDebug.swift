@@ -4,7 +4,7 @@ import CubeamCore
 import Metal
 import simd
 
-/// Pictures of the cube and how long the chip works on one, without a window: `Cubeam --cube folder [apps] [dawn] [dark] [clean] [980x660] [uz|ru|en]`.
+/// Pictures of the cube and how long the chip works on one, without a window: `Cubeam --cube folder [apps] [columns] [dawn] [dark] [clean] [980x660] [uz|ru|en]`.
 @MainActor enum CubeDebug {
     private static let rate: Float = 1 / 60
 
@@ -30,6 +30,7 @@ import simd
             Task { await drawApps(r, size, go, shoot) }
             dispatchMain()
         }
+        if words.contains("columns") { drawColumns(r, size, shoot) }
         body.isStill = true
         body.step(0, snap: true)
         shoot("before")
@@ -81,6 +82,51 @@ import simd
         body.isStill = true
         body.step(0, snap: true)
         shoot("after")
+        exit(0)
+    }
+
+    /// `columns`: a made-up disk opens, somebody goes into a folder, up again and home. A picture at every turn of it, without the names.
+    private static func drawColumns(_ r: CubeRenderer, _ size: CGSize, _ shoot: (String) -> Void) -> Never {
+        func facts(_ sizes: [Float], way: [Int], from id: Int, free: Int? = nil) -> InsideFacts {
+            var f = InsideFacts(from: .disk)
+            f.layers = sizes.enumerated().map { .init(id: id + $0, share: $1, isFree: $0 == free, isRest: sizes.count == 9 && $0 == 8) }
+            f.way = way
+            return f
+        }
+        let body = r.body, inside = r.inside, disk = facts([1, 0.59, 0.41, 0.39, 0.31, 0.26, 0.15, 0.12, 0.11], way: [0], from: 1, free: 1), folder = facts([1, 0.81, 0.71, 0.25, 0.22, 0.16, 0.13, 0.07, 0.49], way: [0, 1], from: 20)
+        inside.size = size
+        var times: [Double] = []
+        func go(_ name: String, _ facts: InsideFacts?, _ stops: [Float]) {
+            inside.facts = facts
+            var time: Float = 0
+            for stop in stops {
+                while time < stop - rate / 2 {
+                    for _ in 0..<2 {
+                        body.step(rate / 2)
+                        let p = body.root * SIMD4(body[.disk].at, 1)
+                        inside.step(rate / 2, home: .init(p: [p.x, p.y, p.z], q: body.pose, size: 0.5))
+                    }
+                    time += rate
+                }
+                shoot(String(format: "columns-%@-%.2f", name, stop))
+                times.append(r.spent)
+            }
+        }
+        go("1-open", disk, [0.2, 0.45, 0.7, 0.85, 1.05, 1.3, 2.6])
+        var picked = disk
+        picked.picked = 3
+        go("2-picked", picked, [1.2])
+        inside.hover = .layer(4)
+        inside.held = .layer(4)
+        go("3-pressed", disk, [1.2])
+        (inside.hover, inside.held) = (nil, nil)
+        go("4-into", folder, [0.08, 0.2, 0.4, 1.6])
+        go("5-up", disk, [0.08, 0.2, 0.34, 0.5, 1.6])
+        var small = disk
+        (small.view, small.picked) = (.all, 9)
+        go("6-list", small, [1.2])
+        go("7-home", nil, [0.15, 0.3, 0.5, 1.4])
+        print("columns:", tell(times))
         exit(0)
     }
 

@@ -63,7 +63,7 @@ final class MapModel {
     private(set) var path: [DiskThing] = [] { didSet { look() } }
     /// Everything in what is open, the largest first. Named once for every step and not with every picture.
     private(set) var things: [DiskThing] = []
-    /// What stands out of the cube and is spoken of: it is one thing, and there is no way into it.
+    /// The one that is spoken of: it is one thing, and there is no way into it.
     private(set) var picked: DiskThing?
     /// Something was cleaned since the disk was read.
     var isStale = false
@@ -102,13 +102,13 @@ final class MapModel {
         picked = nil
     }
 
-    /// Opens what can be opened. Anything else comes out of the cube, and goes back when it is pressed again.
+    /// Opens what can be opened. Anything else is spoken of, until it is pressed again.
     func press(_ thing: DiskThing) {
         guard things.contains(where: { $0.id == thing.id }) else { return }
         if thing.canOpen { path.append(thing) } else if thing.kind != .small, thing.kind != .free { picked = picked?.id == thing.id ? nil : thing }
     }
     func drop() { if picked != nil { picked = nil } }
-    /// One step back: what stands out goes in again, and only then the way leads up.
+    /// One step back: first to all things of the folder, and only then up.
     func climb() { if picked != nil { picked = nil } else if path.count > 1 { path.removeLast() } }
     func go(to thing: DiskThing) {
         guard let i = path.firstIndex(where: { $0.id == thing.id }) else { return }
@@ -149,7 +149,7 @@ final class MapModel {
     }
 }
 
-/// One layer of the disk: a folder, or all that is too thin for a layer of its own.
+/// One column of the disk: a thing, or all that have no column of their own.
 struct Layer: Identifiable {
     let id: Int
     let size: Int64
@@ -163,10 +163,17 @@ struct Layer: Identifiable {
 }
 
 extension MapModel {
-    /// The seven largest from the ground up, then all the others as one, and on the disk itself the room that is free.
+    /// What has a name and a size. The free room is no thing.
+    private var named: [DiskThing] { things.filter { $0.kind != .free && $0.kind != .small && $0.size > 0 } }
+    /// How many of them have a column of their own.
+    private var own: Int { DiskColumns.own(of: named.count, isFree: things.contains { $0.kind == .free && $0.size > 0 }, hasSmall: things.contains { $0.kind == .small }) }
+    /// All the others: the largest first, and what is too small for a name last.
+    var others: [DiskThing] { named.dropFirst(own) + things.filter { $0.kind == .small } }
+
+    /// The columns: by size, on the disk itself with the room that is free among them, and at the end all the others as one.
     var layers: [Layer] {
-        let all = things, own = all.filter { $0.kind != .free && $0.kind != .small && $0.size > 0 }, top = own.prefix(7)
-        let rest = own.dropFirst(7).reduce(0) { $0 + $1.size } + all.reduce(0) { $1.kind == .small ? $0 + $1.size : $0 }
-        return top.map { Layer(id: $0.id, size: $0.size, thing: $0) } + (rest > 0 ? [Layer(id: Layer.others, size: rest)] : []) + all.filter { $0.kind == .free && $0.size > 0 }.map { Layer(id: $0.id, size: free ?? $0.size, thing: $0) }
+        let rest = others.reduce(0) { $0 + $1.size }
+        let all = named.prefix(own).map { Layer(id: $0.id, size: $0.size, thing: $0) } + things.filter { $0.kind == .free && $0.size > 0 }.map { Layer(id: $0.id, size: free ?? $0.size, thing: $0) }
+        return all.enumerated().sorted { ($1.element.size, $0.offset) < ($0.element.size, $1.offset) }.map(\.element) + (rest > 0 ? [Layer(id: Layer.others, size: rest)] : [])
     }
 }

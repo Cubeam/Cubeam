@@ -9,6 +9,7 @@ import SwiftUI
 enum CubeHit: Hashable {
     case piece(CubePart), app(String), spot(InsideFacts.Spot)
     var piece: CubePart? { switch self { case .piece(let p): p; case .app: .apps; case .spot: nil } }
+    var spot: InsideFacts.Spot? { if case .spot(let s) = self { s } else { nil } }
     /// A hand that slides from one app to the next while it presses is still on the same piece.
     func isBeside(_ other: CubeHit) -> Bool { self == other || piece != nil && piece == other.piece }
 }
@@ -23,6 +24,8 @@ struct CubeView: NSViewRepresentable {
     /// The page of a new version: the cube acts out what is written there.
     let news: CubeNews?
     let hover: CubeHit?
+    /// Pressed right now by its name.
+    let held: CubeHit?
     /// Counts how often the Mac has changed its look, and the icons of the apps with it.
     let look: Int
     /// Whether it gives way to a hand: only where the cube itself is the page, and nothing is being done.
@@ -43,7 +46,7 @@ struct CubeView: NSViewRepresentable {
     func updateNSView(_ view: CubeCanvas, context: Context) {
         view.press = press
         view.touch = touch
-        view.show(facts, inside: inside, days: days, news: news, hover: hover, isDark: scheme == .dark, isStill: reduceMotion)
+        view.show(facts, inside: inside, days: days, news: news, hover: hover, held: held, isDark: scheme == .dark, isStill: reduceMotion)
         view.paint(look: look)
         view.isCalm = isLoose
         view.isLoose = isLoose && !reduceMotion
@@ -275,6 +278,7 @@ final class CubeCanvas: CubeSurface {
         guard let body = renderer?.body, !body.turn.isRunning, !body.dawn.isBusy else { return }
         pressed = point(at: p)
         isDown = true
+        hold(pressed)
         guard pressed != nil, canPull else { return }
         let camera = body.camera(bounds.size)
         grip = body.grip(from: camera.eye, along: camera.ray(at: p))
@@ -299,7 +303,7 @@ final class CubeCanvas: CubeSurface {
     }
     override func mouseUp(with event: NSEvent) {
         let p = place(event)
-        defer { (pressed, trail, grip, isDown) = (nil, nil, nil, false) }
+        defer { (pressed, trail, grip, isDown) = (nil, nil, nil, false); hold(nil) }
         guard isPulling else {
             guard isDown else { return }
             let now = point(at: p)
@@ -313,6 +317,13 @@ final class CubeCanvas: CubeSurface {
         FileHandle.standardError.write(Data("hand: \(Int(trail.end.speed)) points a second, \(Int(simd_length(trail.way))) points\(trail.isThrow ? ", a throw" : "")\n".utf8))
         #endif
         if trail.isThrow { fling(body.layer(grip, thrown: trail.end.way), way: trail.end.way) }
+    }
+
+    /// A column gives way under the finger.
+    private func hold(_ hit: CubeHit?) {
+        guard let inside = renderer?.inside, inside.held != hit?.spot else { return }
+        inside.held = hit?.spot
+        wake()
     }
 
     /// The cube at rest in the middle of its page.
@@ -408,6 +419,9 @@ final class CubeCanvas: CubeSurface {
         if turn?.isRunning != true, dawn?.isRunning != true, let w = watcher { NSEvent.removeMonitor(w); watcher = nil }
         if let touch, touch.isAway != (turn?.isAway == true) { touch.isAway = turn?.isAway == true }
         if let touch, touch.isAlone != (dawn?.isAlone == true) { touch.isAlone = dawn?.isAlone == true }
+        // On its way home it has no names, and those of the next page do not wait for it.
+        let isRising = renderer.map { $0.inside.facts != nil && !$0.inside.canRead } ?? false
+        if let touch, touch.isRising != isRising { touch.isRising = isRising }
     }
     override func hasLeft() {
         super.hasLeft()
@@ -417,13 +431,13 @@ final class CubeCanvas: CubeSurface {
         tellNames()
     }
 
-    func show(_ facts: CubeFacts, inside open: InsideFacts?, days: DaysFacts?, news: CubeNews?, hover: CubeHit?, isDark: Bool, isStill: Bool) {
+    func show(_ facts: CubeFacts, inside open: InsideFacts?, days: DaysFacts?, news: CubeNews?, hover: CubeHit?, held: CubeHit?, isDark: Bool, isStill: Bool) {
         guard let r = renderer else { return }
         let body = r.body, inside = r.inside
         let part = hover?.piece
-        let spot: InsideFacts.Spot? = if case .spot(let s) = hover { s } else { nil }
+        let spot = hover?.spot, held = held?.spot ?? (isDown ? pressed?.spot : nil)
         let app: Int? = if case .app(let path) = hover { facts.apps.first { $0.value.path == path }?.key } else { nil }
-        guard !hasShown || body.facts != facts || inside.facts != open || self.days != days || body.news !== news || body.hover != part || body.pointed != app || inside.hover != spot || r.isDark != isDark || body.isStill != isStill else { return }
+        guard !hasShown || body.facts != facts || inside.facts != open || self.days != days || body.news !== news || body.hover != part || body.pointed != app || inside.hover != spot || inside.held != held || r.isDark != isDark || body.isStill != isStill else { return }
         body.facts = facts
         self.days = days
         if body.news !== news {
@@ -432,11 +446,11 @@ final class CubeCanvas: CubeSurface {
             body.pointer = .zero
             news?.stir = { [weak self] in self?.wake() }
         }
-        // A layer that is pressed grows from where it lies, so it is asked before the pointer is forgotten.
         inside.facts = open
         body.hover = open == nil ? part : nil
         body.pointed = open == nil ? app : nil
         inside.hover = spot
+        inside.held = held
         body.isStill = isStill
         r.isDark = isDark
         if !hasShown || isStill { step(0, snap: true) }

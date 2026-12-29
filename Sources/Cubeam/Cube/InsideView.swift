@@ -9,6 +9,7 @@ struct InsideView: View {
     let touch: CubeTouch
     let at: CubeLayout
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var hasKeys: Bool
     /// The sheet with what the button will take. `isAsking` when the button itself has brought it up.
     @State private var plan: (isAsking: Bool, rows: [PlanSheet.Row])?
@@ -41,8 +42,7 @@ struct InsideView: View {
         .focusable(list == nil)
         .focusEffectDisabled()
         .focused($hasKeys)
-        .onKeyPress(keys: [.downArrow, .rightArrow], phases: [.down, .repeat]) { _ in walk(1) }
-        .onKeyPress(keys: [.upArrow, .leftArrow], phases: [.down, .repeat]) { _ in walk(-1) }
+        .onKeyPress(keys: [.downArrow, .rightArrow, .upArrow, .leftArrow], phases: [.down, .repeat]) { walk($0.key) }
         .onKeyPress(.space) { tick() }
         .onKeyPress(.return) {
             guard list == nil, let spot = keyed else { return .ignored }
@@ -50,12 +50,14 @@ struct InsideView: View {
             return .handled
         }
         .onKeyPress(.escape) {
-            // What stands out of the cube goes first.
+            // The one that is spoken of goes first.
             if touch.key != nil, app.map.picked == nil { touch.key = nil } else { app.goBack() }
             return .handled
         }
         .onAppear { hasKeys = true }
         .onChange(of: list) { if list == nil { hasKeys = true } }
+        // In another folder the keys begin anew, or the first Esc there would only take away a mark that nobody sees.
+        .onChange(of: app.map.path.last?.id) { touch.key = nil }
         .sheet(isPresented: Binding(get: { plan != nil }, set: { if !$0 { plan = nil } })) {
             // It stays about the list it came up on.
             PlanSheet(section: part.section ?? .junk, rows: plan?.rows ?? [], isAsking: plan?.isAsking ?? false) { items in plan = nil; app.clean(part, items) } cancel: { plan = nil }.presentationBackground(.dialog)
@@ -100,11 +102,12 @@ struct InsideView: View {
     // MARK: Names
 
     private func names(_ facts: InsideFacts, _ stage: CubeStage) -> some View {
-        let words = app.names(part, facts), all = InsideBody.labels(facts, size: at.size)
+        let words = app.names(part, facts), all = facts.layers.isEmpty ? InsideBody.labels(facts, size: at.size) : []
         return ZStack {
+            if !facts.layers.isEmpty { ColumnNames(facts: facts, words: words, at: at, touch: touch, keyed: hasKeys ? keyed : nil, isOpen: stage == .found) }
             ForEach(all.filter { words[$0.spot] != nil }, id: \.spot) { l in
-                InsideName(words: words[l.spot]!, side: l.side, isLit: touch.spot == l.spot || words[l.spot]?.isPicked == true, isKeyed: keyed == l.spot && hasKeys, isOpen: stage == .found, room: room(l),
-                           open: { app.open(l.spot) }, tick: { tick(l.spot) }, hover: { touch.name(.spot(l.spot), $0) }, menu: { menu(l.spot) })
+                InsideName(words: words[l.spot]!, side: l.side, isLit: touch.spot == l.spot, isKeyed: keyed == l.spot && hasKeys, isOpen: stage == .found, room: room(l),
+                           open: { app.open(l.spot) }, tick: { tick(l.spot) }, hover: { touch.name(.spot(l.spot), $0) })
                     .position(l.at)
             }
             // Without reasons the cube is whole, and one line under it says why.
@@ -113,20 +116,14 @@ struct InsideView: View {
             }
         }
         // They come when the pieces have found their places, and with every new folder again.
-        .id(facts.depth)
-        .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.3).delay(0.35)), removal: .opacity.animation(.easeIn(duration: 0.1))))
+        .id(facts.way)
+        .transition(reduceMotion ? .identity : .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.3).delay(0.35)), removal: .opacity.animation(.easeIn(duration: 0.1))))
     }
     /// How much room there is between a name and the edge of the window.
     private func room(_ l: InsideBody.Label) -> CGFloat {
         switch l.side { case .left: l.at.x - 16; case .right: at.size.width - l.at.x - 16; default: 260 }
     }
     private func alone(_ stage: CubeStage) -> String? { stage == .found && part != .disk && part != .ice && !app.isBare(part) ? part.section?.rowTitle : nil }
-
-    @ViewBuilder private func menu(_ spot: InsideFacts.Spot) -> some View {
-        if case .layer(let id) = spot, let thing = app.map.layers.first(where: { $0.id == id })?.thing, !thing.paths.isEmpty {
-            Button(MapText.reveal) { thing.reveal() }
-        }
-    }
 
     // MARK: Corners
 
@@ -149,12 +146,21 @@ struct InsideView: View {
     // MARK: Keys
 
     private var keyed: InsideFacts.Spot? { if case .spot(let s) = touch.key { s } else { nil } }
-    private func walk(_ step: Int) -> KeyPress.Result {
+    private func walk(_ key: KeyEquivalent) -> KeyPress.Result {
         guard app.stage(part) == .found, app.inside.list == nil, let facts = app.insideFacts else { return .ignored }
-        let words = app.names(part, facts), all = InsideBody.labels(facts, size: at.size).map(\.spot).filter { words[$0] != nil }
+        guard facts.layers.isEmpty else { return walk(key, over: facts.layers) }
+        let step = key == .downArrow || key == .rightArrow ? 1 : -1, words = app.names(part, facts), all = InsideBody.labels(facts, size: at.size).map(\.spot).filter { words[$0] != nil }
         guard !all.isEmpty else { return .ignored }
         let now = keyed.flatMap(all.firstIndex)
         touch.key = .spot(now.map { all[($0 + step + all.count) % all.count] } ?? (step > 0 ? all[0] : all[all.count - 1]))
+        return .handled
+    }
+    /// Over the columns as they stand: each key leads to the next one on that side, and the first key to the largest thing.
+    private func walk(_ key: KeyEquivalent, over all: [InsideFacts.Layer]) -> KeyPress.Result {
+        let plan = DiskColumns(shares: all.map(\.share), hasRest: all.last?.isRest == true)
+        let now = keyed.flatMap { spot in all.firstIndex { .layer($0.id) == spot } }, x: Float = key == .leftArrow ? -1 : key == .rightArrow ? 1 : 0, z: Float = key == .upArrow ? -1 : key == .downArrow ? 1 : 0
+        guard let to = now.map({ plan.next(to: $0, x: x, z: z) { !all[$0].isFree } }) ?? all.firstIndex(where: { !$0.isFree }) else { return .handled }
+        touch.key = .spot(.layer(all[to].id))
         return .handled
     }
     private func tick() -> KeyPress.Result {
@@ -185,12 +191,14 @@ struct InsideName: View {
         let title: String, figure: String
         /// nil where there is nothing to tick.
         let tick: TickState?
-        /// On the disk the figure stands beside the name.
-        var isInLine = false
         /// On the disk a small arrow tells what can be opened from what is one thing.
         var leads = false
-        /// It stands out of the cube, or another one does.
+        /// It is spoken of, or another one is.
         var isPicked = false, isFaint = false
+        /// It stands on a light column, not on a blue one.
+        var isLight = false
+        /// The free room is none.
+        var isThing = true
     }
     let words: Words
     let side: InsideBody.Label.Side
@@ -199,13 +207,7 @@ struct InsideName: View {
     let isOpen: Bool
     let room: CGFloat
     let open: () -> Void, tick: () -> Void, hover: (Bool) -> Void
-    let menu: AnyView
     @Environment(\.colorScheme) private var scheme
-
-    init(words: Words, side: InsideBody.Label.Side, isLit: Bool, isKeyed: Bool, isOpen: Bool, room: CGFloat, open: @escaping () -> Void, tick: @escaping () -> Void, hover: @escaping (Bool) -> Void, @ViewBuilder menu: () -> some View) {
-        (self.words, self.side, self.isLit, self.isKeyed, self.isOpen, self.room) = (words, side, isLit, isKeyed, isOpen, room)
-        (self.open, self.tick, self.hover, self.menu) = (open, tick, hover, AnyView(menu()))
-    }
 
     var body: some View {
         Color.clear.frame(width: 0, height: 0).overlay(alignment: alignment) {
@@ -226,30 +228,24 @@ struct InsideName: View {
 
     private var name: some View {
         Button(action: open) {
-            let layout = words.isInLine ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 7)) : AnyLayout(VStackLayout(alignment: text, spacing: 1))
-            layout {
+            VStack(alignment: text, spacing: 1) {
                 Text(words.title).font(.ui(.body, .medium)).lineLimit(1).truncationMode(.middle).frame(maxWidth: max(80, room - 60), alignment: Alignment(horizontal: text, vertical: .center)).fixedSize()
                     .foregroundStyle(side == .upon ? AnyShapeStyle(Color([0.03, 0.10, 0.28])) : isLit ? AnyShapeStyle(CubeInk.mark) : AnyShapeStyle(CubeInk.strong))
-                if words.isInLine, words.leads { Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).foregroundStyle(isLit ? AnyShapeStyle(CubeInk.mark) : AnyShapeStyle(CubeInk.soft)).padding(.leading, -2).accessibilityHidden(true) }
                 Text(words.figure).font(.ui(.note, digits: true)).contentTransition(.numericText())
                     .foregroundStyle(side == .upon ? AnyShapeStyle(Color([0.03, 0.10, 0.28])) : isLit ? AnyShapeStyle(CubeInk.strong) : AnyShapeStyle(CubeInk.soft))
             }
-            .padding(.vertical, words.isInLine ? 4 : 6)
+            .padding(.vertical, 6)
             .padding(.horizontal, 4)
             .contentShape(Rectangle())
             // Wider than the words, and still nothing moves when it comes.
-            .background { RoundedRectangle(cornerRadius: words.isInLine ? 13 : 10, style: .continuous).fill(scheme == .dark ? Color.white.opacity(0.20) : .white.opacity(0.70)).padding(.horizontal, -6).opacity(isLit && side != .upon ? 1 : 0) }
+            .background { RoundedRectangle(cornerRadius: 10, style: .continuous).fill(scheme == .dark ? Color.white.opacity(0.20) : .white.opacity(0.70)).padding(.horizontal, -6).opacity(isLit && side != .upon ? 1 : 0) }
         }
         .buttonStyle(.plain)
         .allowsHitTesting(isOpen)
         .focusable(false)
-        .contextMenu { menu }
-        .opacity(words.isFaint && !isLit ? 0.5 : 1)
         .animation(.easeOut(duration: 0.18), value: isLit)
-        .animation(.easeOut(duration: 0.22), value: words.isFaint)
         .accessibilityLabel(words.title)
         .accessibilityValue(words.figure)
-        .accessibilityAddTraits(words.isPicked ? .isSelected : [])
     }
     @ViewBuilder private var box: some View {
         if let state = words.tick {
@@ -358,7 +354,7 @@ private struct InsideTitle: View {
     }
 
     @ViewBuilder private func under(_ m: SectionModel) -> some View {
-        if let list { if part.opensAsList, app.flat(part).near > 0 || app.lists(part).allSatisfy({ app[$0].missed == nil }) { FlatLine(part: part) } else { Text(about(list)) } } else if let spot, stage == .found, let word = app.detail(spot, of: part) { Text(word).truncationMode(.middle) } else {
+        if let list { if part.opensAsList, app.flat(part).near > 0 || app.lists(part).allSatisfy({ app[$0].missed == nil }) { FlatLine(part: part) } else { Text(about(list)) } } else if let spot, stage == .found, let word = app.detail(spot, of: part) { PlacedLine(words: word, place: place(spot)) } else {
             switch stage {
             case .start: Text(app.isLooking(m.section) ? tr("Tekşirilmoqda") : m.notice?.text ?? " ")
             case .scanning:
@@ -366,7 +362,7 @@ private struct InsideTitle: View {
             case .found:
                 HStack(spacing: 12) {
                     // Its name is in the title already.
-                    if m.notice != nil || !app.isBare(part) { Text(m.notice?.text ?? whole) }
+                    if m.notice != nil || !app.isBare(part) { Text(m.notice?.text ?? whole).help(m.notice == nil ? folder ?? "" : "") }
                     if part == .disk { if app.map.isStale { Text(MapText.stale) } }
                     if m.notice == nil || m.phase == .results {
                         CubeLooked(isLooking: app.isLooking(m.section), at: part == .disk || part == .ice ? nil : m.readAt, canAsk: hasLeft || app.isBare(part)) { app.rescan(part) }
@@ -385,6 +381,16 @@ private struct InsideTitle: View {
             case .asking: Text(tr("Loyihalar muzda saqlanadi, Savatdagi asli öçiriladi"))
             }
         }
+    }
+    /// Where the one that is spoken of lies: its name need not be that of its folder.
+    private func place(_ spot: InsideFacts.Spot) -> String? {
+        guard let thing = app.map.picked, spot == .layer(thing.id), !thing.paths.isEmpty else { return nil }
+        return MapText.placed(MapText.name(thing), thing, home: app.workspace.home.path)
+    }
+    /// The same of the folder that is open.
+    private var folder: String? {
+        guard part == .disk, !app.map.isAtTop, let thing = app.map.focus, !thing.paths.isEmpty else { return nil }
+        return MapText.placed(MapText.name(thing), thing, home: app.workspace.home.path)
     }
     /// The big button says it where nothing is left.
     private var hasLeft: Bool { part == .disk || app.shelves(part).contains { $0.size > 0 } }
@@ -414,7 +420,9 @@ private struct InsideTitle: View {
             if let missed = app.lists(part).lazy.compactMap({ app[$0].missed }).first { return tr("“\(missed)” içida keraksiz fayllar aniqlanmadi") }
             return section + ", " + Format.size(app.whole(part))
         case .reason(let r): return r.why.text + ", " + Format.size(all.first { $0.id == r }?.size ?? 0)
-        case .rest: return app.restWhy(part) + ", " + Format.size(app.rest(part).size)
+        case .rest:
+            if part == .disk { return (app.map.isAtTop ? section : app.map.focus.map(MapText.name) ?? section) + ", " + Format.size(app.map.others.reduce(0) { $0 + $1.size }) }
+            return app.restWhy(part) + ", " + Format.size(app.rest(part).size)
         case .ice: return tr("Siqilgan loyihalar") + ", " + tr("\(Format.size(app.freezer.saved)) böşagan")
         }
     }
@@ -430,6 +438,25 @@ private struct InsideTitle: View {
         let apps = o.removed.filter { if case .application = $0.item.kind { true } else { false } }
         guard part == .apps, !apps.isEmpty else { return how }
         return (apps.count == 1 ? tr("\(apps[0].item.name) öçirildi") : tr("\(apps.count) ta ilova öçirildi")) + (how == " " ? "" : ". " + how)
+    }
+}
+
+/// What something is called and how much of the whole it is. Whoever points at that is told where it lies.
+private struct PlacedLine: View {
+    let words: String, place: String?
+    @State private var isOver = false
+    var body: some View {
+        // As wide as the longer of the two, or it would slip away from the pointer.
+        ZStack {
+            Text(words).opacity(isOver && place != nil ? 0 : 1)
+            if let place { Text(place).opacity(isOver ? 1 : 0) }
+        }
+        .truncationMode(.middle)
+        .contentShape(Rectangle())
+        .onHover { isOver = $0 }
+        .animation(.easeOut(duration: 0.15), value: isOver)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(place.map { words + ". " + $0 } ?? words)
     }
 }
 
@@ -492,7 +519,12 @@ private struct InsideFoot: View {
 
     @ViewBuilder private func found(_ m: SectionModel) -> some View {
         if part == .disk {
-            if list == nil, let thing = app.map.picked, !thing.paths.isEmpty { Button(MapText.reveal) { thing.reveal() }.keyboardShortcut("r", modifiers: [.command, .shift]) }
+            if list == nil, let thing = app.map.picked {
+                // Where Cubeam can clean it, there; otherwise the app that made it.
+                if let c = cleaner { Button(tr("Bölimga ötiş")) { app.open(c.section, at: c.path) } }
+                else if let a = thing.remover, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: a.id) { Button(tr("\(a.name)ʼni oçiş")) { NSWorkspace.shared.openApplication(at: url, configuration: .init()) } }
+                else { finder(thing) }
+            }
             else if app.map.isStale, list == nil { Button(tr("Qayta tekşiriş")) { app.scan(.map) } }
         }
         else if list == .ice { EmptyView() }
@@ -510,6 +542,15 @@ private struct InsideFoot: View {
             } else { Button(tr("Qayta tekşiriş")) { app.rescan(part) }.disabled(app.isLooking(m.section)) }
         }
     }
+    /// The section that cleans what is spoken of or the folder that is open, where that is worth a word.
+    private var cleaner: MapModel.Cleaner? {
+        guard !app.map.isAtTop || app.map.picked != nil, let thing = app.map.picked ?? app.map.focus, let c = MapModel.cleaner(of: thing, in: app.workspace) else { return nil }
+        return c.isAll || MapText.about(thing) == nil && c.size >= 100_000_000 ? c : nil
+    }
+    private var hasRemover: Bool { app.map.picked?.remover.map { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0.id) != nil } ?? false }
+    @ViewBuilder private func finder(_ thing: DiskThing) -> some View {
+        if !thing.paths.isEmpty { Button(MapText.reveal) { thing.reveal() }.keyboardShortcut("r", modifiers: [.command, .shift]) }
+    }
     /// Sections of junk: some of it goes for good and some to the Trash, so the line above the button says how much of each.
     private var saysPlan: Bool { part.saysPlan }
     @ViewBuilder private func planLine(_ list: InsideModel.List?) -> some View {
@@ -524,6 +565,8 @@ private struct InsideFoot: View {
 
     @ViewBuilder private func left(_ m: SectionModel) -> some View {
         if stage == .asking { Button(tr("Bekor qiliş")) { app.inside.asks = false }.keyboardShortcut(.cancelAction) }
+        // Beside another button. Alone it is the one in the middle.
+        else if part == .disk, stage == .found, list == nil, let thing = app.map.picked, cleaner != nil || hasRemover { finder(thing) }
     }
     @ViewBuilder private func right(_ m: SectionModel) -> some View {
         if part == .ice, stage == .trash, !app.trashed(part).isEmpty { Button(tr("Tayyor")) { app.close(part) }.keyboardShortcut(.defaultAction) }
@@ -545,9 +588,10 @@ private struct InsideFoot: View {
     /// One thing more that can be done from here.
     @ViewBuilder private func hint(_ m: SectionModel) -> some View {
         if part == .disk {
-            let thing = app.map.picked ?? app.map.focus, cleaner = app.map.isAtTop && app.map.picked == nil ? nil : thing.flatMap { MapModel.cleaner(of: $0, in: app.workspace) }
-            if let c = cleaner, c.isAll || thing.flatMap(MapText.about) == nil && c.size >= 100_000_000 {
-                Button(c.isAll ? MapText.cleanIn(c.section.title) : MapText.cleanIn(c.section.title, part: c.size)) { app.open(c.section, at: c.path) }.buttonStyle(CubeLinkStyle())
+            if let c = cleaner {
+                let word = c.isAll ? MapText.cleanIn(c.section.title) : MapText.cleanIn(c.section.title, part: c.size)
+                // The button under it leads there already.
+                if app.map.picked != nil { Text(word) } else { Button(word) { app.open(c.section, at: c.path) }.buttonStyle(CubeLinkStyle()) }
             } else if let picked = app.map.picked {
                 if let word = MapText.about(picked) { Text(word) }
             } else if app.map.isAtTop {

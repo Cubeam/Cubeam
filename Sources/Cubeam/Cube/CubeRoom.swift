@@ -7,8 +7,12 @@ final class CubeTouch {
     var overCube: CubeHit?
     var overName: CubeHit?
     var key: CubeHit?
+    /// What is pressed right now by its name.
+    var held: CubeHit?
     /// The cube is not where its names point.
     var isAway = false
+    /// The columns of the disk are on their way, and nothing can stand on them yet.
+    var isRising = false
     /// The light stands behind the cube, and no other words are to be seen.
     var isAlone = false
     var lit: CubeHit? { key ?? overName ?? overCube }
@@ -25,7 +29,8 @@ final class CubeTouch {
     func name(_ hit: CubeHit, _ isOver: Bool) {
         if isOver { overName = hit; key = nil } else if overName == hit { overName = nil }
     }
-    func forget() { (overCube, overName, key) = (nil, nil, nil) }
+    func hold(_ hit: CubeHit, _ isDown: Bool) { if isDown { held = hit } else if held == hit { held = nil } }
+    func forget() { (overCube, overName, key, held) = (nil, nil, nil, nil) }
 }
 
 /// The one room of the cube. It is the same cube beside the greeting, on "Umumiy" and on the page of each of its pieces, and only the words around it change.
@@ -42,7 +47,7 @@ struct CubeRoom: View {
                 // Asked here once more: a page that opened in the very moment the window came was now and then not passed on.
                 let at = CubeLayout(geo.size), page = app.page
                 ZStack {
-                    CubeView(facts: page == .update ? app.cube.telling : app.cube, inside: app.insideFacts, days: app.days, news: page == .update ? app.updates.news : nil, hover: app.listed.map(CubeHit.piece) ?? touch.lit, look: AppPictures.Look.shared.count, isLoose: app.isAtCube && [.start, .found, .free].contains(app.cubeStage) && app.working == 0, hand: hand, touch: touch, press: press)
+                    CubeView(facts: page == .update ? app.cube.telling : app.cube, inside: app.insideFacts, days: app.days, news: page == .update ? app.updates.news : nil, hover: app.listed.map(CubeHit.piece) ?? touch.lit, held: touch.held, look: AppPictures.Look.shared.count, isLoose: app.isAtCube && [.start, .found, .free].contains(app.cubeStage) && app.working == 0, hand: hand, touch: touch, press: press)
                         .accessibilityHidden(true)
                         .onContinuousHover { phase in
                             if case .active(let p) = phase, app.page != .update { touch.point(hand.point(at: p).flatMap(known)) } else { touch.point(hand.point(at: nil)) }
@@ -129,12 +134,13 @@ extension AppModel {
             case .part(let i): let all = shelves(p); if all.indices.contains(i), all[i].size > 0 { inside.show(.reason(all[i].id)) }
             case .rest: if rest(p).count > 0 { inside.show(.rest) }
             case .ice: inside.show(.ice)
-            case .layer(let id): if let thing = map.layers.first(where: { $0.id == id })?.thing { map.press(thing) } else { inside.show(.all) }
+            // What has no column of its own is in a list, and only that.
+            case .layer(let id): if let thing = map.layers.first(where: { $0.id == id })?.thing { map.press(thing) } else { inside.show(.rest) }
             }
         }
     }
     func goHome() { withAnimation(.easeInOut(duration: 0.35)) { current = .home } }
-    /// One step: from a list to its cube, from what stands out of the cube to the whole of it, from a folder to the one above it, from the history to the disk, and from there to the home page.
+    /// One step: from a list to its cube, from the one thing that is spoken of to all of them, from a folder to the one above it, from the history to the disk, and from there to the home page.
     func goBack() {
         withAnimation(.easeInOut(duration: 0.35)) {
             if current == .history { current = .map }

@@ -13,11 +13,14 @@ public struct DiskThing: Identifiable, Sendable {
     public let isWhole: Bool
     /// What it is and where it is removed. nil where that is not certain: a guess is worse than nothing.
     public let about: Phrase?
+    /// The app that `about` sends to, when it is on this Mac.
+    public let remover: Remover?
+    public struct Remover: Equatable, Sendable { public let id: String, name: String }
     /// Whose each place is, so that what lies in it can be named too.
     let spots: [DiskNames.Spot]
 
-    init(places: [DiskNode], name: Phrase, size: Int64, count: Int, isWhole: Bool, about: Phrase?, spots: [DiskNames.Spot]) {
-        (self.places, self.name, self.size, self.count, self.isWhole, self.about, self.spots) = (places, name, size, count, isWhole, about, spots)
+    init(places: [DiskNode], name: Phrase, size: Int64, count: Int, isWhole: Bool, about: Phrase?, remover: Remover? = nil, spots: [DiskNames.Spot]) {
+        (self.places, self.name, self.size, self.count, self.isWhole, self.about, self.remover, self.spots) = (places, name, size, count, isWhole, about, remover, spots)
     }
     /// What is no folder: macOS, the free room, its snapshots. Its words are those of its kind.
     public init(_ node: DiskNode) {
@@ -87,7 +90,7 @@ public struct DiskNames: Sendable {
             guard let key else { return all.append(t) }
             guard let i = known[key] else { known[key] = all.count; return all.append(t) }
             let was = all[i], pairs = (Array(zip(was.places, was.spots)) + Array(zip(t.places, t.spots))).sorted { $0.0.size > $1.0.size }
-            all[i] = DiskThing(places: pairs.map(\.0), name: was.name, size: was.size + t.size, count: was.count + t.count, isWhole: was.isWhole && t.isWhole, about: was.about ?? t.about, spots: pairs.map(\.1))
+            all[i] = DiskThing(places: pairs.map(\.0), name: was.name, size: was.size + t.size, count: was.count + t.count, isWhole: was.isWhole && t.isWhole, about: was.about ?? t.about, remover: was.about == nil ? t.remover : was.remover, spots: pairs.map(\.1))
         }
         mutating func add(small node: DiskNode) { small.append(node) }
         func things() -> [DiskThing] {
@@ -156,7 +159,7 @@ public struct DiskNames: Sendable {
             while let one = Self.only(in: at) { at = one }
             isWhole = at.kind == .file && !at.canOpen
         }
-        return DiskThing(places: [node], name: name, size: node.size, count: node.count, isWhole: isWhole, about: about, spots: [spot])
+        return DiskThing(places: [node], name: name, size: node.size, count: node.count, isWhole: isWhole, about: about, remover: about == nil ? nil : remover(spot.part.owner), spots: [spot])
     }
 
     // MARK: Folders
@@ -193,6 +196,21 @@ public struct DiskNames: Sendable {
 
     /// Where a thing is removed is said only when the app that removes it is there.
     private func has(_ id: String) -> Bool { owners.installed[id] != nil }
+
+    /// The app that the words about its things name.
+    private func remover(_ owner: DiskOwner) -> DiskThing.Remover? {
+        guard case .program(let name) = owner else { return nil }
+        let app: (id: String, name: String)? = switch name {
+        case "Docker": ("com.docker.docker", "Docker")
+        case "UTM": ("com.utmapp.utm", "UTM")
+        case "Telegram": ("ru.keepcoder.Telegram", "Telegram")
+        case "Android": ("com.google.android.studio", "Android Studio")
+        case "Steam": ("com.valvesoftware.steam", "Steam")
+        case "Unity": ("com.unity3d.unityhub", "Unity Hub")
+        default: nil
+        }
+        return app.flatMap { has($0.id.lowercased()) ? DiskThing.Remover(id: $0.id, name: $0.name) : nil }
+    }
 
     private func word(_ owner: DiskOwner, _ node: DiskNode) -> Phrase? {
         guard case .program(let name) = owner, node.kind == .folder else { return nil }

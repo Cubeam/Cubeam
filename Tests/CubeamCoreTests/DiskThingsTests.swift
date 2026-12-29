@@ -57,6 +57,8 @@ private let gb: Int64 = 1_000_000_000
         // A dot folder of a known program says what it is as well.
         #expect(try things(disk([(".colima/_lima/disk", 700), ("Movies/a", 1)])).first { $0.name.text(in: .uz) == "Colima" }?.about != nil)
         #expect(all[0].about != nil && all[1].about != nil && all[2].about == nil)
+        // The app that the words send to can be opened from there.
+        #expect(all.map { $0.remover?.name } == ["Docker", "Telegram", nil])
     }
 
     /// Whatever is passed over, put together or folded: the sum stays the same.
@@ -87,7 +89,7 @@ private let gb: Int64 = 1_000_000_000
         #expect(try names(things(map, "Android")) == ["Emulyator: Pixel 8", "cache"])
         // Without Android Studio nobody can remove it there, so nothing is said.
         let bare = disk([(sdk + "ndk/28.2.13676358/x", 29), (sdk + "emulator", 13), ("Library/Logs/x", 1)], installed: [:])
-        #expect(try things(bare, "Library", "Android").allSatisfy { $0.about == nil })
+        #expect(try things(bare, "Library", "Android").allSatisfy { $0.about == nil && $0.remover == nil })
         // The same kit in a folder of somebody's own.
         let own = disk([("dev/kit/ndk/28.2.13676358", 29), ("dev/kit/platforms/android-36", 6), ("dev/notes", 9)])
         #expect(try names(things(own, "dev", "Android")) == ["Android NDK 28.2", "Android 16 kutubxonasi"])

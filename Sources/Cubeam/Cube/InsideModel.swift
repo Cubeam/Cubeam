@@ -129,7 +129,7 @@ extension AppModel {
     func whole(_ p: CubePart) -> Int64 {
         p == .ice ? (freezer.projects ?? []).reduce(0) { $0 + $1.size } : lists(p).reduce(rest(p).size) { n, s in n + self[s].piles.reduce(0) { $0 + $1.size } }
     }
-    func restName(_ p: CubePart) -> String { p == .junk && isHeldByApps ? tr("Hozir oçiq ilovalar") : tr("Qolgani") }
+    func restName(_ p: CubePart) -> String { p == .disk ? tr("Boşqa") : p == .junk && isHeldByApps ? tr("Hozir oçiq ilovalar") : tr("Qolgani") }
     /// Everything that is not ticked there waits only for its app to be closed. Otherwise a folder with somebody's sign-in in it lies there too.
     private var isHeldByApps: Bool { main(.junk).rest.items.allSatisfy { $0.whenFree != nil } }
     func restWhy(_ p: CubePart) -> String {
@@ -187,10 +187,11 @@ extension AppModel {
         let stage = stage(p)
         if p == .disk {
             guard stage == .found, !map.isEmpty else { return f }
-            let all = map.layers, sum = Float(max(1, all.reduce(0) { $0 + $1.size }))
-            f.layers = all.map { .init(id: $0.id, share: Float($0.size) / sum, isFree: $0.isFree) }
-            f.depth = map.path.count
-            f.picked = map.picked?.id
+            let all = map.layers, largest = Double(max(1, all.map(\.size).max() ?? 1))
+            f.layers = all.map { .init(id: $0.id, share: Float(Double($0.size) / largest), isFree: $0.isFree, isRest: $0.thing == nil) }
+            f.way = map.path.map(\.id)
+            // Beside a list the column that the list is about.
+            f.picked = inside.list == nil ? map.picked?.id : inside.list == .rest ? Layer.others : nil
             f.view = inside.list == nil ? .page : .all
             return f
         }
@@ -223,7 +224,7 @@ extension AppModel {
     func names(_ p: CubePart, _ facts: InsideFacts) -> [InsideFacts.Spot: InsideName.Words] {
         var out: [InsideFacts.Spot: InsideName.Words] = [:]
         if p == .disk {
-            for l in map.layers where !l.isFree { out[.layer(l.id)] = .init(title: l.title, figure: Format.size(l.size), tick: nil, isInLine: true, leads: l.leads, isPicked: l.id == map.picked?.id, isFaint: map.picked != nil && l.id != map.picked?.id) }
+            for l in map.layers { out[.layer(l.id)] = .init(title: l.title, figure: Format.size(l.size), tick: nil, leads: l.leads, isPicked: l.id == map.picked?.id, isFaint: map.picked != nil && l.id != map.picked?.id, isLight: l.isFree || l.thing == nil, isThing: !l.isFree) }
             return out
         }
         // One press erases the caches and moves the rest, so each reason says where its own things went.
@@ -246,8 +247,6 @@ extension AppModel {
         case .ice: return tr("Siqilgan loyihalar")
         case .layer(let id):
             guard let l = map.layers.first(where: { $0.id == id }) else { return nil }
-            // What it is stands under the cube then, so here is where it lies.
-            if let thing = map.picked, thing.id == id { return MapText.placed(l.title, thing, home: workspace.home.path) }
             return l.title + ", " + MapText.share(Double(l.size) / Double(max(1, map.focus?.size ?? 1)))
         }
     }
@@ -337,10 +336,10 @@ extension AppModel {
         let query = inside.query.trimmingCharacters(in: .whitespaces)
         if p == .disk {
             // What is too small for a row of its own stays under all the others.
-            let things = map.things.filter { $0.kind != .free }
+            let things = list == .rest ? map.others : map.things.filter { $0.kind != .free }
             var all = main(p).order.sorted(things.filter { $0.kind != .small }) { ($0.size, nil, MapText.name($0)) } + things.filter { $0.kind == .small }
             // They take room without a size, so they stand beside macOS and not in the order of sizes.
-            if map.isAtTop, !map.snapshots.isEmpty {
+            if list == .all, map.isAtTop, !map.snapshots.isEmpty {
                 all.insert(DiskThing(DiskNode(id: Layer.snapshots, kind: .snapshots, name: MapText.snapshots(map.snapshots), size: 0)), at: all.firstIndex { $0.kind == .system }.map { $0 + 1 } ?? all.count)
             }
             if !query.isEmpty { all.removeAll { !MapText.name($0).localizedStandardContains(query) } }

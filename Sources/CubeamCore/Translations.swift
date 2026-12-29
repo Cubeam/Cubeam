@@ -863,6 +863,14 @@ Barça papkalarni köriş uçun töliq disk ruxsati kerak
 Чтобы видеть все папки, нужен полный доступ к диску
 Full disk access is needed to see all folders
 
+%@ʼni oçiş
+Открыть %1
+Open %1
+
+Bölimga ötiş
+Перейти в раздел
+Go to section
+
 “%@” bölimida tozalanadi
 Очищается в разделе «%1»
 Cleaned in “%1”

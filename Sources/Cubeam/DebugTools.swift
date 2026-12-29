@@ -31,12 +31,6 @@ import SwiftUI
             (f.hasRest, f.hasIce, f.isWhole) = (hasRest && n + (hasIce ? 1 : 0) > 0, hasIce, w.prefix(n).allSatisfy { $0 == 0 })
             all.append(("\(n) of \(w)\(hasRest ? " and the rest" : "")\(hasIce ? " beside ice" : "")", f))
         } } } }
-        for n in 1...8 { for skew in [0, 0.5, 2.0] {
-            let raw = (1...n).map { pow(Float($0), -Float(skew)) } + [0.2], sum = raw.reduce(0, +)
-            var f = InsideFacts(from: .disk)
-            f.layers = raw.enumerated().map { .init(id: $0, share: $1 / sum, isFree: $0 == n) }
-            all.append(("\(n) layers, \(skew)", f))
-        } }
         var bare = InsideFacts(from: .large)
         bare.isBare = true
         all.append(("nothing in it", bare))
@@ -52,59 +46,41 @@ import SwiftUI
             let l = pillar(true), r = pillar(false)
             if !l.isNull || !r.isNull { check(abs(l.minY - r.minY) < 0.7 && abs(l.maxY - r.maxY) < 0.7 && abs(l.width - r.width) < 0.7, "the sides differ: \(l) \(r)") }
             let labels = InsideBody.labels(facts, size: size), left = labels.filter { $0.side == .left }, right = labels.filter { $0.side == .right }
-            for a in left where facts.layers.isEmpty && facts.parts.count != 1 {
+            for a in left where facts.parts.count != 1 {
                 check(right.contains { abs($0.at.y - a.at.y) < 0.7 && abs((middle - a.at.x) - ($0.at.x - middle)) < 0.7 }, "a name at the left has none across from it")
             }
             for side in [left, right] {
                 let ys = side.map(\.at.y).sorted()
-                for (a, b) in zip(ys, ys.dropFirst()) { check(b - a >= (facts.layers.isEmpty ? 44 : 26.9), "names \(b - a) apart") }
+                for (a, b) in zip(ys, ys.dropFirst()) { check(b - a >= 44, "names \(b - a) apart") }
             }
             for n in labels {
-                let half: CGFloat = facts.layers.isEmpty ? 20 : 12, top = n.side == .above ? n.at.y - 2 * half : n.side == .below ? n.at.y : n.at.y - half, low = n.side == .above ? n.at.y : n.side == .below ? n.at.y + 2 * half : n.at.y + half
+                let half: CGFloat = 20, top = n.side == .above ? n.at.y - 2 * half : n.side == .below ? n.at.y : n.at.y - half, low = n.side == .above ? n.at.y : n.side == .below ? n.at.y + 2 * half : n.at.y + half
                 check(top > at.title + 40 && low < at.line - 12, "a name from \(top) to \(low) meets the words above or below")
                 // The longest name in three languages, with its tick.
                 check(n.side == .left ? n.at.x > 210 : n.side == .right ? size.width - n.at.x > 210 : true, "no room for a long name beside the cube")
             }
         } }
-        for size in sizes { wrong += measurePicks(all.map(\.1).filter { !$0.layers.isEmpty }, size) + measureLone(size) }
+        let columns = ColumnsDebug.cases()
+        count += columns.count * sizes.count
+        for size in sizes { wrong += ColumnsDebug.measure(columns, size) + measureLone(size) }
+        wrong += ColumnsDebug.walk(sizes[1])
         // The first page and the page of the disk say one and the same free room, however long ago the disk was read.
         let map = MapModel()
         map.show(MapDemo.make())
         map.free = 78_000_000_000
         if map.layers.first(where: \.isFree)?.size != 78_000_000_000 { wrong.append("the disk says another free room than the first page") }
+        // In every folder: never more than nine columns, by size, the rest last, and nothing lost between them and the list of the rest.
+        func look() {
+            let all = map.layers, own = all.filter { $0.thing != nil }, name = map.path.map(MapText.name).joined(separator: "/")
+            if all.count > DiskColumns.most || own.map(\.size) != own.map(\.size).sorted(by: >) || all.dropLast().contains(where: { $0.thing == nil }) { wrong.append("\(name): the columns are \(all.map { "\($0.title) \($0.size)" })") }
+            let named = own.compactMap(\.thing).filter { $0.kind != .free }
+            if Set(named.map(\.id)).union(map.others.map(\.id)).count != named.count + map.others.count || named.count + map.others.count != map.things.count(where: { $0.kind != .free && $0.size > 0 }) { wrong.append("\(name): the columns and the list of the rest do not make the whole") }
+            for thing in map.things where thing.canOpen { map.press(thing); look(); map.climb() }
+        }
+        look()
         wrong += measureUpdate(sizes)
         print(wrong.isEmpty ? "even: \(count) cubes" : wrong.prefix(40).joined(separator: "\n") + "\n\(wrong.count) wrong")
         exit(wrong.isEmpty ? 0 : 1)
-    }
-
-    /// A layer that comes out of the cube: the same at the left and at the right, clear of the names, which do not move, and of the words above and below.
-    private static func measurePicks(_ all: [InsideFacts], _ size: CGSize) -> [String] {
-        var wrong: [String] = []
-        let at = CubeLayout(size), camera = CubeCamera(size: size)
-        for facts in all {
-            let labels = InsideBody.labels(facts, size: size)
-            for l in facts.layers where !l.isFree {
-            func check(_ isRight: Bool, _ word: String) { if !isRight { wrong.append("\(Int(size.width))x\(Int(size.height)), layer \(l.id) of \(facts.layers.count) out: \(word)") } }
-            var out = facts
-            out.picked = l.id
-            let body = InsideBody.rest(out, size: size)
-            guard let s = body.stands.first(where: { $0.spot == .layer(l.id) }) else { check(false, "is not there"); continue }
-            let r = body.reach(s, in: camera)
-            check(body.isResting, "is not at rest")
-            check(s.pull == 1 && body.stands.allSatisfy { $0.pale == ($0.spot == s.spot ? 0 : 1) }, "the others are not pale")
-            check(abs(r.midX - size.width / 2) < 0.7, "it stands \(r.midX - size.width / 2) from the middle")
-            // Only the first one: the names are reckoned without what stands out.
-            if l.id == facts.layers[0].id { check(labels == InsideBody.labels(out, size: size), "the names moved") }
-            // Names keep clear of its corners, each at its own height.
-            let half = CGFloat(s.top.half.y * body.place.size / camera.step)
-            for n in labels {
-                let edge = body.edge(s, isLeft: n.side == .left, in: camera), room = n.side == .left ? edge.x - n.at.x : n.at.x - edge.x
-                check(abs(n.at.y - edge.y) > half + 12 || room > 8, "it comes to \(room) of a name")
-            }
-            check(r.minY > at.title + 40 && r.maxY < at.line - 12, "from \(r.minY) to \(r.maxY) it meets the words above or below")
-            }
-        }
-        return wrong
     }
 
     /// One piece alone beside its list: as wide as it should be, in its place, the same at both sides, and clear of the list.
@@ -651,10 +627,17 @@ import SwiftUI
         if let first = f.frozen.first { model.thaw(first) }
     }
 
-    /// `map:demo` shows a made-up disk, `map:results` reads the real or pretend one. `CUBEAM_OPEN=Projects/dokon` walks into folders,
+    /// `map:demo` shows a made-up disk, `map:results` reads the real or pretend one, `map:real` the real one without writing anything down. `CUBEAM_OPEN=Projects/dokon` walks into folders,
     private static func driveMap(_ model: AppModel, step: String, _ env: [String: String]) async {
         if step == "demo" {
             model.map.show(MapDemo.make())
+            model[.map].phase = .results
+        } else if step == "real" {
+            // The disk of this Mac, and nothing about it is written down: a program without a bundle would keep its diary where the installed Cubeam has its own.
+            let scanner = DiskMapScanner(.live, fullAccess: AppModel.hasFullAccess())
+            guard let disk = DiskSpace.current(at: Workspace.live.home), let map = try? await Task.detached(operation: { try await scanner.scan(disk: disk, progress: { _ in }) }).value else { return }
+            model.disk = disk
+            model.map.show(map)
             model[.map].phase = .results
         } else {
             model.scan(.map)
@@ -662,15 +645,53 @@ import SwiftUI
             while model[.map].phase == .scanning { try? await Task.sleep(for: .milliseconds(50)) }
         }
         if step == "demo" || env["CUBEAM_TIMES"] != nil { model.disk = DiskSpace(total: 994_000_000_000, free: 78_000_000_000) }
-        for name in (env["CUBEAM_OPEN"] ?? "").split(separator: "/") {
-            try? await Task.sleep(for: .seconds(1.4))
-            guard let next = model.map.things.first(where: { MapText.name($0) == name }) else { break }
-            model.map.press(next)
+        func open(_ way: String) async {
+            for name in way.split(separator: "/") {
+                try? await Task.sleep(for: .seconds(1.4))
+                guard let next = model.map.things.first(where: { MapText.name($0) == name }) else { return }
+                model.map.press(next)
+            }
+        }
+        await open(env["CUBEAM_OPEN"] ?? "")
+        // `CUBEAM_STOPS="|Library/Docker|:rest|:dark|:980x660"`: many pictures of one reading. Each stop begins at the disk itself, `:` changes only what is there. Told once it has come to rest, then it waits for its picture.
+        for stop in env["CUBEAM_STOPS"]?.components(separatedBy: "|") ?? [] {
+            let word = stop.dropFirst(), size = word.split(separator: "x").compactMap { Double($0) }
+            if !stop.hasPrefix(":") {
+                model.inside.show(nil)
+                model.map.drop()
+                if let disk = model.map.path.first { model.map.go(to: disk) }
+                await open(stop)
+            } else if size.count == 2 { NSApp.windows.first { $0.canBecomeMain }?.setContentSize(NSSize(width: size[0], height: size[1])) }
+            else if word == "dark" || word == "light" { NSApp.appearance = NSAppearance(named: word == "dark" ? .darkAqua : .aqua) }
+            else { model.inside.show(word == "all" ? .all : .rest) }
+            try? await Task.sleep(for: .seconds(2.2))
+            print("stop: \(stop)"); fflush(stdout)
+            try? await Task.sleep(for: .seconds(1.5))
         }
         openList(model, env)
         await pretendSnapshots(model, env)
-        // `CUBEAM_PICKS=1` lets everything on the page come out in turn, and tells how evenly the cube moved.
-        if env["CUBEAM_PICKS"] != nil {
+        // `CUBEAM_PICKS=1` lets everything on the page come out in turn, and tells how evenly the cube moved. `ways`: the same for opening the page and for going into its folders and up again.
+        if env["CUBEAM_PICKS"] == "ways" {
+            func tell(_ what: String) { print("\(what):", CubeSurface.flow.summary.map { "\($0.rate) pictures a second, longest pause \($0.pause) ms" } ?? "too little motion"); fflush(stdout) }
+            func measured(_ what: String, _ steps: [(before: () -> Void, now: () -> Void)]) async {
+                CubeSurface.flow = Smoothness()
+                for step in steps {
+                    let own = CubeSurface.flow
+                    step.before()
+                    try? await Task.sleep(for: .seconds(2))
+                    CubeSurface.flow = own
+                    step.now()
+                    try? await Task.sleep(for: .seconds(2))
+                }
+                tell(what)
+            }
+            let disk = model.map.path[0], folders = Array(model.map.things.filter(\.canOpen).prefix(3))
+            await measured("opening", folders.map { _ in ({ model.current = .home }, { model.current = .map }) })
+            await measured("into a folder", folders.map { f in ({ model.map.go(to: disk) }, { model.map.press(f) }) })
+            await measured("up again", folders.map { f in ({ model.map.go(to: disk); model.map.press(f) }, { model.map.go(to: disk) }) })
+            model.map.go(to: disk)
+            print("at rest"); fflush(stdout)
+        } else if env["CUBEAM_PICKS"] != nil {
             try? await Task.sleep(for: .seconds(2))
             CubeSurface.flow = Smoothness()
             for thing in model.map.things.filter({ !$0.canOpen }) + model.map.things.filter({ !$0.canOpen }) { model.map.press(thing); try? await Task.sleep(for: .milliseconds(600)) }
