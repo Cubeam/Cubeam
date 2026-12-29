@@ -55,11 +55,7 @@ extension Sandbox: @unchecked Sendable {
     var inFreezer: [String] { ((try? fm.contentsOfDirectory(atPath: workspace.freezer.path)) ?? []).filter { $0 != "README.txt" && $0 != ".qulf" } }
 
     /// Locks that would keep the sandbox itself from being removed.
-    func unlock() {
-        for args in [["/usr/bin/chflags", "-R", "nouchg,noschg", root.path], ["/bin/chmod", "-R", "-N", root.path], ["/bin/chmod", "-R", "u+rwX", root.path]] {
-            _ = try? Command.run(URL(filePath: args[0]), Array(args.dropFirst()), timeout: 60)
-        }
-    }
+    func unlock() { Scratch.unlock(root) }
 
     /// A repository in the middle of work, with everything in it that a careless copy loses.
     func nasty() throws -> URL {

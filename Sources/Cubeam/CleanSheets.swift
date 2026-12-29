@@ -98,6 +98,9 @@ struct UndoKey: View {
 private struct ListSheet<Words: View, Rows: View, Buttons: View>: View {
     let title: String
     var isAlone = false
+    /// What the arrow keys stop at, and what Space and Return do there.
+    var stops: () -> [KeyRow] = { [] }
+    var press: (String) -> Void = { _ in }
     let close: () -> Void
     @ViewBuilder let words: Words
     @ViewBuilder let rows: Rows
@@ -112,6 +115,7 @@ private struct ListSheet<Words: View, Rows: View, Buttons: View>: View {
                 LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) { rows }.padding(.bottom, 6)
             }
             .frame(height: 300)
+            .modifier(KeyWalk(rows: stops, press: press))
             .background(.primary.opacity(0.04))
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .padding(.top, 18).padding(.bottom, 20)
@@ -175,8 +179,10 @@ private struct SheetRow: View {
             Text(Format.size(item.size)).font(.ui(.body, digits: true)).foregroundStyle(.soft)
         }
         .opacity(isOn ? 1 : 0.55)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 10)
         .frame(height: 46)
+        .modifier(KeyMark(id: item.id))
+        .padding(.horizontal, 6)
         .background(.primary.opacity(hovering && toggle != nil ? 0.045 : 0))
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
@@ -185,6 +191,8 @@ private struct SheetRow: View {
         .accessibilityAddTraits(toggle == nil ? [] : isOn ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { toggle?() }
     }
+    /// The largest first.
+    nonisolated static func order(_ items: [CleanItem]) -> [CleanItem] { items.sorted { ($0.size, $1.id) > ($1.size, $0.id) } }
 }
 
 extension AppModel {
@@ -216,15 +224,16 @@ struct PlanSheet: View {
         _rows = State(initialValue: rows)
     }
 
-    private func isOn(_ r: Row) -> Bool { r.lists.first?.selection.contains(r.id) ?? false }
+    private func isOn(_ r: Row) -> Bool { r.lists.first?.isGoing(r.item) ?? false }
+    /// An app is spared as a whole, like in its own list.
     private func toggle(_ r: Row) {
-        let on = !isOn(r)
-        for m in r.lists where m.selection.contains(r.id) != on { m.toggle(r.item) }
+        let on = !isOn(r), here = Set(rows.map(\.id))
+        for m in r.lists where m.selection.contains(r.id) != on { m.press(r.id, among: here) }
     }
 
     var body: some View {
         let items = rows.filter(isOn).map(\.item), byID = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0) }), all = CleanPlan(rows.map(\.item))
-        ListSheet(title: title(items), close: cancel) {
+        ListSheet(title: title(items), stops: { [all.lost, all.erased, all.trashed].flatMap(SheetRow.order).map { KeyRow($0.id) } }, press: { id in if let r = byID[id] { toggle(r) } }, close: cancel) {
             // Nobody's app disappears from the screen without a word.
             let open = Closing.needed(for: items, running: app.openApps)
             if let name = open.values.first {
@@ -250,12 +259,17 @@ struct PlanSheet: View {
         if section == .apps, let one = gone.first { return gone.count == 1 ? tr("\(one.name) Savatga köçiriladi") : tr("\(gone.count) ta ilova Savatga köçiriladi") }
         return section.isOfList ? tr("\(size) Savatga köçiriladi") : tr("\(size) keraksiz fayl")
     }
+    private func about(_ r: Row) -> String {
+        // The app was spared here, so this stays with it, and a press on it does nothing.
+        let waits = r.lists.first.map { !$0.isFree(r.item) } ?? false
+        return [waits ? tr("faqat ilova bilan") : r.why, app.place(r.item)].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
     @ViewBuilder private func group(_ title: String, _ items: [CleanItem], _ rows: [String: Row], note: String?) -> some View {
         if !items.isEmpty {
             let on = items.filter { rows[$0.id].map(isOn) ?? false }
             SwiftUI.Section {
-                ForEach(items.sorted { ($0.size, $1.id) > ($1.size, $0.id) }) { i in
-                    if let r = rows[i.id] { SheetRow(item: i, about: r.why.isEmpty ? app.place(i) : r.why + ", " + app.place(i), isOn: isOn(r)) { toggle(r) } }
+                ForEach(SheetRow.order(items)) { i in
+                    if let r = rows[i.id] { SheetRow(item: i, about: about(r), isOn: isOn(r)) { toggle(r) } }
                 }
             } header: { SheetGroup(title: title, figure: on.isEmpty ? tr("qoladi") : Format.size(CleanPlan.sum(on)), note: note) }
         }
@@ -274,7 +288,6 @@ struct TrashSheet: View {
     let removed: [Removed], gone: [CleanItem]
     private let groups: [TrashGroup]
     @State private var chosen: Set<String>
-    @FocusState private var hasKeys: Bool
     @Environment(AppModel.self) private var app
 
     init(section: Section, removed: [Removed], gone: [CleanItem]) {
@@ -289,7 +302,7 @@ struct TrashSheet: View {
 
     private var waiting: some View {
         let byHand = removed.count { $0.why.isByHand && chosen.contains($0.item.id) }
-        return ListSheet(title: tr("Savatda \(Format.size(CleanPlan.sum(removed.map(\.item)))) qoldi"), close: close) {
+        return ListSheet(title: tr("Savatda \(Format.size(CleanPlan.sum(removed.map(\.item)))) qoldi"), stops: { groups.flatMap(\.all).map { KeyRow($0.item.id) } }, press: toggle, close: close) {
             Text(tr("Butunlay öçirilgan fayllarni qayta tiklab bölmaydi"))
             if byHand > 0 {
                 HStack(spacing: 7) {
@@ -302,7 +315,7 @@ struct TrashSheet: View {
                 SwiftUI.Section {
                     ForEach(g.all, id: \.item.id) { r in
                         let id = r.item.id
-                        SheetRow(item: r.item, about: app.place(r.item), isOn: chosen.contains(id)) { if chosen.contains(id) { chosen.remove(id) } else { chosen.insert(id) } }
+                        SheetRow(item: r.item, about: app.place(r.item), isOn: chosen.contains(id)) { toggle(id) }
                     }
                 } header: { SheetGroup(title: g.reason?.title.text ?? (g.isOfApps ? Section.apps.title : tr("Qolgani")), figure: Format.size(g.size), note: g.reason?.why.text) }
             }
@@ -313,11 +326,12 @@ struct TrashSheet: View {
             Button(tr("Butunlay öçiriş")) { app.eraseFromSheet(section, chosen) }.buttonStyle(GlazeButtonStyle()).disabled(chosen.isEmpty)
         }
         .animation(.snappy(duration: 0.2), value: byHand)
-        .focusable().focusEffectDisabled().focused($hasKeys)
-        .onAppear { hasKeys = true }
+        // The list has the keys. Escape comes up to here when no row is marked.
         .onKeyPress(.escape) { close(); return .handled }
         .onExitCommand(perform: close)
     }
+
+    private func toggle(_ id: String) { if chosen.contains(id) { chosen.remove(id) } else { chosen.insert(id) } }
 
     private var erased: some View {
         let bySection = Dictionary(grouping: gone) { app.whose($0) }
@@ -331,7 +345,7 @@ struct TrashSheet: View {
     }
     private func goneGroup(_ title: String, _ items: [CleanItem], note: String?) -> some View {
         SwiftUI.Section {
-            ForEach(items.sorted { ($0.size, $1.id) > ($1.size, $0.id) }) { SheetRow(item: $0, about: app.place($0)) }
+            ForEach(SheetRow.order(items)) { SheetRow(item: $0, about: app.place($0)) }
         } header: { SheetGroup(title: title, figure: Format.size(CleanPlan.sum(items)), note: note) }
     }
     private func close() { app.trashSheet = nil }
@@ -372,7 +386,10 @@ extension AppModel {
         for (s, items) in groups {
             for i in items { if lists[i.id] == nil { first.append((s, i)) }; lists[i.id, default: []].append(self[s]) }
         }
-        return first.map { s, i in
+        // Counted like the press counts them: a cache that is named twice, or a file inside a folder that goes whole, is told once.
+        let once = Dictionary(CleanItem.once(first.map(\.1)).map { ($0.id, $0) }) { a, _ in a }
+        return first.compactMap { s, all in
+            guard let i = once[all.id] else { return nil }
             let owner = s == .apps ? self[s].apps.first { a in a.app.id != i.id && a.leftovers.contains { $0.id == i.id } }?.app.name : nil
             return PlanSheet.Row(item: i, why: Reason.of(i)?.title.text ?? owner ?? (s == .apps ? "" : s.rowTitle), lists: lists[i.id] ?? [])
         }

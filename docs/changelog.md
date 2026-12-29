@@ -1,12 +1,22 @@
 # Tarix
 
 ## Keyingi versiya
+- Menyu qatoridagi panelda boʻsh joy qolmaydi, kartalar oʻzi moslashadi. Qurilma ulanmagan boʻlsa, zaryad yonida batareya qancha vaqtga yetishi va chip harorati turadi. Xotirada boʻshatadigan narsa boʻlmasa, eng koʻp xotira olgan ilova koʻrinadi. Loyihasi yoʻq odamda Internet kartasida uni ishlatayotgan ilovalar chiqadi. Batareyasiz Macʼda harorat va ventilyator. Uch qurilma ulangan panel oldingidek.
+
+## 0.25.1 (2026-12-29)
 - "Yangilanişni tekşiriş" bosilganda yangi versiya boʻlmasa, "Eng yangi versiya örnatilgan" chiqadi va oʻzi yopilmaydi. Oldin javob bir soniyadan tez kelsa, sahifa xabarni koʻrsatmasdan yopilardi. Tekshirib boʻlmaganda sababi ham shunday yoʻqolardi.
 - Tugma ilova ochilgan zahoti bosilsa ham javob keladi. Oldin fondagi tekshiruv ketayotgan boʻlsa, "Yangi versiya qidirilmoqda" qotib qolardi.
 - Menyudagi "Yangi versiyani tekşiriş…" yopiq turgan bosh oynani ham ochadi.
 - Disk tarixida har bir kunning yigʻindisi oʻsha kuni disk haqiqatda qancha oʻzgarganiga teng. Oldin faqat hamma kunlarning jami toʻgʻri edi, kunlarga boʻlinishi 2 GB gacha adashardi: sanasi yoʻq katta oʻzgarish butunicha bitta kunga yozilardi. Yangi oʻqishlardan boshlab ishlaydi, eski kunlar oʻzgarmaydi.
 - Faqat boʻsh joydan bilingan oʻzgarish (masalan, ikki oʻqish orasida kelib ketgan fayl) alohida "Aniqlanmagan" qatorida turadi va macOS nomiga yozilmaydi.
-- Menyu qatoridagi panelda boʻsh joy qolmaydi, kartalar oʻzi moslashadi. Qurilma ulanmagan boʻlsa, zaryad yonida batareya qancha vaqtga yetishi va chip harorati turadi. Xotirada boʻshatadigan narsa boʻlmasa, eng koʻp xotira olgan ilova koʻrinadi. Loyihasi yoʻq odamda Internet kartasida uni ishlatayotgan ilovalar chiqadi. Batareyasiz Macʼda harorat va ventilyator. Uch qurilma ulangan panel oldingidek.
+- Himoyalangan ilova Savatga oxirigacha yetadi. Oldin macOS uning papkalarini berishga qoʻymasa, ilova vaqtincha papkada qolib ketardi: na joyida, na Savatda. Shunday qolganlari birinchi ochilishda Savatga oʻtadi va bosh sahifada aytiladi.
+- Tasdiqlash oynasida belgisi olingan ilova yopilmaydi va vaqtincha fayllari ham qoladi.
+- Bosh sahifadagi roʻyxat oynasidan faqat oynada koʻrsatilgani tozalanadi. Oldin roʻyxat ochiqligida panelda belgi oʻzgarsa, koʻrsatilmagani ham ketardi.
+- "Oçiq qolgan" dasturlar orasida ostida Claude Code, Codex, Cursor yoki ochiq terminal turgani chiqmaydi: uni toʻxtatish ularni ham toʻxtatardi.
+- Orqa fondagi skript darrov toʻxtamasa, macOS uni qaytadan ishga tushiradi. Oldin u kompyuter qayta yonguncha ishlamay qolardi.
+- Panelda qaytarish bajarilmasa "1 tasi qaytarilmadi" emas, "Fayllar qaytarilmadi" chiqadi, orqa fondagi ish bajarilmaganda sababi yoziladi. Savat Finderʼda boʻshatilsa, Savat oynasi "0 KB" demay yopiladi.
+- Savatdan oʻchmagan narsa administratorniki boʻlsa, uni Finderʼda oʻchirish kerakligi aytiladi.
+- Tasdiqlash va Savat oynalarida ↑ ↓ va probel ishlaydi, ilovalar roʻyxatini VoiceOver bitta qator qilib oʻqiydi va belgilaydi.
 
 ## 0.25.0 (2026-12-29)
 - Tozalash bitta bosishda tugaydi: qayta yaratiladigan vaqtincha fayllar darhol butunlay oʻchadi, qolgani Savatga koʻchadi. Qancha butunlay, qancha Savatga ketishi tugma ustida bosishdan oldin yoziladi, "Köriş" roʻyxatini belgilari bilan ochadi. Oldin besh marta bosish kerak edi.
