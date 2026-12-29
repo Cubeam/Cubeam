@@ -13,7 +13,7 @@ public struct QuickList: Codable, Sendable, Equatable {
             case .simulator, .developer, .tool: .developer
             case .largeFile, .copy: .large
             case .application, .trace: .apps
-            case .project, .thawed: nil
+            case .project, .thawed, .launcher: nil
             }
         }
     }

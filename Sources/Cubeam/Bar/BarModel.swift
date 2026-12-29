@@ -144,6 +144,8 @@ final class BarModel {
     /// The disk was looked at, which it is all the time, also with the panel closed.
     @ObservationIgnored var looked: ((_ free: Int64?) -> Void)?
     @ObservationIgnored let store: BarStore
+    /// The second half of the page of projects.
+    let background: BackgroundModel
     @ObservationIgnored private let monitor = Monitor()
     @ObservationIgnored private let recorder = Recorder(networks: BarModel.networks)
     @ObservationIgnored private let stay = StayAwake()
@@ -171,6 +173,7 @@ final class BarModel {
 
     init(store: BarStore = BarStore()) {
         self.store = store
+        background = BackgroundModel(store: store)
         beside = store.beside
         history = store.history
         startsAtLogin = store.startsAtLogin
@@ -268,6 +271,7 @@ final class BarModel {
         }
         changed?()
         looked?(glance.disk?.free)
+        if isForDeveloper, !isOpen { await background.lookQuietly(vitals?.listeners ?? []) }
         await lookAtCharges()
     }
     /// Whether the word about it could be shown.
@@ -312,6 +316,7 @@ final class BarModel {
         if -closedAt.timeIntervalSinceNow > 60 {
             forgetAttempts()
             if speed == .failed { speed = .unknown }
+            if page == .projects { background.leave() }
             // What the last clean-up came to has been seen. One that has ended meanwhile, or goes on, is what somebody opens the panel for.
             let isNews = stage.isWork || stagedAt > closedAt
             if stage.outcome != nil, !isNews { stage = .idle }
@@ -365,6 +370,7 @@ final class BarModel {
             }
         }
         lookIntoTrash()
+        Task { await lookAtBackground() }
         if page == .network { lookOutside() }
     }
 
@@ -388,6 +394,7 @@ final class BarModel {
         pulsing = nil
         isWhole = false
         isOpen = false
+        if page == .projects { background.rest() }
         places = [:]
         closedAt = .now
     }
@@ -431,6 +438,7 @@ final class BarModel {
         if beats % 30 == 3 { lookAtGrowth() }
         if beats % 2 == 0 { lookAtGear() }
         if beats % 20 == 19 { Task { [monitor] in take(await monitor.slow()) } }
+        if beats % 20 == 4 { Task { await lookAtBackground() } }
         lookBack()
         speak()
         beats += 1
@@ -522,6 +530,7 @@ final class BarModel {
     func pose(_ v: Vitals, slow: Slow, history: DiskHistory, trash: Int64, junk: JunkNote?, idle: [Idler], seconds: [Second], moment: @escaping (Second) -> Moment, growers: [DiskSum],
               book: NetworkBook = NetworkBook(), owners: [(owner: DiskOwner, size: Int64)] = [], grown: [Running.ID: Int64] = [:]) {
         isPretending = true
+        background.pose(Background())
         isOpen = true
         self.history = history; self.growers = growers
         self.slow = slow; self.trash = Bin(size: trash, isEmpty: trash == 0); self.junk = junk; waiting = trash / 2
@@ -601,6 +610,7 @@ final class BarModel {
             if let i = v.programs.firstIndex(where: { $0.name == "Xcode" }) { v.programs[i].memory = 22_760_000_000; live.take(v.programs) }
         case "awake": if let p = v.programs.first(where: { BarText.name($0) == Tool.claude.title }) { v.wakers = [Waker(pid: p.id.pid, name: p.name, since: .now, keepsScreen: false)] }
         case "vpn": v.network.hasTunnel = true
+        case _ where word.hasPrefix("rear"): rear(word)
         case "quit": asked = v.programs.first { $0.name == "Safari" }.map { "quit-\($0.id.pid)" }
         default: break
         }
@@ -633,6 +643,7 @@ final class BarModel {
         for (row, a) in attempts where a.stage == .asks { put(row, nil) }
         drop()
         cursor = nil; peek = nil; pin = nil; past = nil; day = nil
+        if page != self.page { if page == .projects { background.enter() } else if self.page == .projects { background.leave() } }
         self.page = page
         sort(again: true)
         defer { lookBack(isNew: true) }
@@ -652,7 +663,7 @@ final class BarModel {
 
     /// One step back: from a question to its row, from a held second to the present, from chosen days to all of them, then the page closes. False when there is nowhere left.
     func back() -> Bool {
-        if question != nil { question = nil; cursor = nil } else if let row = attempts.first(where: { $0.value.stage == .asks })?.key { put(row, nil); cursor = nil } else if asked != nil { asked = nil; cursor = nil } else if asksBin { asksBin = false; cursor = nil } else if pin != nil { hold(nil) } else if page == .network, calendar.back() {} else if page != nil { go(nil) } else { return false }
+        if question != nil { question = nil; cursor = nil } else if let row = attempts.first(where: { $0.value.stage == .asks })?.key { put(row, nil); cursor = nil } else if asked != nil { asked = nil; cursor = nil } else if asksBin { asksBin = false; cursor = nil } else if pin != nil { hold(nil) } else if page == .network, calendar.back() {} else if page == .projects, background.opened != nil { background.opened = nil } else if page != nil { go(nil) } else { return false }
         return true
     }
 
@@ -742,7 +753,7 @@ final class BarModel {
     }
 
     /// What was done stands there for nine seconds, what failed for twenty.
-    private func put(_ row: String, _ a: Attempt?, for seconds: Double? = nil) {
+    func put(_ row: String, _ a: Attempt?, for seconds: Double? = nil) {
         ends[row]?.cancel()
         ends[row] = nil
         if attempts[row] != a { attempts[row] = a }
@@ -778,6 +789,7 @@ final class BarModel {
         if row == "idle-servers" { return page == .memory }
         if row.hasPrefix("disk-") { return page == .disk }
         if row.hasPrefix("project-") || row.hasPrefix("server-") { return page == .projects }
+        if row.hasPrefix("launch-") || row.hasPrefix("open-") || row.hasPrefix("gone-") { return page == .projects && background.isShown }
         switch page {
         // Looking back, the page shows who was there at that time.
         case .processor: return pin == nil
@@ -787,7 +799,7 @@ final class BarModel {
         }
     }
     /// It did not work: told in its row, or at the top when nobody sees that row.
-    private func fail(_ row: String?, _ title: String, _ line: String, force: Attempt.Force? = nil, _ ids: [Running.ID] = []) {
+    func fail(_ row: String?, _ title: String, _ line: String, force: Attempt.Force? = nil, _ ids: [Running.ID] = []) {
         if let row, isSeen(row) { return put(row, Attempt(stage: .failed, title: title, line: line, force: force, ids: ids), for: 20) }
         if let row { put(row, nil) }
         if case .force(let p) = force?.work { refused = p }
@@ -819,6 +831,7 @@ final class BarModel {
     /// The row goes at once, and the last look, which still knows them, is waited for.
     private func gone(_ ids: [Running.ID], _ row: String?) async {
         closing.formUnion(ids)
+        background.forget(ids)
         if let row { put(row, nil) }
         speak()
         await lookAgain()
@@ -974,12 +987,12 @@ final class BarModel {
     }
 
     /// `app` is a program that closes with them.
-    private func end(_ ids: [Running.ID], _ name: String, row: String? = nil, of app: Program? = nil) async {
+    func end(_ ids: [Running.ID], _ name: String, row: String? = nil, of app: Program? = nil, canForce: Bool = true) async {
         if let row { put(row, Attempt(title: app == nil ? tr("Töxtatilmoqda") : tr("Yopilmoqda"), ids: ids)) }
         // A database that is cut off may lose what it was writing, so that is not offered.
         let bases = Set((vitals?.listeners ?? []).filter { $0.tool == .database }.map(\.process) + (vitals?.benches ?? []).flatMap(\.tools).filter { $0.tool == .database }.flatMap(\.heads))
         func goesOn() {
-            fail(row, name.isEmpty ? tr("Hali töxtamadi") : tr("\(name) hali töxtamadi"), tr("Jarayon davom etmoqda"), force: ids.contains(where: bases.contains) ? nil
+            fail(row, name.isEmpty ? tr("Hali töxtamadi") : tr("\(name) hali töxtamadi"), tr("Jarayon davom etmoqda"), force: !canForce || ids.contains(where: bases.contains) ? nil
                  : .init(word: tr("Majburan töxtatiş"), title: tr("Majburan töxtatilsinmi?"), line: tr("Tugallanmagan iş yöqoladi"), yes: tr("Töxtatiş"), work: .kill(ids, name: name)), ids)
         }
         let all = ids + (app.map { [$0.id] } ?? [])
@@ -1616,6 +1629,16 @@ extension DiskSpace {
     var toldLow: [String] {
         get { d.stringArray(forKey: "bar.toldLow") ?? [] }
         nonmutating set { d.set(newValue, forKey: "bar.toldLow") }
+    }
+    /// Launch files whose failure somebody has seen, each with the number it ends with.
+    var seenFailures: [String] {
+        get { d.stringArray(forKey: "bar.seenFailures") ?? [] }
+        nonmutating set { d.set(newValue, forKey: "bar.seenFailures") }
+    }
+    /// Since when the script of a launch file has not been there.
+    var missedScripts: [String: Date] {
+        get { d.dictionary(forKey: "bar.missedScripts") as? [String: Date] ?? [:] }
+        nonmutating set { d.set(newValue.isEmpty ? nil : newValue, forKey: "bar.missedScripts") }
     }
     /// When the panel last cleaned, so that the main window looks at its lists again.
     var quickAt: Date? {

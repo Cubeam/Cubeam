@@ -276,7 +276,7 @@ extension CubePart {
         case .largeFile, .copy: self = .large
         case .application, .trace: self = .apps
         case .worktree, .buildCache, .agent, .pieces: self = .agents
-        case .developer, .simulator, .tool: self = .developer
+        case .developer, .simulator, .tool, .launcher: self = .developer
         case .project, .thawed: self = .ice
         }
     }
