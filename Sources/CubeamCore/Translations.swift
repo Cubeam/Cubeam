@@ -1583,6 +1583,10 @@ Ventilyator
 Вентилятор
 Fan
 
+ventilyator
+вентилятор
+fan
+
 Işlaş vaqti
 Время работы
 Uptime
@@ -4406,6 +4410,18 @@ One copy of each is kept.
 Harorat meʼyorda: çip %@
 Температура в норме: чип %1
 The temperature is normal: chip at %1
+
+meʼyorda
+в норме
+normal
+
+yuqori
+высокая
+high
+
+qizib ketgan
+перегрев
+overheated
 
 Sekinlaşiş sababi aniqlanmadi
 Причина замедления не обнаружена

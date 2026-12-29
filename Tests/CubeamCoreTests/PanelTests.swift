@@ -42,6 +42,54 @@ import Testing
         #expect(look([app(1, "Figma"), app(2, "Slack", cpu: 0.4), app(4, "Pages")], after: second, sounding: [1]).map(\.id.pid) == [4])
     }
 
+    /// Whatever is joined to the Mac, the row of the charges has no hole in it.
+    @Test func theRowOfTheChargesIsAlwaysFull() {
+        func row(_ charges: Int, heat: Bool = true, fan: Bool = false) -> [PanelPlan.Cell] { PanelPlan.middle(charges: charges, hasHeat: heat, hasFan: fan) }
+        for n in 0...3 {
+            for heat in [true, false] {
+                for fan in [true, false] {
+                    let all = row(n, heat: heat, fan: fan)
+                    #expect(all.reduce(0) { $0 + $1.width } + PanelPlan.gap * CGFloat(all.count - 1) == PanelPlan.whole)
+                    #expect(Set(all.map(\.card)).count == all.count)
+                    // A device with a charge always has its card, and heat the Mac does not tell has none.
+                    if n > 0 { #expect(all.first?.card == .charge) }
+                    if !heat { #expect(all.map(\.card) == [.charge]) }
+                }
+            }
+        }
+        #expect(row(3).map(\.card) == [.charge])
+        #expect(row(1).map(\.width) == [248, 120])
+        // The heat does not move when a mouse joins the Mac.
+        #expect(row(2, fan: true) == row(1, fan: true))
+        // A Mac without a battery, with nothing joined to it.
+        #expect(row(0, fan: true).map(\.card) == [.heat, .fan])
+        #expect(row(0).map(\.width) == [376])
+    }
+
+    /// Two apps that hold about the same do not take turns in the card of the memory.
+    @Test func theHeaviestKeepsItsPlace() {
+        func top(_ all: [Program], before: pid_t? = nil) -> pid_t? { Program.heaviest(all, before: before.map { .init(pid: $0, start: 1) }, margin: 500_000_000)?.pid }
+        let mac = app(9, "WindowServer", gb: 9, isSystem: true)
+        #expect(top([app(1, "Safari", gb: 1.6), app(2, "Xcode", gb: 1.8), mac]) == 2)
+        #expect(top([app(1, "Safari", gb: 1.6), app(2, "Xcode", gb: 1.8), mac], before: 1) == 1)
+        #expect(top([app(1, "Safari", gb: 1.6), app(2, "Xcode", gb: 2.2), mac], before: 1) == 2)
+        // The one that was named has been closed.
+        #expect(top([app(2, "Xcode", gb: 1.8), mac], before: 1) == 2)
+        #expect(top([mac], before: 1) == nil)
+    }
+
+    @Test func theHeatDoesNotTremble() {
+        var shown = SensorReading(chip: 52), seen: Set<Double> = []
+        for i in 0..<20 { var new = SensorReading(chip: 52 + (i % 2 == 0 ? 0.9 : -0.9)); new.settle(after: shown); shown = new; seen.insert(shown.chip!) }
+        #expect(seen == [52])
+        // It climbs slowly, and the figure follows it all the same.
+        for i in 0..<40 { var new = SensorReading(chip: 52 + Double(i)); new.settle(after: shown); shown = new }
+        #expect(abs(shown.chip! - 91) < 1.5)
+        var gone = SensorReading()
+        gone.settle(after: shown)
+        #expect(gone.chip == nil)
+    }
+
     @Test func oneIdleAppIsNoMatter() {
         #expect(!Idle.isWorth([.app(app(1, "Figma", gb: 3))]))
         #expect(!Idle.isWorth([.app(app(1, "Figma", gb: 0.2)), .app(app(2, "Slack", gb: 0.2))]))

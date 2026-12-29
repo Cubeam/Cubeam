@@ -55,7 +55,7 @@ struct PanelMain: View {
             VStack(spacing: 8) {
                 ProcessorBlock()
                 HStack(spacing: 8) { MemoryBlock(); DiskBlock() }
-                ChargeBlock()
+                MiddleRow()
                 HStack(spacing: 8) {
                     NetBlock(isWide: !model.isForDeveloper)
                     if model.isForDeveloper { ProjectsBlock() }
@@ -149,6 +149,8 @@ struct PanelFoot: View {
 /// One part of the Mac. Pressed anywhere but on its button it opens its page.
 struct PanelBlock<Content: View>: View {
     let page: BarModel.Page, width: CGFloat, height: CGFloat
+    /// A second block of the same page has a name of its own, for the keyboard and for VoiceOver.
+    var id = "", title = ""
     @ViewBuilder let content: () -> Content
     @Environment(BarModel.self) private var model
     @State private var hovering = false
@@ -158,8 +160,8 @@ struct PanelBlock<Content: View>: View {
             Button { model.press(page) } label: {
                 RoundedRectangle(cornerRadius: PanelSize.block, style: .continuous).fill(isChosen ? Ink.chosen : hovering ? .over : .cell).contentShape(Rectangle())
             }
-            .buttonStyle(.plain).accessibilityLabel(tr("\(BarText.title(page)), tafsilot"))
-            .place("block-\(page.rawValue)", corner: PanelSize.block, gap: 1) { model.press(page) }
+            .buttonStyle(.plain).accessibilityLabel(tr("\(title.isEmpty ? BarText.title(page) : title), tafsilot"))
+            .place("block-\(id.isEmpty ? page.rawValue : id)", corner: PanelSize.block, gap: 1) { model.press(page) }
             content()
         }
         .frame(width: width, height: height, alignment: .topLeading)
@@ -191,6 +193,21 @@ private struct Caption: View {
     var body: some View { Text(text).font(.panelText).paint(.soft).line() }
 }
 
+/// Who it is and how much of something they have, on one line of a block.
+private struct WhoLine<Icon: View>: View {
+    let name: String, value: String, number: Double
+    @ViewBuilder let icon: () -> Icon
+    var body: some View {
+        HStack(spacing: 0) {
+            icon().frame(width: 20, height: 20).padding(.trailing, 8)
+            Text(name).font(.panelText).minimumScaleFactor(0.8).truncationMode(.tail)
+            Spacer(minLength: 6)
+            Figure(value, number).font(.panelStrong)
+        }
+        .paint(.text).lineLimit(1).frame(height: 20).accessibilityElement(children: .combine)
+    }
+}
+
 /// What is wrong, at the upper right corner of a block.
 private struct Corner: View {
     let text: String
@@ -206,7 +223,8 @@ struct ProcessorBlock: View {
         PanelBlock(page: .processor, width: 376, height: 134) {
             LoadLine(live: model.live, window: 90, top: 26, corner: PanelSize.block, isInBlock: true).frame(width: 376, height: 92).at(0, 42)
             Caption(tr("Protsessor")).at(14, 12)
-            if model.isHot, let t = model.vitals?.sensors.chip { Corner(BarText.degrees(t)) }
+            // The card of the heat says it where there is one.
+            if model.isHot, let t = model.vitals?.sensors.chip, !model.middle.contains(where: { $0.card == .heat }) { Corner(BarText.degrees(t)) }
             let l = model.live.load
             BlockFigure(text: "\(max(1, Int(l.rounded())))", value: l, unit: "%", size: 28, weight: .regular).frame(height: 36).at(14, 30)
         }
@@ -232,6 +250,9 @@ struct MemoryBlock: View {
             } else if spare > 0.05 {
                 Button(tr("\(BarText.tenths(spare)) \(BarText.gb) böşatiş")) { model.relieve() }.buttonStyle(PanelButton(isQuiet: true))
                     .hint(model.idleApps.map(BarText.name).joined(separator: ", ")).place("relieve", corner: 11, gap: 1) { model.relieve() }.foot(152)
+            } else if let p = model.heaviest, case let size = live.sizes[p.id] ?? PanelLive.gigabytes(p.memory) {
+                // Nothing to free, so it says who holds the most.
+                WhoLine(name: BarText.name(p), value: "\(BarText.tenths(size)) \(BarText.gb)", number: size) { ProgramIcon(program: p, size: 20) }.id(p.id).frame(width: 156, height: 32).at(14, 108)
             }
         }
     }
@@ -354,30 +375,100 @@ struct DiskBlock: View {
     }
 }
 
+/// Everything with a charge, and beside it the heat when there is room.
+struct MiddleRow: View {
+    @Environment(BarModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var isCalm
+    var body: some View {
+        let row = model.middle
+        HStack(spacing: PanelPlan.gap) {
+            ForEach(row) { c in
+                Group {
+                    switch c.card {
+                    case .charge: ChargeBlock(width: c.width)
+                    case .heat: HeatBlock(width: c.width)
+                    case .fan: FanBlock(width: c.width)
+                    }
+                }
+                // The neighbour makes room first, or has left before it spreads.
+                .transition(isCalm ? .identity : .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.2).delay(0.2)), removal: .opacity.animation(.easeOut(duration: 0.12))))
+            }
+        }
+        .frame(width: PanelPlan.whole, height: 78, alignment: .leading)
+        .animation(isCalm ? nil : .panelBar, value: row)
+    }
+}
+
 /// The Mac and up to two or three devices with a charge.
 struct ChargeBlock: View {
+    let width: CGFloat
     @Environment(BarModel.self) private var model
     var body: some View {
-        PanelBlock(page: .battery, width: 376, height: 78) {
+        let all = model.charges, one = (width - 28 - 22 * CGFloat(max(1, all.count) - 1)) / CGFloat(max(1, all.count))
+        // Alone the Mac has room to say how long it lasts.
+        let left = all.count == 1 && all[0].id == "mac" ? model.vitals?.battery.map(BarText.left) ?? [] : []
+        PanelBlock(page: .battery, width: width, height: 78) {
             HStack(alignment: .top, spacing: 22) {
-                ForEach(model.charges) { c in
+                ForEach(all) { c in
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 9) {
                             DeviceSign(name: c.sign, box: 22, bolt: c.isUnderfed ? .lowText : c.isFed ? .powerText : nil).foregroundStyle(c.isLow || c.isUnderfed ? Ink.lowText : .soft)
                             if let n = c.charge { Figure("\(n)%", Double(n)).font(.panelFigure(20)).tracking(-0.2).paint(c.isLow || c.isUnderfed ? .lowText : .text) } else { Text(tr("Uzilgan")).font(.panelText).paint(.soft).minimumScaleFactor(0.8).lineLimit(1) }
+                            if !left.isEmpty {
+                                ViewThatFits(in: .horizontal) { ForEach(left, id: \.self) { Text($0).minimumScaleFactor($0 == left.last ? 0.8 : 1) } }
+                                    .font(.panelText).paint(.soft).lineLimit(1).frame(maxWidth: .infinity, alignment: .trailing)
+                            }
                         }
                         .frame(height: 30)
                         Gauge(share: Double(c.charge ?? 0) / 100, isLow: c.isLow || c.isUnderfed, isFed: c.isFed)
                     }
-                    .frame(width: 304 / 3, alignment: .leading)
-                    .accessibilityElement(children: .ignore).accessibilityLabel(c.words)
+                    .frame(width: one, alignment: .leading)
+                    .accessibilityElement(children: .ignore).accessibilityLabel(([c.words] + left.prefix(1)).joined(separator: ", "))
                 }
             }
             .at(14, 16)
-            if model.charges.isEmpty, model.isWhole { Caption(tr("Zaryadli qurilma yöq")).at(14, 30) }
+            if all.isEmpty, model.isWhole { Caption(tr("Zaryadli qurilma yöq")).at(14, 30) }
         }
     }
 }
+/// How warm the chip is. The words follow macOS: it is too hot only when the Mac is slowed down because of it.
+struct HeatBlock: View {
+    let width: CGFloat
+    @Environment(BarModel.self) private var model
+    var body: some View {
+        let t = model.vitals?.sensors.chip
+        SmallBlock(id: "heat", title: tr("Harorat"), sign: "thermometer.medium", width: width, text: t.map(BarText.degrees) ?? "", value: t ?? 0,
+                   word: t.map { model.isHot ? tr("qizib ketgan") : $0 < 80 ? tr("meʼyorda") : tr("yuqori") } ?? "", isLow: model.isHot)
+    }
+}
+/// The faster of the fans. It stands only on a Mac that has no charge to show.
+struct FanBlock: View {
+    let width: CGFloat
+    @Environment(BarModel.self) private var model
+    var body: some View {
+        let top = model.live.fans.max() ?? 0
+        SmallBlock(id: "fan", title: tr("Ventilyator"), sign: "fan", width: width, text: top > 0 ? BarText.turns(top) : tr("Jim"), value: top, word: top > 0 ? tr("ayl/daq") : tr("ventilyator"))
+    }
+}
+/// A sign, its figure and a word under it. It belongs to the page of the processor.
+private struct SmallBlock: View {
+    let id: String, title: String, sign: String, width: CGFloat, text: String, value: Double, word: String
+    var isLow = false
+    var body: some View {
+        PanelBlock(page: .processor, width: width, height: 78, id: id, title: title) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 9) {
+                    Image(systemName: sign).font(.system(size: 16.7)).paint(isLow ? .lowText : .soft).accessibilityHidden(true)
+                    Figure(text, value).font(.panelFigure(20)).tracking(-0.2).paint(isLow ? .lowText : .text)
+                }
+                .frame(height: 30)
+                Text(word).font(.panelText).paint(isLow ? .lowText : .soft).minimumScaleFactor(0.8).line()
+            }
+            .frame(width: width - 28, alignment: .leading).accessibilityElement(children: .combine).at(14, 16)
+        }
+    }
+}
+
 /// Apple's own sign of a device. While power comes in a bolt stands beside it, never upon it.
 struct DeviceSign: View {
     let name: String, box: CGFloat
@@ -405,7 +496,10 @@ struct NetBlock: View {
                 Text(model.linkName).font(.panelText).lineLimit(1).truncationMode(.tail)
             }
             .paint(.soft).frame(width: 156, height: 18, alignment: .leading).at(14, 12)
-            if let o = model.outage { broken(o) } else { flowing }
+            if let o = model.outage { broken(o) } else {
+                flowing
+                if isWide { NetUsers().at(198, 11) }
+            }
         }
     }
     @ViewBuilder private var flowing: some View {
@@ -430,13 +524,25 @@ struct NetBlock: View {
     }
     @ViewBuilder private func broken(_ o: Outage) -> some View {
         let f = BarText.fault(o, model.linkKind, since: model.outageSince), why = model.attempts["wifi"]?.title ?? f.why
-        ChainPicture(outage: o, kind: model.linkKind).frame(width: 156, height: 30).at(14, 30)
-        if !why.isEmpty { Text(why).font(.panelText).paint(.lowText).minimumScaleFactor(0.8).line().frame(width: 156, alignment: .leading).at(14, 60) }
+        let width: CGFloat = isWide ? 348 : 156
+        ChainPicture(outage: o, kind: model.linkKind).frame(width: width, height: 30).at(14, 30)
+        if !why.isEmpty { Text(why).font(.panelText).paint(.lowText).minimumScaleFactor(0.8).line().frame(width: width, alignment: .leading).at(14, 60) }
         if o == .link, model.linkKind == .wifi, model.isJoining {
             Text(tr("Ulanmoqda")).font(.panelText).paint(.soft).line(32).at(14, 94)
         } else if o == .link, model.linkKind == .wifi {
             Button(tr("Qayta ulaş")) { model.rejoinNow() }.buttonStyle(PanelButton(isQuiet: true)).place("rejoin", corner: 11, gap: 1) { model.rejoinNow() }.foot(138)
         } else { Text(f.tip).font(.panelText).paint(.soft).line(32).at(14, 94) }
+    }
+}
+
+/// Who uses the internet, where nothing else stands beside it: level with the name of the network, half way, and with the button.
+struct NetUsers: View {
+    @Environment(BarModel.self) private var model
+    var body: some View {
+        VStack(spacing: 24.5) {
+            ForEach(model.netUsers, id: \.user) { u in WhoLine(name: BarText.name(u.user), value: BarText.traffic(u.bytes), number: Double(u.bytes)) { UserIcon(user: u.user, size: 20) } }
+        }
+        .frame(width: 164, height: 109, alignment: .top)
     }
 }
 
