@@ -59,6 +59,8 @@ public struct DiskMapScanner: Sendable {
     let workspace: Workspace
     /// Without Full Disk Access some folders only open after a question from macOS, so they are left alone.
     let fullAccess: Bool
+    /// Opens a folder. A test puts another one here, which does not answer.
+    var list: Census.Lister = Census.lister
     /// Most entries one folder shows; the rest is folded into `.small`.
     static let most = 48
     /// Simulators and other parts macOS downloads. The map leaves them inside "macOS", but the history must know who asked for them.
@@ -113,7 +115,7 @@ public struct DiskMapScanner: Sendable {
     }
 
     private func begin(_ days: DayFinder?, _ meter: ProgressMeter, keepsFiles: Bool = true) -> Census {
-        let census = Census(skipping: guarded, days: days, meter: meter, keepsFiles: keepsFiles)
+        let census = Census(skipping: guarded, days: days, meter: meter, keepsFiles: keepsFiles, list: list)
         for place in places { census.add(place) }
         if days != nil { for path in unseen { census.add(URL(filePath: path), isHidden: true) } }
         return census
@@ -140,7 +142,7 @@ extension DiskMapScanner {
     public func readOn(_ file: URL, for diary: DiskDiary, disk: DiskSpace, seconds: Double, isStopped: @escaping @Sendable () -> Bool = { false }) throws -> DiskGo {
         let meter = ProgressMeter { _ in }, now = Date.now, clock = ProcessInfo.processInfo, end = clock.systemUptime + seconds
         let census: Census, head: CensusPart.Head
-        if let part = CensusPart.load(file), part.head.fits(diary, looked, fullAccess, now), let kept = Census(part, skipping: guarded, meter: meter) {
+        if let part = CensusPart.load(file), part.head.fits(diary, looked, fullAccess, now), let kept = Census(part, skipping: guarded, meter: meter, list: list) {
             (census, head) = (kept, part.head)
         } else {
             head = CensusPart.Head(since: diary.since(now), began: now, disk: disk, swap: swap, places: looked, fullAccess: fullAccess)
@@ -186,7 +188,17 @@ final class Census: Sendable {
         func comes(before other: Clone) -> Bool { isCopy == other.isCopy ? inode < other.inode : !isCopy }
     }
     struct Big { var folder: Int32; var name: String; var size: Int64 }
-    struct Job { var index: Int32; var path: String; var device: dev_t }
+    struct Job {
+        var index: Int32
+        var path: String
+        var device: dev_t
+        /// macOS gave no answer about it the first time.
+        var isSecond = false
+    }
+    typealias Lister = @Sendable (String, dev_t, UnsafeMutableRawPointer, Int, Bool, (BulkMeasure.Entry) -> Void) -> BulkMeasure.Listing
+    static let lister: Lister = { BulkMeasure.ask($0, $1, $2, $3, arrivals: $4, each: $5) }
+    /// After so many second questions in a row without an answer nobody is asked twice any more: each of them costs five seconds.
+    static let silence = 3
     struct State {
         var folders: [Folder] = []
         var big: [Big] = []
@@ -196,6 +208,10 @@ final class Census: Sendable {
         var shared: Int64 { clones.values.reduce(0) { $0 + $1.bytes } }
         var active = 0
         var closed: [Int32] = []
+        /// Those of the closed ones nobody refused.
+        var unanswered: [Int32] = []
+        /// Second questions in a row that got no answer.
+        var silent = 0
         var fresh: [Fresh] = []
         var cancelled = false
 
@@ -231,6 +247,7 @@ final class Census: Sendable {
     }
     let state: Mutex<State>
     private let skipping: Set<String>
+    private let list: Lister
     private let days: DayFinder?
     private let began: Date
     private let meter: ProgressMeter
@@ -239,7 +256,8 @@ final class Census: Sendable {
     /// Smaller files are counted but not remembered one by one.
     private static let bigFile: Int64 = 256_000
 
-    init(skipping: Set<String>, days: DayFinder?, meter: ProgressMeter, keepsFiles: Bool = true, began: Date = .now, state: State = State()) {
+    init(skipping: Set<String>, days: DayFinder?, meter: ProgressMeter, keepsFiles: Bool = true, began: Date = .now, list: @escaping Lister = Census.lister, state: State = State()) {
+        self.list = list
         self.skipping = skipping
         self.days = days
         self.meter = meter
@@ -296,7 +314,8 @@ final class Census: Sendable {
         var names: [String] = [], big: [Big] = [], linked: [(UInt64, Int64)] = [], cloned: [(UInt64, Clone)] = []
         var files: Int32 = 0, size: Int64 = 0, fresh: [Int: Int64] = [:], isRepository = false
         let until = Int(began.timeIntervalSince1970) + 1
-        let opened = !skipping.contains(job.path) && BulkMeasure.list(job.path, job.device, buffer, capacity, arrivals: days != nil) { e in
+        let isGivenUp = job.isSecond && state.withLock { $0.silent >= Self.silence }
+        let listing: BulkMeasure.Listing = isGivenUp ? .unanswered : skipping.contains(job.path) ? .closed : list(job.path, job.device, buffer, capacity, days != nil) { e in
             if days != nil, e.name == ".git" { isRepository = true }
             if e.type == VDIR.rawValue { return names.append(e.name) }
             files += 1
@@ -306,12 +325,16 @@ final class Census: Sendable {
             if e.links > 1 { linked.append((e.inode, e.bytes)) } else { size += e.bytes }
             if keepsFiles, e.bytes >= Self.bigFile, e.links == 1 { big.append(Big(folder: job.index, name: e.name, size: e.bytes)) }
         }
+        if listing == .unanswered, !job.isSecond, putOff(job) { return }
+        let opened = listing == .whole
         // A folder that has gone since its name was read is not a closed one.
         var st = stat()
         let isGone = !opened && lstat(job.path, &st) != 0 && errno == ENOENT, isCopy = !cloned.isEmpty && DiskOwners.isCopy(job.path)
         state.withLock { s in
             s.active -= 1
             if !opened, !isGone { s.closed.append(job.index) }
+            if listing == .unanswered, !isGone { s.unanswered.append(job.index) }
+            if job.isSecond, !isGivenUp { s.silent = listing == .unanswered ? s.silent + 1 : 0 }
             for (day, bytes) in fresh { s.fresh.append(Fresh(folder: job.index, day: Int32(day), bytes: bytes)) }
             for (inode, bytes) in linked where s.links.insert(inode).inserted { size += bytes }
             for var (id, clone) in cloned {
@@ -332,6 +355,16 @@ final class Census: Sendable {
             }
         }
         meter.note(path: job.path, bytes: size)
+    }
+
+    /// The folder is read last, when macOS may have time for an answer.
+    private func putOff(_ job: Job) -> Bool {
+        state.withLock { s in
+            guard s.silent < Self.silence else { return false }
+            s.active -= 1
+            s.pending.insert(Job(index: job.index, path: job.path, device: job.device, isSecond: true), at: 0)
+            return true
+        }
     }
 
     // MARK: From flat lists to a tree
@@ -447,7 +480,9 @@ final class Census: Sendable {
             if swap > 0 { kept[":swap"] = .init(owner: .swap, size: swap) }
             // Deep inside a program's own folders something is always closed; only what opens a part of its own can mislead.
             let closed = Set(s.closed.filter { zones[Int($0)].holdsParts || roots[Int(root[Int($0)])].folder == Int($0) }.map { owners.short(s.path(Int($0))) })
-            let reading = DiskReading(at: began, total: disk.total, free: disk.free, roots: kept, closed: closed, shares: shares, places: places)
+            // Nobody knows how much lies in a folder macOS gave no answer about, so whatever it is a part of has no size to compare.
+            let partial = Set(s.unanswered.map { owners.short(s.path(roots[Int(root[Int($0)])].folder)) })
+            let reading = DiskReading(at: began, total: disk.total, free: disk.free, roots: kept, closed: closed, shares: shares, places: places, partial: partial.isEmpty ? nil : partial)
 
             var byDay: [DiskOwner: [Int: [(folder: Int32, bytes: Int64)]]] = [:]
             for f in s.fresh { byDay[roots[Int(root[Int(f.folder)])].owner, default: [:]][Int(f.day), default: []].append((f.folder, f.bytes)) }
