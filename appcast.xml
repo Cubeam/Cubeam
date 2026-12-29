@@ -4,22 +4,40 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
   <channel>
     <title>Cubeam</title>
     <item>
-      <title>0.24.1</title>
-      <pubDate>Tue, 29 Dec 2026 07:16:23 +0000</pubDate>
-      <sparkle:version>0.24.1</sparkle:version>
-      <sparkle:shortVersionString>0.24.1</sparkle:shortVersionString>
+      <title>0.25.0</title>
+      <pubDate>Tue, 29 Dec 2026 11:22:15 +0000</pubDate>
+      <sparkle:version>0.25.0</sparkle:version>
+      <sparkle:shortVersionString>0.25.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
       <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-      <description sparkle:format="plain-text"><![CDATA[Ruxsatlar röyxatida “MoveIn” degan notaniş nom endi çiqmaydi
-0.23.0 dan ötganda töliq disk ruxsati bir marta qayta beriladi]]></description>
-      <notes-ru><![CDATA[В списке разрешений больше не появляется незнакомое имя «MoveIn»
-При переходе с 0.23.0 полный доступ к диску нужно выдать один раз заново]]></notes-ru>
-      <notes-en><![CDATA[The unfamiliar name “MoveIn” no longer appears in the list of permissions
-When coming from 0.23.0, Full Disk Access has to be given once more]]></notes-en>
-      <enclosure url="https://github.com/Cubeam/Cubeam/releases/download/v0.24.1/Cubeam.zip" type="application/octet-stream" sparkle:edSignature="BBc/a0Tu3IqUzvRgvaKU1DQdKrGNRykqy892w2y30Yh7OpHxuoy4lqbnhH9zuxhOmjKqfm1AtS+w1l0V3wsFCw==" length="26544620"></enclosure>
+      <description sparkle:format="plain-text"><![CDATA[Tozalaş endi bitta bosişda 👆 Bobur beş marta bosardi
+Vaqtinça fayllar darhol öçadi, qolgani Savatga
+Panelning özida tekşirib, tozalaysiz ⚡ Bobur çoyga ulgurdi
+Disk xaritasi nomi bilan aytadi 🔍 Bobur Dockerʼni tanidi
+Uzoq oçilmagan ilovalar kubda körinadi
+iPhone nusxalari “Katta fayllar”da
+Orqa fonda qolgan skriptlar panelda körinadi
+Cubeamʼni Sozlamalardan öçirsa böladi]]></description>
+      <notes-ru><![CDATA[Очистка теперь в одно нажатие 👆 Бобур бережёт палец
+Временные файлы удаляются сразу, остальное в Корзину
+Панель сама проверяет и чистит ⚡ Бобур успевает попить чаю
+Карта диска называет всё по имени 🔍 Бобур узнаёт Docker
+Давно не открытые приложения видны на кубе
+Копии iPhone видны в «Больших файлах»
+Забытые фоновые скрипты видны в панели
+Cubeam можно удалить из Настроек]]></notes-ru>
+      <notes-en><![CDATA[Cleaning takes one press now 👆 Bobur used to need five
+Temporary files go at once, the rest to the Trash
+The panel checks and cleans by itself ⚡ Bobur has time for tea
+The disk map calls things by name 🔍 Bobur recognised Docker
+Apps you have not opened for a month show on the cube
+iPhone backups are listed in Large files
+Scripts left running in the background show in the panel
+Cubeam can remove itself, from Settings]]></notes-en>
+      <enclosure url="https://github.com/Cubeam/Cubeam/releases/download/v0.25.0/Cubeam.zip" type="application/octet-stream" sparkle:edSignature="E1cji1iPeBrr+VKY/xpdmX017I7rmoXmiCUEd7Ajy7vnjJ8UqKApudz3CXUJLF0/WE+vEaDglp4etjRwyn6SBA==" length="28139441"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: BvoF/nfksqCy+dZeIbozLLH6tP2W2EQp3pwIfyNkpCQdVcTaOmqbaikEPbCEjvdyXt7AHxENW256ked3pFzTDA==
-length: 1746
+edSignature: iw3str/FAhSFNi2aeKOkAf9MN+gfmYpvwj5OUPSKY5h9pSTFfAn9QCM0p0xwjFYnS7cIki781k0oQAzVwQ9LDA==
+length: 2727
 -->
