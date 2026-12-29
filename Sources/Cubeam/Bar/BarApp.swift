@@ -53,7 +53,7 @@ final class BarApp: NSObject, NSApplicationDelegate {
         guard !isAnotherRunning, model.store.wanted else { exit(0) }
         model.store.version = BarControl.stamp
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.autosaveName = "Chinni"
+        item.autosaveName = "Cubeam"
         item.button?.target = self
         item.button?.action = #selector(toggle)
         item.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])

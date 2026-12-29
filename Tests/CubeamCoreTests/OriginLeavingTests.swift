@@ -307,12 +307,12 @@ extension Trace {
         let open = try #require(try await apps(s, running: [Self.id]).first { $0.bundleID == Self.id })
         #expect(!open.leftovers.isEmpty && ([open.app] + open.leftovers).allSatisfy { $0.verdict == .review && !$0.preselected })
         #expect(open.opened.map { -$0.timeIntervalSinceNow < 600 } == true && Reason.of(open) == nil)
-        for x in ["uz.cubeam.sinov", "uz.chinni.app"] { try put(s, "Library/Caches/\(x)/a", "x"); try put(s, "Library/HTTPStorages/\(x)/a", "x"); try put(s, "Library/Preferences/\(x).plist", "x") }
+        for x in ["uz.cubeam.sinov", "uz.cubeam.app", "uz.chinni.app"] { try put(s, "Library/Caches/\(x)/a", "x"); try put(s, "Library/HTTPStorages/\(x)/a", "x"); try put(s, "Library/Preferences/\(x).plist", "x") }
         try s.fm.createDirectory(at: second.deletingLastPathComponent(), withIntermediateDirectories: true)
         try s.fm.copyItem(at: s.root.appending(path: "Applications/Fakestudio.app"), to: second)
-        let all = try await apps(s, own: "uz.chinni.app"), copies = all.filter { $0.bundleID == Self.id }
+        let all = try await apps(s, own: "uz.cubeam.app"), copies = all.filter { $0.bundleID == Self.id }
         #expect(copies.count == 2 && copies.allSatisfy(\.leftovers.isEmpty), "\(copies.count)")
-        #expect(!all.contains { $0.bundleID.hasPrefix("uz.chinni") })
+        #expect(!all.contains { OwnID.isOwn($0.bundleID) })
     }
     /// Without Full Disk Access macOS would ask about every folder of another app, so those are left alone.
     @Test func withoutFullAccessNobodyIsAsked() async throws {

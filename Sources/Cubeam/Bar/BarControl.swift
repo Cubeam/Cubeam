@@ -11,17 +11,17 @@ import ServiceManagement
         let id = Bundle.main.bundleIdentifier ?? OwnID.app
         return id.hasSuffix(suffix) ? String(id.dropLast(suffix.count)) : id
     }
-    nonisolated static let scheme = "chinni"
+    nonisolated static let scheme = "cubeam"
 
     /// Cubeam.app, asked from either of the two.
     nonisolated private static var mainApp: URL {
         let here = Bundle.main.bundleURL
-        // Chinni.app/Contents/Library/LoginItems/ChinniMenu.app
+        // Cubeam.app/Contents/Library/LoginItems/CubeamMenu.app
         return Bundle.main.bundleIdentifier?.hasSuffix(suffix) == true ? here.appending(path: "../../../..").standardizedFileURL : here
     }
     /// Fonts and pictures lie in the main app; the menu bar app inside it reads them from there.
     nonisolated static var resources: URL { mainApp.appending(path: "Contents/Resources") }
-    nonisolated private static var helper: URL { mainApp.appending(path: "Contents/Library/LoginItems/ChinniMenu.app") }
+    nonisolated private static var helper: URL { mainApp.appending(path: "Contents/Library/LoginItems/CubeamMenu.app") }
     nonisolated private static var isBundled: Bool { mainApp.pathExtension == "app" }
     /// None for a bare debug binary: it carries the real app's identifier, and would quit the menu bar the person is using.
     private static var running: [NSRunningApplication] { isBundled ? NSRunningApplication.runningApplications(withBundleIdentifier: mainID + suffix) : [] }
@@ -71,7 +71,7 @@ import ServiceManagement
         how.addsToRecentItems = false
         how.createsNewApplicationInstance = !words.isEmpty
         how.arguments = words
-        // Otherwise macOS tells the person "ChinniMenu is not open anymore" when one steps back for another.
+        // Otherwise macOS tells the person "CubeamMenu is not open anymore" when one steps back for another.
         how.promptsUserIfNeeded = false
         NSWorkspace.shared.openApplication(at: helper, configuration: how) { done($1) }
     }
@@ -223,7 +223,7 @@ import ServiceManagement
     }
 
     private nonisolated static var program: String? {
-        var program = mainApp.appending(path: "Contents/MacOS/Chinni").path
+        var program = mainApp.appending(path: "Contents/MacOS/Cubeam").path
         #if DEBUG
         // A trial runs the bare binary.
         if !isBundled, FinishedDebug.play != nil || ProcessInfo.processInfo.environment["CUBEAM_SANDBOX"] != nil { program = Bundle.main.executablePath ?? program }

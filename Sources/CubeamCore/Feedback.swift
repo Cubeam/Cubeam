@@ -35,7 +35,7 @@ public struct Feedback: Sendable, Equatable {
     public var canGo: Bool { !words.isEmpty && excess == 0 }
 
     /// The same tag in every message, so that one search in Telegram finds them all, in whatever language they are.
-    public var heading: String { "#chinni \(kind.title.text)" }
+    public var heading: String { "#cubeam \(kind.title.text)" }
     public var message: String { ([heading, words] + (facts.isEmpty ? [] : [facts.joined(separator: "\n")])).joined(separator: "\n\n") }
 
     /// `blocked`: the author wants nothing more from this network, because of threats or insults.

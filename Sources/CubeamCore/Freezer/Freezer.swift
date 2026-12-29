@@ -362,12 +362,12 @@ public struct Freezer: Sendable {
 
 public extension Workspace {
     /// A visible folder of the person's own: it is backed up like any other and does not go when the app is removed.
-    /// Whoever froze something while the app was called Chinni goes on using that folder. It holds real projects, so it is never moved.
+    /// Whoever froze something while the app had another name goes on using that folder. It holds real projects, so it is never moved.
     var freezer: URL { freezers.last ?? home.appending(path: Self.freezerNames[0]) }
     /// Those that are there. Both only when somebody brought an old one back from a backup.
     var freezers: [URL] { Self.freezerNames.map { home.appending(path: $0) }.filter { FileManager.default.fileExists(atPath: $0.path) } }
     /// Today's name and the one from before. Nothing that looks for files goes into either.
-    static let freezerNames = ["Cubeam Muzlatgich", "Chinni Muzlatgich"]
+    static let freezerNames = ["Cubeam Muzlatgich", OldName.freezer]
 }
 
 /// Bytes into a share of the whole, told at most twenty times a second.

@@ -62,7 +62,7 @@ import Testing
     @Test func picturesGoAsTheBotExpects() throws {
         let bot = try String(contentsOf: URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../bot/worker.js").standardizedFileURL, encoding: .utf8)
         #expect(bot.contains("const PICTURES = \(FeedbackPicture.most);") && bot.contains("const PICTURE_BYTES = 1_500_000;") && FeedbackPicture.bytes == 1_500_000)
-        #expect(Feedback.ticket(URL(string: "https://t.me/chinni_fikr_bot?start=501_ab-C_d")!) == "501_ab-C_d" && Feedback.ticket(URL(string: "https://t.me/chinni_fikr_bot")!) == nil)
+        #expect(Feedback.ticket(URL(string: "https://t.me/cubeam_bot?start=501_ab-C_d")!) == "501_ab-C_d" && Feedback.ticket(URL(string: "https://t.me/cubeam_bot")!) == nil)
         let c = try #require(CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
         let drawn = try #require(c.makeImage()), p = try #require(FeedbackPicture(image: drawn)), form = Feedback.form([p, p], "chegara")
         #expect(form.starts(with: Data("--chegara\r\nContent-Disposition: form-data; name=\"rasm\"; filename=\"1.jpg\"\r\n".utf8)))
@@ -73,13 +73,13 @@ import Testing
     @Test func theBotKnowsEveryHeading() throws {
         for kind in Feedback.Kind.allCases {
             for language in Language.allCases {
-                let heading = "#chinni \(kind.title.text(in: language))"
-                #expect(heading.wholeMatch(of: /#chinni [^\n#·]{1,40}/) != nil, "\(heading)")
+                let heading = "#cubeam \(kind.title.text(in: language))"
+                #expect(heading.wholeMatch(of: /#cubeam [^\n#·]{1,40}/) != nil, "\(heading)")
             }
         }
         let bot = try String(contentsOf: URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../bot/worker.js").standardizedFileURL, encoding: .utf8)
         let most = try #require(bot.firstMatch(of: /const MOST = (\d+);/).flatMap { Int($0.1) })
-        #expect(bot.contains("/^#chinni [^\\n#·]{1,40}$/"))
+        #expect(bot.contains("/^#(?:cubeam|chinni) [^\\n#·]{1,40}$/"))
         let longest = Feedback(kind: .other, text: String(repeating: "a", count: Feedback.limit), facts: Feedback.facts(version: "10.10.10", section: "Dasturçi axlati", access: .unknown, flow: .init(rate: 60, pause: 10_000)))
         #expect(longest.canGo && longest.message.utf16.count <= most)
     }
@@ -99,13 +99,13 @@ import Testing
 
     @Test func opensOnlyTelegram() {
         func link(_ s: String) -> URL? { Feedback.replyLink(Data(#"{"reply":"\#(s)"}"#.utf8)) }
-        #expect(link("https://t.me/chinni_bot?start=5_ab")?.absoluteString == "https://t.me/chinni_bot?start=5_ab")
+        #expect(link("https://t.me/cubeam_bot?start=5_ab")?.absoluteString == "https://t.me/cubeam_bot?start=5_ab")
         for bad in ["http://t.me/a", "https://t.me.evil.com/a", "https://evil.com/t.me", "file:///etc/passwd", "tg://resolve?domain=a", ""] { #expect(link(bad) == nil, "\(bad)") }
         #expect(Feedback.replyLink(Data("salom".utf8)) == nil)
     }
 
     @Test func noAddressMeansNoButton() {
         #expect(Feedback.address(nil) == nil && Feedback.address("") == nil && Feedback.address("salom") == nil && Feedback.address("http://example.com") == nil)
-        #expect(Feedback.address("https://chinni-fikr.sinov.workers.dev") != nil)
+        #expect(Feedback.address("https://cubeam-fikr.sinov.workers.dev") != nil)
     }
 }

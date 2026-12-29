@@ -5,6 +5,7 @@ import SwiftUI
 @main
 enum Start {
     static func main() {
+        MainActor.assumeIsolated { MoveIn.begin() }
         LanguageChoice.apply()
         // With a mouse, macOS cuts a strip off every list for a wide scroller, and figures no longer stand under each other.
         // Whoever has asked for scrollers that always show keeps them: this only fills in what was never chosen.

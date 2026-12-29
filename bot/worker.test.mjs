@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, test } from "node:test";
 import { ABOUT, dress, NAME, UPDATES } from "./profile.mjs";
+import door from "./door/worker.js";
 import worker from "./worker.js";
 
 const env = { BOT_TOKEN: "1:t", BOT_NAME: "sinov_bot", OWNER: "77", HOOK_SECRET: "maxfiy" };
@@ -31,7 +32,7 @@ const friend = (m, from = aziz) => ({ message_id: 9, chat: { id: from.id, type: 
 const owner = (m) => ({ message_id: 10, chat: { id: 77, type: "private" }, from: { id: 77, first_name: "Egasi" }, ...m });
 
 test("feedback arrives letter for letter, and its link is answered", async () => {
-  const text = "#chinni Xato\n\nDisk xaritasi oçilmayapti + 100% <b>\n\nCubeam 0.7.1, macOS 27.3";
+  const text = "#cubeam Xato\n\nDisk xaritasi oçilmayapti + 100% <b>\n\nCubeam 0.7.1, macOS 27.3";
   const { reply } = await (await app(text)).json();
   assert.equal(calls[0].text, text);
   assert.equal(calls[0].chat_id, "77");
@@ -52,27 +53,38 @@ test("a made-up link claims nothing", async () => {
   assert.deepEqual(calls.map((c) => c.chat_id), [42]);
 });
 
+test("0.23.0 gacha nusxalar yozgan xabar ham, yangi manzilga kelgani ham boradi", async () => {
+  assert.equal((await app("#chinni Xato\n\nsalom")).status, 200);
+  const seen = [], inner = { fetch: (r) => { seen.push(r); return worker.fetch(r, env); } };
+  const r = await door.fetch(new Request("https://y.dev/fikr", { method: "POST", headers: { "cf-connecting-ip": "1.2.3.4" }, body: JSON.stringify({ text: "#cubeam Xato\n\nsalom" }) }), { BOT: inner });
+  assert.equal(r.status, 200);
+  assert.equal(seen[0].headers.get("cf-connecting-ip"), "1.2.3.4");
+  // Telegram has one way in, and that is not this one.
+  assert.equal((await door.fetch(new Request("https://y.dev/telegram", { method: "POST", body: "{}" }), { BOT: inner })).status, 404);
+  assert.equal(seen.length, 1);
+});
+
 test("only the app's own shape gets through", async () => {
-  for (const text of ["salom", "#chinni Xato", "#chinni Xato\n\n  ", "Aziz · #u42\n\nsalom", "#chinni Xato · #u42\n\nsalom", "#chinni Xato\n\n" + "a".repeat(2600), 5, null]) {
+  for (const text of ["salom", "#cubeam Xato", "#cubeam Xato\n\n  ", "Aziz · #u42\n\nsalom", "#cubeam Xato · #u42\n\nsalom", "#cubeam Xato\n\n" + "a".repeat(2600), 5, null]) {
     assert.equal((await app(text)).status, 400, String(text).slice(0, 30));
   }
   assert.equal((await post("/fikr", "{")).status, 400);
   assert.equal((await worker.fetch(new Request("https://x.dev/fikr"), env)).status, 404);
   assert.equal((await post("/", {})).status, 404);
-  assert.equal((await app("#chinni Xato\n\nsalom", {})).status, 503);
+  assert.equal((await app("#cubeam Xato\n\nsalom", {})).status, 503);
   assert.equal(calls.length, 0);
 });
 
 test("too many at once are turned away", async () => {
   const full = { limit: async () => ({ success: false }) }, free = { limit: async () => ({ success: true }) };
-  assert.equal((await app("#chinni Xato\n\nsalom", { ...env, PER_PERSON: full, ALTOGETHER: free })).status, 429);
-  assert.equal((await app("#chinni Xato\n\nsalom", { ...env, PER_PERSON: free, ALTOGETHER: full })).status, 429);
+  assert.equal((await app("#cubeam Xato\n\nsalom", { ...env, PER_PERSON: full, ALTOGETHER: free })).status, 429);
+  assert.equal((await app("#cubeam Xato\n\nsalom", { ...env, PER_PERSON: free, ALTOGETHER: full })).status, 429);
   assert.equal(calls.length, 0);
 });
 
 test("the app hears when Telegram did not take it", async () => {
   replies.sendMessage = { ok: false, error_code: 429 };
-  assert.equal((await app("#chinni Xato\n\nsalom")).status, 502);
+  assert.equal((await app("#cubeam Xato\n\nsalom")).status, 502);
 });
 
 test("only Telegram may knock on its door", async () => {
@@ -117,7 +129,7 @@ test("the author's answer goes to the person named, whatever the name holds", as
 
 test("the author is told when there is nobody to answer", async () => {
   await telegram(owner({ text: "Kimga?" }));
-  await telegram(owner({ text: "Rahmat", reply_to_message: { from: { is_bot: true }, text: "#chinni Xato\n\nyiqildi · #u42" } }));
+  await telegram(owner({ text: "Rahmat", reply_to_message: { from: { is_bot: true }, text: "#cubeam Xato\n\nyiqildi · #u42" } }));
   // The author's own words are never taken for a person's line.
   await telegram(owner({ text: "Rahmat", reply_to_message: { from: { is_bot: false }, text: "Aziz · #u42" } }));
   assert.ok(calls.length === 3 && calls.every((c) => c.chat_id === "77" && c.method === "sendMessage"));
@@ -192,7 +204,7 @@ function pretend() {
 }
 const kept = () => ({ ...env, DB: pretend() });
 const rows = (e) => e.DB.raw.prepare("SELECT * FROM messages ORDER BY rowid").all().map((r) => ({ ...r }));
-const from = (ip, body, e) => post("/fikr", { text: "#chinni Xato\n\nsalom\n\nCubeam 0.21.0, macOS 27.3", ...body }, { "cf-connecting-ip": ip }, e);
+const from = (ip, body, e) => post("/fikr", { text: "#cubeam Xato\n\nsalom\n\nCubeam 0.21.0, macOS 27.3", ...body }, { "cf-connecting-ip": ip }, e);
 const update = (body, e) => post("/telegram", body, { "x-telegram-bot-api-secret-token": env.HOOK_SECRET }, e);
 const press = (data, message_id, e, who = 77) => update({ callback_query: { id: "q", data, from: { id: who }, message: { message_id, chat: { id: who } } } }, e);
 const buttons = (c) => c.reply_markup.inline_keyboard.flat().map((b) => b.callback_data);
@@ -203,7 +215,7 @@ test("the address is kept only from versions that say so", async () => {
   await from("203.0.113.7", { notice: "1" }, e);
   await from("203.0.113.7", { notice: 1 }, e);
   assert.deepEqual(rows(e).map((r) => [r.source, r.ip, r.notice]), [["app", null, 0], ["app", null, 0], ["app", "203.0.113.7", 1]]);
-  assert.ok(rows(e).every((r) => r.text.startsWith("#chinni Xato\n\nsalom") && Date.now() - Date.parse(r.at) < 5000));
+  assert.ok(rows(e).every((r) => r.text.startsWith("#cubeam Xato\n\nsalom") && Date.now() - Date.parse(r.at) < 5000));
 });
 
 test("ordinary reading does not hold who sent it", async () => {

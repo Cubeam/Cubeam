@@ -14,6 +14,8 @@ let package = Package(
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks",
                                           // The menu bar app sits in Contents/Library/LoginItems and shares the framework.
                                           "-Xlinker", "-rpath", "-Xlinker", "@executable_path/../../../../../Frameworks"])]),
+        // Runs once after an update from 0.23.0 or older, see `MoveIn`.
+        .executableTarget(name: "MoveInHelper"),
         .testTarget(name: "CubeamCoreTests", dependencies: ["CubeamCore"]),
     ],
     swiftLanguageModes: [.v6]

@@ -104,7 +104,7 @@ let ok = false;
 // A new address takes a little while to come up.
 for (let i = 0; i < 12 && !ok; i++) {
   if (i) await wait(5000);
-  ok = await fetch(`${address}/fikr`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: "#chinni Sinov\n\nBot işlayapti. Fikrlar şu yerga keladi." }) }).then((r) => r.ok, () => false);
+  ok = await fetch(`${address}/fikr`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: "#cubeam Sinov\n\nBot işlayapti. Fikrlar şu yerga keladi." }) }).then((r) => r.ok, () => false);
 }
 if (!ok) stop(`Bot joylandi, lekin sinov xabari oʻtmadi. Manzil: ${address}`);
 say(`     ✓ Telegramga sinov xabari keldi\n\nTayyor. Shu manzilni Claudega yuboring:\n\n  ${address}\n\nU maxfiy emas, ilovada ochiq turadi. Ichida ismingiz yoki pochtangiz koʻrinsa, ayting, almashtiramiz.\n`);
