@@ -20,6 +20,8 @@ struct CubeView: NSViewRepresentable {
     let inside: InsideFacts?
     /// Instead of the cube, the days of the disk.
     let days: DaysFacts?
+    /// Instead of the cube, the folders of the disk around their own.
+    let map: OrbitFacts?
     /// The page of a new version: the cube acts out what is written there.
     let news: CubeNews?
     let hover: CubeHit?
@@ -33,6 +35,12 @@ struct CubeView: NSViewRepresentable {
     let press: @MainActor (CubeHit?) -> Void
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #if DEBUG
+    /// `CUBEAM_STILL=1`: as with "reduce motion", without touching what the person has set for the whole Mac.
+    private static let isTriedStill = ProcessInfo.processInfo.environment["CUBEAM_STILL"] != nil
+    #else
+    private static let isTriedStill = false
+    #endif
 
     func makeNSView(context: Context) -> CubeCanvas {
         let view = CubeCanvas()
@@ -43,7 +51,7 @@ struct CubeView: NSViewRepresentable {
     func updateNSView(_ view: CubeCanvas, context: Context) {
         view.press = press
         view.touch = touch
-        view.show(facts, inside: inside, days: days, news: news, hover: hover, isDark: scheme == .dark, isStill: reduceMotion)
+        view.show(facts, inside: inside, days: days, map: map, news: news, hover: hover, isDark: scheme == .dark, isStill: reduceMotion || Self.isTriedStill)
         view.paint(look: look)
         view.isCalm = isLoose
         view.isLoose = isLoose && !reduceMotion
@@ -90,10 +98,13 @@ class CubeSurface: NSView {
 
     let metal = CAMetalLayer()
     private lazy var next = NextPicture(metal)
-    private var link: CADisplayLink?, last = 0.0, wasLate = false, wasMoving = false, isQuick = true, isPaced = false, isAsking = false
+    private var link: CADisplayLink?, last = 0.0, wasLate = false, wasMoving = false, pace = Motion.moving, isPaced = false, isAsking = false, isSettled = false
     private(set) var touched = 0.0
     /// For the technical lines of a message to the author.
     static var flow = Smoothness()
+    #if DEBUG
+    static var pictures = 0, gaps: [(at: Double, long: Double)] = []
+    #endif
     private var observer: (any NSObjectProtocol)?
 
     init(isOpaque: Bool) {
@@ -112,12 +123,15 @@ class CubeSurface: NSView {
 
     /// What draws it, once there is one.
     var renderer: CubeRenderer? { nil }
-    enum Motion { case moving, breathing, still }
+    /// What only strolls does with half of the pictures.
+    enum Motion { case moving, strolling, breathing, still }
     /// Moves everything on by so many seconds.
     func advance(_ dt: Float) -> Motion { .still }
     /// Somebody touched it, or something in it changed.
     func stir() {}
     func hasLeft() { renderer?.letGo() }
+    /// The picture is made, and what lies over it can follow.
+    func hasDrawn() {}
     /// Its window lies under others, or is put away.
     func hasHidden() {}
     func hasCome() {}
@@ -145,7 +159,7 @@ class CubeSurface: NSView {
         link.isPaused = true
         link.add(to: .main, forMode: .common)
         self.link = link
-        hurry(true)
+        hurry(.moving)
         wake()
     }
 
@@ -171,23 +185,28 @@ class CubeSurface: NSView {
 
     final func wake() {
         touched = CACurrentMediaTime()
+        isSettled = false
         stir()
         guard let link, canBeSeen else { return }
-        hurry(true)
+        if pace != .strolling { hurry(.moving) }
         if link.isPaused { last = 0; link.isPaused = false }
     }
     final func sleep() { link?.isPaused = true }
 
-    private func hurry(_ on: Bool) {
-        guard on != isQuick || !isPaced else { return }
-        isQuick = on
-        link?.preferredFrameRateRange = on ? CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60) : CAFrameRateRange(minimum: Self.calm, maximum: Self.calm, preferred: Self.calm)
+    private func hurry(_ now: Motion) {
+        guard now != pace || !isPaced else { return }
+        pace = now
+        link?.preferredFrameRateRange = switch now {
+        case .moving: CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        case .strolling: CAFrameRateRange(minimum: 30, maximum: 30, preferred: 30)
+        case .breathing, .still: CAFrameRateRange(minimum: Self.calm, maximum: Self.calm, preferred: Self.calm)
+        }
     }
 
     @objc private func tick(_ link: CADisplayLink) {
         guard renderer != nil else { return sleep() }
         // macOS forgets a pace that is set before the first tick, and would go on at the full 120 of the screen.
-        if !isPaced { hurry(isQuick); isPaced = true }
+        if !isPaced { hurry(pace); isPaced = true }
         // The screen has not given the last one back yet.
         guard !isAsking else { return }
         isAsking = true
@@ -200,14 +219,23 @@ class CubeSurface: NSView {
         guard let link, !link.isPaused else { return }
         // While the words of the next page are made no picture is drawn. Whatever moves then goes on from where it was seen last, and does not leap ahead.
         // Where every picture is late the clock is kept, or all would go slower.
-        let now = CACurrentMediaTime(), late = isQuick && now - last > 0.04, dt = last == 0 || late && !wasLate ? 1 / 60 : min(0.1, now - last)
+        let now = CACurrentMediaTime(), late = pace == .moving && now - last > 0.04, dt = last == 0 || late && !wasLate ? 1 / 60 : min(0.1, now - last)
         if last > 0, wasMoving { Self.flow.add(now - last) }
+        #if DEBUG
+        if last > 0, wasMoving, now - last > 0.05 { Self.gaps.append((last, now - last)) }
+        #endif
         (last, wasLate) = (now, late)
         let motion = advance(Float(dt)), isDrawn = draw(on: picture)
         wasMoving = motion == .moving
-        // What has come to rest has to be seen at rest.
-        if motion == .still, isDrawn { return sleep() }
-        hurry(motion == .moving || !isDrawn)
+        // What has come to rest has to be seen at rest. The last picture of all may lie in the queue of the screen until another one follows, so it is made twice:
+        // where nothing moves by itself ("reduce motion") the one before it shows something else.
+        if motion == .still, isDrawn {
+            if isSettled { return sleep() }
+            isSettled = true
+            return hurry(.moving)
+        }
+        isSettled = false
+        hurry(isDrawn ? motion : .moving)
     }
 
     /// At once, and not with the next picture of the screen.
@@ -224,6 +252,10 @@ class CubeSurface: NSView {
         // One asked for before the window was pulled larger does not fit any more.
         guard let r = renderer, let picture, picture.texture.width == Int(metal.drawableSize.width), picture.texture.height == Int(metal.drawableSize.height) else { return false }
         autoreleasepool { r.draw(to: picture.texture, size: bounds.size, drawable: picture, isResizing: isResizing) }
+        #if DEBUG
+        CubeSurface.pictures += 1
+        #endif
+        hasDrawn()
         return true
     }
 
@@ -244,7 +276,9 @@ final class CubeCanvas: CubeSurface {
     static var isFree: Bool { shared?.body.dawn.isBusy != true && shared?.dawn == nil }
     #endif
     private var hasShown = false
-    private var days: DaysFacts?
+    private var days: DaysFacts?, map: OrbitFacts?
+    /// The words of the map go with its cubes.
+    private lazy var names = OrbitNames(over: metal)
 
     init() {
         super.init(isOpaque: true)
@@ -265,6 +299,7 @@ final class CubeCanvas: CubeSurface {
     private var watcher: Any?
     /// When the first bar of `CubeDawn` is heard, in seconds of uptime, and how long that is waited for.
     private var begins: Double?, latest = 0.0
+    private var roam = OrbitBody.Motion.still
     private var told: CubeDawn.Card?
     /// A click that only brings the window forward opens nothing. A test copy never comes forward, so there it has to.
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { CubeSurface.drawsWhenCovered }
@@ -411,21 +446,26 @@ final class CubeCanvas: CubeSurface {
     }
     override func hasLeft() {
         super.hasLeft()
+        renderer?.map?.letGo()
         leave()
         isPulling = false
         renderer?.body.turn.home()
         tellNames()
     }
 
-    func show(_ facts: CubeFacts, inside open: InsideFacts?, days: DaysFacts?, news: CubeNews?, hover: CubeHit?, isDark: Bool, isStill: Bool) {
+    func show(_ facts: CubeFacts, inside open: InsideFacts?, days: DaysFacts?, map: OrbitFacts?, news: CubeNews?, hover: CubeHit?, isDark: Bool, isStill: Bool) {
         guard let r = renderer else { return }
         let body = r.body, inside = r.inside
         let part = hover?.piece
         let spot: InsideFacts.Spot? = if case .spot(let s) = hover { s } else { nil }
         let app: Int? = if case .app(let path) = hover { facts.apps.first { $0.value.path == path }?.key } else { nil }
-        guard !hasShown || body.facts != facts || inside.facts != open || self.days != days || body.news !== news || body.hover != part || body.pointed != app || inside.hover != spot || r.isDark != isDark || body.isStill != isStill else { return }
+        guard !hasShown || body.facts != facts || inside.facts != open || self.days != days || self.map != map || body.news !== news || body.hover != part || body.pointed != app || inside.hover != spot || r.isDark != isDark || body.isStill != isStill else { return }
         body.facts = facts
         self.days = days
+        self.map = map
+        r.map?.body.isStill = isStill
+        if map != nil || part == .disk { r.furnishMap { [weak self] in self?.wake() } }
+        r.map?.digits.isReady = { [weak self] in self?.wake() }
         if body.news !== news {
             body.news = news
             // It does not lean towards a pointer that is somewhere among the words.
@@ -451,18 +491,33 @@ final class CubeCanvas: CubeSurface {
     private func step(_ dt: Float, snap: Bool) {
         guard let r = renderer else { return }
         // One after the other: the days come where the cube has gone, and it comes back when they have.
-        r.body.facts.isGone = days != nil || r.days.isShown && !snap
+        let hasMap = r.map?.body.isShown == true, isAway = r.body.gone == 1 && r.inside.shown == nil
+        r.body.facts.isGone = days != nil || map != nil || (r.days.isShown || hasMap) && !snap
         r.body.step(dt, snap: snap)
-        r.days.facts = r.body.gone == 1 && r.inside.shown == nil ? days : nil
+        r.days.facts = isAway && !hasMap ? days : nil
+        if let m = r.map {
+            m.body.frame = OrbitFrame(bounds.size)
+            var now = isAway && !r.days.isShown ? map : nil
+            if case .thing(let id) = r.inside.hover { now?.hover = id }
+            m.body.facts = now
+            roam = m.body.step(Double(dt), snap: snap)
+        }
         r.days.step(dt, snap: snap)
         let root = r.body.root, at = r.inside.shown.map { r.body[$0.from].at } ?? .zero, p = root * SIMD4(at, 1)
         r.inside.size = bounds.size
         r.inside.step(dt, home: .init(p: [p.x, p.y, p.z], q: r.body.pose, size: 0.5), snap: snap)
         if snap, r.body.gone == 1, r.days.facts == nil { r.days.facts = days; r.days.step(dt, snap: true) }
+        if snap, r.body.gone == 1, let m = r.map, m.body.facts == nil { m.body.facts = map; roam = m.body.step(Double(dt), snap: true) }
     }
 
     func point(at p: CGPoint?) -> CubeHit? {
         guard let r = renderer else { return nil }
+        if let m = r.map?.body, m.isShown {
+            let mid = m.frame.middle
+            m.pointer = p.map { [min(1, max(-1, $0.x / mid.x - 1)), min(1, max(-1, $0.y / bounds.height * 2 - 1))] } ?? .zero
+            wake()
+            return p.flatMap(m.hit).map { switch $0 { case .thing(let id): .spot(.thing(id)); case .middle: .spot(.thing(OrbitFacts.middle)) } }
+        }
         guard let p, bounds.width > 0 else {
             r.body.pointer = .zero
             wake()
@@ -477,12 +532,19 @@ final class CubeCanvas: CubeSurface {
     }
 
     override func stir() { renderer?.body.isAsleep = false }
+    override func hasDrawn() {
+        guard let r = renderer, r.map?.body.isShown == true else { return names.hide() }
+        names.show(r.map?.names ?? [], of: r.map?.body, lit: r.map?.body.lit, isDark: r.isDark, scale: metal.contentsScale)
+    }
+    /// Where the cubes from which on the map holds things together begin in the order of sizes.
+    static var gathered: Int? { shared?.map?.body.gathered?.from }
     override func advance(_ dt: Float) -> Motion {
         guard let body = renderer?.body, let inside = renderer?.inside, let days = renderer?.days else { return .still }
         // Two short steps instead of a long one, so that what falls does not fall through.
         for _ in 0..<2 { step(dt / 2, snap: body.isStill) }
         if body.dawn.isBusy, let r = renderer { follow(Double(dt), r) } else if DawnCall.shared.isAsked, isAtRest, let kit = DawnCall.shared.take() { begin(kit) }
         tellNames()
+        if renderer?.map?.body.isShown == true { return switch roam { case .quick: .moving; case .slow: .strolling; case .still: .still } }
         if body.dawn.isBusy || DawnCall.shared.isAsked { return .moving }
         // The days stand still: only the cube breathes.
         if days.isShown { return days.isResting ? .still : .moving }

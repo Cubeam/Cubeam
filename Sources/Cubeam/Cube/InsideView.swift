@@ -22,6 +22,8 @@ struct InsideView: View {
                 FlatListView(part: part, stage: stage, touch: touch, at: at).transition(.opacity)
             } else if let list {
                 InsideList(part: part, list: list, at: at).transition(.opacity)
+            } else if hasMap(stage, list) {
+                OrbitPage(touch: touch, at: at, keyed: keyed).transition(.opacity)
             } else if let facts = app.insideFacts {
                 names(facts, stage)
                     .opacity(stage == .asking ? 0 : 1)
@@ -29,10 +31,12 @@ struct InsideView: View {
                     .accessibilityHidden(stage == .asking)
                     .transition(.opacity)
             }
-            InsideTitle(part: part, stage: stage, list: list, spot: list == nil ? touch.spot ?? (part == .disk ? app.map.picked.map { .layer($0.id) } : nil) : nil) { showsFailures = true }
-                .frame(width: min(620, at.size.width - 360))
-                .position(x: at.middle, y: at.title)
-            InsideFoot(part: part, stage: stage, list: list, at: at, look: { look(list) }) { press(list) }
+            if !hasMap(stage, list) {
+                InsideTitle(part: part, stage: stage, list: list, spot: list == nil ? touch.spot : nil) { showsFailures = true }
+                    .frame(width: min(620, at.size.width - 360))
+                    .position(x: at.middle, y: at.title)
+                InsideFoot(part: part, stage: stage, list: list, at: at, look: { look(list) }) { press(list) }
+            }
             corners(stage, list)
         }
         .environment(\.isByTheCube, true)
@@ -41,8 +45,9 @@ struct InsideView: View {
         .focusable(list == nil)
         .focusEffectDisabled()
         .focused($hasKeys)
-        .onKeyPress(keys: [.downArrow, .rightArrow], phases: [.down, .repeat]) { _ in walk(1) }
-        .onKeyPress(keys: [.upArrow, .leftArrow], phases: [.down, .repeat]) { _ in walk(-1) }
+        // The page hears the keys before a field in it does.
+        .onKeyPress(keys: [.downArrow, .rightArrow], phases: [.down, .repeat]) { touch.isFinding && $0.key == .rightArrow ? .ignored : walk(1) }
+        .onKeyPress(keys: [.upArrow, .leftArrow], phases: [.down, .repeat]) { touch.isFinding && $0.key == .leftArrow ? .ignored : walk(-1) }
         .onKeyPress(.space) { tick() }
         .onKeyPress(.return) {
             guard list == nil, let spot = keyed else { return .ignored }
@@ -51,11 +56,12 @@ struct InsideView: View {
         }
         .onKeyPress(.escape) {
             // What stands out of the cube goes first.
-            if touch.key != nil, app.map.picked == nil { touch.key = nil } else { app.goBack() }
+            if touch.isFinding { touch.isFinding = false } else if touch.key != nil, app.map.picked == nil { touch.key = nil } else { app.goBack() }
             return .handled
         }
         .onAppear { hasKeys = true }
         .onChange(of: list) { if list == nil { hasKeys = true } }
+        .onChange(of: touch.isFinding) { if !touch.isFinding { hasKeys = true } }
         .sheet(isPresented: Binding(get: { plan != nil }, set: { if !$0 { plan = nil } })) {
             // It stays about the list it came up on.
             PlanSheet(section: part.section ?? .junk, rows: plan?.rows ?? [], isAsking: plan?.isAsking ?? false) { items in plan = nil; app.clean(part, items) } cancel: { plan = nil }.presentationBackground(.dialog)
@@ -80,7 +86,8 @@ struct InsideView: View {
             // `CUBEAM_HOVER=Library` holds the mouse over that name.
             if stage == .found, let word = env["CUBEAM_HOVER"] {
                 try? await Task.sleep(for: .seconds(2))
-                if let facts = app.insideFacts, let spot = app.names(part, facts).first(where: { $0.value.title == word })?.key { touch.name(.spot(spot), true) }
+                if part == .disk { if let thing = app.mapRows.first(where: { MapText.name($0) == word }) { touch.name(.spot(.thing(thing.id)), true) } }
+                else if let facts = app.insideFacts, let spot = app.names(part, facts).first(where: { $0.value.title == word })?.key { touch.name(.spot(spot), true) }
             }
             guard let word = env["CUBEAM_CONFIRM"], stage == .found, env["CUBEAM_WALK"]?.hasPrefix("home") != true else { return }
             try? await Task.sleep(for: .seconds(2))
@@ -97,23 +104,25 @@ struct InsideView: View {
     }
     private func look(_ list: InsideModel.List?, isAsking: Bool = false) { plan = (isAsking, app.planned(app.going(part, in: list))) }
 
+    /// The folders of the disk stand around their own, and have words and a list of their own.
+    private func hasMap(_ stage: CubeStage, _ list: InsideModel.List?) -> Bool { part == .disk && stage == .found && list == nil && !app.map.isEmpty }
+
     // MARK: Names
 
     private func names(_ facts: InsideFacts, _ stage: CubeStage) -> some View {
         let words = app.names(part, facts), all = InsideBody.labels(facts, size: at.size)
         return ZStack {
             ForEach(all.filter { words[$0.spot] != nil }, id: \.spot) { l in
-                InsideName(words: words[l.spot]!, side: l.side, isLit: touch.spot == l.spot || words[l.spot]?.isPicked == true, isKeyed: keyed == l.spot && hasKeys, isOpen: stage == .found, room: room(l),
-                           open: { app.open(l.spot) }, tick: { tick(l.spot) }, hover: { touch.name(.spot(l.spot), $0) }, menu: { menu(l.spot) })
+                InsideName(words: words[l.spot]!, side: l.side, isLit: touch.spot == l.spot, isKeyed: keyed == l.spot && hasKeys, isOpen: stage == .found, room: room(l),
+                           open: { app.open(l.spot) }, tick: { tick(l.spot) }, hover: { touch.name(.spot(l.spot), $0) })
                     .position(l.at)
             }
             // Without reasons the cube is whole, and one line under it says why.
-            if facts.parts.isEmpty, facts.layers.isEmpty, stage == .found || stage == .start || stage == .scanning, let word = alone(stage) {
+            if facts.parts.isEmpty, stage == .found || stage == .start || stage == .scanning, let word = alone(stage) {
                 Text(word).font(.ui(.body, .medium)).foregroundStyle(CubeInk.strong).position(x: at.middle, y: InsideBody.foot(facts, size: at.size) + 22)
             }
         }
-        // They come when the pieces have found their places, and with every new folder again.
-        .id(facts.depth)
+        // They come when the pieces have found their places.
         .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.3).delay(0.35)), removal: .opacity.animation(.easeIn(duration: 0.1))))
     }
     /// How much room there is between a name and the edge of the window.
@@ -121,12 +130,6 @@ struct InsideView: View {
         switch l.side { case .left: l.at.x - 16; case .right: at.size.width - l.at.x - 16; default: 260 }
     }
     private func alone(_ stage: CubeStage) -> String? { stage == .found && part != .disk && part != .ice && !app.isBare(part) ? part.section?.rowTitle : nil }
-
-    @ViewBuilder private func menu(_ spot: InsideFacts.Spot) -> some View {
-        if case .layer(let id) = spot, let thing = app.map.layers.first(where: { $0.id == id })?.thing, !thing.paths.isEmpty {
-            Button(MapText.reveal) { thing.reveal() }
-        }
-    }
 
     // MARK: Corners
 
@@ -143,22 +146,26 @@ struct InsideView: View {
         }
     }
     private var hasList: Bool {
-        switch part { case .disk: !app.map.isEmpty; case .ice: app.freezer.projects?.isEmpty == false; default: app.lists(part).contains { !app[$0].items.isEmpty } }
+        switch part { case .disk: false; case .ice: app.freezer.projects?.isEmpty == false; default: app.lists(part).contains { !app[$0].items.isEmpty } }
     }
 
     // MARK: Keys
 
     private var keyed: InsideFacts.Spot? { if case .spot(let s) = touch.key { s } else { nil } }
     private func walk(_ step: Int) -> KeyPress.Result {
-        guard app.stage(part) == .found, app.inside.list == nil, let facts = app.insideFacts else { return .ignored }
-        let words = app.names(part, facts), all = InsideBody.labels(facts, size: at.size).map(\.spot).filter { words[$0] != nil }
+        guard app.stage(part) == .found, app.inside.list == nil else { return .ignored }
+        let all: [InsideFacts.Spot]
+        if part == .disk { all = app.mapRows.map { .thing($0.id) } } else if let facts = app.insideFacts {
+            let words = app.names(part, facts)
+            all = InsideBody.labels(facts, size: at.size).map(\.spot).filter { words[$0] != nil }
+        } else { all = [] }
         guard !all.isEmpty else { return .ignored }
         let now = keyed.flatMap(all.firstIndex)
         touch.key = .spot(now.map { all[($0 + step + all.count) % all.count] } ?? (step > 0 ? all[0] : all[all.count - 1]))
         return .handled
     }
     private func tick() -> KeyPress.Result {
-        guard app.inside.list == nil, let spot = keyed else { return .ignored }
+        guard app.inside.list == nil, !touch.isFinding, let spot = keyed else { return .ignored }
         tick(spot)
         return .handled
     }
@@ -185,12 +192,6 @@ struct InsideName: View {
         let title: String, figure: String
         /// nil where there is nothing to tick.
         let tick: TickState?
-        /// On the disk the figure stands beside the name.
-        var isInLine = false
-        /// On the disk a small arrow tells what can be opened from what is one thing.
-        var leads = false
-        /// It stands out of the cube, or another one does.
-        var isPicked = false, isFaint = false
     }
     let words: Words
     let side: InsideBody.Label.Side
@@ -199,13 +200,7 @@ struct InsideName: View {
     let isOpen: Bool
     let room: CGFloat
     let open: () -> Void, tick: () -> Void, hover: (Bool) -> Void
-    let menu: AnyView
     @Environment(\.colorScheme) private var scheme
-
-    init(words: Words, side: InsideBody.Label.Side, isLit: Bool, isKeyed: Bool, isOpen: Bool, room: CGFloat, open: @escaping () -> Void, tick: @escaping () -> Void, hover: @escaping (Bool) -> Void, @ViewBuilder menu: () -> some View) {
-        (self.words, self.side, self.isLit, self.isKeyed, self.isOpen, self.room) = (words, side, isLit, isKeyed, isOpen, room)
-        (self.open, self.tick, self.hover, self.menu) = (open, tick, hover, AnyView(menu()))
-    }
 
     var body: some View {
         Color.clear.frame(width: 0, height: 0).overlay(alignment: alignment) {
@@ -226,30 +221,24 @@ struct InsideName: View {
 
     private var name: some View {
         Button(action: open) {
-            let layout = words.isInLine ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 7)) : AnyLayout(VStackLayout(alignment: text, spacing: 1))
-            layout {
+            VStack(alignment: text, spacing: 1) {
                 Text(words.title).font(.ui(.body, .medium)).lineLimit(1).truncationMode(.middle).frame(maxWidth: max(80, room - 60), alignment: Alignment(horizontal: text, vertical: .center)).fixedSize()
                     .foregroundStyle(side == .upon ? AnyShapeStyle(Color([0.03, 0.10, 0.28])) : isLit ? AnyShapeStyle(CubeInk.mark) : AnyShapeStyle(CubeInk.strong))
-                if words.isInLine, words.leads { Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).foregroundStyle(isLit ? AnyShapeStyle(CubeInk.mark) : AnyShapeStyle(CubeInk.soft)).padding(.leading, -2).accessibilityHidden(true) }
                 Text(words.figure).font(.ui(.note, digits: true)).contentTransition(.numericText())
                     .foregroundStyle(side == .upon ? AnyShapeStyle(Color([0.03, 0.10, 0.28])) : isLit ? AnyShapeStyle(CubeInk.strong) : AnyShapeStyle(CubeInk.soft))
             }
-            .padding(.vertical, words.isInLine ? 4 : 6)
+            .padding(.vertical, 6)
             .padding(.horizontal, 4)
             .contentShape(Rectangle())
             // Wider than the words, and still nothing moves when it comes.
-            .background { RoundedRectangle(cornerRadius: words.isInLine ? 13 : 10, style: .continuous).fill(scheme == .dark ? Color.white.opacity(0.20) : .white.opacity(0.70)).padding(.horizontal, -6).opacity(isLit && side != .upon ? 1 : 0) }
+            .background { RoundedRectangle(cornerRadius: 10, style: .continuous).fill(scheme == .dark ? Color.white.opacity(0.20) : .white.opacity(0.70)).padding(.horizontal, -6).opacity(isLit && side != .upon ? 1 : 0) }
         }
         .buttonStyle(.plain)
         .allowsHitTesting(isOpen)
         .focusable(false)
-        .contextMenu { menu }
-        .opacity(words.isFaint && !isLit ? 0.5 : 1)
         .animation(.easeOut(duration: 0.18), value: isLit)
-        .animation(.easeOut(duration: 0.22), value: words.isFaint)
         .accessibilityLabel(words.title)
         .accessibilityValue(words.figure)
-        .accessibilityAddTraits(words.isPicked ? .isSelected : [])
     }
     @ViewBuilder private var box: some View {
         if let state = words.tick {
@@ -304,7 +293,7 @@ private struct InsideTitle: View {
     var body: some View {
         let m = app.main(part)
         VStack(spacing: 5) {
-            CubeFigure(title(m)).animation(.snappy(duration: 0.3), value: app.goingSize(part, in: nil)).animation(.snappy(duration: 0.2), value: pointed?.id)
+            CubeFigure(title(m)).animation(.snappy(duration: 0.3), value: app.goingSize(part, in: nil))
             under(m)
                 .font(.ui(.body))
                 .foregroundStyle(CubeInk.soft)
@@ -313,12 +302,6 @@ private struct InsideTitle: View {
                 // Always there, so that nothing moves when the line has nothing to say.
                 .frame(height: 20)
         }
-    }
-
-    /// The piece of the disk under the mouse. While it is there the page is about it.
-    private var pointed: Layer? {
-        guard part == .disk, stage == .found, list == nil, case .layer(let id) = spot else { return nil }
-        return app.map.layers.first { $0.id == id }
     }
 
     private func title(_ m: SectionModel) -> String {
@@ -340,11 +323,7 @@ private struct InsideTitle: View {
     }
 
     private func found() -> String {
-        if part == .disk {
-            if let pointed, !pointed.isFree { return Format.size(pointed.size) }
-            if app.map.isAtTop { return app.map.layers.first(where: \.isFree).map { tr("\(Format.size($0.size)) böş") } ?? MapText.disk }
-            return app.map.focus.map { Format.size($0.size) } ?? ""
-        }
+        if part == .disk { return MapText.disk }
         if app.isRefused(part) { return tr("Körişga ruxsat yöq") }
         if app.isBare(part) { return tr("Katta fayllar aniqlanmadi") }
         let on = app.goingSize(part, in: nil), all = app.shelves(part).reduce(0) { $0 + $1.size }
@@ -367,7 +346,6 @@ private struct InsideTitle: View {
                 HStack(spacing: 12) {
                     // Its name is in the title already.
                     if m.notice != nil || !app.isBare(part) { Text(m.notice?.text ?? whole) }
-                    if part == .disk { if app.map.isStale { Text(MapText.stale) } }
                     if m.notice == nil || m.phase == .results {
                         CubeLooked(isLooking: app.isLooking(m.section), at: part == .disk || part == .ice ? nil : m.readAt, canAsk: hasLeft || app.isBare(part)) { app.rescan(part) }
                     }
@@ -392,9 +370,7 @@ private struct InsideTitle: View {
     private var whole: String {
         let section = part.section?.rowTitle ?? ""
         switch part {
-        case .disk:
-            guard let root = app.map.path.first else { return section }
-            return app.map.isAtTop ? tr("\(section), jami \(Format.size(root.size))") : app.map.focus.map { MapText.name($0) + ", " + MapText.share(Double($0.size) / Double(max(1, root.size))) } ?? section
+        case .disk: return section
         case .ice:
             let count = app.shelves(.ice).reduce(0) { $0 + $1.count }
             return count > 0 ? tr("\(count) ta eski loyiha aniqlandi") : app.freezer.projects == nil ? tr("Uzoq vaqt oçilmagan loyihalar aniqlanadi") : tr("5 MB dan katta loyiha papkalari tekşirildi")
@@ -410,7 +386,6 @@ private struct InsideTitle: View {
         let section = part.section?.rowTitle ?? "", all = app.shelves(part)
         switch list {
         case .all:
-            if part == .disk { return (app.map.isAtTop ? section : app.map.focus.map(MapText.name) ?? section) + ", " + Format.size((app.map.focus?.size ?? 0) - (app.map.isAtTop ? app.map.layers.first(where: \.isFree)?.size ?? 0 : 0)) }
             if let missed = app.lists(part).lazy.compactMap({ app[$0].missed }).first { return tr("“\(missed)” içida keraksiz fayllar aniqlanmadi") }
             return section + ", " + Format.size(app.whole(part))
         case .reason(let r): return r.why.text + ", " + Format.size(all.first { $0.id == r }?.size ?? 0)
@@ -491,10 +466,7 @@ private struct InsideFoot: View {
     }
 
     @ViewBuilder private func found(_ m: SectionModel) -> some View {
-        if part == .disk {
-            if list == nil, let thing = app.map.picked, !thing.paths.isEmpty { Button(MapText.reveal) { thing.reveal() }.keyboardShortcut("r", modifiers: [.command, .shift]) }
-            else if app.map.isStale, list == nil { Button(tr("Qayta tekşiriş")) { app.scan(.map) } }
-        }
+        if part == .disk { EmptyView() }
         else if list == .ice { EmptyView() }
         else if app.isRefused(part) { Button(tr("Ruxsat beriş")) { AccessNote.openSettings() } }
         else if part == .ice, app.freezer.projects == nil { Button(tr("Tekşiriş")) { app.scan(.freezer) }.keyboardShortcut(.defaultAction).disabled(app.isLooking(.freezer)) }
@@ -544,19 +516,7 @@ private struct InsideFoot: View {
 
     /// One thing more that can be done from here.
     @ViewBuilder private func hint(_ m: SectionModel) -> some View {
-        if part == .disk {
-            let thing = app.map.picked ?? app.map.focus, cleaner = app.map.isAtTop && app.map.picked == nil ? nil : thing.flatMap { MapModel.cleaner(of: $0, in: app.workspace) }
-            if let c = cleaner, c.isAll || thing.flatMap(MapText.about) == nil && c.size >= 100_000_000 {
-                Button(c.isAll ? MapText.cleanIn(c.section.title) : MapText.cleanIn(c.section.title, part: c.size)) { app.open(c.section, at: c.path) }.buttonStyle(CubeLinkStyle())
-            } else if let picked = app.map.picked {
-                if let word = MapText.about(picked) { Text(word) }
-            } else if app.map.isAtTop {
-                VStack(spacing: 7) {
-                    if let finder = app.map.finder, let more = app.map.finderMore { Text(MapText.finder(finder, more: more)) }
-                    if app.asksForAccess, (app.map.map?.closed ?? 0) > 0 { Button(MapText.closed) { AccessNote.openSettings() }.buttonStyle(CubeLinkStyle()) }
-                    else if !app.map.snapshots.isEmpty { SnapshotsLink() }
-                }
-            }
+        if part == .disk { EmptyView()
         } else if part == .ice, let need {
             Text(tr("Muzlatiş uçun \(Format.size(need)) böş joy kerak. Nusxa asli öçirilmasdan oldin yoziladi"))
         } else if app.isBare(part), !app.hasCopies {

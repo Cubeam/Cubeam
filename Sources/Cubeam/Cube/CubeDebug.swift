@@ -415,12 +415,12 @@ import simd
         print(wrong == 0 ? "dawn: right" : "dawn: \(wrong) wrong"); fflush(stdout)
     }
 
-    private static func tell(_ all: [Double]) -> String {
+    static func tell(_ all: [Double]) -> String {
         let s = all.sorted()
         guard !s.isEmpty else { return "-" }
         return String(format: "%d pictures, half under %.2f ms, 99 of 100 under %.2f ms, longest %.2f ms", s.count, s[s.count / 2] * 1000, s[s.count * 99 / 100] * 1000, s[s.count - 1] * 1000)
     }
-    private static func facts(isClean: Bool) -> CubeFacts {
+    static func facts(isClean: Bool) -> CubeFacts {
         var f = CubeFacts()
         (f.full, f.isChecked) = (0.78, true)
         guard !isClean else { return f }
@@ -428,7 +428,7 @@ import simd
         f.holding = CubeFacts.greeting.holding
         return f
     }
-    private static func save(_ t: MTLTexture, _ url: URL) {
+    static func save(_ t: MTLTexture, _ url: URL) {
         let row = t.width * 4
         var bytes = [UInt8](repeating: 0, count: row * t.height)
         t.getBytes(&bytes, bytesPerRow: row, from: MTLRegionMake2D(0, 0, t.width, t.height), mipmapLevel: 0)

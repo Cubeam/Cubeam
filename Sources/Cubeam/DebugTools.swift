@@ -16,6 +16,8 @@ import SwiftUI
         if args.contains("--inside") { measureInside() }
         if args.contains("--names") { nameDisk() }
         if let i = args.firstIndex(of: "--cube"), args.count > i + 1 { CubeDebug.draw(to: URL(filePath: args[i + 1]), args.dropFirst(i + 2).map { $0 }) }
+        if let i = args.firstIndex(of: "--orbit-film"), args.count > i + 1 { OrbitFilm.run(URL(filePath: args[i + 1]), args.dropFirst(i + 2).map { $0 }) }
+        if let i = args.firstIndex(of: "--orbits"), args.count > i + 2 { OrbitDebug.run(URL(filePath: args[i + 1]), URL(filePath: args[i + 2]), args.dropFirst(i + 3).map { $0 }) }
         if let i = args.firstIndex(of: "--ask"), args.count > i + 2 { ask(Array(args[(i + 2)...]), into: URL(filePath: args[i + 1])) }
     }
 
@@ -31,12 +33,6 @@ import SwiftUI
             (f.hasRest, f.hasIce, f.isWhole) = (hasRest && n + (hasIce ? 1 : 0) > 0, hasIce, w.prefix(n).allSatisfy { $0 == 0 })
             all.append(("\(n) of \(w)\(hasRest ? " and the rest" : "")\(hasIce ? " beside ice" : "")", f))
         } } } }
-        for n in 1...8 { for skew in [0, 0.5, 2.0] {
-            let raw = (1...n).map { pow(Float($0), -Float(skew)) } + [0.2], sum = raw.reduce(0, +)
-            var f = InsideFacts(from: .disk)
-            f.layers = raw.enumerated().map { .init(id: $0, share: $1 / sum, isFree: $0 == n) }
-            all.append(("\(n) layers, \(skew)", f))
-        } }
         var bare = InsideFacts(from: .large)
         bare.isBare = true
         all.append(("nothing in it", bare))
@@ -52,59 +48,29 @@ import SwiftUI
             let l = pillar(true), r = pillar(false)
             if !l.isNull || !r.isNull { check(abs(l.minY - r.minY) < 0.7 && abs(l.maxY - r.maxY) < 0.7 && abs(l.width - r.width) < 0.7, "the sides differ: \(l) \(r)") }
             let labels = InsideBody.labels(facts, size: size), left = labels.filter { $0.side == .left }, right = labels.filter { $0.side == .right }
-            for a in left where facts.layers.isEmpty && facts.parts.count != 1 {
+            for a in left where facts.parts.count != 1 {
                 check(right.contains { abs($0.at.y - a.at.y) < 0.7 && abs((middle - a.at.x) - ($0.at.x - middle)) < 0.7 }, "a name at the left has none across from it")
             }
             for side in [left, right] {
                 let ys = side.map(\.at.y).sorted()
-                for (a, b) in zip(ys, ys.dropFirst()) { check(b - a >= (facts.layers.isEmpty ? 44 : 26.9), "names \(b - a) apart") }
+                for (a, b) in zip(ys, ys.dropFirst()) { check(b - a >= 44, "names \(b - a) apart") }
             }
             for n in labels {
-                let half: CGFloat = facts.layers.isEmpty ? 20 : 12, top = n.side == .above ? n.at.y - 2 * half : n.side == .below ? n.at.y : n.at.y - half, low = n.side == .above ? n.at.y : n.side == .below ? n.at.y + 2 * half : n.at.y + half
+                let half: CGFloat = 20, top = n.side == .above ? n.at.y - 2 * half : n.side == .below ? n.at.y : n.at.y - half, low = n.side == .above ? n.at.y : n.side == .below ? n.at.y + 2 * half : n.at.y + half
                 check(top > at.title + 40 && low < at.line - 12, "a name from \(top) to \(low) meets the words above or below")
                 // The longest name in three languages, with its tick.
                 check(n.side == .left ? n.at.x > 210 : n.side == .right ? size.width - n.at.x > 210 : true, "no room for a long name beside the cube")
             }
         } }
-        for size in sizes { wrong += measurePicks(all.map(\.1).filter { !$0.layers.isEmpty }, size) + measureLone(size) }
+        for size in sizes { wrong += measureLone(size) }
         // The first page and the page of the disk say one and the same free room, however long ago the disk was read.
         let map = MapModel()
         map.show(MapDemo.make())
         map.free = 78_000_000_000
-        if map.layers.first(where: \.isFree)?.size != 78_000_000_000 { wrong.append("the disk says another free room than the first page") }
+        if map.room != 78_000_000_000 { wrong.append("the disk says another free room than the first page") }
         wrong += measureUpdate(sizes)
         print(wrong.isEmpty ? "even: \(count) cubes" : wrong.prefix(40).joined(separator: "\n") + "\n\(wrong.count) wrong")
         exit(wrong.isEmpty ? 0 : 1)
-    }
-
-    /// A layer that comes out of the cube: the same at the left and at the right, clear of the names, which do not move, and of the words above and below.
-    private static func measurePicks(_ all: [InsideFacts], _ size: CGSize) -> [String] {
-        var wrong: [String] = []
-        let at = CubeLayout(size), camera = CubeCamera(size: size)
-        for facts in all {
-            let labels = InsideBody.labels(facts, size: size)
-            for l in facts.layers where !l.isFree {
-            func check(_ isRight: Bool, _ word: String) { if !isRight { wrong.append("\(Int(size.width))x\(Int(size.height)), layer \(l.id) of \(facts.layers.count) out: \(word)") } }
-            var out = facts
-            out.picked = l.id
-            let body = InsideBody.rest(out, size: size)
-            guard let s = body.stands.first(where: { $0.spot == .layer(l.id) }) else { check(false, "is not there"); continue }
-            let r = body.reach(s, in: camera)
-            check(body.isResting, "is not at rest")
-            check(s.pull == 1 && body.stands.allSatisfy { $0.pale == ($0.spot == s.spot ? 0 : 1) }, "the others are not pale")
-            check(abs(r.midX - size.width / 2) < 0.7, "it stands \(r.midX - size.width / 2) from the middle")
-            // Only the first one: the names are reckoned without what stands out.
-            if l.id == facts.layers[0].id { check(labels == InsideBody.labels(out, size: size), "the names moved") }
-            // Names keep clear of its corners, each at its own height.
-            let half = CGFloat(s.top.half.y * body.place.size / camera.step)
-            for n in labels {
-                let edge = body.edge(s, isLeft: n.side == .left, in: camera), room = n.side == .left ? edge.x - n.at.x : n.at.x - edge.x
-                check(abs(n.at.y - edge.y) > half + 12 || room > 8, "it comes to \(room) of a name")
-            }
-            check(r.minY > at.title + 40 && r.maxY < at.line - 12, "from \(r.minY) to \(r.maxY) it meets the words above or below")
-            }
-        }
-        return wrong
     }
 
     /// One piece alone beside its list: as wide as it should be, in its place, the same at both sides, and clear of the list.
@@ -455,7 +421,8 @@ import SwiftUI
         guard let walk = env["CUBEAM_WALK"]?.split(separator: ":"), let section = walk.first.flatMap({ $0 == "welcome" ? .home : Section(rawValue: String($0)) }) else { return }
         if let look = env["CUBEAM_LOOK"] { NSApp.appearance = NSAppearance(named: look == "dark" ? .darkAqua : .aqua) }
         // Stays behind the person's own windows while pictures are taken.
-        let window = NSApp.windows.first { $0.canBecomeMain }
+        // In a copy with an id of its own nobody has put it on the screen yet: such a one cannot become main, and nothing on it moves.
+        let window = NSApp.windows.first { $0.canBecomeMain } ?? NSApp.windows.first { $0.styleMask.contains(.titled) }
         window?.orderBack(nil)
         if let size = env["CUBEAM_SIZE"]?.split(separator: "x").compactMap({ Double($0) }), size.count == 2 { window?.setContentSize(NSSize(width: size[0], height: size[1])) }
         // A picture without anything lit up under the person's own pointer.
@@ -609,7 +576,7 @@ import SwiftUI
         guard let step = env["CUBEAM_FEEDBACK"] else { return }
         model.showFeedback()
         guard step != "open" else { return }
-        f.text = env["CUBEAM_SAYS"] ?? "Disk xaritasida papkani bosdim, lekin içi oçilmadi. Ikkinçi marta bosganimda oçildi."
+        f.text = env["CUBEAM_SAYS"] ?? "Disk orbitasida papkani bosdim, lekin içi oçilmadi. Ikkinçi marta bosganimda oçildi."
         if step == "bare" { f.hasFacts = false; f.kind = .idea }
         if step == "long" { f.text = String(repeating: f.text + " ", count: 30) }
         if step == "shoot" {
@@ -666,10 +633,21 @@ import SwiftUI
         if let first = f.frozen.first { model.thaw(first) }
     }
 
-    /// `map:demo` shows a made-up disk, `map:results` reads the real or pretend one. `CUBEAM_OPEN=Projects/dokon` walks into folders,
+    static func demoMap() -> DiskMap { MapDemo.make() }
+    /// What the sections would have found on the made-up disk.
+    static func demoSpare() -> [(section: Section, items: [CleanItem])] {
+        let all: [(Section, String, Double)] = [(.developer, "Library/Developer/Xcode/DerivedData", 24), (.junk, "Library/Caches/Google/Chrome", 2.2), (.agents, "Projects/dokon/worktrees", 34), (.developer, "Projects/dokon/node_modules", 2.1)]
+        return all.map { section, path, gb in
+            (section, [CleanItem(url: URL(filePath: "/Users/home/" + path), kind: .junk, name: path, group: "", size: Int64(gb * 1e9), verdict: .safe)])
+        }
+    }
+    /// `map:demo` shows a made-up disk, `map:file` the one that `CUBEAM_DISK=<file>` tells of, `map:results` reads the real or pretend one. `CUBEAM_OPEN=Projects/dokon` walks into folders, and `+` into the cube of the small ones.
+    /// `CUBEAM_SPARE=1` says on the made-up disk what can be freed, `CUBEAM_SPARE=show` opens that.
     private static func driveMap(_ model: AppModel, step: String, _ env: [String: String]) async {
-        if step == "demo" {
-            model.map.show(MapDemo.make())
+        let told = step == "file" ? env["CUBEAM_DISK"].flatMap { MapDemo.read(URL(filePath: $0)) } : nil
+        if step == "file", told == nil { return print("CUBEAM_DISK names no such file") }
+        if let map = step == "demo" ? MapDemo.make() : told {
+            model.map.show(map)
             model[.map].phase = .results
         } else {
             model.scan(.map)
@@ -677,22 +655,34 @@ import SwiftUI
             while model[.map].phase == .scanning { try? await Task.sleep(for: .milliseconds(50)) }
         }
         if step == "demo" || env["CUBEAM_TIMES"] != nil { model.disk = DiskSpace(total: 994_000_000_000, free: 78_000_000_000) }
+        if let free = told?.root.children.first(where: { $0.kind == .free })?.size { model.disk = DiskSpace(total: 994_000_000_000, free: free) }
+        // What Finder counts on the real disk of this Mac does not belong to the one of the file.
+        if told != nil { try? await Task.sleep(for: .seconds(1)); model.map.look(at: [], held: 0, finder: nil) }
+        if let spare = env["CUBEAM_SPARE"] {
+            try? await Task.sleep(for: .seconds(0.5))
+            // The sections themselves hold it, so that it stays when somebody comes back to the page.
+            if step == "demo" {
+                for (section, found) in Dictionary(grouping: demoSpare(), by: \.section) { model[section].show(found.flatMap(\.items)); model[section].phase = .results }
+                model.countSpare()
+            }
+            if spare == "show" { try? await Task.sleep(for: .seconds(1)); model.map.showSpare() }
+        }
         for name in (env["CUBEAM_OPEN"] ?? "").split(separator: "/") {
             try? await Task.sleep(for: .seconds(1.4))
+            if name == "+" { if let first = CubeCanvas.gathered { model.map.gather(from: first) }; continue }
+            // `-` goes up again, `=` opens what can be freed, `.` only waits.
+            if name == "-" { model.map.climb(); continue }
+            if name == "=" { model.map.showSpare(); continue }
+            if name == "." { continue }
             guard let next = model.map.things.first(where: { MapText.name($0) == name }) else { break }
             model.map.press(next)
         }
         openList(model, env)
         await pretendSnapshots(model, env)
-        // `CUBEAM_PICKS=1` lets everything on the page come out in turn, and tells how evenly the cube moved.
-        if env["CUBEAM_PICKS"] != nil {
-            try? await Task.sleep(for: .seconds(2))
-            CubeSurface.flow = Smoothness()
-            for thing in model.map.things.filter({ !$0.canOpen }) + model.map.things.filter({ !$0.canOpen }) { model.map.press(thing); try? await Task.sleep(for: .milliseconds(600)) }
-            model.map.drop()
-            try? await Task.sleep(for: .seconds(1))
-            print("picks:", CubeSurface.flow.summary.map { "\($0.rate) pictures a second, longest pause \($0.pause) ms" } ?? "too little motion"); fflush(stdout)
-        }
+        // `CUBEAM_HAND=map` walks through the folders with keys and with the mouse, with events of its own window only.
+        if env["CUBEAM_HAND"] == "map" { await OrbitDebug.tryHand(model); return }
+        // `CUBEAM_COST=1` tells how much of a processor core the page takes, and how many pictures it draws.
+        if env["CUBEAM_COST"] != nil { await Task { await OrbitDebug.tellCost(model) }.value; return }
         // `CUBEAM_CRUMB=1` goes back to every step of the path in turn, from here each time, and tells where it led. Then the same from the history, and one step at a time.
         guard env["CUBEAM_CRUMB"] != nil else { return }
         let list = model.inside.list, path = model.map.path
@@ -958,6 +948,37 @@ import SwiftUI
             let system = DiskNode(id: 900_001, kind: .system, size: 61_000_000_000), free = DiskNode(id: 900_002, kind: .free, size: 118_000_000_000)
             let top = [home, apps, library, system, free]
             return DiskMap(root: DiskNode(id: 0, kind: .disk, size: top.reduce(0) { $0 + $1.size }, count: home.count, children: top), closed: 0, names: DiskNames(home: "/Users/home", installed: ["com.docker.docker": "Docker", "com.google.android.studio": "Android Studio", "ru.keepcoder.Telegram": "Telegram"]))
+        }
+
+        /// A disk out of a file with `gigabytes<tab>path` in its lines, so that a real one can be seen without reading it. `system`, `shared` and `free` have no path.
+        /// Such a file never goes into the repository: its names are somebody's own.
+        static func read(_ file: URL) -> DiskMap? {
+            final class Folder { var size: Int64 = 0, kids: [(name: String, folder: Folder)] = [] }
+            guard let text = try? String(contentsOf: file, encoding: .utf8) else { return nil }
+            let root = Folder()
+            var next = 0, top: [DiskNode] = [], home = ""
+            func number() -> Int { next += 1; return next }
+            for line in text.split(separator: "\n") {
+                let words = line.split(separator: "\t").map(String.init)
+                guard words.count == 2, let gb = Double(words[0]) else { continue }
+                let size = Int64(gb * 1e9)
+                if let kind = (["system": .system, "shared": .shared, "free": .free] as [String: DiskNode.Kind])[words[1]] { top.append(DiskNode(id: number(), kind: kind, size: size)); continue }
+                var at = root
+                for name in words[1].split(separator: "/").map(String.init) {
+                    if let had = at.kids.first(where: { $0.name == name }) { at = had.folder } else { let new = Folder(); at.kids.append((name, new)); at = new }
+                }
+                at.size = size
+            }
+            func build(_ f: Folder, _ name: String, _ path: String, _ kind: DiskNode.Kind = .folder) -> DiskNode {
+                var kids = f.kids.map { build($0.folder, $0.name, path + "/" + $0.name) }
+                let rest = f.size - kids.reduce(0) { $0 + $1.size }
+                if !kids.isEmpty, rest > 1_000_000 { kids.append(DiskNode(id: number(), kind: .small, size: rest, count: 0)) }
+                return DiskNode(id: number(), kind: kind, name: name, path: path, size: max(f.size, kids.reduce(0) { $0 + $1.size }), count: 100, children: kids.sorted { $0.size > $1.size })
+            }
+            for (name, folder) in root.kids {
+                if name == "Users", let own = folder.kids.first { home = "/Users/" + own.name; top.append(build(own.folder, own.name, home, .home)) } else { top.append(build(folder, name, "/" + name)) }
+            }
+            return DiskMap(root: DiskNode(id: 0, kind: .disk, size: top.reduce(0) { $0 + $1.size }, count: 100, children: top), closed: 0, names: DiskNames(home: home, installed: [:]))
         }
     }
 }

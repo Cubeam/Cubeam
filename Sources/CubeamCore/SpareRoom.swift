@@ -1,0 +1,55 @@
+import Foundation
+
+/// How much room can come free in a folder: only what a section has found there and holds surely needless. Nothing is counted twice.
+public struct SpareRoom: Equatable, Sendable {
+    /// Each with a slash at its end, so that whatever lies in a folder follows it in the order.
+    private let paths: [String]
+    /// All before the one at the same place.
+    private let sums: [Int64]
+    public var total: Int64 { sums.last ?? 0 }
+    public static let none = SpareRoom([(String, Int64)]())
+
+    init(_ all: [(path: String, size: Int64)]) {
+        var paths: [String] = [], sums: [Int64] = [0]
+        for one in all.lazy.filter({ !$0.path.isEmpty && $0.size > 0 }).map({ (path: $0.path + "/", size: $0.size) }).sorted(by: { ($0.path, $1.size) < ($1.path, $0.size) }) {
+            // It goes with the folder around it.
+            if let last = paths.last, one.path.hasPrefix(last) { continue }
+            paths.append(one.path)
+            sums.append(sums[sums.count - 1] + one.size)
+        }
+        (self.paths, self.sums) = (paths, sums)
+    }
+    /// What waits for the person's own word is no promise, and what has no place of its own cannot be shown in any.
+    public init(_ items: [CleanItem]) {
+        self.init(items.filter { $0.verdict == .safe && !$0.skipsTrash }.flatMap { i -> [(path: String, size: Int64)] in
+            switch i.kind {
+            case .pieces(let p): p.parts.map { ($0.path, $0.size) }
+            case .trace(let t): t.parts.map { ($0.path, $0.size) }
+            default: [(i.url.path, i.size)]
+            }
+        })
+    }
+
+    /// How much of what lies there. `size` is all of it.
+    public func size(in path: String, of size: Int64) -> Int64 {
+        guard !path.isEmpty, !paths.isEmpty else { return 0 }
+        let folder = path == "/" ? "/" : path + "/", from = first { $0 >= folder }
+        // It lies itself in something that goes.
+        if from > 0, folder.hasPrefix(paths[from - 1]) { return size }
+        // "0" follows the slash.
+        return min(size, sums[first { $0 >= folder.dropLast() + "0" }] - sums[from])
+    }
+    public func size(in thing: DiskThing) -> Int64 {
+        guard thing.gathered.isEmpty else { return thing.gathered.reduce(0) { $0 + size(in: $1) } }
+        return switch thing.kind {
+        case .disk: total
+        case .home, .folder, .file: thing.places.reduce(0) { $0 + size(in: $1.path, of: $1.size) }
+        case .small, .shared, .system, .snapshots, .free: 0
+        }
+    }
+    private func first(_ isBehind: (String) -> Bool) -> Int {
+        var (low, high) = (0, paths.count)
+        while low < high { let m = (low + high) / 2; if isBehind(paths[m]) { high = m } else { low = m + 1 } }
+        return low
+    }
+}

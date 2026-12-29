@@ -55,9 +55,9 @@ Ilovalar
 Приложения
 Apps
 
-Disk xaritasi
-Карта диска
-Disk map
+Disk orbitasi
+Орбита диска
+Disk orbit
 
 Nimani izlaş kerak
 Что найти
@@ -847,9 +847,13 @@ Böş joy
 Свободно
 Free space
 
-%@ ta kiçik fayl
-мелкие файлы: %1
-small files: %1
+Qolgan %@ tasi
+Остальные: %1
+Others: %1
+
+Qolganlari
+Остальное
+The rest
 
 Orqaga
 Назад
@@ -3691,10 +3695,6 @@ Finderʼda %@ körsatiladi: yana %@ joyni macOS kerak bölganda özi böşatadi
 В Finder показано %1: ещё %2 macOS освободит сама, когда понадобится
 Finder shows %1: macOS frees %2 more by itself when needed
 
-hajmi nomaʼlum
-размер неизвестен
-size unknown
-
 Nusxada diskning oldingi holati saqlanadi. Undagi faylning joyi nusxa öçirilganda böşaydi.
 Снимок хранит прежнее состояние диска. Место удалённого файла освободится, когда снимок будет удалён.
 A snapshot keeps an earlier state of the disk. The space of a deleted file comes free when the snapshot is removed.
@@ -3837,7 +3837,23 @@ Compressed projects
 
 %@ böşaydi
 Освободится %1
-%1 will be freed
+Frees %1
+
+Yana %@ böşatiş mumkin
+Можно освободить ещё %1
+%1 more can be freed
+
+Yana %@ ta
+Ещё %1
+%1 more
+
+Böşatiş mumkin
+Можно освободить
+Can be freed
+
+Bölimga ötiş
+Перейти в раздел
+Go to the section
 
 %@ böşaşi mumkin
 Можно освободить %1
@@ -4515,9 +4531,9 @@ Keyin %@ böş qoladi, macOS uçun %@ kerak.
 Затем останется %1, для macOS нужно %2.
 %1 will be left then, macOS needs %2.
 
-Qolgan joyni disk xaritasidan tanlab böşatiş mumkin.
-Остальное можно выбрать на карте диска.
-The rest can be chosen on the disk map.
+Qolgan joyni “Disk orbitasi” sahifasidan tanlab böşatiş mumkin.
+Остальное можно выбрать на странице «Орбита диска».
+The rest can be chosen on the “Disk orbit” page.
 
 Boşqa variantlar
 Другие варианты
@@ -4619,9 +4635,9 @@ Nimani tozalasa böladi?
 Что можно очистить?
 What can I clean up?
 
-Nomini tekşiring yoki disk xaritasidan izlang.
-Проверьте название или найдите на карте диска.
-Check the name or look for it on the disk map.
+Nomini tekşiring yoki “Disk orbitasi” sahifasidan izlang.
+Проверьте название или найдите на странице «Орбита диска».
+Check the name or look for it on the “Disk orbit” page.
 
 Nusxalarni köriş
 Посмотреть копии

@@ -16,7 +16,10 @@ enum MapText {
         return all.count == 1 ? tr("\(1) ta, \(Format.moment(newest.made))") : tr("\(all.count) ta, eng yangisi \(Format.moment(newest.made))")
     }
     static func finder(_ counted: Int64, more: Int64) -> String { tr("Finderʼda \(Format.size(counted)) körsatiladi: yana \(Format.size(more)) joyni macOS kerak bölganda özi böşatadi") }
-    static func small(_ count: Int) -> String { tr("\(count.formatted(.number.locale(Format.locale))) ta kiçik fayl") }
+    /// What a folder holds beside its largest things. In one with thousands of equal files that is most of it, so it is not called small.
+    static func small(_ count: Int) -> String { count > 0 ? tr("Qolgan \(count.formatted(.number.locale(Format.locale))) tasi") : tr("Qolganlari") }
+    static func more(_ count: Int) -> String { tr("Yana \(count) ta") }
+    static func gain(_ size: Int64) -> String { tr("\(Format.size(size)) böşaydi") }
     static var stale: String { tr("Tozalaşdan oldingi holat") }
     static var reveal: String { tr("Finderʼda körsatiş") }
     static var systemHelp: String { tr("macOS, uning xizmat fayllari va himoyalangan papkalar") }
@@ -29,7 +32,8 @@ enum MapText {
     }
 
     static func name(_ thing: DiskThing) -> String {
-        switch thing.kind {
+        guard thing.gathered.isEmpty else { return thing.name.text.isEmpty ? more(thing.gathered.count) : thing.name.text }
+        return switch thing.kind {
         case .disk: disk
         case .home: home
         case .system: system
@@ -63,10 +67,35 @@ final class MapModel {
     private(set) var path: [DiskThing] = [] { didSet { look() } }
     /// Everything in what is open, the largest first. Named once for every step and not with every picture.
     private(set) var things: [DiskThing] = []
-    /// What stands out of the cube and is spoken of: it is one thing, and there is no way into it.
+    /// What is spoken of below the list: it is one thing, and there is no way into it.
     private(set) var picked: DiskThing?
     /// Something was cleaned since the disk was read.
     var isStale = false
+    /// What the sections have found that can surely go. Nothing while none of them has looked.
+    private(set) var spare = SpareRoom.none
+    /// The same for each of them.
+    private struct Find: Equatable { var section: Section, room: SpareRoom }
+    private var finds: [Find] = []
+    func know(_ all: [(section: Section, items: [CleanItem])]) {
+        let now = all.map { Find(section: $0.section, room: SpareRoom($0.items)) }
+        guard now != finds else { return }
+        finds = now
+        spare = SpareRoom(all.flatMap { $0.items })
+        // Some of what is shown there may be gone now.
+        if isSpare { showSpare() }
+    }
+    /// The section that has found what can go in a thing, how much, and where most of it lies.
+    func found(in thing: DiskThing) -> Cleaner? {
+        guard let best = finds.map({ (find: $0, size: $0.room.size(in: thing)) }).max(by: { $0.size < $1.size }), best.size > 0,
+              let place = thing.places.max(by: { best.find.room.size(in: $0.path, of: $0.size) < best.find.room.size(in: $1.path, of: $1.size) }) else { return nil }
+        return Cleaner(section: best.find.section, size: best.size, path: place.path, isAll: Double(best.size) >= 0.9 * Double(thing.size))
+    }
+    /// Among what can be freed nothing is left to look into: a thing leads on to the section that can clean it.
+    func way(on thing: DiskThing) -> Cleaner? { isSpare && !thing.canOpen ? found(in: thing) : nil }
+    /// The cubes of this moment, made anew only when something in them has changed.
+    @ObservationIgnored private var kept: (key: OrbitKey, facts: OrbitFacts)?
+    func readKept(_ key: OrbitKey) -> OrbitFacts? { kept?.key == key ? kept?.facts : nil }
+    func keep(_ key: OrbitKey, _ facts: OrbitFacts) { kept = (key, facts) }
 
     /// Free room at this moment. The map knows only what it was when the disk was read, and other pages would say something else.
     var free: Int64?
@@ -89,11 +118,16 @@ final class MapModel {
     }
 
     var isEmpty: Bool { map == nil }
+    /// The free room of the disk, also inside a folder.
+    var room: Int64? { free ?? path.first.flatMap { disk in map?.names.things(in: disk).first { $0.kind == .free }?.size } }
     var focus: DiskThing? { path.last }
     var isAtTop: Bool { path.count < 2 }
 
+    /// How often the disk was read.
+    private(set) var reading = 0
     func show(_ map: DiskMap) {
         self.map = map
+        reading += 1
         isStale = false
         path = [map.names.disk(map)]
     }
@@ -102,13 +136,27 @@ final class MapModel {
         picked = nil
     }
 
-    /// Opens what can be opened. Anything else comes out of the cube, and goes back when it is pressed again.
+    /// Opens what can be opened. Anything else is told about, until it is pressed again.
     func press(_ thing: DiskThing) {
         guard things.contains(where: { $0.id == thing.id }) else { return }
         if thing.canOpen { path.append(thing) } else if thing.kind != .small, thing.kind != .free { picked = picked?.id == thing.id ? nil : thing }
     }
+    /// All from this place in the order of sizes on, which stand in one cube, opened like a folder.
+    func gather(from first: Int) {
+        let all = cubes
+        guard first > 0, first < all.count - 1 else { return }
+        path.append(DiskThing(gathering: Array(all[first...])))
+    }
+    /// Only what can be freed, out of all folders.
+    func showSpare() {
+        guard let map, let disk = path.first else { return }
+        let all = map.names.loose(in: disk, spare)
+        if !all.isEmpty { path = [disk, DiskThing(gathering: all, name: "Böşatiş mumkin", size: spare.total)] } else if isSpare { path = [disk] }
+    }
+    /// Nothing but that is shown now.
+    var isSpare: Bool { path.contains(where: \.isSpare) }
     func drop() { if picked != nil { picked = nil } }
-    /// One step back: what stands out goes in again, and only then the way leads up.
+    /// One step back: first the thing that is told about is let go, and only then the way leads up.
     func climb() { if picked != nil { picked = nil } else if path.count > 1 { path.removeLast() } }
     func go(to thing: DiskThing) {
         guard let i = path.firstIndex(where: { $0.id == thing.id }) else { return }
@@ -146,27 +194,5 @@ final class MapModel {
             else if isOwn, !p.contains("/."), !p.hasPrefix(h + "/Library/"), p.hasPrefix(h + "/") { .large }
             else { nil }
         return match
-    }
-}
-
-/// One layer of the disk: a folder, or all that is too thin for a layer of its own.
-struct Layer: Identifiable {
-    let id: Int
-    let size: Int64
-    /// nil for the rest.
-    var thing: DiskThing?
-    var isFree: Bool { thing?.kind == .free }
-    /// A press leads into it, or for the rest to its list.
-    var leads: Bool { thing?.canOpen ?? true }
-    @MainActor var title: String { thing.map(MapText.name) ?? tr("Boşqa") }
-    static let others = -1, snapshots = -2
-}
-
-extension MapModel {
-    /// The seven largest from the ground up, then all the others as one, and on the disk itself the room that is free.
-    var layers: [Layer] {
-        let all = things, own = all.filter { $0.kind != .free && $0.kind != .small && $0.size > 0 }, top = own.prefix(7)
-        let rest = own.dropFirst(7).reduce(0) { $0 + $1.size } + all.reduce(0) { $1.kind == .small ? $0 + $1.size : $0 }
-        return top.map { Layer(id: $0.id, size: $0.size, thing: $0) } + (rest > 0 ? [Layer(id: Layer.others, size: rest)] : []) + all.filter { $0.kind == .free && $0.size > 0 }.map { Layer(id: $0.id, size: free ?? $0.size, thing: $0) }
     }
 }
