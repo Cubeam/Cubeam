@@ -61,7 +61,7 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/qidiruv-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/en/qidiruv-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/qidiruv-tun.webp">
-    <img src="docs/img/en/qidiruv.webp" width="100%" alt="What shall we find? Write “old videos over 1 GB” in plain words and the cube finds them. An AI assistant makes a plan: it is in trial and works with your own Claude, OpenAI or Gemini key.">
+    <img src="docs/img/en/qidiruv.webp" width="100%" alt="What shall we find? Write “old videos over 1 GB” in plain words and the cube finds them. The assistant answers many questions without a key, and for harder ones you connect your own Claude, OpenAI or Gemini key.">
   </picture>
 </a>
 
@@ -70,7 +70,7 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/menyu-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/en/menyu-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/menyu-tun.webp">
-    <img src="docs/img/en/menyu.webp" width="100%" alt="Why did the Mac slow down? The panel in the menu bar names the reason in one sentence: Xcode froze the Mac 20 seconds ago. Processor, memory, disk, battery and internet in one cube.">
+    <img src="docs/img/en/menyu.webp" width="100%" alt="Why did the Mac slow down? The panel in the menu bar names the reason in one sentence: Xcode froze the Mac. Below are processor, memory, disk, device charge, internet and projects.">
   </picture>
 </a>
 
@@ -99,10 +99,10 @@ These sections appear only on Macs that need them.
 ### Nothing is deleted on its own
 
 - **Anything doubtful stays unticked.** If there is unsaved work or a one-of-a-kind file inside, the reason is written next to it. The choice is yours.
-- **Everything goes to the Trash first.** You can stop a cleanup halfway, and “Bring back” returns everything to its place.
-- **Erasing for good is a separate question.** Even then only what Cubeam moved is erased.
-- **Your files stay on the Mac.** So does what you type in the search. If you turn on the AI assistant with your own key, it gets only the names of folders and apps, their sizes and dates, and you see the list before it is sent.
-- **When does it go online?** To check GitHub for a new version. If you open the Internet page of the menu bar panel, your external IP is asked from ipify.org, and the speed is measured only when you press the button. Feedback, if you write any, reaches us through Telegram. If you agree, anonymous data is also sent once a day. More: [Privacy policy](https://cubeam.app/en/privacy/).
+- **Files go to the Trash first.** Changed your mind? “Bring back” returns them to their place. Erasing from the Trash is a separate question, and only what Cubeam moved is erased.
+- **What is erased at once is named beforehand.** If you ask the assistant for “50 GB of room”, temporary files that are made again are erased for good after one confirmation. Docker leftovers and simulator systems do not go to the Trash either. If turned on in Settings, project copies whose work is already on GitHub are erased too, and can be brought back within 30 days.
+- **Your files stay on the Mac.** So does what you type in the search. The assistant answers many questions on the Mac itself. If you connect your own AI key, the AI gets only the names, sizes, dates and state of folders and apps, and you see the list before it is sent.
+- **When does it go online?** To check cubeam.app for a new version, and to test the connection while the menu bar panel is open. If you open its Internet page, your external IP is asked from ipify.org, and the speed is measured only when you press the button. Feedback, if you write any, reaches us through Telegram. If you agree, anonymous data is also sent once a day. More: [Privacy policy](https://cubeam.app/en/privacy/).
 
 ### Install
 
