@@ -16,7 +16,6 @@ struct InsideFacts: Equatable {
         var id: Int
         /// Of the largest one, 0...1.
         var share: Float
-        var isFree = false
         /// All that has no column of its own.
         var isRest = false
     }
@@ -130,7 +129,7 @@ extension [InsideBody.Stand] {
         /// Of a column: how far it gives way to the one that is spoken of, how far it is only a part of the whole, and how far that has the white of a disk nobody has read, 0...1.
         var pale: Float = 0, plain: Float = 0, veil: Float = 0
         /// Alone it is the whole cube, and all of its sides are outer ones.
-        var isWhole = false, isLayer = false, isFree = false, isRest = false, isTall = true
+        var isWhole = false, isLayer = false, isRest = false, isTall = true
         var sign: CubeSign? = nil, isBright = false
 
         var least: SIMD3<Float> { simd_min(top.at - top.half, low.map { $0.at - $0.half } ?? top.at - top.half) }

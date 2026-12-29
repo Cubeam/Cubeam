@@ -134,8 +134,8 @@ import simd
             ease(&c.plain, isWhole ? 1 : 0, isWhole ? 12 : 5)
             let id = c.layer.id
             ease(&c.pale, picked != nil && picked != id ? 1 : 0, 9)
-            ease(&c.heat, picked == id ? 1 : hover == id && !c.layer.isFree ? 0.75 : 0, 13)
-            ease(&c.dip, held == id && !c.layer.isFree ? 1 : 0, 26)
+            ease(&c.heat, picked == id ? 1 : hover == id ? 0.75 : 0, 13)
+            ease(&c.dip, held == id ? 1 : 0, 26)
             columns[i] = c
         }
         for i in leaving.indices {
@@ -166,7 +166,7 @@ import simd
         // A thin light under each one, so that never a plate shows where no column stands. A light is told by its foot and its height, and none of it reaches up beside the round corners.
         let deep = 0.045 * lit, light = InsideBody.Solid(at: foot - [0, deep, 0], half: [max(0.002, half.x - 0.016), deep, max(0.002, half.z - 0.012)])
         return InsideBody.Stand(spot: isHere ? .layer(c.layer.id) : nil, seat: [1, 0, 1], top: .init(at: foot + [0, half.y, 0], half: half, radius: min(InsideBody.round, half.min() / 1.1)),
-                                light: isHere && lit > 0.07 ? light : nil, act: 1.1 * lit, heat: c.heat, pale: c.pale, plain: c.plain, veil: veil, isWhole: true, isLayer: true, isFree: c.layer.isFree, isRest: c.layer.isRest)
+                                light: isHere && lit > 0.07 ? light : nil, act: 1.1 * lit, heat: c.heat, pale: c.pale, plain: c.plain, veil: veil, isWhole: true, isLayer: true, isRest: c.layer.isRest)
     }
 
     /// Where the names stand once the block has come to rest: in the middle of each top, and how wide that is there. In the order of the layers.

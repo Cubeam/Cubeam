@@ -188,7 +188,7 @@ extension AppModel {
         if p == .disk {
             guard stage == .found, !map.isEmpty else { return f }
             let all = map.layers, largest = Double(max(1, all.map(\.size).max() ?? 1))
-            f.layers = all.map { .init(id: $0.id, share: Float(Double($0.size) / largest), isFree: $0.isFree, isRest: $0.thing == nil) }
+            f.layers = all.map { .init(id: $0.id, share: Float(Double($0.size) / largest), isRest: $0.thing == nil) }
             f.way = map.path.map(\.id)
             // Beside a list the column that the list is about.
             f.picked = inside.list == nil ? map.picked?.id : inside.list == .rest ? Layer.others : nil
@@ -224,7 +224,7 @@ extension AppModel {
     func names(_ p: CubePart, _ facts: InsideFacts) -> [InsideFacts.Spot: InsideName.Words] {
         var out: [InsideFacts.Spot: InsideName.Words] = [:]
         if p == .disk {
-            for l in map.layers { out[.layer(l.id)] = .init(title: l.title, figure: Format.size(l.size), tick: nil, leads: l.leads, isPicked: l.id == map.picked?.id, isFaint: map.picked != nil && l.id != map.picked?.id, isLight: l.isFree || l.thing == nil, isThing: !l.isFree) }
+            for l in map.layers { out[.layer(l.id)] = .init(title: l.title, figure: Format.size(l.size), tick: nil, leads: l.leads, isPicked: l.id == map.picked?.id, isFaint: map.picked != nil && l.id != map.picked?.id, isLight: l.thing == nil) }
             return out
         }
         // One press erases the caches and moves the rest, so each reason says where its own things went.

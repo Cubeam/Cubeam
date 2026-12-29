@@ -5,13 +5,12 @@ import simd
 
 /// Measures the columns of the disk without a window. Part of `Cubeam --inside`.
 @MainActor enum ColumnsDebug {
-    /// Every number of things, from sizes that are alike to one that outweighs all others, with free room and with a rest of any size.
+    /// Every number of things, from sizes that are alike to one that outweighs all others, and with a rest of any size.
     static func cases() -> [(String, InsideFacts)] {
         var out: [(String, InsideFacts)] = []
         for n in 1...DiskColumns.most { for skew in [Float(0), 0.5, 2, 6] { for rest in [Float(-1), 0.01, 0.3, 1, 3] where n > 1 || rest < 0 {
             let own = (1...(rest < 0 ? n : n - 1)).map { pow(Float($0), -skew) }, top = max(1, rest)
-            var f = facts(own.map { $0 / top }, rest: rest < 0 ? nil : rest / top)
-            if n > 2, skew == 0.5 { f.layers[1].isFree = true }
+            let f = facts(own.map { $0 / top }, rest: rest < 0 ? nil : rest / top)
             out.append(("\(n) columns, \(skew)\(rest < 0 ? "" : ", rest \(rest)")", f))
         } } }
         return out

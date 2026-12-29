@@ -83,12 +83,12 @@ public struct DiskColumns: Equatable, Sendable {
         return most
     }
 
-    /// The one next to it that way, for the arrow keys. `isOn`: whether it can be stood on.
-    public func next(to i: Int, x: Float, z: Float, isOn: (Int) -> Bool) -> Int? {
+    /// The one next to it that way, for the arrow keys.
+    public func next(to i: Int, x: Float, z: Float) -> Int? {
         guard seats.indices.contains(i) else { return nil }
         let from = seats[i]
         var best: (i: Int, far: Float)?
-        for (n, seat) in seats.enumerated() where n != i && isOn(n) {
+        for (n, seat) in seats.enumerated() where n != i {
             let ahead = (seat.x - from.x) * x + (seat.z - from.z) * z, aside = abs((seat.x - from.x) * z) + abs((seat.z - from.z) * x)
             guard ahead > 0.1 else { continue }
             let far = ahead + aside * 2
@@ -97,9 +97,12 @@ public struct DiskColumns: Equatable, Sendable {
         return best?.i
     }
 
-    /// How many things have a column of their own. `isFree`: one stands there for the free room as well. `hasSmall`: there is more that is too small for a name.
-    public static func own(of count: Int, isFree: Bool, hasSmall: Bool) -> Int {
-        let room = most - (isFree ? 1 : 0)
-        return count <= room && !hasSmall ? count : min(count, room - 1)
+    /// How many things have a column of their own. `hasSmall`: there is more that is too small for a name.
+    static func own(of count: Int, hasSmall: Bool) -> Int { count <= most && !hasSmall ? count : min(count, most - 1) }
+
+    /// What has a column of its own and all the others, both with the largest first; what is too small for a name comes last. The free room is no thing: the title says how much there is.
+    public static func parted(_ things: [DiskThing]) -> (own: [DiskThing], others: [DiskThing]) {
+        let named = things.filter { $0.kind != .free && $0.kind != .small && $0.size > 0 }, small = things.filter { $0.kind == .small }, n = own(of: named.count, hasSmall: !small.isEmpty)
+        return (Array(named.prefix(n)), named.dropFirst(n) + small)
     }
 }

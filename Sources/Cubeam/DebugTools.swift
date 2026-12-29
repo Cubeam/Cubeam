@@ -64,16 +64,16 @@ import SwiftUI
         count += columns.count * sizes.count
         for size in sizes { wrong += ColumnsDebug.measure(columns, size) + measureLone(size) }
         wrong += ColumnsDebug.walk(sizes[1])
-        // The first page and the page of the disk say one and the same free room, however long ago the disk was read.
+        // The first page and the title of the disk say one and the same free room, however long ago the disk was read.
         let map = MapModel()
         map.show(MapDemo.make())
         map.free = 78_000_000_000
-        if map.layers.first(where: \.isFree)?.size != 78_000_000_000 { wrong.append("the disk says another free room than the first page") }
-        // In every folder: never more than nine columns, by size, the rest last, and nothing lost between them and the list of the rest.
+        if map.title != MapText.room(78_000_000_000) { wrong.append("the disk says \(map.title), another free room than the first page") }
+        // In every folder: never more than nine columns, by size, none of them free room, the rest last, and nothing lost between them and the list of the rest.
         func look() {
             let all = map.layers, own = all.filter { $0.thing != nil }, name = map.path.map(MapText.name).joined(separator: "/")
-            if all.count > DiskColumns.most || own.map(\.size) != own.map(\.size).sorted(by: >) || all.dropLast().contains(where: { $0.thing == nil }) { wrong.append("\(name): the columns are \(all.map { "\($0.title) \($0.size)" })") }
-            let named = own.compactMap(\.thing).filter { $0.kind != .free }
+            if all.count > DiskColumns.most || own.map(\.size) != own.map(\.size).sorted(by: >) || all.dropLast().contains(where: { $0.thing == nil }) || own.contains(where: { $0.thing?.kind == .free }) { wrong.append("\(name): the columns are \(all.map { "\($0.title) \($0.size)" })") }
+            let named = own.compactMap(\.thing)
             if Set(named.map(\.id)).union(map.others.map(\.id)).count != named.count + map.others.count || named.count + map.others.count != map.things.count(where: { $0.kind != .free && $0.size > 0 }) { wrong.append("\(name): the columns and the list of the rest do not make the whole") }
             for thing in map.things where thing.canOpen { map.press(thing); look(); map.climb() }
         }

@@ -51,30 +51,39 @@ import Testing
     }
 
     @Test func neverMoreThanNine() {
-        #expect(DiskColumns.own(of: 9, isFree: false, hasSmall: false) == 9)
-        #expect(DiskColumns.own(of: 9, isFree: false, hasSmall: true) == 8)
-        #expect(DiskColumns.own(of: 40, isFree: false, hasSmall: true) == 8)
-        #expect(DiskColumns.own(of: 8, isFree: true, hasSmall: false) == 8)
-        #expect(DiskColumns.own(of: 9, isFree: true, hasSmall: false) == 7)
-        #expect(DiskColumns.own(of: 3, isFree: true, hasSmall: true) == 3)
-        for count in 0...30 { for isFree in [false, true] { for hasSmall in [false, true] {
-            let own = DiskColumns.own(of: count, isFree: isFree, hasSmall: hasSmall), rest = own < count || hasSmall ? 1 : 0
-            #expect(own + rest + (isFree ? 1 : 0) <= DiskColumns.most)
-        } } }
+        #expect(DiskColumns.own(of: 9, hasSmall: false) == 9)
+        #expect(DiskColumns.own(of: 9, hasSmall: true) == 8)
+        #expect(DiskColumns.own(of: 10, hasSmall: false) == 8)
+        #expect(DiskColumns.own(of: 40, hasSmall: true) == 8)
+        #expect(DiskColumns.own(of: 3, hasSmall: true) == 3)
+        for count in 0...30 { for hasSmall in [false, true] {
+            let own = DiskColumns.own(of: count, hasSmall: hasSmall), rest = own < count || hasSmall ? 1 : 0
+            #expect(own + rest <= DiskColumns.most)
+        } }
+    }
+
+    /// The free room has no column, however large it is, and nothing else is lost: the columns are the disk without it.
+    @Test(arguments: [3, 9, 10, 40], [false, true]) func freeRoomIsNoColumn(_ count: Int, _ hasSmall: Bool) {
+        func node(_ id: Int, _ kind: DiskNode.Kind, _ size: Int64) -> DiskNode { DiskNode(id: id, kind: kind, name: "a\(id)", path: kind == .folder ? "/a\(id)" : "", size: size, count: 1) }
+        let top: [DiskNode] = (1..<count).map { node($0, .folder, Int64(100 - $0)) } + [node(100, .system, 60)] + (hasSmall ? [node(101, .small, 5)] : []) + [node(102, .free, 800)]
+        let map = DiskMap(root: DiskNode(id: 0, kind: .disk, size: top.reduce(0) { $0 + $1.size }, children: top), closed: 0, names: DiskNames(home: "/Users/a", installed: [:]))
+        let things = map.names.things(in: map.names.disk(map)), (own, others) = DiskColumns.parted(things)
+        #expect(things.contains { $0.kind == .free })
+        #expect(own.count + (others.isEmpty ? 0 : 1) == min(DiskColumns.most, count + (hasSmall ? 1 : 0)))
+        #expect(!(own + others).contains { $0.kind == .free })
+        #expect((own + others).reduce(0) { $0 + $1.size } == map.root.size - 800)
+        #expect(own.map(\.size) == own.map(\.size).sorted(by: >) && own.last!.size >= others.first?.size ?? 0)
     }
 
     @Test func arrowsWalkTheGrid() throws {
         let plan = DiskColumns(shares: Self.skews[1])
         func at(_ x: Float, _ z: Float) throws -> Int { try #require(plan.seats.firstIndex(of: .init(x: x, z: z))) }
         let middle = try at(0, 0)
-        #expect(try plan.next(to: middle, x: 1, z: 0) { _ in true } == at(1, 0))
-        #expect(try plan.next(to: middle, x: -1, z: 0) { _ in true } == at(-1, 0))
-        #expect(try plan.next(to: middle, x: 0, z: -1) { _ in true } == at(0, -1))
-        #expect(try plan.next(to: middle, x: 0, z: 1) { _ in true } == at(0, 1))
-        #expect(try plan.next(to: at(1, 1), x: 1, z: 0) { _ in true } == nil)
-        // The free room is passed over.
-        let free = try at(0, 0)
-        #expect(try plan.next(to: at(-1, 0), x: 1, z: 0) { $0 != free } == at(1, 0))
-        #expect(plan.next(to: 20, x: 1, z: 0) { _ in true } == nil)
+        #expect(try plan.next(to: middle, x: 1, z: 0) == at(1, 0))
+        #expect(try plan.next(to: middle, x: -1, z: 0) == at(-1, 0))
+        #expect(try plan.next(to: middle, x: 0, z: -1) == at(0, -1))
+        #expect(try plan.next(to: middle, x: 0, z: 1) == at(0, 1))
+        #expect(try plan.next(to: at(1, 1), x: 1, z: 0) == nil)
+        #expect(plan.next(to: 20, x: 1, z: 0) == nil)
     }
 }

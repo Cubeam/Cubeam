@@ -211,7 +211,7 @@ extension AppModel {
         guard let s = p.section else { return "" }
         let m = self[s], isDone = [.trash, .asking, .erasing].contains(cubeStage)
         switch p {
-        case .disk: return disk.map { tr("\(Format.size($0.free)) böş") } ?? ""
+        case .disk: return disk.map { MapText.room($0.free) } ?? ""
         case .ice: return freezer.frozen.isEmpty ? "" : tr("\(freezer.frozen.count) ta loyiha")
         case .back: return ""
         default: break

@@ -9,6 +9,8 @@ enum MapText {
     static var system: String { tr("macOS va boşqalar") }
     static var shared: String { tr("Umumiy nusxalar") }
     static var free: String { tr("Böş joy") }
+    /// The first page and the page of the disk say it in the same words.
+    static func room(_ free: Int64) -> String { tr("\(Format.size(free)) böş") }
     /// The name of all of them together: only macOS's own are called after it.
     static func snapshots(_ all: [DiskSnapshot]) -> String { all.allSatisfy(\.isByMacOS) ? tr("macOS nusxalari") : tr("Disk nusxalari") }
     static func snapshotsAbout(_ all: [DiskSnapshot]) -> String {
@@ -159,7 +161,6 @@ struct Layer: Identifiable {
     var thing: DiskThing?
     /// What the rest is made of.
     var others: [DiskThing] = []
-    var isFree: Bool { thing?.kind == .free }
     /// A press leads into it, or for the rest to its list.
     var leads: Bool { thing?.canOpen ?? true }
     @MainActor var title: String { thing.map(MapText.name) ?? MapText.others(others) }
@@ -167,17 +168,16 @@ struct Layer: Identifiable {
 }
 
 extension MapModel {
-    /// What has a name and a size. The free room is no thing.
-    private var named: [DiskThing] { things.filter { $0.kind != .free && $0.kind != .small && $0.size > 0 } }
-    /// How many of them have a column of their own.
-    private var own: Int { DiskColumns.own(of: named.count, isFree: things.contains { $0.kind == .free && $0.size > 0 }, hasSmall: things.contains { $0.kind == .small }) }
-    /// All the others: the largest first, and what is too small for a name last.
-    var others: [DiskThing] { named.dropFirst(own) + things.filter { $0.kind == .small } }
-
-    /// The columns: by size, on the disk itself with the room that is free among them, and at the end all the others as one.
+    /// All that have no column of their own.
+    var others: [DiskThing] { DiskColumns.parted(things).others }
+    /// The columns: by size, and at the end all the others as one.
     var layers: [Layer] {
-        let others = others, rest = others.reduce(0) { $0 + $1.size }
-        let all = named.prefix(own).map { Layer(id: $0.id, size: $0.size, thing: $0) } + things.filter { $0.kind == .free && $0.size > 0 }.map { Layer(id: $0.id, size: free ?? $0.size, thing: $0) }
-        return all.enumerated().sorted { ($1.element.size, $0.offset) < ($0.element.size, $1.offset) }.map(\.element) + (rest > 0 ? [Layer(id: Layer.others, size: rest, others: others)] : [])
+        let (own, others) = DiskColumns.parted(things), rest = others.reduce(0) { $0 + $1.size }
+        return own.map { Layer(id: $0.id, size: $0.size, thing: $0) } + (rest > 0 ? [Layer(id: Layer.others, size: rest, others: others)] : [])
     }
+
+    /// The free room now. Where nobody has looked yet, what it was when the disk was read.
+    var room: Int64? { map.flatMap { m in free ?? m.root.children.first { $0.kind == .free }?.size } }
+    /// Above the columns: on the disk itself how much is free, in a folder how large it is.
+    var title: String { isAtTop ? room.map(MapText.room) ?? MapText.disk : focus.map { Format.size($0.size) } ?? "" }
 }

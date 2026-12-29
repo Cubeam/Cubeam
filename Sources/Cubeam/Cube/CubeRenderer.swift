@@ -806,9 +806,9 @@ struct CubeKit: @unchecked Sendable {
             }
             func side(_ up: Bool, _ down: Bool) -> Float { s.isWhole ? Float((up ? 4 : 0) | (down ? 8 : 0)) : inner(s.seat, up: up, down: down) }
             if s.isLayer {
-                // Free room is white and all that has no column of its own a lighter blue, but only once they stand for themselves.
-                let blue = ink(0x1c4fd6), own = s.isFree ? ink(isDark ? 0x8ea4d6 : 0xeef3ff) : s.isRest ? ink(isDark ? 0x6f8fdc : 0x86a8f5) : blue
-                let color = simd_mix(simd_mix(own, blue, SIMD3(repeating: s.plain)), ink(isDark ? 0x1b2c63 : 0x7f9ade), SIMD3(repeating: (s.isFree ? 0.5 : 0.72) * s.pale))
+                // All that has no column of its own is a lighter blue, but only once the columns stand for themselves.
+                let blue = ink(0x1c4fd6), own = s.isRest ? ink(isDark ? 0x6f8fdc : 0x86a8f5) : blue
+                let color = simd_mix(simd_mix(own, blue, SIMD3(repeating: s.plain)), ink(isDark ? 0x1b2c63 : 0x7f9ade), SIMD3(repeating: 0.72 * s.pale))
                 add(s.top, simd_mix(color, shell, SIMD3(repeating: s.veil)), Stuff.layer, [0, 0, 0, 0.4 * s.heat])
             } else if let low = s.low {
                 let open = s.light?.half.y ?? 0, glow = min(1.2, s.act) * min(1, open * 26) * (isDark ? 1 : 1.25), color = s.isBright ? lit : dim, isUpper = s.seat.y > 0

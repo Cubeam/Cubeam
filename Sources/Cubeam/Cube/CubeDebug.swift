@@ -87,13 +87,13 @@ import simd
 
     /// `columns`: a made-up disk opens, somebody goes into a folder, up again and home. A picture at every turn of it, without the names.
     private static func drawColumns(_ r: CubeRenderer, _ size: CGSize, _ shoot: (String) -> Void) -> Never {
-        func facts(_ sizes: [Float], way: [Int], from id: Int, free: Int? = nil) -> InsideFacts {
+        func facts(_ sizes: [Float], way: [Int], from id: Int) -> InsideFacts {
             var f = InsideFacts(from: .disk)
-            f.layers = sizes.enumerated().map { .init(id: id + $0, share: $1, isFree: $0 == free, isRest: sizes.count == 9 && $0 == 8) }
+            f.layers = sizes.enumerated().map { .init(id: id + $0, share: $1, isRest: sizes.count == 9 && $0 == 8) }
             f.way = way
             return f
         }
-        let body = r.body, inside = r.inside, disk = facts([1, 0.59, 0.41, 0.39, 0.31, 0.26, 0.15, 0.12, 0.11], way: [0], from: 1, free: 1), folder = facts([1, 0.81, 0.71, 0.25, 0.22, 0.16, 0.13, 0.07, 0.49], way: [0, 1], from: 20)
+        let body = r.body, inside = r.inside, disk = facts([1, 0.59, 0.41, 0.39, 0.31, 0.26, 0.15, 0.12, 0.11], way: [0], from: 1), folder = facts([1, 0.81, 0.71, 0.25, 0.22, 0.16, 0.13, 0.07, 0.49], way: [0, 1], from: 20)
         inside.size = size
         var times: [Double] = []
         func go(_ name: String, _ facts: InsideFacts?, _ stops: [Float]) {

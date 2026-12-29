@@ -48,20 +48,15 @@ private struct ColumnName: View {
     }
 
     var body: some View {
-        if words.isThing {
-            Button(action: open) { label }
-                .buttonStyle(Held(tell: hold))
-                .allowsHitTesting(isOpen)
-                .focusable(false)
-                .onHover(perform: hover)
-                .contextMenu { menu }
-                .accessibilityLabel(words.title)
-                .accessibilityValue(words.figure)
-                .accessibilityAddTraits(words.isPicked ? .isSelected : [])
-        } else {
-            // The free room is only told of. The pointer goes through it to its column.
-            label.allowsHitTesting(false).accessibilityElement(children: .ignore).accessibilityLabel(words.title).accessibilityValue(words.figure)
-        }
+        Button(action: open) { label }
+            .buttonStyle(Held(tell: hold))
+            .allowsHitTesting(isOpen)
+            .focusable(false)
+            .onHover(perform: hover)
+            .contextMenu { menu }
+            .accessibilityLabel(words.title)
+            .accessibilityValue(words.figure)
+            .accessibilityAddTraits(words.isPicked ? .isSelected : [])
     }
 
     private var label: some View {

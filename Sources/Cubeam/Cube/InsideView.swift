@@ -158,8 +158,9 @@ struct InsideView: View {
     /// Over the columns as they stand: each key leads to the next one on that side, and the first key to the largest thing.
     private func walk(_ key: KeyEquivalent, over all: [InsideFacts.Layer]) -> KeyPress.Result {
         let plan = DiskColumns(shares: all.map(\.share), hasRest: all.last?.isRest == true)
-        let now = keyed.flatMap { spot in all.firstIndex { .layer($0.id) == spot } }, x: Float = key == .leftArrow ? -1 : key == .rightArrow ? 1 : 0, z: Float = key == .upArrow ? -1 : key == .downArrow ? 1 : 0
-        guard let to = now.map({ plan.next(to: $0, x: x, z: z) { !all[$0].isFree } }) ?? all.firstIndex(where: { !$0.isFree }) else { return .handled }
+        let from = keyed.flatMap { spot in all.firstIndex { .layer($0.id) == spot } }, x: Float = key == .leftArrow ? -1 : key == .rightArrow ? 1 : 0, z: Float = key == .upArrow ? -1 : key == .downArrow ? 1 : 0
+        let to: Int? = if let from { plan.next(to: from, x: x, z: z) } else { 0 }
+        guard let to else { return .handled }
         touch.key = .spot(.layer(all[to].id))
         return .handled
     }
@@ -197,8 +198,6 @@ struct InsideName: View {
         var isPicked = false, isFaint = false
         /// It stands on a light column, not on a blue one.
         var isLight = false
-        /// The free room is none.
-        var isThing = true
     }
     let words: Words
     let side: InsideBody.Label.Side
@@ -337,9 +336,7 @@ private struct InsideTitle: View {
 
     private func found() -> String {
         if part == .disk {
-            if let pointed, !pointed.isFree { return Format.size(pointed.size) }
-            if app.map.isAtTop { return app.map.layers.first(where: \.isFree).map { tr("\(Format.size($0.size)) böş") } ?? MapText.disk }
-            return app.map.focus.map { Format.size($0.size) } ?? ""
+            return pointed.map { Format.size($0.size) } ?? app.map.title
         }
         if app.isRefused(part) { return tr("Körişga ruxsat yöq") }
         if app.isBare(part) { return tr("Katta fayllar aniqlanmadi") }
@@ -416,7 +413,7 @@ private struct InsideTitle: View {
         let section = part.section?.rowTitle ?? "", all = app.shelves(part)
         switch list {
         case .all:
-            if part == .disk { return (app.map.isAtTop ? section : app.map.focus.map(MapText.name) ?? section) + ", " + Format.size((app.map.focus?.size ?? 0) - (app.map.isAtTop ? app.map.layers.first(where: \.isFree)?.size ?? 0 : 0)) }
+            if part == .disk { return (app.map.isAtTop ? section : app.map.focus.map(MapText.name) ?? section) + ", " + Format.size((app.map.focus?.size ?? 0) - (app.map.isAtTop ? app.map.room ?? 0 : 0)) }
             if let missed = app.lists(part).lazy.compactMap({ app[$0].missed }).first { return tr("“\(missed)” içida keraksiz fayllar aniqlanmadi") }
             return section + ", " + Format.size(app.whole(part))
         case .reason(let r): return r.why.text + ", " + Format.size(all.first { $0.id == r }?.size ?? 0)
