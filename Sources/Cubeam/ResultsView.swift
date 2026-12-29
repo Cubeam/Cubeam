@@ -220,7 +220,7 @@ extension CleanItem {
     /// An app that is not open, or what it left. Picked by the person, so nothing to warn of.
     var isOfApp: Bool { switch kind { case .application, .trace: verdict != .blocked; default: false } }
     /// A file with something to look at, not a folder.
-    var canBeSeen: Bool { switch kind { case .largeFile, .copy: true; default: false } }
+    var canBeSeen: Bool { switch kind { case .largeFile: Reason.of(self) != .phones; case .copy: true; default: false } }
 }
 
 // MARK: Rows
@@ -560,6 +560,17 @@ struct StayedLine: View {
                 Button(tr("Finderʼda körsatiş")) { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: most.path)]) }.buttonStyle(.words)
             }
             .font(.ui(.body))
+        }
+    }
+}
+
+/// The room of caches is not won for ever, and whoever cleans should hear it from us first.
+struct GrowsBackLine: View {
+    let outcome: Outcome
+    var body: some View {
+        let back = outcome.growsBack
+        if back >= max(50_000_000, outcome.cleared / 10) {
+            Text(back == outcome.cleared ? tr("Vaqtinça fayllar keyinroq yana yiğiladi") : tr("Şundan \(Format.size(back)) vaqtinça fayl, ular keyinroq yana yiğiladi")).font(.ui(.body)).foregroundStyle(CubeInk.soft)
         }
     }
 }

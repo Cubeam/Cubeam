@@ -322,6 +322,17 @@ public struct Remover: Sendable {
         return url
     }
 
+    /// One of Cubeam's own things, when the person takes it off the Mac (`OwnTraces`). Where the app lies in a folder of the administrator, macOS asks for the password.
+    @discardableResult public func moveOwn(_ url: URL, of id: String) async throws -> URL {
+        try SafetyGuard(workspace).check(own: url, of: id)
+        do { return try await trash(url) } catch {
+            guard AppScanner.bundleID(url) == id, SafetyError.of(error) == .noPermission else { throw error }
+            let answer = await workspace.asking.move([url])
+            guard let to = answer.moved[url] else { throw Asking.why(answer.error) }
+            return to
+        }
+    }
+
     static func isGone(_ url: URL) -> Bool {
         var st = stat()
         return lstat(url.path, &st) != 0 && errno == ENOENT

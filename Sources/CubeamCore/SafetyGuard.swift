@@ -136,6 +136,8 @@ public struct SafetyGuard: Sendable {
             else { throw SafetyError.outsideAllowedArea }
         case .largeFile:
             guard Self.isInside(url, home) else { throw SafetyError.outsideAllowedArea }
+            // The one thing in Library that is the person's own and stands in this list: a whole copy of their phone.
+            if PhoneBackups.isOne(url, in: workspace) { return }
             let relative = url.path.dropFirst(home.path.count + 1).split(separator: "/")
             guard relative.first != "Library", !relative.contains(where: { $0.hasPrefix(".") })
             else { throw SafetyError.protectedPlace }
@@ -188,6 +190,19 @@ public struct SafetyGuard: Sendable {
         var st = stat()
         // A link never goes.
         if lstat(url.path, &st) == 0, (st.st_mode & S_IFMT) == S_IFLNK { throw SafetyError.protectedPlace }
+    }
+
+    /// Cubeam itself or a place it keeps its own things in, for whoever takes it off the Mac. Exactly these (`OwnTraces.places`), and nothing the person made is among them.
+    func check(own given: URL, of id: String) throws {
+        let ids = OwnTraces.ids(of: id), url = Self.canonical(given)
+        guard !ids.isEmpty, !given.pathComponents.contains("..") else { throw SafetyError.protectedPlace }
+        var st = stat()
+        guard lstat(url.path, &st) == 0 else { throw SafetyError.missing }
+        guard (st.st_mode & S_IFMT) != S_IFLNK else { throw SafetyError.protectedPlace }
+        // First the places: "uz.cubeam.app" is a folder of data, and ends like an app.
+        if OwnTraces.places(of: ids, in: workspace).contains(where: { Self.canonical($0).path == url.path }) { return }
+        guard url.pathExtension == "app", (st.st_mode & S_IFMT) == S_IFDIR, let its = AppScanner.bundleID(url) else { throw SafetyError.outsideAllowedArea }
+        guard its == id else { throw SafetyError.protectedPlace }
     }
 
     /// An empty folder a program had made. The folders that are everybody's stay, empty or not.

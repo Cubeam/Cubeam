@@ -52,13 +52,23 @@ final class Watch: NSObject {
         }
     }
 
-    private static var isRegistering = false
+    private static var isRegistering = false, isLeaving = false
+
+    /// Cubeam is being taken off the Mac (`SelfRemoval`): launchd forgets it, while the topics stay chosen.
+    static func leave() async {
+        isLeaving = true
+        guard isBundled else { return }
+        try? await service.unregister()
+        Store.place = nil
+    }
+    /// Nothing came of it.
+    func comeBack() { Self.isLeaving = false; refresh() }
 
     /// launchd goes on starting the app from where it was registered, and fails there after a move while still calling it enabled.
     /// Registering again is not enough: the old record has to go first.
     private static func registerIfMoved() async {
         let here = Bundle.main.bundlePath
-        guard !isRegistering, !InstallWindow.isTemporary(Bundle.main.bundleURL), Store.place != here || [.notRegistered, .notFound].contains(service.status) else { return }
+        guard !isRegistering, !isLeaving, !InstallWindow.isTemporary(Bundle.main.bundleURL), Store.place != here || [.notRegistered, .notFound].contains(service.status) else { return }
         isRegistering = true
         defer { isRegistering = false }
         try? await service.unregister()

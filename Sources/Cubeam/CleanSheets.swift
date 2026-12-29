@@ -76,7 +76,7 @@ struct TrashLine: View {
                 }
                 .font(.ui(.body))
                 .lineLimit(1)
-            }
+            } else { GrowsBackLine(outcome: o) }
         }
     }
     private func open() { app.trashSheet = model.section }

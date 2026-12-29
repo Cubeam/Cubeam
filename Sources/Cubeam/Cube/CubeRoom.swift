@@ -57,7 +57,7 @@ struct CubeRoom: View {
                         }
                     }
                     .id("\(page)\(app.language)")
-                    .transition(.words)
+                    .transition(app.listed == nil ? .words : .list)
                 }
             }
         }
@@ -82,10 +82,11 @@ struct CubeRoom: View {
         guard app.isAtCube else { return nil }
         return app.cubeMenu.contains(p) ? hit : nil
     }
-    private func press(_ hit: CubeHit) {
+    private func press(_ hit: CubeHit?) {
         switch hit {
-        // Beside a list the whole of it is the way back.
-        case .piece(let p): if known(hit) != nil { app.open(p) } else if app.listed != nil { app.goHome() }
+        case nil: if app.openPart == .disk { app.map.drop() }
+        // Beside a list the piece itself is the way back.
+        case .piece(let p): if known(.piece(p)) != nil { app.open(p) } else if app.listed != nil { app.goHome() }
         case .spot(let s): app.open(s)
         }
     }
@@ -99,8 +100,11 @@ private struct Faint: ViewModifier {
 private extension AnyTransition {
     /// The words of the next page come when the pieces have nearly found their places.
     /// They are never quite away: macOS draws words only when they can be seen, and all of them at once would hold the pieces up on their way.
-    static var words: AnyTransition {
-        .asymmetric(insertion: .modifier(active: Faint(share: 0.001), identity: Faint(share: 1)).animation(.easeOut(duration: 0.35).delay(0.45)), removal: .opacity.animation(.easeIn(duration: 0.15)))
+    static var words: AnyTransition { come(after: 0.45) }
+    /// Beside a list only one piece is left, and the others are gone sooner than that.
+    static var list: AnyTransition { come(after: 0.16) }
+    private static func come(after wait: Double) -> AnyTransition {
+        .asymmetric(insertion: .modifier(active: Faint(share: 0.001), identity: Faint(share: 1)).animation(.easeOut(duration: 0.35).delay(wait)), removal: .opacity.animation(.easeIn(duration: 0.15)))
     }
 }
 
@@ -118,17 +122,17 @@ extension AppModel {
             case .part(let i): let all = shelves(p); if all.indices.contains(i), all[i].size > 0 { inside.show(.reason(all[i].id)) }
             case .rest: if rest(p).count > 0 { inside.show(.rest) }
             case .ice: inside.show(.ice)
-            case .layer(let id): if let node = map.layers.first(where: { $0.id == id })?.node { map.open(node) } else { inside.show(.all) }
+            case .layer(let id): if let thing = map.layers.first(where: { $0.id == id })?.thing { map.press(thing) } else { inside.show(.all) }
             }
         }
     }
     func goHome() { withAnimation(.easeInOut(duration: 0.35)) { current = .home } }
-    /// One step: from a list to its cube, from a folder to the one above it, from the history to the disk, and from there to the home page.
+    /// One step: from a list to its cube, from what stands out of the cube to the whole of it, from a folder to the one above it, from the history to the disk, and from there to the home page.
     func goBack() {
         withAnimation(.easeInOut(duration: 0.35)) {
             if current == .history { current = .map }
             else if openPart != nil, inside.list != nil, openPart?.opensAsList != true { inside.show(nil) }
-            else if openPart == .disk, !map.isAtTop { map.climb() } else { current = .home }
+            else if openPart == .disk, !map.isAtTop || map.picked != nil { map.climb() } else { current = .home }
         }
     }
 }

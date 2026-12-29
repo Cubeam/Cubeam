@@ -212,8 +212,8 @@ import simd
             _ = await until(3) { other != nil }
             await wait(0.8)
             guard let w = other else { return false }
-            // The version stands in the lowest row.
-            let p = NSPoint(x: 110, y: 47), view = w.contentView?.superview?.hitTest(p) ?? w.contentView
+            // The version stands in the lowest row but one.
+            let p = NSPoint(x: 110, y: 101), view = w.contentView?.superview?.hitTest(p) ?? w.contentView
             func event(_ type: NSEvent.EventType) -> NSEvent? {
                 NSEvent.mouseEvent(with: type, location: p, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
             }

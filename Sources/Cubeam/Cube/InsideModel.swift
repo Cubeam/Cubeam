@@ -71,6 +71,7 @@ extension Reason {
         case .recordings: .record
         case .copies: .copies
         case .installers: .tray
+        case .phones: .tray
         case .month, .idleProjects: .month
         }
     }
@@ -189,6 +190,7 @@ extension AppModel {
             let all = map.layers, sum = Float(max(1, all.reduce(0) { $0 + $1.size }))
             f.layers = all.map { .init(id: $0.id, share: Float($0.size) / sum, isFree: $0.isFree) }
             f.depth = map.path.count
+            f.picked = map.picked?.id
             f.view = inside.list == nil ? .page : .all
             return f
         }
@@ -201,6 +203,7 @@ extension AppModel {
         }
         f.hasRest = rest(p).size > 0
         f.isLocked = isRefused(p)
+        f.isBare = isBare(p)
         // There is no list yet, or macOS keeps it closed, and the piece stands alone in the middle.
         guard !p.opensAsList else { return f }
         switch inside.list {
@@ -220,12 +223,13 @@ extension AppModel {
     func names(_ p: CubePart, _ facts: InsideFacts) -> [InsideFacts.Spot: InsideName.Words] {
         var out: [InsideFacts.Spot: InsideName.Words] = [:]
         if p == .disk {
-            for l in map.layers where !l.isFree { out[.layer(l.id)] = .init(title: l.title, figure: Format.size(l.size), tick: nil, isInLine: true) }
+            for l in map.layers where !l.isFree { out[.layer(l.id)] = .init(title: l.title, figure: Format.size(l.size), tick: nil, isInLine: true, leads: l.leads, isPicked: l.id == map.picked?.id, isFaint: map.picked != nil && l.id != map.picked?.id) }
             return out
         }
-        let isAway = [.trash, .asking, .erasing].contains(stage(p))
+        // One press erases the caches and moves the rest, so each reason says where its own things went.
+        let inTrash = Set(lists(p).flatMap { self[$0].outcome.trashed }.compactMap { Reason.of($0.item) })
         for (i, s) in shelves(p).enumerated() where facts.parts.indices.contains(i) {
-            out[.part(i)] = .init(title: s.id.title.text, figure: s.size > 0 ? Format.size(s.size) : p == .ice && s.whole > 0 ? tr("muzda") : isAway ? tr("Savatda") : tr("qolmadi"), tick: s.size > 0 ? s.tick : nil)
+            out[.part(i)] = .init(title: s.id.title.text, figure: s.size > 0 ? Format.size(s.size) : p == .ice && s.whole > 0 ? tr("muzda") : inTrash.contains(s.id) ? tr("Savatda") : tr("qolmadi"), tick: s.size > 0 ? s.tick : nil)
         }
         let r = rest(p)
         if r.size > 0 { out[.rest] = .init(title: restName(p), figure: Format.size(r.size), tick: nil) }
@@ -242,8 +246,8 @@ extension AppModel {
         case .ice: return tr("Siqilgan loyihalar")
         case .layer(let id):
             guard let l = map.layers.first(where: { $0.id == id }) else { return nil }
-            if l.node?.kind == .system { return MapText.systemHelp }
-            if l.node?.kind == .shared { return MapText.sharedHelp }
+            // What it is stands under the cube then, so here is where it lies.
+            if let thing = map.picked, thing.id == id { return MapText.placed(l.title, thing, home: workspace.home.path) }
             return l.title + ", " + MapText.share(Double(l.size) / Double(max(1, map.focus?.size ?? 1)))
         }
     }
@@ -284,13 +288,13 @@ struct InsideGroup: Identifiable {
     let id: String
     let title: String
     let section: Section
-    var items: [CleanItem] = [], apps: [InstalledApp] = [], projects: [OldProject] = [], nodes: [DiskNode] = []
+    var items: [CleanItem] = [], apps: [InstalledApp] = [], projects: [OldProject] = [], disk: [DiskThing] = []
     var size: Int64 = 0
     /// What its tick stands for. Empty where every row wants a look of its own.
     var quick: [String] = []
     /// Only the person can say whether these may go, so "select all" leaves them alone and they stand below the others.
     var isByHand = false
-    var count: Int { apps.isEmpty ? items.count + projects.count + nodes.count : apps.count }
+    var count: Int { apps.isEmpty ? items.count + projects.count + disk.count : apps.count }
 }
 
 @MainActor private extension InsideGroup {
@@ -337,10 +341,10 @@ extension AppModel {
             var all = main(p).order.sorted(things.filter { $0.kind != .small }) { ($0.size, nil, MapText.name($0)) } + things.filter { $0.kind == .small }
             // They take room without a size, so they stand beside macOS and not in the order of sizes.
             if map.isAtTop, !map.snapshots.isEmpty {
-                all.insert(DiskNode(id: Layer.snapshots, kind: .snapshots, name: MapText.snapshots(map.snapshots), size: 0), at: all.firstIndex { $0.kind == .system }.map { $0 + 1 } ?? all.count)
+                all.insert(DiskThing(DiskNode(id: Layer.snapshots, kind: .snapshots, name: MapText.snapshots(map.snapshots), size: 0)), at: all.firstIndex { $0.kind == .system }.map { $0 + 1 } ?? all.count)
             }
             if !query.isEmpty { all.removeAll { !MapText.name($0).localizedStandardContains(query) } }
-            return all.isEmpty ? [] : [InsideGroup(id: "disk", title: "", section: .map, nodes: all, size: all.reduce(0) { $0 + $1.size })]
+            return all.isEmpty ? [] : [InsideGroup(id: "disk", title: "", section: .map, disk: all, size: all.reduce(0) { $0 + $1.size })]
         }
         if p == .ice {
             let all = (freezer.projects ?? []).filter { query.isEmpty || $0.name.localizedStandardContains(query) || $0.place.localizedStandardContains(query) }

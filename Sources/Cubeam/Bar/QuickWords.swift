@@ -7,6 +7,8 @@ enum QuickWords {
     static let argument = "--quick"
     /// `look` is followed by the sections to read, `clean` by the sum the panel has shown and the ticks behind it.
     enum Word: String { case look, clean, back, erase }
+    /// Among all programs of ours: one that only reads, and may be stopped at any time.
+    static func onlyReads(_ words: [String]) -> Bool { words.contains(argument) && words.contains(Word.look.rawValue) }
 
     private static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3.0" }
     nonisolated static func quick(_ w: Workspace = FinishedWords.workspace()) -> QuickClean {

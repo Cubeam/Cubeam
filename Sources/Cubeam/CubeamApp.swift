@@ -5,6 +5,8 @@ import SwiftUI
 @main
 enum Start {
     static func main() {
+        // Before a single setting is written: this one is here to take them away.
+        SelfRemoval.followIfAsked()
         MainActor.assumeIsolated { MoveIn.begin() }
         LanguageChoice.apply()
         // With a mouse, macOS cuts a strip off every list for a wide scroller, and figures no longer stand under each other.

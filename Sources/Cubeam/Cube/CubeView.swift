@@ -22,7 +22,8 @@ struct CubeView: NSViewRepresentable {
     let isLoose: Bool
     let hand: CubeHand
     let touch: CubeTouch
-    let press: @MainActor (CubeHit) -> Void
+    /// nil for a press beside the cube.
+    let press: @MainActor (CubeHit?) -> Void
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -244,9 +245,9 @@ final class CubeCanvas: CubeSurface {
     required init?(coder: NSCoder) { nil }
 
     /// A press goes to the piece it began on.
-    var press: (@MainActor (CubeHit) -> Void)?
+    var press: (@MainActor (CubeHit?) -> Void)?
     weak var touch: CubeTouch?
-    private var pressed: CubeHit?
+    private var pressed: CubeHit?, isDown = false
     /// While a button is held: where the hand has been, and where it took hold of the cube.
     private var trail: HandTrail?, grip: CubeBody.Grip?, isPulling = false
     var isLoose = false { didSet { if !isLoose, oldValue { settle() } } }
@@ -265,6 +266,7 @@ final class CubeCanvas: CubeSurface {
         // This press has only told it to come home.
         guard let body = renderer?.body, !body.turn.isRunning, !body.dawn.isBusy else { return }
         pressed = point(at: p)
+        isDown = true
         guard pressed != nil, canPull else { return }
         let camera = body.camera(bounds.size)
         grip = body.grip(from: camera.eye, along: camera.ray(at: p))
@@ -278,7 +280,7 @@ final class CubeCanvas: CubeSurface {
         if !isPulling, simd_length(way) > HandTrail.slip {
             // From here on it is no press, and nothing opens when it is let go.
             isPulling = true
-            pressed = nil
+            (pressed, isDown) = (nil, false)
             touch?.point(nil)
         }
         guard isPulling else { return }
@@ -289,9 +291,9 @@ final class CubeCanvas: CubeSurface {
     }
     override func mouseUp(with event: NSEvent) {
         let p = place(event)
-        defer { (pressed, trail, grip) = (nil, nil, nil) }
+        defer { (pressed, trail, grip, isDown) = (nil, nil, nil, false) }
         guard isPulling else {
-            if let pressed, point(at: p) == pressed { press?(pressed) }
+            if isDown, point(at: p) == pressed { press?(pressed) }
             return
         }
         letLoose()

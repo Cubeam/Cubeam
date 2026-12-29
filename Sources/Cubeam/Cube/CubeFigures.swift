@@ -121,6 +121,7 @@ extension AppModel {
         let asked = page == .search || page == .assistant ? self[current] : nil, work = asked.flatMap(work)
         let stage = work ?? cubeStage, gb = { (b: Int64) in Float(Double(b) / 1e9) }
         f.stand = stand
+        f.lone = listed
         f.isChecked = stage != .start && stage != .scanning
         f.isFree = stage == .free
         f.full = disk.map { Float($0.used) / Float(max(1, $0.total)) } ?? 0.5

@@ -7,7 +7,18 @@
 - Roʻyxat ustida "Hammasini tanlaş" qatori, faqat bexatar narsalar uchun. Shubhalilari ostida "Qölda tanlanadi" bilan turadi. Oldin soʻz bosilganda baʼzi qatorlar oʻzi belgilanib qolardi.
 - Menyu qatoridagi panelda tekshirish ham, tozalash ham oʻzida: asosiy oyna ochilmaydi. Nima topilgani boʻlim va sabab boʻyicha belgilari bilan koʻrinadi, tozalangani va joy qancha boʻshagani ham shu yerda. Oldin koʻk tugma roʻyxatini koʻrsatmasdan tozalardi.
 - Panel va oyna Macʼni bir vaqtda oʻqimaydi, birining natijasi ikkinchisida ham chiqadi, belgilar ham.
-- Birinchi sahifadagi vaʼda aniq: "Vaqtinça fayllar butunlay öçiriladi. Qolgan fayllar Savatga köçiriladi".
+- Disk xaritasi papkalarni emas, narsalarni nomi bilan koʻrsatadi: "Android NDK 28.2", "Docker", "Telegram". Ichida bitta papka bor papkalar oʻtkazib yuboriladi, bir dasturning turli joydagi papkalari qoʻshiladi ("2 ta joyda"). Oldin bitta narsaga yetguncha toʻqqiz martagacha bosish kerak boʻlardi.
+- Diskda dasturning papkasi bosilsa, u kubdan oldinga chiqadi: hajmi, yoʻli, nima ekani, qayerda oʻchirilishi va "Finderʼda körsatiş". Cubeam tozalay oladigan joy uchun boʻlimga havola turadi.
+- "Ilovalar" va "Katta fayllar" yonida butun kub emas, shu boʻlimning oʻz boʻlagi turadi, ikki barobar katta: belgilangan ilova va fayl darrov koʻrinadi.
+- Bitta ham katta fayl boʻlmasa, boʻsh roʻyxat oʻrniga yopiq boʻlak va "Katta fayllar aniqlanmadi" turadi.
+- Cubeam oʻzini Macʼdan oʻchira oladi: Sozlamalar, "Umumiy", "Cubeamʼni Macʼdan öçiriş". Oyna nima oʻchishini va nima qolishini oldindan aytadi, muzlatilgan loyihalar qoladi. Oldin ilova Savatga tashlansa, sozlamalari, disk tarixi va kaliti Macʼda qolardi.
+- Birinchi ochilishda menyu qatoridagi panel haqida aytiladi va shu yerning oʻzida oʻchirib qoʻysa boʻladi. Oldin panel ogohlantirishsiz paydo boʻlardi.
+- Birinchi ochilishdagi vaʼdalar aniq: "Vaqtinça fayllar butunlay öçiriladi", "Qolgan fayllar Savatga köçiriladi", "Fayllar mazmuni heç qayerga yuborilmaydi", AI ulansa unga nom, hajm va sanalar boradi.
+- "Katta fayllar"da iPhone va iPad nusxalari chiqadi: har biri nomi, sanasi va hajmi bilan, qaysi biri eng yangisi yozilgan. Hech biri oʻzi belgilanmaydi, yordamchi ham taklif qilmaydi. Oldin ular faqat disk tarixida koʻrinardi.
+- Tozalashdan keyin vaqtinchalik fayllar yana yigʻilishi aytiladi: "Şundan 3,1 GB vaqtinça fayl, ular keyinroq yana yiğiladi".
+
+## 0.24.1 (2026-12-29)
+- 0.24.0 ga oʻtganda toʻliq disk ruxsati roʻyxatida "MoveIn" degan notanish qator chiqardi: bu Cubeamʼning eski identifikatoridagi qator, macOS uni ichki yordamchining nomi bilan koʻrsatgan. Endi yordamchi uni oʻzi olib tashlaydi, qolib ketsa, nomi "Cubeam (eski)".
 
 ## 0.24.0 (2026-12-29)
 - Ilova macOS uchun ham Cubeam: identifikatori `uz.cubeam.app`, paketdagi dasturlar `Cubeam` va `CubeamMenu`, havolasi `cubeam://`. Eskisi faqat koʻchirish uchun qoladi (`docs/architecture.md`, "Nomi").

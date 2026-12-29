@@ -6,7 +6,7 @@ import CubeamCore
 /// Second start: what macOS lets nobody but the old identifier touch, done by the little program in `Contents/Helpers` (`Sources/MoveInHelper`).
 @MainActor enum MoveIn {
     private static let key = "moved", when = "moved.at"
-    private enum Step { static let brought = 1, lastTry = 3, done = 9 }
+    private enum Step { static let brought = 1, lastTry = 3, doneIn0240 = 9, done = 10 }
 
     /// Before a single setting is read.
     static func begin() {
@@ -34,9 +34,11 @@ import CubeamCore
         case Step.brought...Step.lastTry:
             // Only if it failed the first time: a program of the old version may have written something there since, and that must not replace the real records.
             if !FileManager.default.fileExists(atPath: folder(id).path) { bring(old, id) }
-            let said = OwnName.run(app.appending(path: "Contents/Helpers/MoveIn.app/Contents/MacOS/MoveIn").path, [], limit: 20)
-            NSLog("Cubeam moved in: \(said ?? "not finished")")
-            d.set(said != nil || step == Step.lastTry ? Step.done : step + 1, forKey: key)
+            d.set(help(app) || step == Step.lastTry ? Step.done : step + 1, forKey: key)
+        case Step.doneIn0240 where d.object(forKey: when) != nil:
+            // 0.24.0 left the permissions of the old identifier, and macOS lists them under the name of the little program.
+            _ = help(app)
+            d.set(Step.done, forKey: key)
         default:
             // Kept for a while, in case somebody has to go back to an older version.
             guard let at = d.object(forKey: when) as? Date, -at.timeIntervalSinceNow > 30 * 86_400 else { return }
@@ -45,6 +47,11 @@ import CubeamCore
         }
     }
 
+    private static func help(_ app: URL) -> Bool {
+        let said = OwnName.run(app.appending(path: "Contents/Helpers/Cubeam (eski).app/Contents/MacOS/MoveIn").path, [], limit: 20)
+        NSLog("Cubeam moved in: \(said ?? "not finished")")
+        return said != nil
+    }
     private static func folder(_ id: String) -> URL { .applicationSupportDirectory.appending(path: id) }
     private static func bring(_ old: String, _ id: String) {
         do { try OldHome.bring(folder(old), to: folder(id)) } catch { NSLog("Cubeam moving in: \(error)") }
