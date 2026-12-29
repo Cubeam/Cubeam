@@ -304,6 +304,28 @@ extension Sandbox {
         #expect(!s.exists(w))
     }
 
+    /// The same name and the same size, and something else in it. One file, and a folder of many.
+    @Test(arguments: [["demo.mov"], ["0.png", "1.png", "2.png"]]) func aYesEndsWhenSomethingIsWrittenIntoIt(_ names: [String]) throws {
+        let s = try Sandbox(), repo = try s.repository(), w = try s.work("login", in: repo)
+        for n in names { try s.file("secrets/" + n, bytes: names.count == 1 ? 12_000_000 : 8_000_000, in: w) }
+        try s.hub([Pull(number: 7, state: .merged, head: s.head(w), branch: "login")])
+        // The question and its answer go from one program to the other as text.
+        func ask() throws -> FinishedWork { try JSONDecoder().decode(FinishedWork.self, from: JSONEncoder().encode(s.judge.judge(try s.found("login", in: repo)))) }
+        let asked = try ask(), last = w.appending(path: "secrets/" + names.last!)
+        try #require(asked.isFinished && asked.onlyHere.map(\.path) == [names.count == 1 ? "secrets/demo.mov" : "secrets"])
+        let pen = try FileHandle(forUpdating: last)
+        try pen.write(contentsOf: Data("an hour of work".utf8))
+        try pen.close()
+        let refusal = #expect(throws: Remover.FinishedError.self) { try s.remover().eraseFinished(asked, .asked, evenOnlyHere: true, shelf: s.shelf) }
+        guard case .onlyHere(let files) = refusal else { Issue.record("\(String(describing: refusal))"); return }
+        #expect(files.map(\.size) == asked.onlyHere.map(\.size) && s.exists(last) && s.shelf.all().isEmpty)
+        // Asked anew. Whoever only looks at it meanwhile changes nothing.
+        let again = try ask()
+        _ = try Data(contentsOf: last)
+        _ = try s.remover().eraseFinished(again, .asked, evenOnlyHere: true, shelf: s.shelf)
+        #expect(!s.exists(w))
+    }
+
     @Test func whatGitDoesNotMention() throws {
         let s = try Sandbox(), repo = try s.repository(), w = try s.work("login", in: repo)
         try s.hub([Pull(number: 7, state: .merged, head: s.head(w), branch: "login")])

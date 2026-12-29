@@ -1,8 +1,9 @@
+import CryptoKit
 import Foundation
 
 /// What lies in a worktree and in no commit, because git was told to look past it.
 struct OwnFiles: Sendable, Equatable {
-    struct File: Sendable, Equatable { let path: String, size: Int64; var isFolder = false }
+    struct File: Sendable, Equatable { let path: String, size: Int64; var isFolder = false, stamp: String? }
     /// Small ones, `.env` and the like. They are laid aside before the worktree goes.
     var small: [File] = []
     /// Large or unclear, and found nowhere else. Nobody but the person can say what they are worth.
@@ -31,6 +32,15 @@ struct OwnFiles: Sendable, Equatable {
             budget -= size
             return FileManager.default.contentsEqual(atPath: url.appending(path: relative).path, andPath: repository.appending(path: relative).path)
         }
+        /// What is in these files at this moment. nil when one of them has just gone: then nobody can have been asked about it.
+        func stamp(_ files: [File]) -> String? {
+            var hash = SHA256()
+            for f in files.sorted(by: { $0.path < $1.path }) {
+                guard let s = FileStamp(url.appending(path: f.path)) else { return nil }
+                hash.update(data: Data("\(f.path)\0\(s.mark.node) \(s.mark.born) \(s.size) \(s.modified)\0".utf8))
+            }
+            return hash.finalize().map { String(format: "%02x", $0) }.joined()
+        }
         for place in places {
             var small: [File] = [], large: [File] = [], product: String?
             try TreeWalker.walk(url.appending(path: place)) { e in
@@ -47,10 +57,10 @@ struct OwnFiles: Sendable, Equatable {
             let sum = total(small)
             // Thousands of small files are somebody's work as well, a folder of pictures perhaps.
             if sum > smallPlace || small.count > most {
-                out.onlyHere.append(File(path: place, size: sum + total(large), isFolder: true))
+                out.onlyHere.append(File(path: place, size: sum + total(large), isFolder: true, stamp: stamp(small + large)))
             } else {
                 out.small += small
-                out.onlyHere += large
+                out.onlyHere += large.map { f in File(path: f.path, size: f.size, stamp: stamp([f])) }
             }
         }
         // Many modest places can add up too. The largest of them are asked about, until the rest is small.
@@ -59,8 +69,8 @@ struct OwnFiles: Sendable, Equatable {
             let tops: [String: [File]] = Dictionary(grouping: out.small) { f in f.path.split(separator: "/").first.map { String($0) } ?? f.path }
             let places: [File] = tops.map { t in File(path: t.key, size: total(t.value), isFolder: t.value.first?.path != t.key) }.sorted { $0.size > $1.size }
             for place in places where sum > smallAll || out.small.count > most {
-                let gone = Set((tops[place.path] ?? []).map { $0.path })
-                out.onlyHere.append(place)
+                let files = tops[place.path] ?? [], gone = Set(files.map { $0.path })
+                out.onlyHere.append(File(path: place.path, size: place.size, isFolder: place.isFolder, stamp: stamp(files)))
                 out.small.removeAll { gone.contains($0.path) }
                 sum -= place.size
             }

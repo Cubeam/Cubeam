@@ -12,18 +12,7 @@ public struct LastLook: Sendable, Equatable {
 
     private struct Page: Codable {
         /// The texts belong to one version of the app.
-        let version: String, at: Date, items: [CleanItem], apps: [InstalledApp], stamps: [String: Stamp]
-    }
-    /// A file of the person's own is listed again only while it is the one they saw: neither replaced nor written to.
-    private struct Stamp: Codable, Equatable {
-        let mark: FileMark, size: Int64, modified: Int64
-        init?(_ url: URL) {
-            var st = stat()
-            guard let mark = FileMark(url), lstat(url.path, &st) == 0 else { return nil }
-            self.mark = mark
-            size = st.st_size
-            modified = Int64(st.st_mtimespec.tv_sec) * 1_000_000_000 + Int64(st.st_mtimespec.tv_nsec)
-        }
+        let version: String, at: Date, items: [CleanItem], apps: [InstalledApp], stamps: [String: FileStamp]
     }
 
     public static func folder(in w: Workspace, id: String) -> URL { w.library.appending(path: "Application Support/\(id)/looks") }
@@ -34,8 +23,8 @@ public struct LastLook: Sendable, Equatable {
     }
 
     public func save(_ name: String, version: String, in folder: URL) {
-        var stamps: [String: Stamp] = [:]
-        for item in items where Self.isOwnFile(item) { stamps[item.id] = Stamp(item.url) }
+        var stamps: [String: FileStamp] = [:]
+        for item in items where Self.isOwnFile(item) { stamps[item.id] = FileStamp(item.url) }
         let coder = PropertyListEncoder()
         coder.outputFormat = .binary
         guard let data = try? coder.encode(Page(version: version, at: at, items: apps.isEmpty ? items : [], apps: apps, stamps: stamps)),
@@ -54,7 +43,8 @@ public struct LastLook: Sendable, Equatable {
             // No file of their own to look at. They are asked about again before anything is removed.
             case .tool, .pieces: true
             case .trace(let t): t.parts.contains { FileMark(URL(filePath: $0.path)) != nil }
-            case .largeFile, .copy: page.stamps[item.id].map { $0 == Stamp(item.url) } ?? false
+            // A file of the person's own is listed again only while it is the one they saw: neither replaced nor written to.
+            case .largeFile, .copy: page.stamps[item.id].map { $0 == FileStamp(item.url) } ?? false
             default: FileMark(item.url) != nil
             }
         }

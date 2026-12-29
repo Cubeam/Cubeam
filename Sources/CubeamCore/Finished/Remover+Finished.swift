@@ -30,8 +30,8 @@ extension Remover {
             OpenFiles.anew()
             let began = Date.now.timeIntervalSince1970
             let (now, own) = FinishedJudge(workspace, git: git, github: nil).read(work)
-            // A yes to one film is no yes to another that has come since.
-            let isMeant = evenOnlyHere && way == .asked && now.onlyHere.allSatisfy(work.onlyHere.contains)
+            // A yes to one film is no yes to another that has come since, nor to what was written into it since.
+            let isMeant = evenOnlyHere && way == .asked && now.onlyHere.allSatisfy { $0.isMeant(by: work.onlyHere) }
             if now.isFinished, !now.onlyHere.isEmpty, !isMeant { throw FinishedError.onlyHere(now.onlyHere) }
             guard now.isFinished, now.stage == stage, way.allows(now, evenOnlyHere: isMeant) else { throw FinishedError.notFinished }
             // Somebody wanted it back. Without a question it does not go a second time until something new was done in it.
