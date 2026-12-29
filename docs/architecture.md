@@ -104,7 +104,7 @@ Har versiyaga egasining oʻz roziligi kerak. `--publish` shu tartibda ishlaydi:
 3. `gh-pages` dagi `appcast.xml` almashadi (`https://cubeam.app/appcast.xml`). Shundan keyingina 0.21.0 dan yangi nusxalarga xabar chiqadi. Sayt faylni 10 daqiqagacha eski holda berishi mumkin.
 4. Eski `AlbatrosPromotions/Cubeam` da oxirgi reliz hali 0.21.0 boʻlsa, shu fayllar u yerga ham qoʻyiladi. Bu bir marta boʻladi: 0.21.0 gacha nusxalar shu versiyaga oʻtib, keyin cubeam.app dan soʻraydi.
 
-- **0.24.0 dan oldin bir marta**: `bot/` va keyin `bot/door/` joylanadi (`npx wrangler@4 deploy`), chunki ilova fikrni `cubeam-fikr` manziliga `#cubeam` bilan yozadi. Tekshirish: ikkala manzilga boʻsh `POST /fikr` 400 qaytarsin.
+- Bot kodi oʻzgargan boʻlsa, versiyadan **oldin** `bot/`, keyin `bot/door/` joylanadi (`npx wrangler@4 deploy`). Tekshirish: ikkala manzilga boʻsh `POST /fikr` 400 qaytarsin. 0.24.0 dan oldin shunday qilindi.
 - Chiqargandan keyin qaraladi: `cubeam.app/appcast.xml` va eski `chinni/releases/latest/download/appcast.xml` yangi versiyani aytadimi, `sign_update --account chinni --verify` ikkalasini qabul qiladimi, ikkala repodagi `latest/download/Cubeam.dmg` ochiladimi.
 - Eski repo, uning relizlari va undagi `appcast.xml` **oʻchirilmaydi**, repo yopiq yoki arxiv qilinmaydi: yangilanmagan nusxalar yoʻlsiz qoladi. Pull requestlari ataylab yopilgan. Bu faqat egasining alohida qarori bilan oʻzgaradi.
 - Yarmida toʻxtasa, `--publish` boshidan yurgizilmaydi (u fayllarni qayta yigʻadi, imzo ham boshqa boʻladi). Qolgan qadam skriptdagi buyruq bilan qoʻlda qilinadi.
