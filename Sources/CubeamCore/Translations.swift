@@ -4716,8 +4716,8 @@ Files to choose from
 %1 will be deleted for good
 
 %@ butunlay öçiriladi, %@ Savatga köçiriladi
-%1 будет удалено навсегда, %2 переместится в Корзину
-%1 will be deleted for good, %2 will move to the Trash
+%1 удалится навсегда, %2 — в Корзину
+Deletes %1 for good, moves %2 to the Trash
 
 Kerakli fayllar keyin qayta yaratiladi
 Нужные файлы создадутся заново
