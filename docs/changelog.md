@@ -1,5 +1,8 @@
 # Tarix
 
+## Chiqmagan
+- Safari ichida ishlaydigan ilovalar (1Password for Safari, AdBlock) va oynasiz yordamchi dasturlar "Bir oy oçilmagan" deyilmaydi. Oldin har kuni ishlasa ham bir necha oydan beri keraksizdek koʻrinardi.
+
 ## 0.24.0 (chiqarilmagan)
 - Ilova macOS uchun ham Cubeam: identifikatori `uz.cubeam.app`, paketdagi dasturlar `Cubeam` va `CubeamMenu`, havolasi `cubeam://`. Eskisi faqat koʻchirish uchun qoladi (`docs/architecture.md`, "Nomi").
 - Yangi nusxa birinchi ochilishida eskisining sozlamalari, disk tarixi, tarmoq hisobi, qaytariladigan loyiha nusxalari va yordamchi kalitini oʻzi olib oʻtadi, eski fon dasturlarini toʻxtatadi va kirishda ochilishni yangidan roʻyxatga oladi.
