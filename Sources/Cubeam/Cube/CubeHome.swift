@@ -68,6 +68,14 @@ struct CubeHome: View {
             FailureSheet(failures: failures, retry: failures.contains(where: \.canRetry) ? { showsFailures = false; app.retry(.home) } : nil) { showsFailures = false }
                 .presentationBackground(.dialog)
         }
+        #if DEBUG
+        .task(id: stage == .found) {
+            // `CUBEAM_HOVER=VLC` holds the mouse over that app on the cube.
+            guard stage == .found, let word = ProcessInfo.processInfo.environment["CUBEAM_HOVER"] else { return }
+            try? await Task.sleep(for: .seconds(2))
+            if let one = app[.apps].apps.first(where: { $0.app.name == word }) { touch.name(.app(one.app.url.path), true) }
+        }
+        #endif
     }
 
     /// The one press. It asks only where the line above it could not say what it does.
@@ -81,7 +89,7 @@ struct CubeHome: View {
             Color.clear
                 .frame(width: 0, height: 0)
                 .overlay(alignment: side.alignment) {
-                    CubeName(part: p, figure: app.figure(p), isLit: lit == p, isKeyed: touch.key == .piece(p) && hasKeys, onBlue: p == .disk && facts.full >= 0.4) { app.open(p) }
+                    CubeName(part: p, figure: app.figure(p), one: p == .apps ? touch.app.flatMap(app.pointed(at:)) : nil, isLit: lit == p, isKeyed: touch.key == .piece(p) && hasKeys, onBlue: p == .disk && facts.full >= 0.4) { app.open(p) }
                         .fixedSize()
                         .onHover { touch.name(.piece(p), $0) }
                 }
@@ -157,6 +165,8 @@ private extension CubePart {
 private struct CubeName: View {
     let part: CubePart
     let figure: String
+    /// The app on the cube that is pointed at. Its name and its day stand here as long as that lasts.
+    let one: (name: String, line: String)?
     let isLit: Bool
     let isKeyed: Bool
     let onBlue: Bool
@@ -167,10 +177,10 @@ private struct CubeName: View {
         let side: HorizontalAlignment = switch part { case .junk, .large: .trailing; case .agents, .developer: .leading; default: .center }
         Button(action: action) {
             VStack(alignment: side, spacing: 1) {
-                Text(part.section?.rowTitle ?? "").font(.ui(.body, .medium))
+                Text(one?.name ?? part.section?.rowTitle ?? "").font(.ui(.body, .medium))
                     .foregroundStyle(onBlue ? AnyShapeStyle(.white) : isLit ? AnyShapeStyle(CubeInk.mark) : AnyShapeStyle(CubeInk.strong))
-                if !figure.isEmpty {
-                    Text(figure).font(.ui(.note, digits: true)).contentTransition(.numericText())
+                if let line = one?.line ?? (figure.isEmpty ? nil : figure) {
+                    Text(line).font(.ui(.note, digits: true)).contentTransition(.numericText())
                         .foregroundStyle(onBlue ? AnyShapeStyle(.white.opacity(0.92)) : AnyShapeStyle(CubeInk.soft))
                 }
             }

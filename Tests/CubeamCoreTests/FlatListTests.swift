@@ -39,6 +39,26 @@ import Testing
         #expect(FlatList(apps: apps, only: .month, now: now).gone.isEmpty)
     }
 
+    /// 1Password for Safari works in every page and is never opened itself. Nobody may read that it was not needed for months.
+    @Test func whatWorksUnopenedIsNotCalledUnopened() throws {
+        let s = try Sandbox(), apps = s.root.appending(path: "Applications")
+        func app(_ name: String, _ marks: [String: Any] = [:], inside point: String? = nil) throws -> URL {
+            let url = apps.appending(path: "\(name).app")
+            func put(_ plist: [String: Any], _ to: URL) throws {
+                try s.fm.createDirectory(at: to.appending(path: "Contents"), withIntermediateDirectories: true)
+                try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0).write(to: to.appending(path: "Contents/Info.plist"))
+            }
+            try put(["CFBundleIdentifier": "com.x.\(name.lowercased())"].merging(marks) { $1 }, url)
+            if let point { try put(["NSExtension": ["NSExtensionPointIdentifier": point]], url.appending(path: "Contents/PlugIns/Ichki.appex")) }
+            return url
+        }
+        for point in ["com.apple.Safari.web-extension", "com.apple.Safari.extension", "com.apple.Safari.content-blocker"] { #expect(try AppScanner.worksUnopened(app("Parol", inside: point)), "\(point)") }
+        #expect(try AppScanner.worksUnopened(app("Havola", ["LSBackgroundOnly": true])) && AppScanner.worksUnopened(app("Eski", ["LSBackgroundOnly": "1"])))
+        // A widget or a "Share" button comes with nearly every app and says nothing of its use. One in the menu bar is open while it works.
+        for point in ["com.apple.widgetkit-extension", "com.apple.share-services"] { #expect(try !AppScanner.worksUnopened(app("Yozuv", inside: point)), "\(point)") }
+        #expect(try !AppScanner.worksUnopened(app("Panel", ["LSUIElement": true])) && !AppScanner.worksUnopened(app("Oddiy", ["LSBackgroundOnly": false])))
+    }
+
     @Test func aWordLeavesOnlyItsFiles() {
         let left: [Reason: [String]] = [.untouched: ["toy.mov"], .recordings: ["zoom_0.mp4"], .installers: ["Figma.dmg"], .copies: []]
         for (word, names) in left { #expect(FlatList(files: files, only: word).files.map(\.name) == names, "\(word)") }

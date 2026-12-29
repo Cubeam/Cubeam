@@ -4,7 +4,7 @@ import CubeamCore
 import Metal
 import simd
 
-/// Pictures of the cube and how long the chip works on one, without a window: `Cubeam --cube folder [dawn] [dark] [clean] [980x660] [uz|ru|en]`.
+/// Pictures of the cube and how long the chip works on one, without a window: `Cubeam --cube folder [apps] [dawn] [dark] [clean] [980x660] [uz|ru|en]`.
 @MainActor enum CubeDebug {
     private static let rate: Float = 1 / 60
 
@@ -26,6 +26,10 @@ import simd
         }
         func go(_ seconds: Float) { for _ in 0..<Int((seconds / rate).rounded()) { for _ in 0..<2 { body.step(rate / 2) } } }
 
+        if words.contains("apps") {
+            Task { await drawApps(r, size, go, shoot) }
+            dispatchMain()
+        }
         body.isStill = true
         body.step(0, snap: true)
         shoot("before")
@@ -78,6 +82,44 @@ import simd
         body.step(0, snap: true)
         shoot("after")
         exit(0)
+    }
+
+    /// `apps`: those of this Mac that nobody opened for a month, on their tiles, and whether every tile answers to the pointer with its own. Only reads.
+    private static func drawApps(_ r: CubeRenderer, _ size: CGSize, _ go: (Float) -> Void, _ shoot: (String) -> Void) async {
+        let body = r.body, all = (try? await AppScanner(.live, runningApps: AppModel.runningApps(), fullAccess: false).scan { _ in }) ?? [], idle = AppWall.idle(all)
+        print("\(all.count) apps, \(idle.count) of them not opened for a month")
+        for a in idle { print("  ", Format.ago(a.opened) ?? "-", a.app.name) }
+        print("without a day:", all.filter { !$0.isGone && $0.opened == nil }.map(\.app.name).joined(separator: ", "))
+        guard !idle.isEmpty else { print("nothing to draw"); exit(1) }
+        func seat(_ apps: some Collection<InstalledApp>, ticked: Set<Int> = []) {
+            body.facts.apps = Dictionary(uniqueKeysWithValues: zip(AppWall.seats(apps.count), apps).enumerated().map { n, one in (one.0, CubeFacts.Tile(path: one.1.app.url.path, isTicked: ticked.contains(n))) })
+        }
+        seat(idle.prefix(AppWall.room))
+        let began = CACurrentMediaTime()
+        await withCheckedContinuation { done in r.paint(look: 0) { done.resume() } }
+        print(String(format: "%d pictures in %.0f ms", body.painted.count, (CACurrentMediaTime() - began) * 1000))
+        body.step(0, snap: true)
+        shoot("apps")
+        // Where each tile is seen, and what the cube says somebody points at there.
+        let camera = body.camera(size), root = body.root
+        var right = 0
+        for (i, tile) in body.facts.apps {
+            let c = i % AppWall.row, x = Float(c % 3 - 1) * CubeBody.pitch, y = Float(1 - i / AppWall.row) * CubeBody.pitch, p = root * SIMD4(body[.apps].at + (c > 2 ? [0.53, y, -x] : [x, y, 0.53]), 1)
+            if body.hit(from: camera.eye, along: camera.ray(at: camera.point(of: [p.x, p.y, p.z]))) == .app(tile.path) { right += 1 }
+        }
+        let isRight = right == body.facts.apps.count
+        print(isRight ? "every tile answers with its own app" : "WRONG: only \(right) of \(body.facts.apps.count) tiles answer with their own app")
+        body.hover = .apps
+        body.pointed = body.facts.apps.keys.contains(8) ? 8 : body.facts.apps.keys.min()
+        go(0.12)
+        shoot("apps-wave")
+        go(1.5)
+        shoot("apps-pointed")
+        (body.hover, body.pointed) = (nil, nil)
+        seat(idle.prefix(8), ticked: [1, 3])
+        go(2)
+        shoot("apps-eight-two-ticked")
+        exit(isRight ? 0 : 1)
     }
 
     // MARK: A hand
@@ -150,6 +192,12 @@ import simd
         await pull(CGSize(width: 3, height: 2), in: 0.1, from: large); await wait(1.2)
         check(model.current == .large, "a hand that slips by three points still presses")
         model.goHome(); await wait(1.5)
+        if let (seat, tile) = body.facts.apps.min(by: { $0.key < $1.key }) {
+            let c = seat % AppWall.row, x = Float(c % 3 - 1) * CubeBody.pitch, y = Float(1 - seat / AppWall.row) * CubeBody.pitch, w = root * SIMD4(body[.apps].at + (c > 2 ? [0.53, y, -x] : [x, y, 0.53]), 1)
+            await press(camera.point(of: [w.x, w.y, w.z])); await wait(1.2)
+            check(model.current == .apps && model.flat(.apps).apps.first?.app.url.path == tile.path, "an app on the cube stands on top of the list")
+            model.goHome(); await wait(1.5)
+        }
         await pull(CGSize(width: 200, height: 30), in: 1, from: middle)
         check(!body.turn.isRunning && body.turn.yaw > 0.2 && model.current == .home, "a slow pull turns it a little and opens nothing")
         await wait(1.2)
@@ -302,7 +350,6 @@ import simd
     private static func facts(isClean: Bool) -> CubeFacts {
         var f = CubeFacts()
         (f.full, f.isChecked) = (0.78, true)
-        f.apps = [0.9, 0.7, 0.55, 0.4, 0.33, 0.28, 0.2, 0.15, 0.1].map { .init(share: $0) }
         guard !isClean else { return f }
         f.strips = CubeFacts.greeting.strips
         f.holding = CubeFacts.greeting.holding

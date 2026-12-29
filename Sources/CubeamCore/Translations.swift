@@ -179,6 +179,14 @@ Show leftovers
 %1 {1:приложение|приложения|приложений}
 %1 {1:app|apps}
 
+%@ tasi bir oy oçilmagan
+%1 не открывали месяц
+%1 unopened for a month
+
+%@ oçilgan
+Открывали %1
+Opened %1
+
 Disk hajmi %@
 Объём диска %1
 Disk size %1

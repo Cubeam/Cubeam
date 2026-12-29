@@ -7,7 +7,7 @@ public struct InstalledApp: Identifiable, Sendable, Equatable, Codable {
     /// What it keeps outside itself and would make anew, a row for each purpose.
     public var leftovers: [CleanItem]
     public let bundleID: String
-    /// When the person opened it last, as Finder says it. nil when macOS does not know.
+    /// When the person opened it last, as Finder says it. nil when macOS does not know, and when that day would say nothing: see `worksUnopened`.
     public var opened: Date?
     /// Dragged to the Trash some day, while what it kept elsewhere is still here.
     public var isGone = false
@@ -49,10 +49,10 @@ public struct AppScanner: Sendable {
             let m = try TreeWalker.measure(url)
             let used = (try? url.resourceValues(forKeys: [.contentAccessDateKey]))?.contentAccessDate
             // One that is open is in use today, whenever it was started. Whether it still is, the screen asks macOS itself: a list may be hours old.
-            let opened = running.contains(id) ? .now : LastUse.opened(url)
+            let worksUnopened = Self.worksUnopened(url), opened: Date? = running.contains(id) ? .now : worksUnopened ? nil : LastUse.opened(url)
             let name = url.deletingPathExtension().lastPathComponent
             let app = CleanItem(url: url, kind: .application(bundleID: id), name: name, group: "Ilovalar",
-                                note: .plain(id), size: m.size, lastUsed: opened ?? used, verdict: .review)
+                                note: .plain(id), size: m.size, lastUsed: opened ?? (worksUnopened ? nil : used), verdict: .review)
             meter.note(path: url.path, bytes: m.size, items: 1)
             return (InstalledApp(app: app, leftovers: [], bundleID: id, opened: opened), m.shared)
         }
@@ -112,9 +112,19 @@ public struct AppScanner: Sendable {
     }
 
     static func bundleID(_ app: URL) -> String? {
-        guard let data = try? Data(contentsOf: app.appending(path: "Contents/Info.plist")),
-              let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
-              let id = plist["CFBundleIdentifier"] as? String, id.contains("."), id.count > 4 else { return nil }
+        guard let id = info(app)?["CFBundleIdentifier"] as? String, id.contains("."), id.count > 4 else { return nil }
         return id
+    }
+    private static func info(_ bundle: URL) -> [String: Any]? {
+        guard let data = try? Data(contentsOf: bundle.appending(path: "Contents/Info.plist")) else { return nil }
+        return try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+    }
+
+    /// Whether it does its work though nobody opens it, so that the day it was opened last proves nothing. An extension of Safari works in every page and macOS writes
+    /// no day down for that, and what has no window at all is started by other programs. One with a window of its own beside the extension counts too: which of the two is used, nobody can see.
+    static func worksUnopened(_ app: URL) -> Bool {
+        if let mark = info(app)?["LSBackgroundOnly"], (mark as? Bool) ?? ["1", "YES", "true"].contains(mark as? String) { return true }
+        let inner = (try? FileManager.default.contentsOfDirectory(at: app.appending(path: "Contents/PlugIns"), includingPropertiesForKeys: nil)) ?? []
+        return inner.contains { $0.pathExtension == "appex" && ((info($0)?["NSExtension"] as? [String: Any])?["NSExtensionPointIdentifier"] as? String)?.hasPrefix("com.apple.Safari.") == true }
     }
 }

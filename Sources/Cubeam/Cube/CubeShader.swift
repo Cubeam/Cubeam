@@ -27,8 +27,8 @@ struct Box {
     float4 half_;         // xyz, w radius
     float4 ink;           // rgb, w kind: 0 shell, 1 disk, 2 tile, 3 ice, 4 layer
     float4 more;          // x faces that look inwards (bits), y light on the edge of the slit, z which side it comes from, w own light
-    float4 mark;          // x which sign or -1, yzw its colour
-    float4 cut;           // x how large the sign is, y how far from the middle; z first of the boxes near it, w how many
+    float4 mark;          // x which sign or -1, yzw its colour; on a tile which picture
+    float4 cut;           // x how large the sign is, y how far from the middle, on a tile how far its picture has its own colours and how much of it is there; z first of the boxes near it, w how many
     float4 frame;         // x 1 when it belongs to the opened piece, 2 when to a layer that turns; y how high its sign stands, z 1 when that lies on its lid and nowhere else
     float4 seam;          // xyz where its middle lies in the whole cube, w how much of the light between the pieces falls on it
 };
@@ -123,7 +123,8 @@ static float3 shade(constant Scene& s, Skin k, float3 n, float3 v, float sunlit,
     return c * mix(1.0, seen, 0.78) + glint;
 }
 
-fragment float4 boxFragment(Solid in [[stage_in]], constant Box* b [[buffer(1)]], constant Scene& s [[buffer(2)]], constant Near* near [[buffer(3)]], depth2d<float> map [[texture(0)]], texture2d_array<float> signs [[texture(1)]]) {
+fragment float4 boxFragment(Solid in [[stage_in]], constant Box* b [[buffer(1)]], constant Scene& s [[buffer(2)]], constant Near* near [[buffer(3)]], depth2d<float> map [[texture(0)]], texture2d_array<float> signs [[texture(1)]],
+                            texture2d_array<float> colors [[texture(2)]], texture2d_array<float> inks [[texture(3)]]) {
     constant Box& o = b[in.id]; int kind = int(o.ink.w); float3 n = normalize(in.wn), v = normalize(s.eye.xyz - in.w);
     // fine polished edges, as on a machined part
     float3 e = smoothstep(0.038, 0.030, o.half_.xyz - abs(in.p)); float edge = kind == 2 || kind == 4 ? 0 : saturate(e.x + e.y + e.z - 1);
@@ -134,7 +135,17 @@ fragment float4 boxFragment(Solid in [[stage_in]], constant Box* b [[buffer(1)]]
         float y = in.p.y / (2 * o.half_.y) + 0.5, full = s.paint.w; k.base = mix(k.base, s.paint.rgb, smoothstep(full - 0.004, full + 0.004, y)); k.rough = 0.26; k.coat = 0.8; k.coatRough = 0.1;
         k.own = float3(0.25, 0.75, 1.6) * smoothstep(0.012, 0.003, abs(y - full) * 2 * o.half_.y);
     }
-    if (kind == 2) { k.rough = 0.38; k.coat = 0.5; k.coatRough = 0; k.own = float3(0.0284, 0.1746, 1) * o.more.w; }
+    if (kind == 2) {
+        k.rough = 0.38; k.coat = 0.5; k.coatRough = 0; k.own = float3(0.0284, 0.1746, 1) * o.more.w;
+        // The picture of an app is part of the tile itself, on its outer face only: in the ink of the cube, or as it is.
+        // A little up and towards the edge in the middle: the tile shows its thickness there, and the eye takes both together for its face.
+        bool isRight = o.half_.x < o.half_.z; float2 q = ((isRight ? float2(-in.p.z, in.p.y) : in.p.xy) - float2(isRight ? -0.012 : 0.012, 0.012)) / 0.236, dx = dfdx(q), dy = dfdy(q);
+        if (o.mark.x >= 0 && in.face == (isRight ? 0u : 4u) && all(abs(q) < 0.5)) {
+            constexpr sampler t(filter::linear, mip_filter::linear, max_anisotropy(8)); float2 uv = float2(q.x + 0.5, 0.5 - q.y); uint i = uint(o.mark.x);
+            float4 own = colors.sample(t, uv, i, gradient2d(dx, dy)), m = mix(float4(o.mark.yzw, 1) * inks.sample(t, uv, i, gradient2d(dx, dy)).r, own, o.cut.x) * o.cut.y;
+            k.base = k.base * (1 - m.a) + m.rgb; k.own = k.own * (1 - m.a) + m.rgb * mix(0.42, 0.30, o.cut.x) * s.night.y;
+        }
+    }
     if (kind == 4) { k.rough = 0.26; k.coat = 0.8; k.coatRough = 0.1; k.own = float3(0.0284, 0.1746, 1) * o.more.w; }
     if (kind == 3) { k.rough = 0.15; k.coat = 1; k.coatRough = 0.06; k.own = float3(0.0284, 0.1329, 0.7913) * s.night.z; }
     k.rough = mix(k.rough, 0.10, edge); k.metal = mix(k.metal, 0.55, edge);
@@ -158,7 +169,7 @@ fragment float4 boxFragment(Solid in [[stage_in]], constant Box* b [[buffer(1)]]
     float seen = contact(near, int(o.cut.z), int(o.cut.w), in.r, normalize(in.rn)), sun = dot(n, s.sun.xyz) > 0 ? lit(map, in.s) : 0;
     float3 c = shade(s, k, n, v, sun, seen) + k.own;
     // The sign of the section, cut into its outer faces. How fast it runs is asked before the edge of the sign, or a thin line would show there.
-    if (o.mark.x >= 0 && !inner) {
+    if (o.mark.x >= 0 && kind != 2 && !inner) {
         bool side = in.face < 2; float2 q = in.face == 4 ? in.p.xy : in.face == 0 ? float2(-in.p.z, in.p.y) : in.face == 1 ? float2(in.p.z, in.p.y) : in.face == 5 ? float2(-in.p.x, in.p.y) : float2(in.p.x, -in.p.z);
         float size = o.cut.x; bool lid = o.frame.z > 0.5; if (kind == 3 || lid) { if (kind == 3) size = 0.6; if (in.face == 2) { q = (lid ? float2(q.x + q.y, q.y - q.x) : float2(q.x - q.y, q.x + q.y)) * 0.70711; size = 0.62; } } else q.x -= side ? o.cut.y : -o.cut.y;
         q.y -= o.frame.y; q = q / size; float2 dx = dfdx(q), dy = dfdy(q); if (all(abs(q) < 0.5) && (lid ? in.face == 2 : kind == 3 || in.face != 2)) {

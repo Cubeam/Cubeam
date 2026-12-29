@@ -11,6 +11,8 @@
 - Diskda dasturning papkasi bosilsa, u kubdan oldinga chiqadi: hajmi, yoʻli, nima ekani, qayerda oʻchirilishi va "Finderʼda körsatiş". Cubeam tozalay oladigan joy uchun boʻlimga havola turadi.
 - "Ilovalar" va "Katta fayllar" yonida butun kub emas, shu boʻlimning oʻz boʻlagi turadi, ikki barobar katta: belgilangan ilova va fayl darrov koʻrinadi.
 - Bitta ham katta fayl boʻlmasa, boʻsh roʻyxat oʻrniga yopiq boʻlak va "Katta fayllar aniqlanmadi" turadi.
+- Bosh sahifadagi kubning "Ilovalar" boʻlagida har katak bitta ilovani koʻrsatadi: bir oydan beri ochilmaganlari, eng eskisi birinchi, 18 tagacha. Belgilar kubning oʻz rangida, sichqoncha kelganda asl rangiga kiradi va ostida ilova nomi bilan qachon ochilgani yoziladi. Bosilsa, roʻyxat shu ilovadan boshlanadi. Oldin kataklar boʻsh turardi, balandligi hajmni bildirardi.
+- Safari ichida ishlaydigan ilovalar (1Password for Safari, AdBlock) va oynasiz yordamchi dasturlar "Bir oy oçilmagan" deyilmaydi. Oldin har kuni ishlasa ham bir necha oydan beri keraksizdek koʻrinardi.
 - Cubeam oʻzini Macʼdan oʻchira oladi: Sozlamalar, "Umumiy", "Cubeamʼni Macʼdan öçiriş". Oyna nima oʻchishini va nima qolishini oldindan aytadi, muzlatilgan loyihalar qoladi. Oldin ilova Savatga tashlansa, sozlamalari, disk tarixi va kaliti Macʼda qolardi.
 - Birinchi ochilishda menyu qatoridagi panel haqida aytiladi va shu yerning oʻzida oʻchirib qoʻysa boʻladi. Oldin panel ogohlantirishsiz paydo boʻlardi.
 - Birinchi ochilishdagi vaʼdalar aniq: "Vaqtinça fayllar butunlay öçiriladi", "Qolgan fayllar Savatga köçiriladi", "Fayllar mazmuni heç qayerga yuborilmaydi", AI ulansa unga nom, hajm va sanalar boradi.

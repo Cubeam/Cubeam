@@ -144,7 +144,8 @@ struct FlatListView: View {
                     if isOpen { ForEach(all.gone) { GoneLine(app: $0) } }
                 }
                 if all.near > 0 {
-                    if let spot = app.lists(part).lazy.compactMap({ app[$0].spot }).first {
+                    // An app that was pressed on the cube needs no word above it: its row says what it is.
+                    if let spot = app.lists(part).lazy.compactMap({ app[$0].spot }).first, spot.pathExtension != "app" {
                         Text(tr("Tanlangan papka: \(spot.lastPathComponent)")).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).truncationMode(.middle)
                             .padding(.horizontal, 20).frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
                     }
