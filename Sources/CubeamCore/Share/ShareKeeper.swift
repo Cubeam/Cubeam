@@ -146,7 +146,7 @@ extension CleanItem {
         case .copy: "copies"
         case .application, .trace: "apps"
         case .worktree, .buildCache, .agent, .pieces: "agents"
-        case .developer, .simulator, .tool: "developer"
+        case .developer, .simulator, .tool, .launcher: "developer"
         case .project, .thawed: "freezer"
         }
     }

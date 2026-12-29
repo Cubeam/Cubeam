@@ -76,7 +76,7 @@ public enum Reason: String, CaseIterable, Sendable, Codable {
             guard item.verdict == .safe else { return nil }
             return [DeveloperScanner.packages, DeveloperScanner.android].contains(item.group) ? .packages : .builds
         // An app is judged as a whole, by the day it was opened.
-        case .application, .trace, .project, .thawed: return nil
+        case .application, .trace, .project, .thawed, .launcher: return nil
         }
     }
 

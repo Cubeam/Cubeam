@@ -24,6 +24,8 @@ public struct Running: Sendable, Equatable, Identifiable {
     public var energy: Double
     /// Whose account in `Ledger` it goes on.
     var coalition: Ledger.ID = 0
+    /// Somebody can still see it in a window of a terminal.
+    var hasTerminal = false
     public var pid: pid_t { id.pid }
     public var started: Date { Date(timeIntervalSince1970: id.start) }
 
@@ -69,6 +71,7 @@ final class ProcessTable {
             seen[id] = fixed
             var p = Running(id: id, parent: k.kp_eproc.e_ppid, name: fixed.name, path: fixed.path, owner: fixed.owner, isMine: mine)
             p.coalition = fixed.coalition
+            p.hasTerminal = k.kp_eproc.e_tdev != -1
             if !counting(fixed.coalition) {
                 result.append(p)
                 continue
@@ -146,21 +149,40 @@ final class ProcessTable {
 
     /// The words it was started with. They can hold secrets: only match against them, never show them.
     static func words(of pid: pid_t) -> [String] {
-        var mib: [Int32] = [CTL_KERN, KERN_PROCARGS2, pid], size = 0
-        guard sysctl(&mib, 3, nil, &size, nil, 0) == 0, size > 4 else { return [] }
-        var raw = [UInt8](repeating: 0, count: size)
-        guard sysctl(&mib, 3, &raw, &size, nil, 0) == 0, size > 4 else { return [] }
-        let count = raw.withUnsafeBytes { Int($0.loadUnaligned(as: Int32.self)) }
-        var i = 4
-        while i < size, raw[i] != 0 { i += 1 }
-        while i < size, raw[i] == 0 { i += 1 }
-        var out: [String] = []
-        while out.count < min(count, 12), i < size {
-            let end = raw[i..<size].firstIndex(of: 0) ?? size
+        guard let (raw, count, start) = beginning(of: pid) else { return [] }
+        var i = start, out: [String] = []
+        while out.count < min(count, 12), i < raw.count {
+            let end = raw[i...].firstIndex(of: 0) ?? raw.count
             out.append(String(decoding: raw[i..<end], as: UTF8.self))
             i = end + 1
         }
         return out
+    }
+    /// Whether anything in its environment has a name that begins with one of these. Only the names are looked at: the values can hold secrets.
+    /// macOS keeps the environment of its own programs, `bash` among them, to itself.
+    static func wasGiven(_ pid: pid_t, namesFrom starts: [String]) -> Bool { beginning(of: pid).map { isGiven($0.raw, $0.count, $0.start, namesFrom: starts) } ?? false }
+    static func isGiven(_ raw: [UInt8], _ count: Int, _ start: Int, namesFrom starts: [String]) -> Bool {
+        var i = start
+        func skip() { i = (raw[i...].firstIndex(of: 0) ?? raw.count) + 1 }
+        for _ in 0..<max(0, count) where i < raw.count { skip() }
+        while i < raw.count, raw[i] != 0 {
+            if starts.contains(where: { raw[i...].starts(with: $0.utf8) }) { return true }
+            skip()
+        }
+        return false
+    }
+    /// What macOS keeps of the moment it was started: how many words there were, where they begin, and after them the environment. Each ends with a zero.
+    private static func beginning(of pid: pid_t) -> (raw: [UInt8], count: Int, start: Int)? {
+        var mib: [Int32] = [CTL_KERN, KERN_PROCARGS2, pid], size = 0
+        guard sysctl(&mib, 3, nil, &size, nil, 0) == 0, size > 4 else { return nil }
+        var raw = [UInt8](repeating: 0, count: size)
+        guard sysctl(&mib, 3, &raw, &size, nil, 0) == 0, size > 4 else { return nil }
+        raw.removeLast(raw.count - size)
+        let count = raw.withUnsafeBytes { Int($0.loadUnaligned(as: Int32.self)) }
+        var i = 4
+        while i < size, raw[i] != 0 { i += 1 }
+        while i < size, raw[i] == 0 { i += 1 }
+        return (raw, count, i)
     }
 }
 

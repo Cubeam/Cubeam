@@ -15,15 +15,17 @@ struct AppPicture<Other: View>: View {
 
     var body: some View {
         let key = AppPictures.Key(source: source, side: Int(size * 2), needsOwn: needsOwn, look: AppPictures.Look.shared.count, day: DiskHistory.day()), _ = came
+        let found = AppPictures.known[key]
         Group {
-            switch AppPictures.known[key] {
+            switch found {
             case .image(let i): Image(decorative: i, scale: 2).resizable()
             case .nothing: other()
             case nil: Color.clear
             }
         }
         .frame(width: size, height: size)
-        .task(id: key) { if await AppPictures.find(key) { came += 1 } }
+        // A page that may have to scroll is laid out twice, and the half that is not shown looks before anybody has found the picture. It looks again when it comes up.
+        .task(id: key) { if await AppPictures.find(key) || found == nil { came += 1 } }
         .accessibilityHidden(true)
     }
 }
