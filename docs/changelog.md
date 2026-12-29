@@ -7,7 +7,7 @@
 - "Katta fayllar"da iPhone va iPad nusxalari chiqadi: har biri nomi, sanasi va hajmi bilan, qaysi biri eng yangisi yozilgan. Hech biri oʻzi belgilanmaydi, yordamchi ham taklif qilmaydi. Oldin ular faqat disk tarixida koʻrinardi.
 - Tozalashdan keyin vaqtinchalik fayllar yana yigʻilishi aytiladi: "Şundan 3,1 GB vaqtinça fayl, ular keyinroq yana yiğiladi".
 
-## 0.24.0 (chiqarilmagan)
+## 0.24.0 (2026-12-29)
 - Ilova macOS uchun ham Cubeam: identifikatori `uz.cubeam.app`, paketdagi dasturlar `Cubeam` va `CubeamMenu`, havolasi `cubeam://`. Eskisi faqat koʻchirish uchun qoladi (`docs/architecture.md`, "Nomi").
 - Yangi nusxa birinchi ochilishida eskisining sozlamalari, disk tarixi, tarmoq hisobi, qaytariladigan loyiha nusxalari va yordamchi kalitini oʻzi olib oʻtadi, eski fon dasturlarini toʻxtatadi va kirishda ochilishni yangidan roʻyxatga oladi.
 - Applications papkasida eski nomda qolgan fayl `Cubeam.app` ga oʻzi almashadi, yonida shunday fayl boʻlmasa.
