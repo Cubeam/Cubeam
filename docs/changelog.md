@@ -1,6 +1,6 @@
 # Tarix
 
-## Keyingi versiya
+## 0.25.1 (2026-12-29)
 - "Yangilanişni tekşiriş" bosilganda yangi versiya boʻlmasa, "Eng yangi versiya örnatilgan" chiqadi va oʻzi yopilmaydi. Oldin javob bir soniyadan tez kelsa, sahifa xabarni koʻrsatmasdan yopilardi. Tekshirib boʻlmaganda sababi ham shunday yoʻqolardi.
 - Tugma ilova ochilgan zahoti bosilsa ham javob keladi. Oldin fondagi tekshiruv ketayotgan boʻlsa, "Yangi versiya qidirilmoqda" qotib qolardi.
 - Menyudagi "Yangi versiyani tekşiriş…" yopiq turgan bosh oynani ham ochadi.
