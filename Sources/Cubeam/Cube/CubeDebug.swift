@@ -118,7 +118,7 @@ import simd
             r.sheet.colors.getBytes(&own, bytesPerRow: side * 4, bytesPerImage: own.count, from: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0, slice: n)
             for v in stride(from: -0.3, through: 0.3, by: 0.1) {
                 for u in stride(from: -0.3, through: 0.3, by: 0.1) {
-                    let x = Float(u) * 0.226, y = Float(v) * 0.226, p = root * SIMD4(body[.apps].at + CubeBody.place(i) + (i % AppWall.row > 2 ? [0, y, -x] : [x, y, 0]), 1), at = camera.point(of: [p.x, p.y, p.z])
+                    let x = Float(u) * 0.25, y = Float(v) * 0.25, p = root * SIMD4(body[.apps].at + CubeBody.place(i) + (i % AppWall.row > 2 ? [0, y, -x] : [x, y, 0]), 1), at = camera.point(of: [p.x, p.y, p.z])
                     var seen = [UInt8](repeating: 0, count: 4)
                     to.getBytes(&seen, bytesPerRow: 4, from: MTLRegionMake2D(Int(at.x * 2), Int(at.y * 2), 1, 1), mipmapLevel: 0)
                     let o = (Int((0.5 - v) * Double(side)) * side + Int((u + 0.5) * Double(side))) * 4

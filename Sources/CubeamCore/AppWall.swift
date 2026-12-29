@@ -17,7 +17,7 @@ public enum AppWall {
     }
 }
 
-/// Every icon leaves another margin around itself. On the cube they are all equally large, and nothing but the icon itself is seen on its tile.
+/// Every icon leaves another margin around itself. On the cube they are all equally large.
 public enum PictureEdge {
     /// The square around all that can be seen in a picture of so many points, four bytes each with the cover last: its upper left corner and its side. What is hardly there, such as a shadow, does not count. nil when nothing is.
     public static func square(_ p: [UInt8], side: Int) -> (x: Double, y: Double, side: Double)? {

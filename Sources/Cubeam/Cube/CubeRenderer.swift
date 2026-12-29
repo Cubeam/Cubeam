@@ -919,9 +919,9 @@ struct CubeKit: @unchecked Sendable {
         return body.tiles.enumerated().map { i, t in
             let isRight = i % AppWall.row > 2, deep = (sunk + stands + t.lift) / 2
             let layer = body.facts.apps[i].flatMap { sheet.layers[$0.path] }.map { Float($0) } ?? -1
-            // The picture takes the whole tile, and that of a ticked one leaves a frame of blue around it.
+            // The picture and its ground take the whole tile, and those of a ticked one leave a frame of blue around them.
             return Box(place: at(CubeBody.place(i, out: 0.5 - sunk + deep)), half: SIMD4(isRight ? [deep, side, side] : [side, side, deep], 0.024), ink: SIMD4(simd_mix(shell, ink(0x2f74ff), SIMD3(repeating: 0.9 * t.tick)), Stuff.tile), more: [0, 0, 0, 0.75 * t.tick],
-                       mark: [layer, 0.226 - 0.03 * t.tick, sunk, 0], cut: [t.light, t.there, 0, 0])
+                       mark: [layer, 2 * side - 0.045 * t.tick, sunk, t.tick], cut: [t.light, t.there, 0, 0])
         }
     }
 }

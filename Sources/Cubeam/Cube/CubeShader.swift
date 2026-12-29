@@ -27,7 +27,7 @@ struct Box {
     float4 half_;         // xyz, w radius
     float4 ink;           // rgb, w kind: 0 shell, 1 disk, 2 tile, 3 ice, 4 layer
     float4 more;          // x faces that look inwards (bits), y light on the edge of the slit, z which side it comes from, w own light
-    float4 mark;          // x which sign or -1, yzw its colour; on a tile which picture, how large that is, and how deep the tile sits in the cube
+    float4 mark;          // x which sign or -1, yzw its colour; on a tile which picture, how large that is, how deep the tile sits in the cube, and how much it is ticked
     float4 cut;           // x how large the sign is, y how far from the middle, on a tile how much light its sides bring along and how much of its picture is there; z first of the boxes near it, w how many
     float4 frame;         // x 1 when it belongs to the opened piece, 2 when to a layer that turns; y how high its sign stands, z 1 when that lies on its lid and nowhere else
     float4 seam;          // xyz where its middle lies in the whole cube, w how much of the light between the pieces falls on it
@@ -143,15 +143,21 @@ fragment float4 boxFragment(Solid in [[stage_in]], constant Box* b [[buffer(1)]]
     }
     if (kind == 2) {
         k.rough = 0.38; k.coat = 0.5; k.coatRough = 0; k.own = float3(0.0284, 0.1746, 1) * o.more.w;
-        bool isRight = o.half_.x < o.half_.z;
+        bool isRight = o.half_.x < o.half_.z, isFront = in.face == (isRight ? 0u : 4u); float painted = 0;
         float2 q = (isRight ? float2(-in.p.z, in.p.y) : in.p.xy) / o.mark.y, dx = dfdx(q), dy = dfdy(q);
-        // The picture of an app lies on the outer face only.
-        if (in.face == (isRight ? 0u : 4u)) {
-            constexpr sampler t(filter::linear, mip_filter::linear, max_anisotropy(8));
-            if (o.mark.x >= 0 && all(abs(q) < 0.5)) picture = colors.sample(t, float2(q.x + 0.5, 0.5 - q.y), uint(o.mark.x), gradient2d(dx, dy)) * o.cut.y;
-        } else if (o.cut.x > 0) {
-            // What has come out of the cube brings the light within along on its sides, the more the nearer to the cube.
-            float d = max(0.0, (isRight ? in.p.x + o.half_.x : in.p.z + o.half_.z) - o.mark.z), g = o.cut.x * (0.75 * exp(-d * 30) + 0.4 * exp(-d * 10));
+        if (o.mark.x >= 0) {
+            constexpr sampler t(filter::linear, mip_filter::linear, address::clamp_to_edge, max_anisotropy(8)); float2 at = float2(q.x + 0.5, 0.5 - q.y);
+            // The whole tile is painted in the ground of its picture. A ticked one is blue instead.
+            float4 ground = colors.sample(t, at, uint(o.mark.x) + 1, level(0)); painted = ground.a * o.cut.y * (1 - o.mark.w); k.base = mix(k.base, ground.rgb, painted);
+            // The picture itself lies on the outer face only. Where that bends, the paint shines as the cube does, so that its edge is seen.
+            if (isFront) {
+                float r = 0.12 * o.mark.w; float2 a = abs(q) - 0.5 + r; float d = length(max(a, 0)) + min(max(a.x, a.y), 0.0) - r;
+                picture = colors.sample(t, at, uint(o.mark.x), gradient2d(dx, dy)) * (o.cut.y * saturate(0.5 - d / (0.7 * (length(dx) + length(dy)))) * mix(1.0, smoothstep(0.90, 0.985, isRight ? in.n.x : in.n.z), painted));
+            }
+        }
+        if (!isFront && o.cut.x > 0) {
+            // What has come out of the cube brings the light within along on its sides, the more the nearer to the cube. On paint it would be another colour.
+            float d = max(0.0, (isRight ? in.p.x + o.half_.x : in.p.z + o.half_.z) - o.mark.z), g = o.cut.x * (1 - painted) * (0.75 * exp(-d * 30) + 0.4 * exp(-d * 10));
             k.base *= mix(float3(1), float3(0.10, 0.30, 1), min(1.0, g * 1.1)); k.own += float3(0.02, 0.16, 0.95) * g;
         }
     }
