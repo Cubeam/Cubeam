@@ -15,7 +15,7 @@ public struct PublicApps: Sendable {
         var byID: [String: App] = [:], makers: Set<String> = []
         for line in lists.joined(separator: "\n").split(separator: "\n") {
             let c = line.split(separator: "\t", omittingEmptySubsequences: false)
-            guard c.count == 3 else { continue }
+            guard c.count > 2 else { continue }
             let ids = c[0].split(separator: ",").map(String.init), names = c[1].split(separator: "|").map(String.init), places = c[2].split(separator: "|").map { $0.lowercased() }
             guard let name = names.first else { continue }
             for id in ids where byID[id] == nil { byID[id] = App(id: id, name: name, ids: ids, names: names, places: places) }

@@ -26,20 +26,28 @@ enum InnerName {
     }
 
     /// The inner name in the name of a file: "2BUA8C4S2C.com.maker.app.plist" is about com.maker.app.
-    static func core(_ file: String) -> String {
+    /// `isKnown`: whether an app goes by this name. "com.maker.neo.RunCat" ends like the six signs macOS adds to some files, and is all name.
+    static func core(_ file: String, isKnown: (String) -> Bool = { _ in false }) -> String {
         var s = Substring(file)
         // What the parts of Safari's engine keep for one app: "com.apple.WebKit.GPU+com.maker.app".
         if s.hasPrefix("com.apple.WebKit."), let plus = s.firstIndex(of: "+") { s = s[s.index(after: plus)...] }
         for end in [".plist", ".savedState", ".binarycookies"] where s.hasSuffix(end) { s = s.dropLast(end.count) }
         func tail() -> Substring? { s.lastIndex(of: ".").map { s[s.index(after: $0)...] } }
         if let t = tail(), isMachine(t) { s = s.dropLast(37) }
-        if s.utf8.count(where: { $0 == 46 }) > 2, let t = tail(), t.utf8.count == 6, t.utf8.allSatisfy({ isLetter($0) || isDigit($0) }), t.utf8.contains(where: { isCapital($0) || isDigit($0) }) { s = s.dropLast(7) }
-        for _ in 0..<2 {
-            if s.hasPrefix("group.") { s = s.dropFirst(6) }
-            let u = Array(s.utf8.prefix(11))
-            if u.count == 11, u[10] == 46, u[..<10].allSatisfy({ isCapital($0) || isDigit($0) }) { s = s.dropFirst(11) }
+        func bare(_ s: Substring) -> String {
+            var s = s
+            for _ in 0..<2 {
+                if s.hasPrefix("group.") { s = s.dropFirst(6) }
+                let u = Array(s.utf8.prefix(11))
+                if u.count == 11, u[10] == 46, u[..<10].allSatisfy({ isCapital($0) || isDigit($0) }) { s = s.dropFirst(11) }
+            }
+            return s.lowercased()
         }
-        return s.lowercased()
+        if s.utf8.count(where: { $0 == 46 }) > 2, let t = tail(), t.utf8.count == 6, t.utf8.allSatisfy({ isLetter($0) || isDigit($0) }), t.utf8.contains(where: { isCapital($0) || isDigit($0) }) {
+            let whole = bare(s); if isKnown(whole) { return whole }
+            s = s.dropLast(7)
+        }
+        return bare(s)
     }
     static func isCapital(_ c: UInt8) -> Bool { c >= 65 && c <= 90 }
     static func isDigit(_ c: UInt8) -> Bool { c >= 48 && c <= 57 }

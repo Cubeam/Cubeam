@@ -2,6 +2,10 @@
 
 ## Keyingi versiya
 - Menyu qatoridagi panelda boʻsh joy qolmaydi, kartalar oʻzi moslashadi. Qurilma ulanmagan boʻlsa, zaryad yonida batareya qancha vaqtga yetishi va chip harorati turadi. Xotirada boʻshatadigan narsa boʻlmasa, eng koʻp xotira olgan ilova koʻrinadi. Loyihasi yoʻq odamda Internet kartasida uni ishlatayotgan ilovalar chiqadi. Batareyasiz Macʼda harorat va ventilyator. Uch qurilma ulangan panel oldingidek.
+- Bir necha ilova birga ishlatadigan papka ulardan biri Macʼda qolsa oʻchmaydi: Firefox va Firefox Developer Edition, Zed va Zed Preview, ikki xil Zen, Microsoft dasturlari. Oldin papka ichida ikkinchi ilovaning izi topilmasa, u birinchisi bilan ketishi mumkin edi.
+- RunCat Neo, OpenRefine, Tabula, Snes9x kabi sakkizta ilovaning fayllari ilova Macʼda turganda ham "ketgan ilovaning qoldigʻi" boʻlib chiqishi mumkin edi: ichki nomining oxiri macOS qoʻshadigan belgilarga oʻxshaydi.
+- Cubeam oʻrnatilishidan oldin oʻchirilgan ilovalar qoldigʻi koʻproq taniladi: bilgan ilovalari 3 623 tadan 4 328 taga yetdi. VS Code, Word, Excel, Zoom, Teams va Google Drive oldin roʻyxatda yoʻq edi.
+- Telegram oʻchirilsa, boshqa dastur boʻlgan Telegram Desktopʼning papkasi unga yozilmaydi.
 
 ## 0.25.1 (2026-12-29)
 - "Yangilanişni tekşiriş" bosilganda yangi versiya boʻlmasa, "Eng yangi versiya örnatilgan" chiqadi va oʻzi yopilmaydi. Oldin javob bir soniyadan tez kelsa, sahifa xabarni koʻrsatmasdan yopilardi. Tekshirib boʻlmaganda sababi ham shunday yoʻqolardi.
