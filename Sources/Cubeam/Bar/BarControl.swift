@@ -46,14 +46,14 @@ import ServiceManagement
             if isMoved {
                 try? await service.unregister()
                 do { try service.register() } catch {
-                    NSLog("Cubeam at login: \(error)")
+                    Journal.problem(.login, error)
                     store.startsAtLogin = false
                 }
                 store.place = mainApp.path
                 // Registering also starts it. If it were opened here as well, one of the two would step back.
                 for _ in 0..<50 where store.startsAtLogin && running.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
             }
-            if running.isEmpty { open { if let e = $0 { NSLog("Cubeam menu bar: \(e)") } } }
+            if running.isEmpty { open { if let e = $0 { Journal.problem(.panel, e) } } }
         }
     }
 
@@ -120,7 +120,7 @@ import ServiceManagement
             store.startsAtLogin = on
             return true
         } catch {
-            NSLog("Cubeam at login: \(error), status \(service.status.rawValue)")
+            Journal.problem(.login, error, ["status \(service.status.rawValue)"])
             store.startsAtLogin = !on
             show()
             return false
@@ -167,7 +167,7 @@ import ServiceManagement
             _ = opened.wait(timeout: .now() + 5)
         }
         do { if a[i + 1] == "on" { try service.register() } else { try service.unregister() } } catch {
-            NSLog("Cubeam at login: \(error), status \(service.status.rawValue)")
+            Journal.problem(.login, error, ["status \(service.status.rawValue)"])
             exit(1)
         }
         exit(a[i + 1] == "on" && service.status != .enabled ? 1 : 0)
@@ -182,7 +182,7 @@ import ServiceManagement
         let id = mainID
         Task {
             do { _ = try await NSWorkspace.shared.open([url], withApplicationAt: mainApp, configuration: .init()) } catch {
-                NSLog("Cubeam did not open: \(error)")
+                Journal.problem(.panel, error)
                 // Moved or renamed while this went on running: macOS knows where it is now.
                 if let there = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id), (try? await NSWorkspace.shared.open([url], withApplicationAt: there, configuration: .init())) != nil { return }
                 hasFailed?(error.localizedDescription)

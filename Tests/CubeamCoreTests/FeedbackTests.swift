@@ -15,7 +15,7 @@ import Testing
     @Test func theBotHearsThatTheNoticeWasThere() throws {
         let f = Feedback(kind: .bug, text: "Salom", facts: ["Cubeam 0.21.0, macOS 27.3"])
         let sent = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(f.packet)) as? [String: Any])
-        #expect(Set(sent.keys) == ["text", "notice"] && sent["text"] as? String == f.message && sent["notice"] as? Int == 4)
+        #expect(Set(sent.keys) == ["text", "notice"] && sent["text"] as? String == f.message && sent["notice"] as? Int == 5)
         let window = try String(contentsOf: URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Sources/Cubeam/FeedbackSheet.swift").standardizedFileURL, encoding: .utf8)
         let writing = try #require(window.range(of: "if !f.isSent {").map { window[$0.upperBound...] }), link = try #require(writing.range(of: "PrivacyLink()"))
         #expect(!writing[..<link.lowerBound].contains("private func"), "the link stands beside the words, not somewhere else in the file")

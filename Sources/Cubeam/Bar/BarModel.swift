@@ -837,6 +837,8 @@ final class BarModel {
     }
     /// It did not work: told in its row, or at the top when nobody sees that row.
     func fail(_ row: String?, _ title: String, _ line: String, force: Attempt.Force? = nil, _ ids: [Running.ID] = []) {
+        // What did not close and what did not go is in the journal already, with its reason.
+        if !isPretended, let what = row?.split(separator: "-").first, ["wifi", "login", "disk"].contains(what) { Journal.problem(.panel, code: "panel.\(what)", words: "\(title). \(line)") }
         if let row, isSeen(row) { return put(row, Attempt(stage: .failed, title: title, line: line, force: force, ids: ids), for: 20) }
         if let row { put(row, nil) }
         if case .force(let p) = force?.work { refused = p }
@@ -909,8 +911,9 @@ final class BarModel {
                 return
             }
             #endif
-            guard let app = send(away: p) else { return fail(row, tr("\(name) yopilmadi"), tr("macOS ruxsat bermadi")) }
+            guard let app = send(away: p) else { Journal.ended(name, .noPermission); return fail(row, tr("\(name) yopilmadi"), tr("macOS ruxsat bermadi")) }
             for _ in 0..<20 where !app.isTerminated { try? await Task.sleep(for: .milliseconds(250)) }
+            Journal.ended(name, app: app.bundleIdentifier, app.isTerminated ? nil : .notClosed)
             // The row that is gone says it all.
             app.isTerminated ? await gone([p.id], row) : stuck(p, row)
         }
@@ -948,9 +951,10 @@ final class BarModel {
         }
         #endif
         if isStillOpen(p), let app = NSRunningApplication(processIdentifier: p.id.pid) {
-            guard app.forceTerminate() else { return fail(row, tr("\(name) yopilmadi"), tr("macOS ruxsat bermadi")) }
+            guard app.forceTerminate() else { Journal.ended(name, app: app.bundleIdentifier, byForce: true, .noPermission); return fail(row, tr("\(name) yopilmadi"), tr("macOS ruxsat bermadi")) }
             if row == nil { say(tr("\(name) yopilmoqda"), "", .busy) }
             for _ in 0..<20 where !app.isTerminated { try? await Task.sleep(for: .milliseconds(250)) }
+            Journal.ended(name, app: app.bundleIdentifier, byForce: true, app.isTerminated ? nil : .notClosed)
             guard app.isTerminated else { return fail(row, tr("\(name) yopilmadi"), tr("Macʼni qayta işga tuşiriş kerak")) }
         }
         say(tr("\(name) yopildi"), deeds: [reopen([p])], for: 14)
@@ -969,7 +973,9 @@ final class BarModel {
         #endif
         await Task.detached { Stopper.force(ids) }.value
         try? await Task.sleep(for: .milliseconds(500))
-        guard await Task.detached(operation: { Stopper.left(ids).isEmpty }).value else { return fail(row, name.isEmpty ? tr("Töxtamadi") : tr("\(name) töxtamadi"), tr("macOS ruxsat bermadi"), ids) }
+        let isOver = await Task.detached { Stopper.left(ids).isEmpty }.value
+        Journal.ended(name, kind: "server", byForce: true, isOver ? nil : .notClosed)
+        guard isOver else { return fail(row, name.isEmpty ? tr("Töxtamadi") : tr("\(name) töxtamadi"), tr("macOS ruxsat bermadi"), ids) }
         if row == nil { say(tr("Töxtadi")) }
         await gone(ids, row)
     }
@@ -1020,6 +1026,7 @@ final class BarModel {
     private func sendAway(_ apps: [Program]) async -> [Program] {
         let asked = apps.map { ($0, send(away: $0)) }
         for _ in 0..<24 where !asked.allSatisfy({ $0.1?.isTerminated ?? true }) { try? await Task.sleep(for: .milliseconds(250)) }
+        for (p, app) in asked { Journal.ended(BarText.name(p), app: app?.bundleIdentifier, app.map { $0.isTerminated ? nil : .notClosed } ?? .noPermission) }
         return asked.filter { $0.1.map { !$0.isTerminated } ?? true }.map(\.0)
     }
 
@@ -1044,15 +1051,17 @@ final class BarModel {
         #endif
         let answers = await Task.detached { Stopper.ask(ids) }.value
         guard answers.contains(where: { $0 == .asked || $0 == .rested }) else {
-            if answers.allSatisfy({ $0 == .gone }) { await gone(all, row) } else { fail(row, name.isEmpty ? tr("Töxtamadi") : tr("\(name) töxtamadi"), tr("macOS ruxsat bermadi"), ids) }
+            if answers.allSatisfy({ $0 == .gone }) { await gone(all, row) } else { Journal.ended(name, kind: "server", .noPermission); fail(row, name.isEmpty ? tr("Töxtamadi") : tr("\(name) töxtamadi"), tr("macOS ruxsat bermadi"), ids) }
             return
         }
         for _ in 0..<12 {
             try? await Task.sleep(for: .milliseconds(250))
             guard await Task.detached(operation: { Stopper.left(ids).isEmpty }).value else { continue }
+            Journal.ended(name, kind: "server")
             if answers.contains(.rested) { say(name.isEmpty ? tr("Töxtadi") : tr("\(name) töxtatildi"), tr("Mac qayta yonganda avtomatik işga tuşadi")) }
             return await gone(all, row)
         }
+        Journal.ended(name, kind: "server", .notClosed)
         goesOn()
     }
 

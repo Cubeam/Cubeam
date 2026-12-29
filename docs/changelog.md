@@ -15,6 +15,8 @@
 - Kubdagi ilovalar doim oʻz rangida, har bir katak belgining fon rangiga toʻliq boʻyalgan, yonlari ham: Zoom koʻk, E-IMZO qora. Oldin sichqoncha kelguncha hammasi koʻk edi, ayrimlarini tanib boʻlmasdi.
 - Sichqoncha kelgan ilova kub ichidan butun boʻlak boʻlib chiqadi. Oldin undan uzilib qolgandek koʻrinardi.
 - Kubdagi ilova bosilsa, roʻyxat oʻsha ilovaning qatorida ochiladi va qator bir marta yonib oʻchadi. "Ilovalar" sahifasida yondagi kubda ham shunday. Oldin ilova roʻyxat boshiga chiqardi, lekin buni hech narsa bildirmasdi, yondagi kub esa bosh sahifaga qaytarardi.
+- Yangi: "Işlar jurnali" (Sozlamalar, "Asosiy"). Nima, qayerdan, qachon oʻchirilgani, Savatga ketgani yoki butunlay oʻchgani, bajarilmagan boʻlsa sababi bilan. Cubeamning oʻz xatolari ham yoziladi. 90 kun faqat shu Macʼda turadi.
+- Fikr bildirishda jurnalni qoʻshib yuborsa boʻladi: oʻzi belgilanmaydi, ketadigan matn oldindan koʻrinadi, fayl, papka va loyiha nomlari raqam bilan almashtiriladi.
 
 ## 0.25.1 (2026-12-29)
 - "Yangilanişni tekşiriş" bosilganda yangi versiya boʻlmasa, "Eng yangi versiya örnatilgan" chiqadi va oʻzi yopilmaydi. Oldin javob bir soniyadan tez kelsa, sahifa xabarni koʻrsatmasdan yopilardi. Tekshirib boʻlmaganda sababi ham shunday yoʻqolardi.

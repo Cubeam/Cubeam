@@ -109,7 +109,7 @@ struct CubeKit: @unchecked Sendable {
             large = try pipe("pageVertex", "largeFragment", Self.hdr, over: .blendColor)
             last = try pipe("pageVertex", "lastFragment", Self.screen)
         } catch {
-            NSLog("Cube: \(error)")
+            Journal.problem(.drawing, error)
             return nil
         }
         func depth(writes: Bool) -> MTLDepthStencilState? {

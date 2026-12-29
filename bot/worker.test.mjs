@@ -368,6 +368,50 @@ test("pictures that did not get through can be sent again, with or without a dat
   assert.equal((await send(await ticket(), [jpeg()])).status, 200);
 });
 
+// MARK: The journal
+
+const line = "2026-12-30T09:20:05Z trashed window 0.26.0 application \"Zoom\" 210MB at /Applications/zoom.us.app";
+const diary = (t, text, e = env, headers = {}) => post("/jurnal", { text }, { "x-fikr": t, "cf-connecting-ip": "203.0.113.7", ...headers }, e);
+const journals = (e) => e.DB.raw.prepare("SELECT id, at, text FROM journals").all().map((r) => ({ ...r }));
+
+test("a journal lies beside the message it was added to, and Telegram only hears of it", async () => {
+  const e = kept(), t = await ticket(e);
+  calls = [];
+  assert.equal((await diary(t, line, e)).status, 200);
+  // The answer was lost on the way and the app asks once more.
+  assert.equal((await diary(t, `${line}\n${line}`, e)).status, 200);
+  assert.deepEqual(journals(e).map((j) => [j.id, j.text]), [[501, `${line}\n${line}`]]);
+  assert.deepEqual([calls[1].chat_id, calls[1].reply_parameters.message_id], ["77", 501]);
+  assert.match(calls[1].text, /2 qator/);
+  assert.ok(calls.every((c) => !c.text.includes("Zoom")));
+  // In through the new address as well.
+  const inner = { fetch: (r) => worker.fetch(r, e) };
+  assert.equal((await door.fetch(new Request("https://y.dev/jurnal", { method: "POST", headers: { "x-fikr": t }, body: JSON.stringify({ text: line }) }), { BOT: inner })).status, 200);
+});
+
+test("only the writer of the words may add a journal, and only one of the app's shape", async () => {
+  const e = kept(), own = await ticket(e);
+  calls = [];
+  for (const t of ["", "501", "501_AAAAAAAAAAAAAAAAAAAA", own.replace("501", "502")]) assert.equal((await diary(t, line, e)).status, 403, t);
+  for (const text of ["", "salom", `${line}\nsalom`, `${line}\n`, 5, null, `${line} ${"a".repeat(110_000)}`]) assert.equal((await diary(own, text, e)).status, 400, String(text).slice(0, 40));
+  assert.equal((await diary(own, line, e, { "content-length": "200000" })).status, 413);
+  assert.equal((await diary(own, line, { ...e, PER_PERSON: { limit: async () => ({ success: false }) } })).status, 429);
+  await press("block 501 1", 900, e);
+  calls = [];
+  assert.equal((await diary(own, line, e)).status, 403);
+  assert.deepEqual([calls.length, journals(e).length], [0, 0]);
+});
+
+test("a journal that could not be kept is not said to be there, and an old one goes", async () => {
+  assert.equal((await diary(await ticket(), line)).status, 502);
+  const e = kept();
+  assert.equal((await diary(await ticket(e), line, e)).status, 200);
+  assert.equal((await diary(await ticket(e), line, e)).status, 200);
+  e.DB.raw.prepare("UPDATE journals SET at = ? WHERE id = (SELECT min(id) FROM journals)").run(new Date(Date.now() - 83 * 86_400_000).toISOString());
+  await worker.scheduled({}, e);
+  assert.equal(journals(e).length, 1);
+});
+
 test("a broken database stops nothing", async () => {
   const broken = { prepare() { throw new Error("D1"); }, batch: async () => { throw new Error("D1"); } };
   for (const e of [env, { ...env, DB: broken }]) {

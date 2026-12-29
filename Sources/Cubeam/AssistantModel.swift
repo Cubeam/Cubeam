@@ -449,12 +449,14 @@ final class AssistantModel {
         if ProcessInfo.processInfo.environment["CUBEAM_VITALS"] != nil { acts[p.id] = .done; return }
         #endif
         guard let running = NSRunningApplication(processIdentifier: p.id.pid), running.bundleURL?.path == p.bundle, running.terminate() else {
+            Journal.ended(BarText.name(p), .noPermission)
             acts[p.id] = .said("macOS buni töxtatişga ruxsat bermadi")
             return
         }
         acts[p.id] = .busy
         Task {
             for _ in 0..<24 where !running.isTerminated { try? await Task.sleep(for: .milliseconds(250)) }
+            Journal.ended(BarText.name(p), app: running.bundleIdentifier, running.isTerminated ? nil : .notClosed)
             acts[p.id] = running.isTerminated ? .done : .said("\(BarText.name(p)) yopilmadi. Oçiq oynalarni yopganingizga işonç hosil qiling")
         }
     }
@@ -467,11 +469,13 @@ final class AssistantModel {
         let id = l.process
         Task {
             let answer = await Task.detached { Stopper.ask(id) }.value
-            if answer == .refused { acts[id] = .said("macOS buni töxtatişga ruxsat bermadi"); return }
+            func tell(_ why: SafetyError? = nil) { Journal.ended(l.name, kind: "server", why) }
+            if answer == .refused { tell(.noPermission); acts[id] = .said("macOS buni töxtatişga ruxsat bermadi"); return }
             for _ in 0..<12 {
-                if await Task.detached(operation: { Stopper.left([id]).isEmpty }).value { acts[id] = .done; return }
+                if await Task.detached(operation: { Stopper.left([id]).isEmpty }).value { tell(); acts[id] = .done; return }
                 try? await Task.sleep(for: .milliseconds(250))
             }
+            tell(.notClosed)
             acts[id] = .said("Töxtatiş buyruği yuborildi, jarayon davom etmoqda")
         }
     }

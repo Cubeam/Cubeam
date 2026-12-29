@@ -62,6 +62,8 @@ public struct RemovalFailure: Sendable, Equatable {
     public let canRetry: Bool
     /// The reason in one word that is the same in every language.
     public var code = "other"
+    /// The same for the journal, with the numbers of macOS.
+    var trouble: Deed.Trouble?
     public init(item: CleanItem, reason: String, canRetry: Bool = false) { self.item = item; self.reason = reason; self.canRetry = canRetry }
     public init(item: CleanItem, _ error: any Error) {
         let isForeign = SafetyError.isForeign(error), known = isForeign ? SafetyError.of(error) : error as? SafetyError
@@ -71,6 +73,7 @@ public struct RemovalFailure: Sendable, Equatable {
         }
         self.init(item: item, reason: (known ?? error).localizedDescription, canRetry: canRetry)
         code = known?.code ?? "other"
+        trouble = .init(error)
     }
 }
 
@@ -86,8 +89,22 @@ public struct Remover: Sendable {
         self.runningApps = runningApps
     }
 
+    /// Whatever comes of it, the journal knows.
     public func moveToTrash(_ item: CleanItem) async throws -> Removed {
         if item.asksPassword { return try await moveToTrash(asking: [item])[0].get() }
+        guard let journal = workspace.journal else { return try await move(item) }
+        let heard = Undertone()
+        do {
+            let r = try await Undertone.$now.withValue(heard) { try await move(item) }
+            // The original of a project goes only because its frozen copy stands for it, and the freezer writes both down as one.
+            if case .project = item.kind {} else { journal.went(r, in: workspace) }
+            return r
+        } catch {
+            if case .project = item.kind {} else { journal.failed(.trashed, item, error, heard: heard.numbers, in: workspace) }
+            throw error
+        }
+    }
+    private func move(_ item: CleanItem) async throws -> Removed {
         try SafetyGuard(workspace).check(item)
         switch item.kind {
         case .worktree(let repository):
@@ -164,6 +181,17 @@ public struct Remover: Sendable {
     /// Apps and parts of apps that only an administrator may move, in one move, so that macOS asks for the password once. Nobody but macOS sees it.
     /// Without the password all of them stay where they are. One answer for each, in the same order.
     public func moveToTrash(asking items: [CleanItem]) async -> [Result<Removed, any Error>] {
+        guard let journal = workspace.journal else { return await move(asking: items) }
+        let heard = Undertone(), all = await Undertone.$now.withValue(heard) { await move(asking: items) }
+        for (item, answer) in zip(items, all) {
+            switch answer {
+            case .success(let r): journal.went(r, in: workspace)
+            case .failure(let error): journal.failed(.trashed, item, error, heard: heard.numbers, in: workspace)
+            }
+        }
+        return all
+    }
+    private func move(asking items: [CleanItem]) async -> [Result<Removed, any Error>] {
         var ready: [[Trace.Part]] = [], left: [[Trace.Part]] = [], why: [(any Error)?] = [], going: Set<String> = []
         // First the apps: their parts may only go when they do.
         func isApp(_ i: CleanItem) -> String? { if case .application(let id) = i.kind { id.lowercased() } else { nil } }
@@ -197,6 +225,7 @@ public struct Remover: Sendable {
             let answer = await workspace.asking.move(rest)
             for (from, to) in answer.moved { moved[from.path] = to }
             refusal = answer.error
+            if let refusal { Undertone.now?.hear(refusal) }
         }
         return items.indices.map { n in
             let item = items[n], went = ready[n].filter { moved[$0.path] != nil }, stayed = left[n] + ready[n].filter { moved[$0.path] == nil && !Self.isGone(URL(filePath: $0.path)) }
@@ -221,6 +250,14 @@ public struct Remover: Sendable {
 
     /// Back to where it was, all of it or nothing. What stands there now is never replaced.
     public func putBack(_ removed: Removed) throws {
+        let heard = Undertone()
+        do { try Undertone.$now.withValue(heard) { try bring(removed) } } catch {
+            workspace.journal?.failed(.returned, removed.item, error, heard: heard.numbers, in: workspace)
+            throw error
+        }
+        workspace.journal?.write(Deed(.returned, removed.item, places: removed.moves.map(\.from.path), in: workspace))
+    }
+    private func bring(_ removed: Removed) throws {
         // The frozen copy stands for a project; the freezer has its own way back.
         if case .project = removed.item.kind { throw SafetyError.protectedPlace }
         guard !removed.moves.isEmpty else { throw SafetyError.missing }
@@ -244,6 +281,7 @@ public struct Remover: Sendable {
             }
         } catch {
             for m in done.reversed() { try? fm.moveItem(at: m.from, to: m.to) }
+            Undertone.now?.hear(error)
             throw SafetyError.of(error)
         }
     }
@@ -312,6 +350,7 @@ public struct Remover: Sendable {
     private func trash(_ item: URL) async throws -> URL {
         do { return try await quietly(item) } catch {
             let why = SafetyError.of(error)
+            Undertone.now?.hear(error)
             // "No such file" can be said of the Trash too. Only what is really gone counts as gone.
             guard why == .missing, !Self.isGone(item) else { throw why }
             throw SafetyError.macOSFailed((error as NSError).code)
@@ -350,13 +389,24 @@ public struct Remover: Sendable {
 
     /// Permanently erases things this app itself moved to the Trash. What is gone already, emptied in Finder say, is no failure.
     public func erase(_ removed: Removed, _ meter: EraseMeter? = nil) throws {
+        do {
+            // What somebody else has erased is not told as a deed of Cubeam.
+            guard try wipe(removed, meter) else { return }
+        } catch {
+            workspace.journal?.failed(.erased, removed.item, error, in: workspace)
+            throw error
+        }
+        workspace.journal?.write(Deed(.erased, removed.item, places: removed.moves.map(\.from.path), in: workspace, why: removed.why))
+    }
+    /// false when nothing of it was there any more.
+    private func wipe(_ removed: Removed, _ meter: EraseMeter?) throws -> Bool {
         // One at a time: a second run would trip over what the first is just taking away.
         Self.erasing.lock()
         defer { Self.erasing.unlock() }
         if removed.isGone {
             if case .simulator(let id) = removed.item.kind { workspace.tools.forget(simulator: id) }
             settle(removed)
-            return
+            return false
         }
         // From here on the frozen copy is the only one: the folder in the Trash must still be the one that was frozen, and the copy is read through once more.
         if case .project(let frozen) = removed.item.kind {
@@ -368,6 +418,7 @@ public struct Remover: Sendable {
         // Until now the simulator could be put back, so Xcode kept its record.
         if case .simulator(let id) = removed.item.kind { workspace.tools.forget(simulator: id) }
         settle(removed)
+        return true
     }
 
     static let erasing = NSLock()

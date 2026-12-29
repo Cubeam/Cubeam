@@ -6510,5 +6510,169 @@ starts at login
 %@ kundan beri
 %1 {1:день|дня|дней}
 %1 {1:day|days}
+
+Işlar jurnali
+Журнал действий
+Activity journal
+
+Bajarilgan işlar va xatolar. 90 kun şu Macʼda saqlanadi.
+Выполненные действия и ошибки. Хранится 90 дней на этом Mac.
+What was done and what went wrong. Kept on this Mac for 90 days.
+
+Xatolar
+Ошибки
+Errors
+
+Hali yozuv yöq
+Записей пока нет
+Nothing here yet
+
+Mos yozuv yöq
+Подходящих записей нет
+No matching entries
+
+Fikr bilan yuboriş…
+Отправить с отзывом…
+Send with feedback…
+
+yopiq
+свёрнуто
+closed
+
+Xatolik
+Ошибка
+Error
+
+Sabab
+Причина
+Reason
+
+Qölda belgilangan
+Отмечено вручную
+Ticked by hand
+
+Joyi
+Где было
+Place
+
+va yana %@ ta
+и ещё %1
+and %1 more
+
+Bajardi
+Кем сделано
+Done by
+
+Avtomatik
+Автоматически
+Automatic
+
+Xato kodi
+Код ошибки
+Error code
+
+Asli öçirildi, muzlatgiçda saqlanmoqda
+Оригинал удалён, проект хранится в морозилке
+The original was deleted, the project is in the freezer
+
+Joyiga qaytarildi
+Возвращено на место
+Put back
+
+Muzlatgiçga olindi
+Перенесено в морозилку
+Moved to the freezer
+
+Muzlatgiçdan qaytarildi
+Возвращено из морозилки
+Brought back from the freezer
+
+Majburan yopildi
+Закрыто принудительно
+Forced to quit
+
+Yangi versiya örnatildi
+Установлена новая версия
+New version installed
+
+Kutilmaganda işdan töxtadi
+Неожиданно завершил работу
+Quit unexpectedly
+
+Savatga köçirilmadi
+Не перемещено в Корзину
+Not moved to the Trash
+
+Butunlay öçirilmadi
+Не удалено навсегда
+Not deleted for good
+
+Joyiga qaytarilmadi
+Не возвращено на место
+Not put back
+
+Muzlatgiçga olinmadi
+Не перенесено в морозилку
+Not moved to the freezer
+
+Muzlatgiçdan qaytarilmadi
+Не возвращено из морозилки
+Not brought back from the freezer
+
+Töxtatilmadi
+Не остановлено
+Not stopped
+
+Yopilmadi
+Не закрыто
+Not closed
+
+Majburan yopilmadi
+Не закрыто даже принудительно
+Could not be forced to quit
+
+Yangilaniş
+Обновление
+Update
+
+Tarmoq hisobi
+Учёт трафика
+Network usage
+
+Kub tasviri
+Изображение куба
+Picture of the cube
+
+Fayllarni tekşiriş
+Проверка файлов
+File scan
+
+Yuboriladigan jurnal
+Отправляемый журнал
+The journal to be sent
+
+Fayl, papka va loyiha nomlari ‹1› kabi raqam bilan almaştirilgan.
+Имена файлов, папок и проектов заменены номерами вида ‹1›.
+Names of files, folders and projects are replaced with numbers like ‹1›.
+
+Işlar jurnali qöşilsin
+Приложить журнал действий
+Add the activity journal
+
+Oxirgi 30 kun, %@ ta yozuv
+Последние 30 дней, %1 {1:запись|записи|записей}
+Last 30 days, %1 {1:entry|entries}
+
+Matn yetib bordi, rasm va jurnal yuborilmadi.
+Текст доставлен, изображения и журнал не отправлены.
+The text arrived, the pictures and the journal did not.
+
+Matn yetib bordi, jurnal yuborilmadi.
+Текст доставлен, журнал не отправлен.
+The text arrived, the journal did not.
+
+Qayta yuboriş
+Отправить ещё раз
+Send again
 """#
 }

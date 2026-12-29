@@ -12,6 +12,11 @@ final class FeedbackModel {
     var kind = Feedback.Kind.bug
     var text = ""
     var hasFacts = true
+    /// Off until the person adds it: it tells what was done on their Mac.
+    var hasJournal = false
+    /// Exactly what goes when it is added. nil while there is nothing to tell.
+    private(set) var journal: JournalText?
+    var showsJournal = false
     var pictures: [FeedbackPicture] = []
     var pictureTrouble: PictureTrouble?
     /// How much of the pictures has gone, 0 to 1. Nil while the words are on their way.
@@ -38,13 +43,23 @@ final class FeedbackModel {
     var isSent: Bool { if case .sent = stage { true } else { false } }
     /// The words have arrived and the pictures have not.
     var hasLeftPictures: Bool { isSent && !pictures.isEmpty }
+    /// The same of the journal.
+    var hasLeftJournal: Bool { isSent && hasJournal }
+    var hasLeft: Bool { hasLeftPictures || hasLeftJournal }
 
-    func open(at section: Section, access: FullAccess) {
+    /// `withJournal`: they come from the page of the journal.
+    func open(at section: Section, access: FullAccess, withJournal: Bool = false) {
         facts = Feedback.facts(version: Updates.current, section: section.title, access: access, flow: CubeSurface.flow.summary)
         // Those left over belong to a message that has gone.
         if isSent { pictures = [] }
         stage = .writing
         (trouble, pictureTrouble, progress) = (nil, nil, nil)
+        (hasJournal, showsJournal) = (withJournal, false)
+        Task {
+            let text = await Task.detached(priority: .userInitiated) { Journal.here.map { JournalText($0.deeds(since: .now.addingTimeInterval(-Double(JournalText.days) * 86_400))) } }.value
+            journal = text.flatMap { $0.count > 0 ? $0 : nil }
+            if journal == nil { hasJournal = false }
+        }
         guard !isShown, !isOpening else { return }
         isOpening = true
         Task { show(await Self.pictureOfWindow()) }
@@ -64,10 +79,10 @@ final class FeedbackModel {
         task = Task {
             do throws(Feedback.Trouble) {
                 let reply = try await draft.send(to: address)
-                await sendPictures(after: reply, to: address)
+                await sendRest(after: reply, to: address)
                 // The words have arrived, even if the window was closed meanwhile.
                 text = ""
-                if Task.isCancelled { pictures = [] } else { stage = .sent(reply) }
+                if Task.isCancelled { (pictures, hasJournal) = ([], false) } else { stage = .sent(reply) }
             } catch {
                 guard !Task.isCancelled else { return }
                 trouble = error
@@ -75,7 +90,16 @@ final class FeedbackModel {
             }
         }
     }
+    private(set) var isSendingRest = false
     /// Whatever goes wrong here, the words are there already.
+    private func sendRest(after reply: URL?, to address: URL) async {
+        isSendingRest = true
+        defer { isSendingRest = false }
+        if let reply, hasJournal, let journal, !Task.isCancelled {
+            do throws(Feedback.Trouble) { try await Feedback.send(journal, after: reply, to: address); hasJournal = false } catch {}
+        }
+        await sendPictures(after: reply, to: address)
+    }
     private func sendPictures(after reply: URL?, to address: URL) async {
         guard let reply, !pictures.isEmpty, !Task.isCancelled else { return }
         progress = 0
@@ -85,10 +109,14 @@ final class FeedbackModel {
         } catch {}
         progress = nil
     }
-    func sendLeftPictures() {
-        guard case .sent(let reply) = stage, progress == nil, let address = Self.address else { return }
-        task = Task { await sendPictures(after: reply, to: address) }
+    func sendLeft() {
+        guard case .sent(let reply) = stage, !isSendingRest, let address = Self.address else { return }
+        task = Task { await sendRest(after: reply, to: address) }
     }
+    #if DEBUG
+    /// For pictures.
+    func pretend(_ journal: JournalText, _ text: String, _ facts: [String]) { (self.journal, self.text, self.facts, hasJournal) = (journal, text, facts, true) }
+    #endif
     func close() {
         task?.cancel()
         (isShown, before) = (false, nil)
@@ -126,7 +154,9 @@ struct FeedbackSheet: View {
         let f = app.feedback
         VStack(alignment: .leading, spacing: 0) {
             Text(f.isSent ? tr("Fikringiz qabul qilindi") : tr("Fikringizni yozing")).display(.medium).accessibilityAddTraits(.isHeader)
-            Text(f.hasLeftPictures ? tr("Matn yetib bordi, rasm yuborilmadi.")
+            Text(f.hasLeftPictures && f.hasLeftJournal ? tr("Matn yetib bordi, rasm va jurnal yuborilmadi.")
+                 : f.hasLeftJournal ? tr("Matn yetib bordi, jurnal yuborilmadi.")
+                 : f.hasLeftPictures ? tr("Matn yetib bordi, rasm yuborilmadi.")
                  : f.isSent ? tr("Rahmat. Javob oliş uçun Telegramda davom eting. Şunda ismingiz körinadi.")
                  : tr("Xabar Cubeam muallifiga yuboriladi"))
                 .font(.ui(.body)).lineSpacing(3).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
@@ -174,10 +204,10 @@ struct FeedbackSheet: View {
     private func buttons(_ f: FeedbackModel) -> some View {
         SheetButtons {
             if case .sent(let reply) = f.stage {
-                if f.hasLeftPictures {
+                if f.hasLeft {
                     Button(tr("Yopiş")) { f.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-                    Button { f.sendLeftPictures() } label: { SendLabel(word: tr("Rasmni qayta yuboriş"), isSending: f.progress != nil, part: f.progress) }
-                        .buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction).allowsHitTesting(f.progress == nil)
+                    Button { f.sendLeft() } label: { SendLabel(word: f.hasLeftJournal ? tr("Qayta yuboriş") : tr("Rasmni qayta yuboriş"), isSending: f.isSendingRest, part: f.progress) }
+                        .buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction).allowsHitTesting(!f.isSendingRest)
                 } else {
                     if let reply { Button(tr("Telegramda davom etiş")) { NSWorkspace.shared.open(reply); f.close() }.buttonStyle(QuietButtonStyle()) }
                     Button(tr("Tayyor")) { f.close() }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
@@ -297,10 +327,28 @@ private struct MessageCard: View {
             .buttonStyle(.plain)
             .help(f.hasFacts ? tr("Bu qatorlarsiz yuboriş") : tr("Bu qatorlarni qöşiş"))
             .accessibilityAddTraits(f.hasFacts ? .isSelected : [])
+            if let journal = f.journal {
+                Divider().opacity(0.6).padding(.horizontal, 16)
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(tr("Işlar jurnali qöşilsin")).font(.ui(.body))
+                        HStack(spacing: 6) {
+                            Text(tr("Oxirgi 30 kun, \(journal.count) ta yozuv")).foregroundStyle(.soft)
+                            Button(tr("Köriş")) { f.showsJournal = true }.buttonStyle(.words)
+                        }
+                        .font(.ui(.note, digits: true))
+                    }
+                    Spacer(minLength: 12)
+                    Button { f.hasJournal.toggle() } label: { Tick(isOn: f.hasJournal).contentShape(Rectangle()) }.buttonStyle(.plain)
+                        .accessibilityLabel(tr("Işlar jurnali qöşilsin")).accessibilityAddTraits(f.hasJournal ? .isSelected : [])
+                }
+                .padding(.horizontal, 16).padding(.vertical, 13)
+                .sheet(isPresented: $f.showsJournal) { JournalLetter(journal: journal) { f.showsJournal = false } }
+            }
         }
         .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay { if isOver { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Palette.mark(scheme), lineWidth: 2) } }
-        .animation(.easeOut(duration: 0.15), value: f.hasFacts)
+        .animation(.easeOut(duration: 0.15), value: [f.hasFacts, f.hasJournal])
         .onAppear { focused = true }
     }
 

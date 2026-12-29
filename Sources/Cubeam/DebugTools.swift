@@ -570,7 +570,7 @@ import SwiftUI
         }
     }
 
-    /// `CUBEAM_FEEDBACK=open|typed|bare|long|send|shoot` (`shoot` pictures the window and sends it along) with `CUBEAM_FEEDBACK_URL` and `bot/pretend.mjs`, after `CUBEAM_WALK` has brought a section up. `CUBEAM_SAYS` is the text.
+    /// `CUBEAM_FEEDBACK=open|typed|bare|long|send|shoot|journal` (`shoot` pictures the window and sends it along, `journal` sends the journal along) with `CUBEAM_FEEDBACK_URL` and `bot/pretend.mjs`, after `CUBEAM_WALK` has brought a section up. `CUBEAM_SAYS` is the text.
     static func driveFeedback(_ model: AppModel) async {
         let env = ProcessInfo.processInfo.environment, f = model.feedback
         guard let step = env["CUBEAM_FEEDBACK"] else { return }
@@ -585,7 +585,8 @@ import SwiftUI
             for _ in 0..<50 where f.pictures.isEmpty && f.pictureTrouble == nil { try? await Task.sleep(for: .milliseconds(100)) }
             print("shoot", f.pictures.map(\.jpeg.count), f.pictureTrouble as Any)
         }
-        if step == "send" || step == "shoot" { try? await Task.sleep(for: .seconds(1)); f.send() }
+        if step == "journal" { for _ in 0..<50 where f.journal == nil { try? await Task.sleep(for: .milliseconds(100)) }; f.hasJournal = true }
+        if ["send", "shoot", "journal"].contains(step) { try? await Task.sleep(for: .seconds(1)); f.send() }
     }
 
     /// `freezer:results` finds old projects, `:ticked` ticks the oldest, `:freeze` stops in the middle of freezing, `:done` ends it, `:erased` erases the originals too,

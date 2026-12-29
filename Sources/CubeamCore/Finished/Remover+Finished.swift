@@ -24,6 +24,21 @@ extension Remover {
     /// Its folder first leaves its place, all at once. Nobody can save into it by its name any more, and only then is it looked at for the last time.
     /// Up to that moment everything can be put back, and whoever finds it cut in two does just that.
     public func eraseFinished(_ work: FinishedWork, _ way: FinishedWay, evenOnlyHere: Bool = false, shelf: WorktreeShelf, meter: EraseMeter? = nil) throws -> GoneWorktree {
+        var deed = Deed(.erased, work.name, kind: "worktree", size: work.size ?? 0, places: [work.path], in: workspace)
+        deed.details = ["way \(way.rawValue)"]
+        return try noting(deed) { try eraseNow(work, way, evenOnlyHere: evenOnlyHere, shelf: shelf, meter: meter) }
+    }
+    private func noting<T>(_ deed: Deed, _ work: () throws -> T) throws -> T {
+        do {
+            let out = try work()
+            workspace.journal?.end(deed)
+            return out
+        } catch {
+            workspace.journal?.end(deed, error)
+            throw error
+        }
+    }
+    private func eraseNow(_ work: FinishedWork, _ way: FinishedWay, evenOnlyHere: Bool, shelf: WorktreeShelf, meter: EraseMeter?) throws -> GoneWorktree {
         guard let git, let stage = work.stage else { throw FinishedError.notFinished }
         try SafetyGuard(workspace).check(finished: work)
         let gone = try shelf.alone { () throws -> GoneWorktree in
@@ -128,6 +143,9 @@ extension Remover {
 
     /// Opens it again where it was, with its own files. What tools make, `node_modules` and the like, they make anew.
     public func bringBack(_ gone: GoneWorktree, shelf: WorktreeShelf) throws {
+        try noting(Deed(.returned, gone.name, kind: "worktree", size: gone.size, places: [gone.path], in: workspace)) { try bringNow(gone, shelf) }
+    }
+    private func bringNow(_ gone: GoneWorktree, _ shelf: WorktreeShelf) throws {
         let isDone: Bool? = try shelf.alone {
             guard var g = shelf.load(gone.id), g.state == .gone || g.state == .opening || g.owesFiles else { throw SafetyError.missing }
             try raise(&g, shelf)

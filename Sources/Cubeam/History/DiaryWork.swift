@@ -59,6 +59,7 @@ enum DiaryWork {
                 }
             } catch {
                 note("\(error)")
+                Journal.problem(.history, error)
                 return false
             }
             // From here on nothing is lost by stopping at once.
@@ -87,6 +88,7 @@ enum DiaryWork {
             // Whatever has been read is kept by now, so a Mac that shuts down need not wait for the rest.
             signal(SIGTERM, SIG_DFL)
             await Sharing.sendIfDue(in: workspace)
+            JournalStart.tidy()
             exit(isKept ? 0 : 1)
         }
         withExtendedLifetime(word) { dispatchMain() }

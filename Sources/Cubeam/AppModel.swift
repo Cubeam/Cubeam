@@ -920,7 +920,7 @@ final class AppModel {
         guard !names.isEmpty else { return [] }
         meter.wait(for: names.values.sorted())
         defer { meter.goOn(at: Self.uptime) }
-        return await Closing(ask: { id in
+        let left = await Closing(ask: { id in
             await MainActor.run { for a in Self.copies(of: id) { a.terminate() } }
         }, late: { left in
             meter.wait(for: left.compactMap { names[$0] }.sorted(), isLate: true)
@@ -931,6 +931,8 @@ final class AppModel {
                 first.activate()
             }
         }, running: { Self.runningApps() }).close(Set(names.keys), in: workspace, isStopped: { meter.wasStopped })
+        for (id, name) in names.sorted(by: { $0.value < $1.value }) { Journal.ended(name, app: id, left.contains(id) ? .notClosed : nil) }
+        return left
     }
     private static func copies(of id: String) -> [NSRunningApplication] {
         let all = NSWorkspace.shared.runningApplications.filter { $0.bundleIdentifier?.lowercased() == id && $0.processIdentifier != getpid() }
@@ -982,6 +984,7 @@ final class AppModel {
             } catch is CancellationError {
                 // Whoever cancelled already chose the next phase.
             } catch {
+                Journal.problem(.reading, error, ["section \(section.rawValue)"])
                 model.notice = .plain(error.localizedDescription)
                 model.phase = hasLooked(section) ? .results : .intro
             }
@@ -1224,7 +1227,10 @@ final class AppModel {
         do {
             try await fill(parts, reportingTo: model)
         } catch is CancellationError {
-        } catch { model.notice = .plain(error.localizedDescription) }
+        } catch {
+            Journal.problem(.reading, error, ["section \(model.section.rawValue)"])
+            model.notice = .plain(error.localizedDescription)
+        }
         if unread.isEmpty, self[.home].phase == .intro { self[.home].phase = .results }
     }
 

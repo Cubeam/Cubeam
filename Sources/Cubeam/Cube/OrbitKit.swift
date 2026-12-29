@@ -1,3 +1,4 @@
+import CubeamCore
 import Foundation
 import Metal
 
@@ -53,7 +54,7 @@ struct OrbitKit: @unchecked Sendable {
             wide = try page("largeFragment", CubeKit.hdr, adds: true)
             last = try page("orbitLastFragment", CubeKit.screen)
         } catch {
-            NSLog("Orbits: \(error)")
+            Journal.problem(.drawing, error)
             return nil
         }
         func state(_ depth: MTLCompareFunction, writes: Bool, _ stencil: MTLCompareFunction, _ then: MTLStencilOperation = .keep, read: UInt32 = 0xFF, write: UInt32 = 0xFF) -> MTLDepthStencilState? {
