@@ -8,9 +8,9 @@ enum AppRun {
         // The tests are loaded from the bundle beside the app they were built with.
         let image = try #require(#dsohandle.path.map { URL(filePath: $0) }), tests = image.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         #expect(tests.pathExtension == "xctest")
-        let p = Process(), out = Pipe(), box = FileManager.default.temporaryDirectory.appending(path: "cubeam-test-\(UUID().uuidString)")
+        let p = Process(), out = Pipe(), box = Scratch.place("app-")
         try FileManager.default.createDirectory(at: box, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: box) }
+        defer { Scratch.clear(box) }
         p.executableURL = tests.deletingLastPathComponent().appending(path: "Cubeam")
         p.arguments = arguments
         p.environment = ProcessInfo.processInfo.environment.filter { !$0.key.hasPrefix("CUBEAM_") }.merging(["CUBEAM_SANDBOX": box.path]) { $1 }
