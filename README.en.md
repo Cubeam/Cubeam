@@ -43,7 +43,7 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/ilovalar-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/en/ilovalar-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/ilovalar-tun.webp">
-    <img src="docs/img/en/ilovalar.webp" width="100%" alt="Remove an app together with its temporary files and settings. See what fills the disk: each layer of the cube is one thing, the white layer is still free.">
+    <img src="docs/img/en/ilovalar.webp" width="100%" alt="Remove an app together with its temporary files and settings. See what fills the disk: each column is one thing, and the taller it is, the more room it takes.">
   </picture>
 </a>
 

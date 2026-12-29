@@ -49,6 +49,11 @@ canvas { position: absolute; display: block; left: var(--x, 0); top: var(--y, 0)
 .phone .tile h2 { --size: 28px; }
 .phone .tile p { font-size: 18px; }
 
+/* Disk ustunlari: nomi tepasida */
+.tile.map { --y: 142px; } .phone .tile.map { --y: 156px; }
+.top { position: absolute; transform: translate(-50%, -50%); color: #fff; font-size: 12px; line-height: 1.2; font-weight: 600; text-align: center; }
+.phone .top { font-size: 11px; }
+
 /* Bir gap yozilgan boʻlim: qidiruv va yordamchi */
 .tile.ask { --y: 150px; --h: 276px; }
 .ask b { display: block; margin-top: 16px; padding-bottom: 9px; border-bottom: 1.5px solid var(--mark); font-size: 20px; line-height: 1.25; font-weight: 600; letter-spacing: -.015em; white-space: nowrap; }
@@ -114,7 +119,7 @@ canvas { position: absolute; display: block; left: var(--x, 0); top: var(--y, 0)
 <body><div id="art"></div>
 <script type="module">
 const site = 'https://cubeam.app/';
-const [{ Stage, Cube, Days, inkOf }, { SIGNS }, { OWNERS, AHEAD, DAYS, inkOfOwner, month, peak, rows }, { size }, text] = await Promise.all([import(site + 'body.js'), import(site + 'cube.js'), import(site + 'month.js'), import(site + 'words.js'), fetch(site + 'words.txt').then(r => r.text())]);
+const [{ Stage, Cube, Days, inkOf }, { SIGNS }, { OWNERS, AHEAD, DAYS, inkOfOwner, month, peak, rows }, { size }, { sample }, text] = await Promise.all([import(site + 'body.js'), import(site + 'cube.js'), import(site + 'month.js'), import(site + 'words.js'), import(site + 'disk.js'), fetch(site + 'words.txt').then(r => r.text())]);
 const lang = document.documentElement.lang, art = document.getElementById('art'), stage = new Stage(false);
 const nowrap = s => lang === 'ru' ? s.replace(/ —/g, '\u00a0—').replace(/(?<=^|[\s«(\u00a0])([а-яё]{1,2}) (?=\S)/giu, '$1\u00a0') : s;
 /** Saytda yoʻq gap: uch tilda. */
@@ -126,6 +131,7 @@ const words = new Map(text.trim().split('\n\n').map(b => b.split('\n')).map(b =>
 const STRIPS = { junk: [{ gb: 5.8 }, { gb: 0.36, age: 0.4 }], agents: [{ gb: 8.1 }, { gb: 2.9, age: 0.3 }, { gb: 2.9, age: 0.6 }], large: [{ gb: 38.3 }], developer: [{ gb: 8, age: 0.1 }, { gb: 4.4, age: 0.3 }] };
 const APPS = [1, .7, .5, .45, .4, .3, .28, .2, .2, .15, .1, .1, .08, .05, .05, .03, .02, .01].map(share => ({ share, on: false }));
 const whole = () => ({ strips: { ...STRIPS }, holding: new Set(['junk', 'agents', 'large', 'developer']), apps: APPS, full: 0.92, waiting: 32.5, isFree: false, looking: [] });
+const DISK = sample().children.slice(0, 6);
 const calm = () => ({ ...whole(), strips: {}, holding: new Set(), waiting: 0 });
 const inside = (from, parts, more) => ({ inside: { from, parts: parts.map(([sign, gb, on = true]) => ({ sign, gb, on })), hasRest: parts.length > 2, isWhole: false, ...more } });
 const only = (map, waiting = 0) => ({ whole: { ...calm(), strips: Object.fromEntries(Object.entries(map).map(([p, gb]) => [p, STRIPS[p] ?? [{ gb }]])), holding: new Set(Object.keys(map)), waiting } });
@@ -139,7 +145,7 @@ const TILES = (dark, phone) => ({
   junk: { scene: inside('junk', [['again', 5.8], ['lines', 0.36]]), title: t('Yiğilib qolgan vaqtinça fayllar'), text: w('Ilovalar ularni özi qayta yaratadi.', 'Программы создадут их заново.', 'Apps make them again when needed.') },
   large: { scene: inside('large', [['record', 14.4, false], ['clock', 9.6, false], ['tray', 6.3, false], ['copies', 0.84, false]]), title: t('Joyni yeb yotgan katta fayllar'), text: w('Ekran yozuvlari, örnatuvçilar, bir xil nusxalar.', 'Записи экрана, установщики, одинаковые копии.', 'Screen recordings, installers, identical copies.') },
   apps: { scene: inside('apps', [['clock', 1.3], ['month', 0.72]]), title: t('Ilovani izi bilan öçiriş'), text: w('Vaqtinça fayllari va sozlamalari ham birga ketadi.', 'Вместе с временными файлами и настройками.', 'Its temporary files and settings go with it.') },
-  map: { scene: { inside: { from: 'disk', parts: [], key: 'readme', layers: [['e', .02], ['d', .08], ['c', .11], ['b', .6], ['a', .19, true]].map(([id, share, free]) => ({ id, share, free: !!free })) } }, title: t('Diskda nima qança joy oladi'), text: w('Har qavat bitta narsa. Oq qavat hali böş.', 'Каждый слой — что-то одно. Белый пока свободен.', 'Each layer is one thing. The white one is free.') },
+  map: { shape: 'map', scene: { inside: { from: 'disk', parts: [], way: [0], layers: DISK.map((n, i) => ({ id: i, share: n.size / DISK[0].size })) } }, names: DISK.map(n => n.name), title: t('Diskda nima qança joy oladi'), text: w('Har ustun bitta narsa. Balandi köp joy olgan.', 'Каждый столбик — что-то одно. Чем выше, тем больше места.', 'Each column is one thing. The taller, the more room it takes.') },
   search: { shape: 'ask', scene: only({ large: 38.3 }), title: t('Nimani qidiramiz?'), text: w('Oddiy gap bilan yozing, kub topib beradi.', 'Напишите обычными словами, куб найдёт.', 'Write it in plain words, the cube finds it.'), line: t('1 GB dan katta eski videolar') },
   assistant: { shape: 'ask', scene: only({ developer: 14.6, agents: 7.2, large: 11.3 }, 21.8), title: t('Nima qilamiz?'), text: w('Reja tuzadi, tanlaş sizda. Köp savolga kalit kerak emas.', 'Составит план, выбор за вами. На многие вопросы ключ не нужен.', 'It makes a plan, you choose. Many questions need no key.'), line: t('Videoga 50 GB joy kerak') },
   agents: { shape: 'wide', scene: inside('agents', [['talk', 15.1, false], ['sand', 8.1], ['stack', 2.9], ['check', 2.9]]), title: t('AI agentlar qoldirgan izlar'),
@@ -177,8 +183,10 @@ window.show = async ({ kind, args = [], dark, phone }) => {
         now.className = 'date'; now.textContent = t('bugun'); now.style.left = `${from + days.x(last)}px`; end.className = 'date end'; end.textContent = w(`${AHEAD} kunda töladi`, `полон через ${AHEAD} дней`, `full in ${AHEAD} days`); end.style.left = `${from + days.x(last + AHEAD) + 18}px`; c.after(now, end);
         continue;
       }
-      const it = new Cube(c, { tall: d.shape?.startsWith('wide') ? 4.6 : d.scene.inside?.from === 'disk' ? 4.7 : d.scene.inside ? 3.95 : 4.35, facts: d.scene.whole ?? whole() });
+      const it = new Cube(c, { tall: d.shape?.startsWith('wide') ? 4.6 : d.scene.inside?.from === 'disk' ? 3.8 : d.scene.inside ? 3.95 : 4.35, facts: d.scene.whole ?? whole() });
       it.whole.still = true; it.snap(); if (d.scene.inside) { it.show(d.scene.inside); for (let n = 0; n < 3; n++) it.snap(); } it.draw(stage.painter, dark);
+      // Ustunning nomi tepasida turadi.
+      if (d.names) for (const [n, at] of it.tops(d.scene.inside).entries()) { const e = document.createElement('span'); e.className = 'top'; e.textContent = d.names[n]; Object.assign(e.style, { left: `${c.offsetLeft + at.x}px`, top: `${c.offsetTop + at.y}px`, width: `${at.wide * 0.94}px` }); c.after(e); }
     }
   }
   await Promise.all([...art.querySelectorAll('img')].map(i => i.decode()));

@@ -1,6 +1,6 @@
 // README rasmlarini uch tilda yigʻadi: node docs/readme/make.mjs [nom…]. Oʻzbekchasi docs/img da, ruschasi docs/img/ru da (nomi ru/agentlar), inglizchasi docs/img/en da.
 // Kerak: Playwright (PLAYWRIGHT=node_modules yoʻli), Chromium (CHROME=yoʻli), img2webp va cwebp (brew install webp).
-// Kub, disk tarixi, panel rasmlari va gaplar saytning body.js, cube.js, month.js, words.txt va img/ idan olinadi (SITE=papka boʻlsa, gh-pages ning shu nusxasidan). screens/window-* ilovaning
+// Kub, disk tarixi, panel rasmlari va gaplar saytning body.js, cube.js, columns.js, disk.js, month.js, words.txt va img/ idan olinadi (SITE=papka boʻlsa, gh-pages ning shu nusxasidan). screens/window-* ilovaning
 // oʻzidan namuna maʼlumot bilan olingan: sandboxʼda CUBEAM_WALK=agents:results CUBEAM_LIST=all CUBEAM_TIMES=60. Yangi boʻlim: art.html dagi TILES ga yozuv, bu yerda ROWS ga nomi, README ga <picture>.
 import { createRequire } from 'module';
 import { execFile } from 'child_process';

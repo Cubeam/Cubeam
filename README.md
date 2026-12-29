@@ -43,7 +43,7 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ilovalar-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ilovalar-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/ilovalar-tun.webp">
-    <img src="docs/img/ilovalar.webp" width="100%" alt="Ilovani izi bilan öçiriş: vaqtinça fayllari va sozlamalari ham birga ketadi. Diskda nima qança joy oladi: kubning har qavati bitta narsa, oq qavat hali böş.">
+    <img src="docs/img/ilovalar.webp" width="100%" alt="Ilovani izi bilan öçiriş: vaqtinça fayllari va sozlamalari ham birga ketadi. Diskda nima qança joy oladi: har ustun bitta narsa, balandi köp joy olgan.">
   </picture>
 </a>
 
