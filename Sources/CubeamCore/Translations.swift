@@ -79,6 +79,14 @@ Git is not installed. Project copies were not scanned
 Не удалено из Корзины: %1. Попробуйте позже
 %1 could not be deleted from the Trash. Try again later
 
+%@ tasi Savatdan öçirilmadi. Ularni Finderʼda öçiriş kerak
+Не удалено из Корзины: %1. Удалить можно в Finder
+%1 could not be deleted from the Trash. Delete {1:it|them} in Finder
+
+Oldingi köçiriş yakunlandi. Savatda: %@
+Прежнее перемещение завершено. В Корзине: %1
+An earlier move is finished. In the Trash: %1
+
 Keraksiz loyiha nusxalari haqida xabar
 Уведомления о лишних копиях проектов
 Notify about unneeded project copies

@@ -596,7 +596,13 @@ final class AppModel {
         updates.isAppBusy = { [weak self] in (self?.working ?? 0) > 0 }
         updates.settle = { [weak self] in if let self, !isWelcome, current != .home { current = .home } }
         ledger = TrashLedger.load(in: workspace, id: BarControl.mainID)
-        if workspace.trashOverride == nil { Task.detached { Asking.finishMoving() } }
+        if workspace.trashOverride == nil {
+            Task {
+                let came = await Task.detached { Asking.finishMoving() }.value.map { ($0 as NSString).deletingPathExtension }
+                // Somebody took these away some day, and until now they were neither in their place nor in the Trash.
+                if !came.isEmpty { await tell("Oldingi köçiriş yakunlandi. Savatda: \(came.prefix(3).joined(separator: ", "))", on: self[.home], for: 120) }
+            }
+        }
         // macOS tells of every program that comes or goes this way, also of one without a window.
         openWatch = NSWorkspace.shared.observe(\.runningApplications, options: [.initial]) { [weak self] _, _ in
             Task { @MainActor in self?.lookAtOpenApps() }
@@ -1591,6 +1597,8 @@ final class AppModel {
             } else {
                 model.notice = Self.access() == .missing
                     ? "\(failed.count) tasi Savatdan öçirilmadi. Töliq disk ruxsati kerak"
+                    : failed.allSatisfy(\.needsFinder)
+                    ? "\(failed.count) tasi Savatdan öçirilmadi. Ularni Finderʼda öçiriş kerak"
                     : "\(failed.count) tasi Savatdan öçirilmadi. Keyinroq qayta urinib köring"
             }
         }
