@@ -341,7 +341,7 @@ private struct CubeFoot: View {
                 .lineLimit(1)
                 .fixedSize()
             }
-        case .trash where m.outcome.removed.contains(where: { if case .worktree = $0.item.kind { true } else { false } }): WatchOffer()
+        case .trash, .free: AfterLine(outcome: m.outcome, isFree: stage == .free)
         default: EmptyView()
         }
     }

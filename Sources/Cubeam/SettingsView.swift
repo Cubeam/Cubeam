@@ -35,6 +35,7 @@ struct SettingsView: View {
 
     #if DEBUG
     /// For pictures.
+    static var generalPage: some View { VStack(spacing: 14) { General() }.padding(20).frame(width: 520).fixedSize(horizontal: false, vertical: true) }
     static var worktreesPage: some View { VStack(spacing: 14) { Worktrees() }.padding(20).frame(width: 520).fixedSize(horizontal: false, vertical: true) }
     #endif
 
@@ -230,6 +231,41 @@ private struct General: View {
                 }
             }
             VersionRow()
+            RemovalRow()
+        }
+    }
+}
+
+private struct RemovalRow: View {
+    @Environment(AppModel.self) private var app
+    @Environment(Updates.self) private var updates
+    @Environment(Watch.self) private var watch
+    @State private var traces: OwnTraces?
+    @State private var isLooking = false
+    @State private var isGoing = false
+    @State private var problem: String?
+    var body: some View {
+        Row(symbol: "trash", title: tr("Cubeamʼni Macʼdan öçiriş"), isOn: false) {
+            Button(tr("Öçiriş…"), action: look).disabled(!SelfRemoval.isPossible || isLooking || app.working > 0 || updates.stage.isHolding)
+        }
+        .sheet(isPresented: Binding(get: { traces != nil }, set: { if !$0 { traces = nil } })) {
+            if let traces {
+                SelfRemovalSheet(traces: traces, isGoing: isGoing, problem: problem, remove: remove) { self.traces = nil }.font(.ui(.body)).presentationBackground(.dialog)
+            }
+        }
+    }
+    private func look() {
+        isLooking = true
+        problem = nil
+        Task { traces = await SelfRemoval.look(app); isLooking = false }
+    }
+    private func remove() {
+        guard app.working == 0 else { return }
+        isGoing = true
+        problem = nil
+        Task {
+            do { try await SelfRemoval.begin(app, watch) } catch { problem = SafetyError.words(error) }
+            isGoing = false
         }
     }
 }

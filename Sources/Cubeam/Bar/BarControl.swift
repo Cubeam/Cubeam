@@ -76,6 +76,14 @@ import ServiceManagement
         NSWorkspace.shared.openApplication(at: helper, configuration: how) { done($1) }
     }
 
+    /// Cubeam is being taken off the Mac (`SelfRemoval`). What the person has chosen stays written down, so `show` brings all of it back if nothing comes of that.
+    static func leave() async {
+        await quit(running)
+        guard isBundled else { return }
+        try? await service.unregister()
+        BarStore().place = nil
+    }
+
     static func set(_ on: Bool) {
         let store = BarStore()
         store.wanted = on

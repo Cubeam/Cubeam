@@ -48,7 +48,9 @@ public struct DiskMap: Sendable {
     public let root: DiskNode
     /// Folders macOS did not let us open. Their space is part of `.system`.
     public let closed: Int
-    public init(root: DiskNode, closed: Int) { self.root = root; self.closed = closed }
+    /// What its folders are called by people.
+    public let names: DiskNames
+    public init(root: DiskNode, closed: Int, names: DiskNames) { self.root = root; self.closed = closed; self.names = names }
 }
 
 /// Reads the size of every folder once and keeps those big enough to see.
@@ -82,7 +84,7 @@ public struct DiskMapScanner: Sendable {
     }
 
     public func scan(disk: DiskSpace?, progress: @escaping ProgressHandler) async throws -> DiskMap {
-        try walk(progress: progress).map(home: workspace.home, disk: disk)
+        try walk(progress: progress).map(DiskOwners(workspace), disk: disk)
     }
 
     /// The same walk also tells whose each part is and what has appeared since that moment.
@@ -90,8 +92,8 @@ public struct DiskMapScanner: Sendable {
     public func read(since: Date, disk: DiskSpace, isQuiet: Bool = false, progress: @escaping ProgressHandler) async throws -> (map: DiskMap, reading: DiskReading, arrivals: [Arrival]) {
         let census = begin(DayFinder(since: since, now: .now), ProgressMeter(progress)), swap = swap
         try census.run(helpers: isQuiet ? 0 : Readers.most - 1)
-        let read = census.reading(DiskOwners(workspace), places: looked, disk: disk, swap: swap)
-        return (census.map(home: workspace.home, disk: disk), read.reading, read.arrivals)
+        let owners = DiskOwners(workspace), read = census.reading(owners, places: looked, disk: disk, swap: swap)
+        return (census.map(owners, disk: disk), read.reading, read.arrivals)
     }
 
     private func walk(progress: @escaping ProgressHandler) throws -> Census {
@@ -334,11 +336,12 @@ final class Census: Sendable {
 
     // MARK: From flat lists to a tree
 
-    func map(home: URL, disk: DiskSpace?) -> DiskMap {
-        state.withLock { s in Self.tree(&s, home: home.path, disk: disk) }
+    func map(_ owners: DiskOwners, disk: DiskSpace?) -> DiskMap {
+        state.withLock { s in Self.tree(&s, owners, disk: disk) }
     }
 
-    private static func tree(_ s: inout State, home: String, disk: DiskSpace?) -> DiskMap {
+    private static func tree(_ s: inout State, _ owners: DiskOwners, disk: DiskSpace?) -> DiskMap {
+        let home = owners.home
         // A folder always comes after its parent, so one pass backwards adds everything up.
         var total = s.folders.map(\.size), files = s.folders.map { Int($0.files) }
         for i in s.folders.indices.reversed() where s.folders[i].parent >= 0 {
@@ -391,7 +394,7 @@ final class Census: Sendable {
             if disk.free > 0 { top.append(make(.free, "", "", disk.free)) }
         }
         let root = DiskNode(id: 0, kind: .disk, size: whole, count: places.reduce(0) { $0 + files[$1] }, children: top)
-        return DiskMap(root: root, closed: s.closed.count)
+        return DiskMap(root: root, closed: s.closed.count, names: DiskNames(owners))
     }
 
     // MARK: From flat lists to owners

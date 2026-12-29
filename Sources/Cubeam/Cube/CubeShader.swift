@@ -138,7 +138,8 @@ fragment float4 boxFragment(Solid in [[stage_in]], constant Box* b [[buffer(1)]]
     if (kind == 2) {
         k.rough = 0.38; k.coat = 0.5; k.coatRough = 0; k.own = float3(0.0284, 0.1746, 1) * o.more.w;
         // The picture of an app is part of the tile itself, on its outer face only: in the ink of the cube, or as it is.
-        bool isRight = o.half_.x < o.half_.z; float2 q = (isRight ? float2(-in.p.z, in.p.y) : in.p.xy) / 0.236, dx = dfdx(q), dy = dfdy(q);
+        // A little up and towards the edge in the middle: the tile shows its thickness there, and the eye takes both together for its face.
+        bool isRight = o.half_.x < o.half_.z; float2 q = ((isRight ? float2(-in.p.z, in.p.y) : in.p.xy) - float2(isRight ? -0.012 : 0.012, 0.012)) / 0.236, dx = dfdx(q), dy = dfdy(q);
         if (o.mark.x >= 0 && in.face == (isRight ? 0u : 4u) && all(abs(q) < 0.5)) {
             constexpr sampler t(filter::linear, mip_filter::linear, max_anisotropy(8)); float2 uv = float2(q.x + 0.5, 0.5 - q.y); uint i = uint(o.mark.x);
             float4 own = colors.sample(t, uv, i, gradient2d(dx, dy)), m = mix(float4(o.mark.yzw, 1) * inks.sample(t, uv, i, gradient2d(dx, dy)).r, own, o.cut.x) * o.cut.y;

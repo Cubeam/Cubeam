@@ -113,10 +113,12 @@ public struct MacFacts: Sendable, Equatable {
                        says: [a.isGone ? "what the removed app \(Self.quoted(name)) left" : "app \(Self.quoted(name)) with its data", Self.gb(a.total), unused(a.opened ?? a.app.lastUsed), "look"])
         }
 
+        // A copy of a phone is for the person to decide about, so no plan can point at one.
+        let large = s.large.filter { Reason.of($0) != .phones }
         // What the question calls by name comes first.
         var told: Set<String> = []
         if !s.question.isEmpty {
-            let index = SearchIndex(items: s.agents + s.developer + s.junk + s.large, apps: s.apps, home: s.home), query = index.query(s.question)
+            let index = SearchIndex(items: s.agents + s.developer + s.junk + large, apps: s.apps, home: s.home), query = index.query(s.question)
             let isNaming = query.parts.contains { if case .text = $0.rule { true } else { false } }
             for hit in (isNaming ? index.search(query) : []).filter({ $0.isNamed && $0.item.verdict != .blocked && $0.item.kind.isTold }).prefix(Self.most.asked) {
                 told.insert(hit.id)
@@ -142,7 +144,7 @@ public struct MacFacts: Sendable, Equatable {
         list(.agents, "w", "left by AI agents", s.agents)
         list(.developer, "d", "developer tools' data", s.developer)
         list(.junk, "j", "temporary files and logs of apps", s.junk)
-        list(.large, "f", "large files", s.large)
+        list(.large, "f", "large files", large)
 
         // The largest, and those nobody opens.
         let open = Set(s.running.map { $0.lowercased() })

@@ -1,0 +1,2 @@
+The unfamiliar name “MoveIn” no longer appears in the list of permissions
+When coming from 0.23.0, Full Disk Access has to be given once more

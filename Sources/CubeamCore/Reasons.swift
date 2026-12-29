@@ -6,7 +6,7 @@ public enum Reason: String, CaseIterable, Sendable, Codable {
     case caches, logs
     case finished, chats, versions, scratch
     case builds, packages, deadSimulators
-    case untouched, recordings, copies, installers
+    case untouched, recordings, copies, installers, phones
     case orphans, halfYear, month
     case oldProjects, idleProjects
 
@@ -24,6 +24,7 @@ public enum Reason: String, CaseIterable, Sendable, Codable {
         case .recordings: LargeFileScanner.recordings
         case .copies: "Bir xil nusxalar"
         case .installers: LargeFileScanner.installers
+        case .phones: LargeFileScanner.phones
         case .orphans: "Öçirilgan ilovalardan qolgan"
         case .halfYear: "Yarim yil oçilmagan"
         case .month: "Bir oy oçilmagan"
@@ -47,6 +48,7 @@ public enum Reason: String, CaseIterable, Sendable, Codable {
         case .recordings: "3 oydan beri oçilmagan"
         case .copies: "Har biridan bitta nusxa saqlanadi"
         case .installers: "Ilovasi örnatilgan"
+        case .phones: "Telefonni tiklaşda kerak böladi"
         case .orphans: "Ilova bu Macʼda örnatilmagan"
         case .halfYear, .month: "Oxirgi oçilgan sana böyiça"
         case .oldProjects, .idleProjects: "Muzlatilganda böşaydigan joy"
@@ -59,7 +61,7 @@ public enum Reason: String, CaseIterable, Sendable, Codable {
         switch item.kind {
         case .junk: return item.verdict != .safe ? nil : item.group == JunkScanner.logs ? .logs : .caches
         case .largeFile:
-            return switch item.group { case LargeFileScanner.installers: .installers; case LargeFileScanner.recordings: .recordings; case LargeFileScanner.builds: .builds; case LargeFileScanner.old: .untouched; default: nil }
+            return switch item.group { case LargeFileScanner.phones: .phones; case LargeFileScanner.installers: .installers; case LargeFileScanner.recordings: .recordings; case LargeFileScanner.builds: .builds; case LargeFileScanner.old: .untouched; default: nil }
         case .copy: return .copies
         case .worktree: return item.verdict == .safe ? .finished : nil
         // Made anew from the worktree, which itself stays.

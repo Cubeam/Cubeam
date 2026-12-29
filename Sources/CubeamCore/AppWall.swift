@@ -27,9 +27,9 @@ public enum PictureInk {
         let rim = (edge + skip..<side - edge - skip).flatMap { i in [(i, edge), (i, side - 1 - edge), (edge, i), (side - 1 - edge, i)] }
         let plate = ground(p, side, rim, least: 0.3), whole = plate == nil ? ground(p, side, (0..<side).flatMap { y in (0..<side).map { ($0, y) } }, least: 0.01) : nil
         guard let ground = plate ?? whole else { return [UInt8](repeating: 0, count: side * side) }
-        // Past this line lies the edge of the plate with its glint and its shadow, which is no part of the drawing.
+        // Past this line lies the edge of the plate with its glint and its shadow, which is no part of the drawing. Rounder than the plate, so that it stays as far from the edge in the corners.
         let half = Double(side) / 2, reach = Double(side) * 0.385
-        func isOnPlate(_ x: Int, _ y: Int) -> Bool { pow(abs(Double(x) + 0.5 - half) / reach, 5) + pow(abs(Double(y) + 0.5 - half) / reach, 5) < 1 }
+        func isOnPlate(_ x: Int, _ y: Int) -> Bool { pow(abs(Double(x) + 0.5 - half) / reach, 4) + pow(abs(Double(y) + 0.5 - half) / reach, 4) < 1 }
         var far = [Double](repeating: 0, count: side * side)
         for y in 0..<side {
             for x in 0..<side where plate == nil || isOnPlate(x, y) {
@@ -37,8 +37,8 @@ public enum PictureInk {
                 far[y * side + x] = (r * r + g * g + b * b).squareRoot() * Double(p[at + 3]) / 255
             }
         }
-        // A plate runs from one shade into another, and that is not drawn on it.
-        let most = max(60, far.sorted()[Int(Double(far.count) * 0.97)])
+        // A plate runs from one shade into another, and that is not drawn on it. A thin word covers hardly more than two points in a hundred, and the shade must not be measured against itself then.
+        let most = max(60, far.sorted()[Int(Double(far.count) * 0.98)])
         return far.indices.map { i in
             let drawn = min(1, max(0, (far[i] / most - 0.2) / 0.5))
             return UInt8((plate == nil ? max(drawn, 0.4) * Double(p[i * 4 + 3]) : drawn * 255).rounded())

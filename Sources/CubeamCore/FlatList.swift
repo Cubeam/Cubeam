@@ -3,7 +3,7 @@ import Foundation
 /// One list with everything in it, for whoever came to see what there is and not why it could go. The reasons are words above it, and each of them leaves only its own rows. nil is the word for all.
 public struct FlatList: Sendable, Equatable {
     public static let appWords: [Reason?] = [nil, .month, .halfYear]
-    public static let fileWords: [Reason?] = [nil, .untouched, .builds, .recordings, .copies, .installers]
+    public static let fileWords: [Reason?] = [nil, .untouched, .phones, .builds, .recordings, .copies, .installers]
 
     /// What apps that are not here any more have left. The screen keeps them in one row above all others, whatever the order.
     public private(set) var gone: [InstalledApp] = []

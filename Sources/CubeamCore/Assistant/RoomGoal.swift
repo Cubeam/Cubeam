@@ -83,7 +83,8 @@ public struct Choice: Sendable {
     static func of(_ s: Finding.Source, now: Date) -> [Choice] {
         var out = s.items.compactMap { i -> Choice? in
             let reason = Reason.of(i)
-            guard i.verdict == .review, i.size >= 50_000_000, let ease = reason.map(ease) ?? idle(i, now) else { return nil }
+            // Whatever is meant to lie untouched, like a backup, is never brought up.
+            guard i.verdict == .review, i.size >= 50_000_000, reason != .phones, let ease = reason.map(ease) ?? idle(i, now) else { return nil }
             return Choice(items: [i], reason: reason, size: i.size, ease: ease)
         }
         for a in s.apps where !s.running.contains(where: { $0.lowercased() == a.bundleID.lowercased() }) {

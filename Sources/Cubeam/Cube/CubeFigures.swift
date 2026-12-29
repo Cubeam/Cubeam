@@ -127,6 +127,7 @@ extension AppModel {
         let asked = page == .search || page == .assistant ? self[current] : nil, work = asked.flatMap(work)
         let stage = work ?? cubeStage, gb = { (b: Int64) in Float(Double(b) / 1e9) }
         f.stand = stand
+        f.lone = listed
         f.isChecked = stage != .start && stage != .scanning
         f.isFree = stage == .free
         f.full = disk.map { Float($0.used) / Float(max(1, $0.total)) } ?? 0.5
@@ -230,7 +231,9 @@ extension AppModel {
     /// What is said under the cube of the app that lies there while somebody points at it.
     func pointed(at path: String) -> (name: String, line: String)? {
         guard let one = self[.apps].apps.first(where: { $0.app.url.path == path }) else { return nil }
-        return (one.app.name, Format.ago(one.opened).map { tr("\($0) oçilgan") } ?? Format.size(one.total))
+        // A longer one would reach the words of the next pieces. In the list it stands in full.
+        let name = one.app.name.count > 24 ? one.app.name.prefix(23).trimmingCharacters(in: .whitespaces) + "…" : one.app.name
+        return (name, Format.ago(one.opened).map { tr("\($0) oçilgan") } ?? Format.size(one.total))
     }
 
     func lookedWhen(_ s: Section) -> String {

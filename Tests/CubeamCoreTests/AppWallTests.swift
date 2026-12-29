@@ -49,6 +49,11 @@ import Testing
         // The glint macOS puts on the edge of a plate would stand around the drawing as a thin line.
         let glint = PictureInk.cut(picture(plate: [30, 100, 240], rim: [130, 180, 255], drawn: [255, 255, 255]), side: 128)
         #expect((0..<128 * 128).allSatisfy { i in glint[i] == 0 || max(abs(i % 128 - 64), abs(i / 128 - 64)) <= 20 })
+        // A plate that grows lighter towards a corner, as that of zoom, with one thin word on it: the corner stays empty.
+        var shaded = picture(plate: [0, 90, 250], drawn: [255, 255, 255], half: 10)
+        for y in 0..<128 { for x in 0..<128 where shaded[(y * 128 + x) * 4 + 1] == 90 { shaded[(y * 128 + x) * 4 + 1] += UInt8(max(0, x - y) * 50 / 127) } }
+        let word = PictureInk.cut(shaded, side: 128)
+        #expect(word[64 * 128 + 64] == 255 && (0..<128 * 128).allSatisfy { i in word[i] == 0 || max(abs(i % 128 - 64), abs(i / 128 - 64)) <= 10 })
         // Without a plate the thing itself is seen, all of it.
         let bare = PictureInk.cut(picture(plate: nil, drawn: [240, 130, 20]), side: 128)
         #expect(bare[64 * 128 + 64] > 90 && bare[64 * 128 + 22] == 0)

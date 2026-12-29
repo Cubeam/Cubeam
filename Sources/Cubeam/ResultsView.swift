@@ -234,7 +234,7 @@ extension CleanItem {
     /// An app that is not open, or what it left. Picked by the person, so nothing to warn of.
     var isOfApp: Bool { switch kind { case .application, .trace: verdict != .blocked; default: false } }
     /// A file with something to look at, not a folder.
-    var canBeSeen: Bool { switch kind { case .largeFile, .copy: true; default: false } }
+    var canBeSeen: Bool { switch kind { case .largeFile: Reason.of(self) != .phones; case .copy: true; default: false } }
 }
 
 // MARK: Rows
@@ -575,6 +575,29 @@ struct StayedLine: View {
             }
             .font(.ui(.body))
         }
+    }
+}
+
+/// The room of caches is not won for ever, and whoever cleans should hear it from us first.
+struct GrowsBackLine: View {
+    let outcome: Outcome
+    var body: some View {
+        let back = outcome.growsBack
+        if back >= max(50_000_000, outcome.cleared / 10) {
+            Text(back == outcome.cleared ? tr("Vaqtinça fayllar keyinroq yana yiğiladi") : tr("Şundan \(Format.size(back)) vaqtinça fayl, ular keyinroq yana yiğiladi")).font(.ui(.body)).foregroundStyle(CubeInk.soft)
+        }
+    }
+}
+
+/// The line under the cube once something has gone: what can be switched on, what stays, or what comes back.
+struct AfterLine: View {
+    let outcome: Outcome
+    /// Its room is free, and does not wait in the Trash.
+    let isFree: Bool
+    var body: some View {
+        if outcome.failures.isEmpty, outcome.removed.contains(where: { if case .worktree = $0.item.kind { true } else { false } }) { WatchOffer() }
+        else if !outcome.stayed.isEmpty { StayedLine(stayed: outcome.stayed) }
+        else if isFree { GrowsBackLine(outcome: outcome) }
     }
 }
 

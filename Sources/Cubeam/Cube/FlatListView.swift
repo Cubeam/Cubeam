@@ -11,8 +11,10 @@ struct FlatKey: Equatable {
 }
 
 extension AppModel {
-    /// The list of this piece stands open beside the small cube. Not while it is read for the first time, and not where macOS lets nobody look: there is no list then.
-    func isListed(_ p: CubePart) -> Bool { p.opensAsList && ![.start, .scanning].contains(stage(p)) && !isRefused(p) }
+    /// The list of this piece stands open beside it. Not while it is read for the first time, not where macOS lets nobody look, and not when there is nothing: there is no list then.
+    func isListed(_ p: CubePart) -> Bool { p.opensAsList && ![.start, .scanning].contains(stage(p)) && !isRefused(p) && !isBare(p) }
+    /// Not one large file on this Mac. The piece then stands shut in the middle, without a list and without words to choose from.
+    func isBare(_ p: CubePart) -> Bool { p == .large && stage(p) == .found && hasNothing(p) }
     var listed: CubePart? { openPart.flatMap { isListed($0) ? $0 : nil } }
 
     /// Sorted once, and again only when something in it has changed: there may be thousands of rows.
@@ -30,7 +32,7 @@ extension AppModel {
     fileprivate func tally(_ p: CubePart) -> String {
         let all = flat(p), only = inside.only
         if only == .copies, !hasCopies { return self[.copies].phase == .scanning ? tr("Tekşirilmoqda") : tr("Tekşiruv ötkazilmagan") }
-        let count = p == .apps ? tr("\(all.apps.count) ta ilova") : tr("\(all.files.count) ta fayl"), size = Format.size(all.size)
+        let count = p == .apps ? tr("\(all.apps.count) ta ilova") : only == .phones ? tr("\(all.files.count) ta nusxa") : tr("\(all.files.count) ta fayl"), size = Format.size(all.size)
         if all.isEmpty { return count }
         // Of apps that are gone their own row says how many.
         if all.apps.isEmpty, all.files.isEmpty { return size }
@@ -49,7 +51,7 @@ extension AppModel {
         p.opensAsList && main(p).readAt != nil && inside.query.isEmpty && inside.only == nil && flat(p).isEmpty
     }
     /// Files are compared only when somebody asks for it.
-    fileprivate var hasCopies: Bool { self[.copies].readAt != nil && self[.copies].phase != .scanning }
+    var hasCopies: Bool { self[.copies].readAt != nil && self[.copies].phase != .scanning }
 }
 
 private extension CleanItem {
@@ -57,7 +59,7 @@ private extension CleanItem {
     var home: Section { if case .copy = kind { .copies } else if case .largeFile = kind { .large } else { .apps } }
 }
 
-/// Everything of one section in one list, with its reasons as words above it. Beside it stands the small cube of the Mac, with this piece pulled out a little.
+/// Everything of one section in one list, with its reasons as words above it. Beside it stands this piece of the cube, and what is ticked is seen on it.
 /// Once its things are on their way it stays where it is, only paler, until they are back or gone.
 struct FlatListView: View {
     let part: CubePart
@@ -122,7 +124,7 @@ struct FlatListView: View {
 
     private var empty: some View {
         let query = app.inside.query, isWhole = app.inside.only == nil, isRead = app.main(part).readAt != nil
-        let word = part == .apps ? isWhole ? tr("Ilovalar topilmadi") : tr("Işlatilmaydigan ilovalar yöq") : isWhole ? tr("Katta fayllar yöq") : tr("Fayllar topilmadi")
+        let word = part == .apps ? isWhole ? tr("Ilovalar topilmadi") : tr("Işlatilmaydigan ilovalar yöq") : isWhole ? tr("Katta fayllar aniqlanmadi") : tr("Fayllar topilmadi")
         return VStack(spacing: 14) {
             // Nobody knows yet that there are none.
             if isRead || !query.isEmpty { Text(query.isEmpty ? word : tr("“\(query)” topilmadi")).font(.ui(.strong)).foregroundStyle(.soft) }

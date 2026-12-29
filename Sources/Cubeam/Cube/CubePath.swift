@@ -21,9 +21,8 @@ extension AppModel {
             all.append(step(Section.map.rowTitle) { self.current = .map; if let disk = self.map.path.first { self.map.go(to: disk) } })
             all.append(step(tr("Tarix")) {})
         case .part(.disk) where !map.isEmpty:
-            // Nobody thinks of the home folder as a step, only of what is in it.
-            for node in map.path where node.kind != .home {
-                all.append(step(node.kind == .disk ? Section.map.rowTitle : MapText.name(node)) { self.inside.show(nil); self.map.go(to: node) })
+            for thing in map.path {
+                all.append(step(thing.kind == .disk ? Section.map.rowTitle : MapText.name(thing)) { self.inside.show(nil); self.map.go(to: thing) })
             }
         case .part(let p): all.append(step(p.section?.rowTitle ?? "") { self.inside.show(nil) })
         }

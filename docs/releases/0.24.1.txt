@@ -1,0 +1,2 @@
+Ruxsatlar röyxatida “MoveIn” degan notaniş nom endi çiqmaydi
+0.23.0 dan ötganda töliq disk ruxsati bir marta qayta beriladi
