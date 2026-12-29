@@ -23,6 +23,7 @@ struct PanelSide: View {
             case .network: NetPage()
             case .projects: ProjectsPage()
             case .settings: BarSettings()
+            case .junk: JunkPage()
             }
         }
         .padding(.horizontal, 20).padding(.top, page == .network ? 14 : 16).padding(.bottom, 14)
@@ -298,8 +299,8 @@ struct DiskPage: View {
             Spacer(minLength: 0)
             WordButton(title: tr("Disk xaritasi"), id: "map") { BarControl.openMain("map") }
         }
-        if let l = model.leftover, model.stage != .idle, !model.stage.isWork {
-            Text(l.why).font(.panelText).paint(.lowText).lineLimit(2).fixedSize(horizontal: false, vertical: true).lineSpacing(2).frame(minHeight: 18).padding(.top, 2)
+        if let o = model.stage.outcome, o.failed > 0 {
+            Text(o.why).font(.panelText).paint(.lowText).lineLimit(2).fixedSize(horizontal: false, vertical: true).lineSpacing(2).frame(minHeight: 18).padding(.top, 2)
         } else { SideNote([d.map { Format.size($0.total) }, BarText.filling(model.forecast)].compactMap(\.self).joined(separator: ", ")) }
         HStack(spacing: 2) {
             ForEach(Array(parts.enumerated()), id: \.offset) { i, p in Rectangle().fill(ink(i, p.kind)).frame(width: max(1, 280 * Double(p.bytes) / total - 2)) }
@@ -309,11 +310,12 @@ struct DiskPage: View {
         ForEach(Array(parts.enumerated()), id: \.offset) { i, p in
             HStack(spacing: 0) {
                 RoundedRectangle(cornerRadius: 3, style: .continuous).fill(ink(i, p.kind)).frame(width: 10, height: 10).padding(.leading, 5).padding(.trailing, 15)
-                Text(p.kind == .junk && model.stage.waits != nil ? BarText.capital(tr("Savatda")) : BarText.name(p.kind)).font(.panelText).paint(.text).frame(width: 118, alignment: .leading)
+                Text(BarText.name(p.kind)).font(.panelText).paint(.text).frame(width: 118, alignment: .leading)
                 Text(Format.size(p.bytes)).font(.panelStrong).paint(.text)
                 Spacer(minLength: 0)
+                if p.kind == .junk, model.found > 0, !model.stage.isWork { WordButton(title: tr("Köriş"), id: "junk") { model.showFound() } }
             }
-            .line(30).accessibilityElement(children: .combine)
+            .line(30).accessibilityElement(children: p.kind == .junk ? .contain : .combine)
         }
         if model.week.count > 1 || !model.growers.isEmpty {
             SidePart(title: tr("Şu hafta qöşildi"))
@@ -331,10 +333,10 @@ struct DiskPage: View {
                 }
             }
         }
-        // Without Full Disk Access its size is not known, and the way back is needed all the same.
-        if let bin = model.trash ?? model.stage.waits.map({ Bin(size: $0, isEmpty: $0 == 0) }) {
+        // What the panel itself has put there can come back or go for good right here.
+        if model.binned > 0, !model.stage.isWork { BinRow() } else if let bin = model.trash {
             PanelFact(name: tr("Savat"), value: bin.isEmpty ? tr("Böş") : Format.size(bin.size)) {
-                if model.stage.waits != nil { WordButton(title: tr("Qaytariş"), id: "bin") { model.bringBackFiles() }.opacity(model.stage.isWork ? 0.3 : 1).disabled(model.stage.isWork) } else if !bin.isEmpty, !model.stage.isWork { WordButton(title: model.waiting > 0 ? tr("Böşatiş") : tr("Oçiş"), id: "bin") { model.waiting > 0 ? BarControl.openMain("trash") : BarControl.openTrash() } } }
+                if !bin.isEmpty, !model.stage.isWork { WordButton(title: model.waiting > 0 ? tr("Böşatiş") : tr("Oçiş"), id: "bin") { model.waiting > 0 ? BarControl.openMain("trash") : BarControl.openTrash() } } }
         }
         SideBoxes {
             let w = model.live.written

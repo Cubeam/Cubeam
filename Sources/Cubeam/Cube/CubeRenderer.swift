@@ -935,7 +935,7 @@ enum CubeSign: Int, CaseIterable {
 
 /// Thin signs, all of one hand, to be cut into the pieces. Drawn on a field of 24 by 24, as signs of this kind usually are.
 enum CubeSigns {
-    private static func path(_ sign: CubeSign) -> CGPath {
+    static func path(_ sign: CubeSign) -> CGPath {
         let p = CGMutablePath()
         func line(_ points: (CGFloat, CGFloat)...) { p.addLines(between: points.map { CGPoint(x: $0.0, y: $0.1) }) }
         func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ r: CGFloat) { p.addRoundedRect(in: CGRect(x: x, y: y, width: w, height: h), cornerWidth: r, cornerHeight: r) }

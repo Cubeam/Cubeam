@@ -99,8 +99,8 @@ Bu bölimlar faqat kerak bölgan Macʼda çiqadi.
 ### Heç narsa özi öçmaydi
 
 - **Şubhalisi belgilanmaydi.** Içida saqlanmagan iş yoki noyob fayl bölsa, yonida sababi yoziladi. Tanlov sizga qoladi.
-- **Fayllar avval Savatga köçadi.** Fikringizdan qaytsangiz, “Qaytariş” tugmasi ularni joyiga qöyadi. Savatdan öçiriş alohida söraladi va faqat Cubeam köçirgan narsalar öçadi.
-- **Darhol öçadigani oldindan aytiladi.** Yordamçidan “50 GB joy kerak” deb sörasangiz, qayta yaratiladigan vaqtinça fayllar bitta tasdiqdan keyin butunlay öçadi. Docker qoldiqlari va simulyator tizimi ham Savatga tuşmaydi. Sozlamada yoqilsa, işi GitHubʼga yetgan loyiha nusxalari ham öçadi, ular 30 kun içida qaytariladi.
+- **Nima butunlay öçişi oldindan aytiladi.** Qayta yaratiladigan vaqtinça fayllar darhol butunlay öçadi, qolgani Savatga köçadi. Qança butunlay, qança Savatga ketişi tugma ustida yoziladi. Fikringizdan qaytsangiz, “Qaytariş” tugmasi Savatdagilarni joyiga qöyadi. Savatdan öçiriş alohida söraladi va faqat Cubeam köçirgan narsalar öçadi.
+- **Savatga tuşmaydigan yana ikki narsa bor.** Docker qoldiqlari va simulyator tizimini öz dasturi öçiradi, ularni faqat özingiz belgilaysiz. Sozlamada yoqilsa, işi GitHubʼga yetgan loyiha nusxalari ham öçadi, ular 30 kun içida qaytariladi.
 - **Fayllaringiz Macʼda qoladi.** Qidiruvga yozganingiz ham. Yordamçi köp savolga Macʼning özida javob beradi. Öz AI kalitingizni ulasangiz, unga faqat papka va ilovalarning nomi, hajmi, sanasi va holati boradi, röyxatni yuborişdan oldin körasiz.
 - **Internetga qaçon çiqadi?** Yangi versiyani cubeam.app dan tekşirganda va menyu paneli oçiq payt aloqani tekşirganda. Panelda Internet bölimini oçsangiz, taşqi IP ipify.org dan söraladi, tezlikni ölçaşni esa özingiz bosasiz. Fikr yozsangiz, u bizga Telegram orqali keladi. Rozi bölsangiz, kuniga bir marta anonim maʼlumot ham yuboriladi. Batafsil: [Maxfiylik siyosati](https://cubeam.app/privacy/).
 

@@ -137,7 +137,7 @@ struct HintLayer: View {
 
 /// The wide button of a block: blue when it frees room or cleans, quiet otherwise.
 struct PanelButton: ButtonStyle {
-    var isQuiet = false, isOnGround = false
+    var isQuiet = false, isOnGround = false, height: CGFloat = 32, corner: CGFloat = 9
     @State private var hovering = false
     @Environment(\.isEnabled) private var isEnabled
     func makeBody(configuration: Configuration) -> some View {
@@ -145,8 +145,8 @@ struct PanelButton: ButtonStyle {
             .font(.panelBold).lineLimit(1).minimumScaleFactor(0.8)
             .foregroundStyle(isQuiet ? AnyShapeStyle(Ink.mark) : AnyShapeStyle(.white))
             .padding(.horizontal, 6)
-            .frame(maxWidth: .infinity).frame(height: 32)
-            .background(isQuiet ? hovering ? isOnGround ? Ink.quietOver : .tintOver : isOnGround ? .quiet : .tint : hovering ? .buttonOver : .button, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .frame(maxWidth: .infinity).frame(height: height)
+            .background(isQuiet ? hovering ? isOnGround ? Ink.quietOver : .tintOver : isOnGround ? .quiet : .tint : hovering ? .buttonOver : .button, in: RoundedRectangle(cornerRadius: corner, style: .continuous))
             .opacity(!isEnabled ? 0.5 : configuration.isPressed ? 0.8 : 1)
             .contentShape(Rectangle()).pointed($hovering)
     }

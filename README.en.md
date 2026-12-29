@@ -99,8 +99,8 @@ These sections appear only on Macs that need them.
 ### Nothing is deleted on its own
 
 - **Anything doubtful stays unticked.** If there is unsaved work or a one-of-a-kind file inside, the reason is written next to it. The choice is yours.
-- **Files go to the Trash first.** Changed your mind? “Bring back” returns them to their place. Erasing from the Trash is a separate question, and only what Cubeam moved is erased.
-- **What is erased at once is named beforehand.** If you ask the assistant for “50 GB of room”, temporary files that are made again are erased for good after one confirmation. Docker leftovers and simulator systems do not go to the Trash either. If turned on in Settings, project copies whose work is already on GitHub are erased too, and can be brought back within 30 days.
+- **What is erased for good is named beforehand.** Temporary files that are made again are erased at once, everything else moves to the Trash. How much goes where is written above the button. Changed your mind? “Bring back” returns what is in the Trash to its place. Erasing from the Trash is a separate question, and only what Cubeam moved is erased.
+- **Two more things skip the Trash.** Docker leftovers and simulator systems are erased by their own tools, and only if you tick them yourself. If turned on in Settings, project copies whose work is already on GitHub are erased too, and can be brought back within 30 days.
 - **Your files stay on the Mac.** So does what you type in the search. The assistant answers many questions on the Mac itself. If you connect your own AI key, the AI gets only the names, sizes, dates and state of folders and apps, and you see the list before it is sent.
 - **When does it go online?** To check cubeam.app for a new version, and to test the connection while the menu bar panel is open. If you open its Internet page, your external IP is asked from ipify.org, and the speed is measured only when you press the button. Feedback, if you write any, reaches us through Telegram. If you agree, anonymous data is also sent once a day. More: [Privacy policy](https://cubeam.app/en/privacy/).
 

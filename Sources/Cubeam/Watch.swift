@@ -75,6 +75,11 @@ final class Watch: NSObject {
         do { try service.register(); Store.place = here } catch { NSLog("Cubeam watch: \(error)") }
     }
 
+    /// The offer under a clean-up was just taken, and the page still says what that means.
+    var wasJustTaken = false
+    /// Whether `WatchOffer` has anything to show.
+    var hasOffer: Bool { !isOn || wasJustTaken }
+
     func set(_ on: Bool, _ topic: Topic = .piles) {
         problem = nil
         Store.want(topic, on)
@@ -380,19 +385,18 @@ struct FillingSwitch: View {
 /// Asked once the worktrees are gone, when the answer is most likely to be known.
 struct WatchOffer: View {
     @Environment(Watch.self) private var watch
-    @State private var wasOff = false
     var body: some View {
         HStack(spacing: 8) {
-            if watch.isOn, wasOff {
+            if watch.isOn, watch.wasJustTaken {
                 Text(tr("Diskda böş joy kamayganda xabar yuboriladi")).foregroundStyle(.soft)
             } else if !watch.isOn {
                 Text(watch.problem == nil ? tr("Keraksiz loyiha nusxalari haqida xabar") : tr("macOS ruxsat bermadi.")).foregroundStyle(.soft)
-                Button(watch.problem == nil ? tr("Yoqiş") : tr("Sozlamani oçiş")) { watch.problem == nil ? watch.set(true) : watch.openSettings() }
+                Button(watch.problem == nil ? tr("Yoqiş") : tr("Sozlamani oçiş")) { if watch.problem == nil { watch.wasJustTaken = true; watch.set(true) } else { watch.openSettings() } }
                     .buttonStyle(.words)
             }
         }
         .font(.ui(.body))
-        .onAppear { wasOff = !watch.isOn }
+        .onDisappear { watch.wasJustTaken = false }
     }
 }
 

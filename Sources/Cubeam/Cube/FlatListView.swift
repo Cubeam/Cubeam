@@ -88,8 +88,9 @@ struct FlatListView: View {
                 .position(x: at.middle, y: words + 14)
             }
             VStack(spacing: 0) {
-                // Without a word above it one tick would mean the whole Mac. A search that finds nothing keeps the heads, or they would come and go with every letter.
-                if !all.isEmpty || !app.inside.query.isEmpty { Columns(part: part, sections: app.lists(part), groups: only == nil || all.isEmpty ? [] : ticks(all)) }
+                // A search that finds nothing keeps the heads, or they would come and go with every letter.
+                if !all.isEmpty || !app.inside.query.isEmpty { Columns(part: part, sections: app.lists(part)) }
+                EveryRow(groups: every(all, only))
                 rows(all, only)
                     .id(Top(only: only, order: app.main(part).order))
                     .mask(VStack(spacing: 0) { ListFade(); Color.clear.frame(height: line) })
@@ -170,12 +171,13 @@ struct FlatListView: View {
 
     // MARK: Ticks and keys
 
-    /// What the tick beside the names of the columns stands for: only what is shown.
-    private func ticks(_ all: FlatList) -> [InsideGroup] {
-        if part == .apps { return [InsideGroup(id: "apps", title: "", section: .apps, apps: all.apps, quick: all.apps.flatMap { $0.parts.map(\.id) })] }
+    /// What "select all" stands for. Only where nothing is lost with all of it: one of every copy stays, and the app of a spent installer is there.
+    /// Everything else here is the person's own, and is ticked one by one.
+    private func every(_ all: FlatList, _ only: Reason?) -> [InsideGroup] {
+        guard part == .large, only == .installers || only == .copies && app.hasCopies else { return [] }
         return app.lists(part).compactMap { s in
             let own = all.files.filter { $0.home == s && $0.verdict != .blocked }
-            return own.isEmpty ? nil : InsideGroup(id: s.rawValue, title: "", section: s, items: own, quick: own.map(\.id))
+            return own.isEmpty ? nil : InsideGroup(id: s.rawValue, title: "", section: s, items: own, size: CleanPlan.sum(own), quick: own.map(\.id))
         }
     }
     private func stops(_ all: FlatList) -> [KeyRow] {

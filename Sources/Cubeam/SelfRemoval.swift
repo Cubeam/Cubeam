@@ -36,7 +36,7 @@ import SwiftUI
         // macOS lets go of them only while the app still stands in its place.
         await BarControl.leave()
         await Watch.leave()
-        guard await OwnTraces.waitForOthers(in: app, diary: DiaryWork.argument, limit: 20) else { throw SafetyError.inUse }
+        guard await OwnTraces.waitForOthers(in: app, limit: 20, onlyReads: { $0.contains(DiaryWork.argument) || QuickWords.onlyReads($0) }) else { throw SafetyError.inUse }
         // A worktree that was left half-way goes back now: later nobody would know of it.
         await Task.detached(priority: .userInitiated) { FinishedWords.desk(w)?.tidy() }.value
         Asking.finishMoving()
