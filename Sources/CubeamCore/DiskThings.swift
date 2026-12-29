@@ -305,7 +305,7 @@ private extension DiskOwner {
     var isProgram: Bool {
         switch self {
         case .program, .mail, .messages, .photos, .backups, .system, .temporary: true
-        case .place, .worktrees, .trash, .swap, .shared, .small: false
+        case .place, .worktrees, .trash, .swap, .shared, .small, .unknown: false
         }
     }
 }
