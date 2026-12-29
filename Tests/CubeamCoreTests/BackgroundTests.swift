@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import CubeamCore
 
@@ -302,6 +303,18 @@ import Testing
         w.launchd.letGo = { _ in false }
         let answer = await LaunchWork(w, id: "uz.namuna.sinov").takeAway([try item(url)])
         #expect(answer.done.isEmpty && answer.failed.count == 1 && s.exists(url))
+    }
+    /// It ended when nobody waited for it any more. The person was told that it stays, so it has to run again.
+    @Test func whatStopsTooLateIsStartedAgain() async throws {
+        let s = try Sandbox(), url = try s.launch("uz.namuna.pull", bash(s, "a/pull.sh")), real = s.workspace.launchd, asked = Mutex(0)
+        #expect(real.take(url))
+        var w = s.workspace
+        w.launchd.letGo = { label in _ = real.letGo(label); return false }
+        // The first time macOS still has the old one.
+        w.launchd.take = { file in asked.withLock { $0 += 1; return $0 } > 1 && real.take(file) }
+        let answer = await LaunchWork(w, id: "uz.namuna.sinov").takeAway([try item(url)])
+        #expect(answer.done.isEmpty && answer.failed.count == 1 && s.exists(url) && isHeld(s, "uz.namuna.pull"))
+        #expect(asked.withLock { $0 } == 2)
     }
     /// The Trash did not take it, so macOS has to have it again.
     @Test func startsAgainWhenItCannotGo() async throws {
