@@ -42,7 +42,7 @@ struct CubeRoom: View {
                 // Asked here once more: a page that opened in the very moment the window came was now and then not passed on.
                 let at = CubeLayout(geo.size), page = app.page
                 ZStack {
-                    CubeView(facts: page == .update ? app.cube.telling : app.cube, inside: app.insideFacts, days: app.days, news: page == .update ? app.updates.news : nil, hover: app.listed.map(CubeHit.piece) ?? touch.lit, look: AppPictures.Look.shared.count, isLoose: app.isAtCube && [.start, .found, .free].contains(app.cubeStage) && app.working == 0, hand: hand, touch: touch, press: press)
+                    CubeView(facts: page == .update ? app.cube.telling : app.cube, inside: app.insideFacts, days: app.days, news: page == .update ? app.updates.news : nil, hover: hover, look: AppPictures.Look.shared.count, isLoose: app.isAtCube && [.start, .found, .free].contains(app.cubeStage) && app.working == 0, hand: hand, touch: touch, press: press)
                         .accessibilityHidden(true)
                         .onContinuousHover { phase in
                             if case .active(let p) = phase, app.page != .update { touch.point(hand.point(at: p).flatMap(known)) } else { touch.point(hand.point(at: nil)) }
@@ -78,18 +78,21 @@ struct CubeRoom: View {
         .onChange(of: app.inside.list) { touch.forget() }
     }
 
+    /// Beside its list a piece leans out all the time, and of the apps on it the one that is pointed at comes out.
+    private var hover: CubeHit? { app.listed.map { touch.app.map(CubeHit.app) ?? .piece($0) } ?? touch.lit }
     /// Only what leads somewhere lights up.
     private func known(_ hit: CubeHit) -> CubeHit? {
         guard let p = hit.piece else { return hit }
+        if case .app = hit, app.listed == .apps { return app.stage(.apps) == .found ? hit : nil }
         guard app.isAtCube else { return nil }
         return app.cubeMenu.contains(p) ? hit : nil
     }
     private func press(_ hit: CubeHit?) {
         switch hit {
         case nil: if app.openPart == .disk { app.map.drop() }
-        // Beside a list the piece itself is the way back.
+        // Beside a list the piece itself is the way back, and the apps on it lead to their rows.
         case .piece(let p): if known(.piece(p)) != nil { app.open(p) } else if app.listed != nil { app.goHome() }
-        case .app(let path): if known(.app(path)) != nil { app.open(.apps, at: path) } else if app.listed != nil { app.goHome() }
+        case .app(let path): if known(.app(path)) != nil { app.lead(to: path) } else if app.listed != nil { app.goHome() }
         case .spot(let s): app.open(s)
         }
     }
@@ -112,13 +115,18 @@ private extension AnyTransition {
 }
 
 extension AppModel {
-    /// `path`: the app that was pressed. It stands on top of the list then.
-    func open(_ p: CubePart, at path: String? = nil) {
+    func open(_ p: CubePart) {
         guard isAtCube, cubeStage != .asking, let s = p.section else { return }
-        withAnimation(.easeInOut(duration: 0.35)) {
-            open(row: s)
-            if let path { self[s].look(at: URL(filePath: path)) }
-        }
+        withAnimation(.easeInOut(duration: 0.35)) { open(row: s) }
+    }
+    /// An app that was pressed on the cube: the list of the apps opens, or stands there already, and goes to its row. Nothing is ticked or started.
+    func lead(to path: String) {
+        let isFresh = listed != .apps
+        if isFresh { open(CubePart.apps) }
+        guard openPart == .apps else { return }
+        // A word above the list or a search may keep its row away.
+        if !flat(.apps).apps.contains(where: { $0.app.url.path == path }) { (inside.only, inside.query) = (nil, "") }
+        inside.goal = .init(path: path, isFresh: isFresh)
     }
     /// A press on a piece of the opened one leads to its list, and beside a list back from it.
     func open(_ spot: InsideFacts.Spot) {

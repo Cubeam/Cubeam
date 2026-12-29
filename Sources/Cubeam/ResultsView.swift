@@ -269,6 +269,18 @@ struct RowBackground: ViewModifier {
     }
 }
 
+/// Whoever pressed an app on the cube sees by this light which row is its own.
+struct RowLight: ViewModifier {
+    let isOn: Bool
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        content.background {
+            let shape = RoundedRectangle(cornerRadius: 10, style: .continuous), color = Palette.mark(scheme)
+            shape.fill(color.opacity(0.26)).overlay { shape.strokeBorder(color, lineWidth: 1.5) }.opacity(isOn ? 1 : 0)
+        }
+    }
+}
+
 /// The way to a file in Finder. The pointer over it tells where the file lies, on every page the same.
 struct RevealButton: View {
     let url: URL
@@ -488,6 +500,7 @@ struct AppRow: View {
             .padding(.horizontal, 12)
             .frame(height: 60)
             .contentShape(Rectangle())
+            .modifier(RowLight(isOn: all.inside.lit == app.id))
             .modifier(RowBackground(hovering: hovering, id: app.id))
             .onHover { hovering = $0 }
             .onTapGesture { model.toggle(app) }

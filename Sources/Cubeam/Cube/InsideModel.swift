@@ -17,6 +17,17 @@ final class InsideModel {
     var only: Reason?
     /// Groups somebody has folded.
     var folded: Set<String> = []
+    /// The app that was pressed on the cube. Its row is brought into sight and lights up once.
+    struct Goal: Equatable {
+        let path: String
+        /// The page opens for it, so nobody has seen the list yet.
+        let isFresh: Bool
+        /// The same app may be pressed again.
+        let id = UUID()
+    }
+    var goal: Goal?
+    /// The row that is alight now.
+    var lit: String?
     /// The question whether the originals of the frozen projects may go stands on the page. Everything else is asked about in `TrashSheet`.
     var asks = false
 
@@ -27,6 +38,7 @@ final class InsideModel {
         if forFolder { way = .kind }
         // A page that is going keeps its rows until it is out of sight.
         if isList { only = s == .copies && !forFolder ? .copies : nil }
+        (goal, lit) = (nil, nil)
         asks = false
     }
     func show(_ list: List?) {

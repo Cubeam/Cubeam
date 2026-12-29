@@ -110,8 +110,8 @@ struct CubeFacts: Equatable {
         var away: Float = 0, own: Float = 0
     }
 
-    /// One tile: how much of its picture is there, how far that has gone over from the ink of the cube to its own colours, how far it stands out, and how far it is ticked.
-    struct Tile { var there: Float = 0, color: Float = 0, lift: Float = 0, tick: Float = 0 }
+    /// One tile: how much of its picture is there, how far it is ticked, how far it has come out of the cube and how fast it does, and how much of the light within it brings along.
+    struct Tile { var there: Float = 0, tick: Float = 0, lift: Float = 0, speed: Float = 0, light: Float = 0 }
 
     var facts = CubeFacts()
     var hover: CubePart?
@@ -158,8 +158,8 @@ struct CubeFacts: Equatable {
     private(set) var shine: Float = 0
     /// How far it holds its breath for that.
     private var calm: Float = 0
-    /// Since when the apps are pointed at, or no longer are, in seconds, and whether a tile still moves.
-    private var wave: Float = 0, isNear = false, isWallBusy = false
+    /// Whether a tile still moves.
+    private var isWallBusy = false
     private var lean = SIMD2<Float>(), phase: Float = 0, depth: Float = 0, speed: Float = 0, fall: Float = 0, isUp = false, clock: Float = 0
 
     /// Width and depth of the light in a slit.
@@ -234,23 +234,27 @@ struct CubeFacts: Equatable {
         stand(ease)
     }
 
-    /// Whoever points at the apps sees them in their own colours, one after another from the edge in the middle outwards. Beside a list the whole piece is the way back, and none of them can be pressed.
+    /// How far the tile that is pointed at comes out of the cube, and a ticked one by itself. Any further, and it would hide the picture next to it.
+    private static let out: Float = 0.08, ticked: Float = 0.05
+    /// The app that is pointed at comes out of the cube, pushed softly as if by a spring behind it, and goes back into it the same way.
     private func wall(_ dt: Float, _ snap: Bool, _ ease: (Float) -> Float) {
-        let near = hover == .apps && facts.stand != .beside
-        wave = near == isNear ? min(10, wave + dt) : 0
-        isNear = near
         isWallBusy = false
         func go(_ x: inout Float, _ goal: Float, _ rate: Float) {
             x += (goal - x) * ease(rate)
             if abs(goal - x) < 0.004 { x = goal } else { isWallBusy = true }
         }
         for i in tiles.indices {
-            let app = facts.apps[i], isHot = near && app != nil && pointed == i, isTicked = app?.isTicked == true, wait = 0.05 * (abs(Float(i % AppWall.row) - 2.5) + Float(i / AppWall.row))
+            let app = facts.apps[i], isHot = hover == .apps && app != nil && pointed == i, isTicked = app?.isTicked == true, goal = isHot ? Self.out + (isTicked ? 0.015 : 0) : isTicked ? Self.ticked : 0
             go(&tiles[i].there, app != nil && painted.contains(i) ? 1 : 0, 9)
             go(&tiles[i].tick, isTicked ? 1 : 0, 13)
-            // Any higher, and seen from the side it would stand before the picture next to it.
-            go(&tiles[i].lift, (isTicked ? 0.055 : 0) + (isHot ? isTicked ? 0.015 : 0.055 : 0), 13)
-            if snap || wave >= wait { go(&tiles[i].color, near ? 1 : 0, 9) } else if tiles[i].color != (near ? 1 : 0) { isWallBusy = true }
+            go(&tiles[i].light, goal > 0 ? 1 : 0, isHot ? 16 : 7)
+            // In small steps: when the Mac is busy and a picture comes late, a spring this stiff would throw the tile out of the cube.
+            let steps = max(1, (dt * 60).rounded(.up)), part = dt / steps
+            for _ in 0..<Int(steps) {
+                tiles[i].speed += ((goal - tiles[i].lift) * 300 - tiles[i].speed * 27) * part
+                tiles[i].lift += tiles[i].speed * part
+            }
+            if snap || abs(goal - tiles[i].lift) < 0.0004 && abs(tiles[i].speed) < 0.004 { (tiles[i].lift, tiles[i].speed) = (goal, 0) } else { isWallBusy = true }
         }
     }
 
@@ -412,6 +416,11 @@ struct CubeFacts: Equatable {
     }
     /// How far it is from the middle of one tile to that of the next.
     nonisolated static let pitch: Float = 0.29
+    /// The middle of a tile, from the middle of the piece, so far out.
+    nonisolated static func place(_ seat: Int, out: Float = 0.53) -> SIMD3<Float> {
+        let c = seat % AppWall.row, x = Float(c % 3 - 1) * pitch, y = Float(1 - seat / AppWall.row) * pitch
+        return c > 2 ? [out, y, -x] : [x, y, out]
+    }
     /// Which tile lies there on the piece of the apps, or nearest to it: between two of them the pointer must not fall through. -1 on its lid.
     nonisolated static func seat(_ face: Int, _ spot: SIMD3<Float>) -> Int {
         guard face != 1 else { return -1 }

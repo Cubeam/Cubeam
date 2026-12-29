@@ -19,7 +19,7 @@ struct InsideView: View {
         let stage = app.stage(part), isListed = app.isListed(part), list = stage == .found && (isListed || !part.opensAsList) ? open : nil
         ZStack {
             if isListed {
-                FlatListView(part: part, stage: stage, at: at).transition(.opacity)
+                FlatListView(part: part, stage: stage, touch: touch, at: at).transition(.opacity)
             } else if let list {
                 InsideList(part: part, list: list, at: at).transition(.opacity)
             } else if let facts = app.insideFacts {

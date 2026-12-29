@@ -530,9 +530,19 @@ import SwiftUI
         openList(model, env)
         // `CUBEAM_HAND=1` pulls the cube, throws it and presses things meanwhile, with events of its own window only.
         // `CUBEAM_HAND=dawn` presses the version in the settings.
+        // `CUBEAM_HAND=apps` points at the apps on the cube and presses them.
         // `CUBEAM_HAND=swipe` pushes the page away with two fingers, and scrolls in ways that are no swipe.
         // In a task of its own: that of the window ends when the window is closed.
-        if let hand = env["CUBEAM_HAND"] { await Task { hand == "dawn" ? await CubeDebug.tryDawn(model) : hand == "swipe" ? await CubeDebug.trySwipe(model) : await CubeDebug.tryHand(model) }.value }
+        if let hand = env["CUBEAM_HAND"] {
+            await Task {
+                switch hand {
+                case "dawn": await CubeDebug.tryDawn(model)
+                case "swipe": await CubeDebug.trySwipe(model)
+                case "apps": await CubeDebug.tryApps(model)
+                default: await CubeDebug.tryHand(model)
+                }
+            }.value
+        }
         guard ["clean", "done", "ask", "erase", "halt", "emptied", "close", "closeall"].contains(step), env["CUBEAM_SANDBOX"] != nil else { return }
         if step == "closeall" { model[section].selection = Set(model[section].items.filter { $0.verdict != .blocked }.map(\.id)) }
         // Nothing is ticked by itself in these two.
