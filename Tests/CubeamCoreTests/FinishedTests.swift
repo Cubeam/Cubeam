@@ -6,7 +6,8 @@ import Testing
 /// A pretend `gh` that answers from files, and worktrees whose commits have reached a pretend server.
 extension Sandbox {
     var shelf: WorktreeShelf { WorktreeShelf(in: workspace, id: "test") }
-    var judge: FinishedJudge { FinishedJudge(workspace, git: git, github: GitHub.locate(in: workspace)) }
+    /// The list of open files is one for all tests and holds for two seconds. Made by another test while a file was still being written here, it would call the worktree busy.
+    var judge: FinishedJudge { OpenFiles.anew(); return FinishedJudge(workspace, git: git, github: GitHub.locate(in: workspace)) }
 
     func hub(_ pulls: [Pull], commits: [String] = []) throws {
         let bin = root.appending(path: "bin")
@@ -293,9 +294,11 @@ extension Sandbox {
         try s.file("secrets/demo.mov", bytes: 12_000_000, in: w)
         try s.hub([Pull(number: 7, state: .merged, head: s.head(w), branch: "login")])
         let asked = s.judge.judge(try s.found("login", in: repo))
+        try #require(asked.isFinished && asked.onlyHere.map(\.path) == ["secrets/demo.mov"])
         let new = try s.file("secrets/data.db", bytes: 13_000_000, in: w)
-        #expect(throws: Remover.FinishedError.self) { try s.remover().eraseFinished(asked, .asked, evenOnlyHere: true, shelf: s.shelf) }
-        #expect(s.exists(new))
+        let refusal = #expect(throws: Remover.FinishedError.self) { try s.remover().eraseFinished(asked, .asked, evenOnlyHere: true, shelf: s.shelf) }
+        guard case .onlyHere(let files) = refusal else { Issue.record("\(String(describing: refusal))"); return }
+        #expect(files.map(\.path) == ["secrets/data.db", "secrets/demo.mov"] && s.exists(new))
         try s.fm.removeItem(at: new)
         _ = try s.remover().eraseFinished(asked, .asked, evenOnlyHere: true, shelf: s.shelf)
         #expect(!s.exists(w))
