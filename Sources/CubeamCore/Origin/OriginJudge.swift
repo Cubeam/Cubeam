@@ -60,8 +60,10 @@ public final class OriginJudge {
         let packages: Set<String>
         // Of a program known only by its traces.
         var units: [Node] = [], said: Set<String> = [], into: Owner?, scores: [(bits: Double, who: Owner, isHard: Bool)] = [], places: Set<String> = [], isWhole = false, wasApp = false, last: Double?, was: String?, ran: Double?
-        /// Folders everybody knows it by, and the inner names that go with them.
-        var listed: [String] = [], alias: Set<String> = []
+        /// Folders everybody knows it by.
+        var listed: [String] = []
+        /// It is one of those apps itself and no helper of theirs.
+        var isOneOfThem = true
 
         init(_ id: String, _ name: String, _ standing: Standing, path: String? = nil, from d: OriginFacts.Program? = nil, ids more: [String] = []) {
             self.id = id; self.name = name; self.standing = standing; self.path = path ?? d?.path; team = d?.team
@@ -171,7 +173,14 @@ public final class OriginJudge {
             o.isWhole = true; o.wasApp = true; o.was = d.program.path; o.said = [d.program.name]; o.isRemembered = true
             byID[o.id] = o; apps.append(o)
         }
-        for o in apps { if let e = atlas.entry(for: [o.id]) { o.listed = e.places; o.alias = Set(e.ids) } }
+        for o in apps {
+            guard let e = atlas.entry(for: [o.id]) else { continue }
+            o.listed = e.places
+            // Two of three have to hold: the list knows its inner name, it is called as they are, it lies where a person puts apps. The Chrome that test tools bring along, the updater of Chrome and the shortcuts Drive makes have one each.
+            let n = InnerName.plain(o.name), isCalledSo = e.names.contains { let k = InnerName.plain($0); return !k.isEmpty && n.hasPrefix(k) }
+            let isPutThere = o.standing != .elsewhere || o.path.map { !$0.contains("/Library/") && !$0.contains("/.") } == true
+            o.isOneOfThem = [e.ids.contains(o.id), isCalledSo, isPutThere].count { $0 } > 1
+        }
         ofSystem = Set(facts.ofSystem.map { $0.lowercased() })
         systemMakers = Set(ofSystem.filter { $0.utf8.count(where: { $0 == 46 }) > 1 && !$0.hasPrefix("com.apple") }.map(InnerName.maker))
         homes = (Array(facts.tools.values) + facts.lostTools.values).filter { $0.hasPrefix("/") }
@@ -309,7 +318,7 @@ public final class OriginJudge {
         }
         for g in ghosts {
             guard let e = atlas.entry(for: g.own.union(g.units.map(\.core))) else { continue }
-            g.listed = e.places; g.alias = Set(e.ids); g.team = g.team ?? e.team; g.names.formUnion(e.names.map(InnerName.plain).filter { !living.contains($0) })
+            g.listed = e.places; g.team = g.team ?? e.team; g.names.formUnion(e.names.map(InnerName.plain).filter { !living.contains($0) })
         }
     }
 
@@ -833,9 +842,10 @@ public final class OriginJudge {
         let isOfMaker = isListed && (u.folderName == "Group Containers" || n == p.maker.split(separator: ".").last.map(String.init) && !p.names.contains(n))
         return (apps + ghosts).contains { o in
             guard isStaying(o, beside: p) else { return false }
-            return all.contains(o) || isListed && p.alias.contains(o.id) || isOfMaker && (o.maker == p.maker && !InnerName.hosts.contains(p.maker) || o.team != nil && o.team == p.team)
+            return all.contains(o) && isKeeping(o, u) || isOfMaker && (o.maker == p.maker && !InnerName.hosts.contains(p.maker) || o.team != nil && o.team == p.team)
         }
     }
+    private func isKeeping(_ o: Owner, _ u: Node) -> Bool { o.isOneOfThem || o.spoken.contains(u.place) }
     private func isStaying(_ o: Owner, beside p: Owner) -> Bool { o.end !== p.end && o.end.standing != .ghost }
     /// Such a folder goes with none of them, and of what lies in it only what bears the name of the one that goes.
     private func isAnothers(_ u: Node, than p: Owner) -> Bool {
@@ -843,7 +853,7 @@ public final class OriginJudge {
         while let x = at {
             // By its inner name a folder is one app's, whoever else its maker has here. Only who is said to keep that very folder has a word: ChatGPT writes into "com.openai.codex".
             let isNamed = claims(x).contains { $0.who === p && ($0.said[.proof]?.bits ?? 0) >= Weight.part }
-            if isNamed ? keepers(x).contains(where: { isStaying($0, beside: p) }) : isKept(x, beside: p) { return true }
+            if isNamed ? keepers(x).contains(where: { isStaying($0, beside: p) && isKeeping($0, x) }) : isKept(x, beside: p) { return true }
             if isNamed || keepers(x).contains(p) || bears(x, p) { return false }
             at = x.up
         }

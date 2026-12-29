@@ -6,7 +6,7 @@ enum AtlasText {
 85c27nk92c.com.flexibits.fantastical2.mac.helper,com.flexibits.fantastical,com.flexibits.fantastical2.mac,com.flexibits.fbcaldav	Fantastical		
 86z3gcj4mf.com.noodlesoft.hazelhelper,com.noodlesoft.hazel,com.noodlesoft.hazelhelper	Hazel	Library/Application Support/Hazel|Library/Logs/Hazel	
 abnerworks.typora	Typora	Library/Application Support/Typora	
-ag.zigz.gitfinder	GitFinder		
+ag.zigz.gitfinder,ag.zigz.gitfinder.gitfindersync	GitFinder		
 agent.app.toddbruss	Agent!		469UCUB275
 ai.agentsmesh.desktop	AgentsMesh	Library/Application Support/agentsmesh|Library/Caches/agentsmesh-updater|Library/Logs/agentsmesh	
 ai.amical.desktop,com.amical.desktop	Amical	Library/Application Support/Amical|Library/Logs/Amical	59CRJ9SJ4N
@@ -17,8 +17,8 @@ ai.calidalab.siliconscope	SiliconScope		8677QL77VJ
 ai.capy.desktop	Capy	Library/Application Support/Capy	
 ai.chatall	ChatALL	Library/Application Support/chatall|Library/Caches/chatall-updater|Library/Logs/chatall	M4934264PN
 ai.codestory.aideinsiders	Aide	Library/Application Support/Aide	
-ai.elementlabs.bionic	Bionic	Library/Application Support/Bionic|Library/Logs/Bionic	
-ai.elementlabs.lmstudio	LM Studio	Library/Application Support/LM Studio|Library/Logs/LM Studio	
+ai.elementlabs.bionic,ai.elementlabs.bionic.helper	Bionic	Library/Application Support/Bionic|Library/Logs/Bionic	
+ai.elementlabs.lmstudio,ai.elementlabs.lmstudio.helper	LM Studio	Library/Application Support/LM Studio|Library/Logs/LM Studio	
 ai.factory.desktop,com.electron.factory	Factory	Library/Application Support/Factory|Library/Logs/Factory	
 ai.krisp.krispmac	Krisp	Library/Application Support/krisp	
 ai.lemonadeserver.lemonade	lemonade-app|Lemonade Server	.cache/lemonade	YBQ9BU6Q6F
@@ -38,7 +38,7 @@ ai.opencode.openchamber,dev.openchamber.desktop	OpenChamber	.config/openchamber|
 ai.orcasheets.orcasheets	orcasheets	Library/Application Support/OrcaSheets	8AY3STVJ63
 ai.perplexity.comet,ai.perplexity.cometupdater	Comet	Library/Application Support/Comet|Library/Application Support/Perplexity/CometUpdater|Library/Caches/Comet	
 ai.perplexity.macv3	Perplexity	Library/Caches/SentryCrash/Perplexity	
-ai.plaud.desktop.plaud	Plaud	Library/Application Support/Plaud	
+ai.plaud.desktop.plaud,ai.plaud.desktop.plaud.helper.renderer,ai.plaud.desktop.plaud.helper.renderer-com.liteav.storage.global	Plaud	Library/Application Support/Plaud	
 ai.rever.boss	BOSS	.boss|Library/Application Support/BOSS	7X4CJM22GN
 ai.sanctum.chat	Sanctum	Library/Logs/ai.sanctum.chat	
 ai.storyteller.anicraft	AniCraft	Library/Application Support/AniCraft	DJ6XS33FX8
@@ -94,7 +94,7 @@ app.freelens.freelens	Freelens	Library/Application Support/Freelens|Library/Logs
 app.freeshow	FreeShow	Library/Application Support/freeshow|Library/Caches/freeshow-updater|Library/Logs/freeshow	84A55Q9H5B
 app.getopenstore.openstore,app.getovert.overt	Overt	Library/Application Support/OpenStore|Library/Application Support/Overt|Library/Caches/OpenStore_v1|Library/Caches/OpenStore_v2|Library/Caches/OpenStore_v3|Library/Caches/Overt_v4|Library/Caches/Overt_v5|Library/Caches/Overt_v6	7H3X83BUY2
 app.gitlight	GitLight		4F8Y6AD935
-app.glaze.macos	Glaze	Library/Logs/app.glaze.macos.*	
+app.glaze.macos,app.glaze.macos.main	Glaze	Library/Logs/app.glaze.macos.*	
 app.glide-browser.glide,app.glide-browser.glide-gpu-helper,app.glide-browser.glide-media-plugin-helper,app.glide-browser.glide-security-module-helper,app.glide-browser.plugincontainer,org.mozilla.com.glide.browser	Glide	Library/Application Support/glide|Library/Application Support/Glide Browser|Library/Caches/glide|Library/Caches/Glide Browser|Library/Caches/Mozilla/updates/Applications/Glide|Library/Caches/Mozilla/updates/Applications/Glide Browser	M3M9SSHSKB
 app.go2tv.go2tv	go2tv	Library/Caches/go2tv|Library/Preferences/fyne/app.go2tv.go2tv	KU2YLNU3N3
 app.greensignal.app	GreenSignal		
@@ -105,7 +105,8 @@ app.infra.infra	Infra	Library/Application Support/infra
 app.jamulussoftware.jamulus,app.jamulussoftware.jamulusserver	Jamulus|JamulusServer		V9ZZ6B9WH8
 app.kadomaru.daruma	Daruma	Library/Application Support/Daruma	
 app.kadomaru.white-rabbit	White Rabbit		
-app.kaleidoscope.v,app.kaleidoscope.v3,com.blackpixel.kaleidoscope	Kaleidoscope	Library/Application Support/Kaleidoscope|Library/Caches/com.plausiblelabs.crashreporter.data/com.blackpixel.kaleidoscope	
+app.kaleidoscope.v,com.blackpixel.kaleidoscope	Kaleidoscope	Library/Application Support/Kaleidoscope|Library/Caches/com.plausiblelabs.crashreporter.data/com.blackpixel.kaleidoscope	
+app.kaleidoscope.v3	Kaleidoscope	Library/Application Support/Kaleidoscope|Library/Caches/com.plausiblelabs.crashreporter.data/com.blackpixel.kaleidoscope	
 app.keyecho.keyecho	KeyEcho		8VFAY2H953
 app.keysmith.keysmith	Keysmith	Library/Application Support/Google/Chrome/NativeMessagingHosts/app.keysmith.keysmith_native_messaging_host.json|Library/Application Support/Mozilla/NativeMessagingHosts/app.keysmith.keysmith_native_messaging_host.json|Library/Keysmith	
 app.keyty.keyty	Keyty		NEVA4MAZBL
@@ -113,7 +114,7 @@ app.khuaplayer.khuaplayer	Khua	Library/Logs/KhuaPlayer	5F6WB999FZ
 app.landrop.landrop	LANDrop		336ZUH88KR
 app.legcord.legcord	Legcord	Library/Application Support/legcord|Library/Caches/legcord-updater	8N66M2567D
 app.leo1oel.researchwriter	Lattice	Library/Logs/app.leo1oel.researchwriter	4UN5Q3ZX42
-app.letteropener.agent,app.letteropener.softwareupdate,com.restoroot.letter-opener	Letter Opener		
+app.letteropener.agent,app.letteropener.softwareupdate,com.restoroot.letter-opener,com.restoroot.letter-opener.quicklook-extension	Letter Opener		
 app.liten.gram,se.ziran.gram	Gram	Library/Application Support/Gram|Library/Caches/Gram|Library/Logs/Gram|Library/Preferences/gram.plist	
 app.llama.llama,app.llamabarn.llamabarn	Llama	.llama-app|.local/bin/llama|Library/Application Support/Llama|Library/Application Support/LlamaBarn|Library/Caches/SentryCrash/Llama|Library/Logs/Llama	V89L745MNN
 app.locu	Locu	Library/Application Support/Locu|Library/Logs/Locu	
@@ -153,7 +154,7 @@ app.saega.app	Saega	Library/Application Support/Saega|Library/Logs/Saega
 app.scriptkit	Script Kit	.kit|Library/Application Support/Kit|Library/Application Support/ScriptKit|Library/Caches/kit-updater|Library/Logs/Kit|Library/Logs/ScriptKit	9822B7V7MD
 app.seam.seam,seam.app	Seam	Library/Logs/Seam	
 app.smallest.notesollama	NotesOllama		
-app.soulver.mac	Soulver 3	Library/Application Support/Soulver 3	
+app.soulver.mac,app.soulver.mac.quicklookinspotlight	Soulver 3	Library/Application Support/Soulver 3	
 app.spacerabbit	Space Rabbit		48D3M857Z7
 app.spectra.dev	Spectra		FC66NY57YN
 app.spokenly	Spokenly	Library/Application Support/Spokenly	
@@ -166,7 +167,7 @@ app.tablen.macos	Tablen
 app.tendedero.tendedero	Tendedero	Library/Application Support/Tendedero	JK5BQGAW95
 app.termora	Termora	.termora	BL3HBBJHGK
 app.tools,org.processing.app,org.processing.four	Processing	Library/Processing	6297K33652
-app.triggerflo,group.app.triggerflo	TriggerFlo		
+app.triggerflo,app.triggerflo.triggerflotimerwidget,group.app.triggerflo	TriggerFlo		
 app.tuple.app,app.tuple.app-launchatloginhelper,app.tuple.log,app.tuple.webcam-capturer	Tuple	Library/Application Support/Tuple|Library/Caches/com.crashlytics.data/app.tuple.app|Library/Caches/io.fabric.sdk.mac.data/app.tuple.app	
 app.tuxguitar	tuxguitar-2.1.0-macosx-swt-cocoa-x86_64	Library/Application Support/tuxguitar	
 app.uniclipboard.desktop	UniClipboard	Library/Logs/app.uniclipboard.desktop	8XG39X5CL8
@@ -193,7 +194,8 @@ at.eternalstorms.sirimote-nonappstore	SiriMote
 at.eternalstorms.yoink-demo	Yoink		
 at.niw.haptickey	HapticKey		
 at.obdev.launchbar	LaunchBar	Library/Application Support/LaunchBar	
-at.obdev.littlesnitch,at.obdev.littlesnitchagent,at.obdev.littlesnitchconfiguration,at.obdev.littlesnitchinstaller,at.obdev.littlesnitchnetworkmonitor,at.obdev.littlesnitchsoftwareupdate	Little Snitch	Library/Application Support/Little Snitch|Library/Logs/Little Snitch Agent.log|Library/Logs/Little Snitch Helper.log|Library/Logs/Little Snitch Installer.log|Library/Logs/Little Snitch Network Monitor.log	
+at.obdev.littlesnitch	Little Snitch	Library/Application Support/Little Snitch|Library/Logs/Little Snitch Agent.log|Library/Logs/Little Snitch Helper.log|Library/Logs/Little Snitch Installer.log|Library/Logs/Little Snitch Network Monitor.log	
+at.obdev.littlesnitchagent,at.obdev.littlesnitchconfiguration,at.obdev.littlesnitchinstaller,at.obdev.littlesnitchnetworkmonitor,at.obdev.littlesnitchsoftwareupdate	Little Snitch	Library/Application Support/Little Snitch|Library/Logs/Little Snitch Agent.log|Library/Logs/Little Snitch Helper.log|Library/Logs/Little Snitch Installer.log|Library/Logs/Little Snitch Network Monitor.log	
 at.obdev.microsnitch,at.obdev.microsnitchopenatloginhelper	Micro Snitch	Library/Application Support/Micro Snitch|Library/Logs/Micro Snitch.log	
 at.studio.asidebrowser,at.studio.asidekeystone.agent,at.studio.asideupdater	Aside	.aside|Library/Application Support/Aside|Library/Aside|Library/Caches/Aside|Library/Caches/aside-memory	
 au.com.moso.xmplify	Xmplify		
@@ -246,11 +248,11 @@ ch.manderim.bit-fiddle	Bit Fiddle
 ch.protonmail.desktop	Proton Mail	Library/Application Support/Proton Mail|Library/Logs/Proton Mail	
 ch.protonmail.drive	Proton Drive	Library/Application Support/FileProvider/ch.protonmail.drive.fileprovider	
 ch.protonmeet.desktop	Proton Meet	Library/Application Support/Proton Meet|Library/Logs/Proton Meet	
-ch.protonvpn	ProtonVPN	Library/Application Support/ProtonVPN|Library/Caches/SentryCrash/ProtonVPN|Library/Logs/ProtonVPN.log	
+ch.protonvpn,ch.protonvpn.mac	ProtonVPN	Library/Application Support/ProtonVPN|Library/Caches/SentryCrash/ProtonVPN|Library/Logs/ProtonVPN.log	
 ch.rothsoft.lehreroffice.desktop	LehrerOffice		
 ch.shiftcrypto.bitboxapp,ch.shiftcrypto.wallet	BitBox	Library/Application Support/bitbox	XK248TQN88
 ch.sudo.cyberduck	Cyberduck	Library/Application Support/Cyberduck|Library/Logs/Cyberduck	
-ch.swisscom.mycloud.desktop	Swisscom myCloud Desktop	Library/Application Support/myCloudDesktop	
+ch.swisscom.mycloud.desktop,ch.swisscom.mycloud.desktop.finder	Swisscom myCloud Desktop	Library/Application Support/myCloudDesktop	
 ch.theologeek.manuskript,ch.theologeek.www.manuskript,com.manuskript.manuskript	manuskript	Library/Application Support/manuskript	
 ch.threema.threema-desktop	Threema Beta	Library/Application Support/ThreemaDesktop	
 ch.threema.threema-work-desktop	Threema Work Beta	Library/Application Support/ThreemaDesktop	
@@ -261,7 +263,7 @@ chat.mindroom.desktophelper,chat.mindroom.menubar	MindRoom	Library/Logs/mindroom
 chat.rocket	Rocket.Chat	Library/Application Support/Rocket.Chat|Library/Caches/rocketchat-updater|Library/Logs/Rocket.Chat	S6UPZG7ZR3
 chat.simplex.app	SimpleX		5NN7GUYB6T
 cinderella2-global.properties,cinderella2-user.properties	Cinderella		
-clion2026.3,com.jetbrains.clion,com.jetbrains.clion-eap	CLion|CLion 2026.3 EAP	Library/Application Support/JetBrains/CLion2026.3|Library/Caches/JetBrains/CLion2026.3|Library/Logs/JetBrains/CLion2026.3	
+clion2026.3,com.jetbrains.clion-eap	CLion 2026.3 EAP	Library/Application Support/JetBrains/CLion2026.3|Library/Caches/JetBrains/CLion2026.3|Library/Logs/JetBrains/CLion2026.3	
 cloud.lazycat.client	懒猫微服		
 cloud.morphing.afterglow	Afterglow	Library/Application Support/Afterglow	
 clowwindy.shadowsocksx	ShadowsocksX	.ShadowsocksX	LND7PS23X9
@@ -273,7 +275,7 @@ cn.aqzscn.streammusic	Musiver		4D9YQTRMD7
 cn.better365.betterandbetter,com.better365.betterandbetterhelper	BetterAndBetter	Library/Application Support/BetterAndBetter	
 cn.better365.flykey	FlyKey		
 cn.bilibili.bcut	BCUT	Library/Application Support/bcut|Library/Logs/bcut	
-cn.com.10jqka.macstock	同花顺		
+cn.com.10jqka.macstock,cn.com.10jqka.macstock.widget	同花顺		
 cn.com.yingfu.online	英孚乐学	Library/Application Support/YingfuOnlineDesktop	
 cn.crossdesk.app	CrossDesk	.cache/CrossDesk|.config/CrossDesk|Library/Logs/CrossDesk	
 cn.futu.niuniu	FutuNiuniu		
@@ -290,7 +292,7 @@ co.ambercreative.nucleo	Nucleo	Library/Application Support/Nucleo|Library/Logs/N
 co.audius.app	Audius	Library/Application Support/Audius|Library/Application Support/Caches/audius-client-updater|Library/Caches/audius-client-updater|Library/Logs/Audius	
 co.bibigpt.desktop	BibiGPT	.local/bin/bibi	
 co.brushedtype.doppler-macos	Doppler	.doppler|Library/Application Support/Doppler|Library/Doppler	
-co.bytemail.bytemail	ByteMail	Library/Application Support/ByteMail|Library/Caches/ByteMail|Library/Logs/ByteMail	
+co.bytemail.bytemail,co.bytemail.bytemail.widgets	ByteMail	Library/Application Support/ByteMail|Library/Caches/ByteMail|Library/Logs/ByteMail	
 co.cassidoo.todometer,com.electron.todometer	todometer	Library/Application Support/todometer|Library/Caches/todometer-updater|Library/Logs/todometer	A7T99N972Y
 co.eclecticlight.alifix	Alifix		
 co.eclecticlight.appexindexer	AppexIndexer		
@@ -324,7 +326,7 @@ co.gitup.mac	GitUp		FP44AY6HHW
 co.headsetapp.app	Headset	Library/Application Support/Headset|Library/Logs/Headset	4BJNEK4V69
 co.highlyopinionated.swish	Swish	Library/Application Support/Swish	P699HX7P5T
 co.iristech.iris,com.iristech.iris	Iris		
-co.latentco.aphera	Aphera	Library/Application Support/Aphera	
+co.latentco.aphera,co.latentco.aphera.quicklook	Aphera	Library/Application Support/Aphera	
 co.meldstudio.meldstudio,co.meldstudio.meldstudioupdater	Meld Studio	Library/Application Support/MeldStudio|Library/Caches/Meld Studio|Library/Meld Studio|Library/MeldStudio	
 co.mural.macos	MURAL	Library/Application Support/Mural for macOS|Library/Application Support/murally-electron|Library/Caches/mural-updater|Library/Logs/MURAL|Library/Logs/Mural for macOS|Library/Logs/murally-electron	
 co.palokaj.battery,org.mentor.battery	battery	.battery|Library/Application Support/battery|Library/Caches/battery-updater|Library/Logs/battery	CAWM399GFD
@@ -340,7 +342,7 @@ co.vero.desktop	VERO	Library/Application Support/VERO|Library/Logs/VERO
 co.za.thefanclub.ddutility	dd Utility		
 co.zeit.hyper	Hyper	.hyper.js|.hyper_plugins|Library/Application Support/Hyper|Library/Caches/hyper-updater|Library/Logs/Hyper	JW6Y669B67
 co.zottmann.browseractions	Browser Actions		
-codes.rambo.airbuddy,codes.rambo.airbuddyhelper	AirBuddy	Library/Application Support/AirBuddy|Library/SyncedPreferences/codes.rambo.AirBuddy.plist	
+codes.rambo.airbuddy,codes.rambo.airbuddy.bluetoothclassicservice,codes.rambo.airbuddyhelper	AirBuddy	Library/Application Support/AirBuddy|Library/SyncedPreferences/codes.rambo.AirBuddy.plist	
 codes.rambo.cleanupbuddy	CleanupBuddy	Library/Application Support/CleanupBuddy	
 codes.rambo.darkmodebuddy	DarkModeBuddy		
 codes.rambo.virtualbuddy,codes.rambo.virtualbuddyguest	VirtualBuddy	Library/Application Support/VirtualBuddy|Library/Caches/VirtualBuddy	8C7439RJLG
@@ -355,7 +357,7 @@ com.23aaron.betelgeuse	Betelguese
 com.2manyrobots.yate	Yate	Library/Application Support/Yate	
 com.3dgence.slicer	3DGence Slicer 4.0	Library/Caches/3DGence Slicer|Library/Preferences/com.3dgence.slicer.3DGence Slicer.plist	
 com.4kdownload,com.openmedia.4kyoutubetomp3	4K YouTube to MP3	Library/Application Support/4kdownload.com	
-com.4kdownload.applicationdirectories,com.openmedia.4kvideodownloader,com.openmedia.4kvideodownloaderplus	4K Video Downloader|4K Video Downloader+	Library/Application Support/4kdownload.com/4K Video Downloader|Library/Application Support/4kdownload.com/4K Video Downloader+|Library/Preferences/com.4kdownload.4K Video Downloader+.plist|Library/Preferences/com.4kdownload.4K Video Downloader.plist	
+com.4kdownload.applicationdirectories,com.openmedia.4kvideodownloader	4K Video Downloader	Library/Application Support/4kdownload.com/4K Video Downloader|Library/Preferences/com.4kdownload.4K Video Downloader.plist	
 com.6x.dockx	DockX		
 com.71squared.focused	Focused		
 com.80pct.freedomplatform	Freedom	Library/Caches/com.plausiblelabs.crashreporter.data/com.80pct.FreedomPlatform	
@@ -364,17 +366,16 @@ com.8bitdo.firmwareupdater	8BitDo Firmware Updater
 com.8bitdo.ultimatev2	8BitDo Ultimate Software V2		
 com.9031.fliqloma	Fliqlo		
 com.aaa.windscribe.windscribe,com.windscribe.gui.macos,com.windscribe.helper.macos,com.windscribe.launcher.macos,com.windscribe.windscribe2	Windscribe	Library/Application Support/Windscribe	
-com.abbyy.finereader,com.abbyy.frpdfviewer	ABBYY FineReader PDF	Library/Application Support/ABBYY	
+com.abbyy.finereader,com.abbyy.finereader.pdf,com.abbyy.frpdfviewer	ABBYY FineReader PDF	Library/Application Support/ABBYY	
 com.abhishek.clocker,com.abhishek.clockerhelper	Clocker		
 com.ableton.live	Ableton Live 12 Intro|Ableton Live 11 Intro|Ableton Live 12 Lite|Ableton Live 11 Lite|Ableton Live 12 Standard|Ableton Live 11 Standard|Ableton Live 12 Suite|Ableton Live 10 Suite|Ableton Live 11 Suite	Library/Application Support/Ableton|Library/Application Support/Cycling '74|Library/Caches/Ableton|Library/Preferences/Ableton	
 com.abueammar.tinycast,com.tinycast.app	Tinycast	.config/tinycast|Library/Caches/ClipboardTextHelper	J656U8XZ93
 com.abyssoft.teleport	teleport		57XRX9DK57
 com.acerola.hagimi-monitor.direct	HagimiMonitorDirect	Library/Application Support/HagimiMonitor	VTQ6S5M4K3
 com.acreom.acreom-desktop	acreom	Library/Application Support/acreom|Library/Caches/acreom-updater|Library/Logs/acreom	XX457Q8D6V
-com.acronis.cyberprotecthomeoffice,com.acronis.escyberprotect	Acronis True Image	Library/Application Support/Acronis|Library/Logs/Acronis	
+com.acronis.cyberprotecthomeoffice,com.acronis.cyberprotecthomeoffice.findersyncext,com.acronis.cyberprotecthomeoffice.help,com.acronis.cyberprotecthomeoffice.monitor,com.acronis.escyberprotect	Acronis True Image	Library/Application Support/Acronis|Library/Logs/Acronis	
 com.actualbudget.actual	Actual	Library/Application Support/Actual|Library/Logs/Actual	79ANZ983YF
-com.adguard.adguard,com.adguard.mac.adguard	Adguard	Library/Application Support/Adguard|Library/Logs/Adguard	
-com.adguard.mac	AdGuard	Library/Application Support/Adguard|Library/Logs/Adguard	
+com.adguard.adguard,com.adguard.mac,com.adguard.mac.adguard	AdGuard|Adguard	Library/Application Support/Adguard|Library/Logs/Adguard	
 com.adguard.mac.vpn	AdGuard VPN		
 com.adiumx.adiumx	Adium	Library/Application Support/Adium 2.0|Library/Caches/Adium	
 com.adobe.acc.adobecreativecloud	Adobe Creative Cloud	Library/Application Support/Adobe/.adobelicnotification|Library/Application Support/Adobe/AAMUpdater|Library/Application Support/Adobe/ExtensibilityLibrary|Library/Application Support/Adobe/Extension Manager CC|Library/Application Support/Adobe/FloodGate|Library/Application Support/Adobe/OOBE|Library/Logs/AdobeDownload.log|Library/Logs/CoreSyncInstall.log|Library/Logs/CreativeCloud|Library/Preferences/Adobe/.[A-Z0-9]???????????	
@@ -390,7 +391,7 @@ com.aegisub.aegisub	Aegisub	Library/Application Support/Aegisub	7NZK26BU3C
 com.agentkube.app,platform.agentkube.app	Agentkube	.agentkube|Library/Application Support/agentkube|Library/Logs/agentkube.log|Library/Preferences/agentkube.plist	NDS2VNZL8U
 com.agentskills.desktop	skills-manager	.skills-manager|Library/Application Support/skills-manager|Library/Logs/com.agentskills.desktop	L5SCDD4TAX
 com.agilebits.onepassword	1Password 7	Library/Logs/1Password	
-com.agisoft.metashape	Metashape		
+com.agisoft.metashape,com.agisoft.metashape.standard	Metashape		
 com.agisoft.metashape.professional	MetashapePro	Library/Preferences/com.agisoft.Metashape Pro.plist	
 com.ahoylabs.faraday	Backyard AI		
 com.aimersoft.video-converter-ultimate	Aimersoft Video Converter Ultimate	Library/Application Support/Aimersoft Video Converter Ultimate|Library/Application Support/Aimersoft/Video Converter Ultimate|Library/Application Support/Video Converter Ultimate|Library/Logs/VideoConvertForMac.log	
@@ -435,7 +436,7 @@ com.amunx.rockxy.community	Rockxy
 com.amunx.tracexy.community	Tracexy		
 com.amvidia.tag-editor-fs	Tag Editor		
 com.amvidia.to-audio-converter-fs	To Audio Converter		
-com.analog.ltspice	LTspice	Library/Application Support/LTspice	
+com.analog.ltspice,com.analog.ltspice.app	LTspice	Library/Application Support/LTspice	
 com.analogway.aw-edid-editor,edideditorconf.json	AW EDID Editor		
 com.anataw12.vrc-get,com.anatawa12.vrc-get-gui	ALCOM		S5PWVU2PQ8
 com.android.emulator,com.google.android.studio,com.google.android.studio-eap	Android Studio|Android Studio Preview Beta|Android Studio Preview Canary	.android|Library/Android/sdk|Library/Application Support/Google/AndroidStudio2026.2|Library/Application Support/Google/AndroidStudioPreview2026.3|Library/Caches/Google/AndroidStudio2026.2|Library/Caches/Google/AndroidStudioPreview2026.3|Library/Logs/Google/AndroidStudio2026.2|Library/Logs/Google/AndroidStudioPreview2026.3	
@@ -450,7 +451,7 @@ com.ant.miniprogram	小程序开发者工具	Library/Application Support/小程�
 com.ant.miniprogram.intl.poc	MiniProgramStudio	Library/Application Support/MiniProgramStudio	
 com.antares.autotunecentral	Auto-Tune Central	Library/Application Support/Auto-Tune Central|Library/Logs/Auto-Tune Central	
 com.anthropic.aibo.macos	Aibo|Claude Duet		
-com.anthropic.claudefordesktop	Claude	Library/Application Support/Claude|Library/Logs/Claude	
+com.anthropic.claudefordesktop,com.anthropic.claudefordesktop.helper	Claude	Library/Application Support/Claude|Library/Logs/Claude	
 com.antiless.cleanclip.mac	CleanClip	Library/Application Support/CleanClip	
 com.antlabsolutions.antconc	AntConc	Library/Preferences/AntConc.plist	
 com.antonreshetov.image-optimizer	Image Optimizer	Library/Application Support/image-optimizer|Library/Caches/image-optimizer-updater|Library/Logs/image-optimizer	GCU493MNF8
@@ -467,7 +468,7 @@ com.apidog.eu.app	Apidog Europe	Library/Application Support/apidog-eu
 com.apipost.apipost.fe.desctop.cn.8.x	Apipost	Library/Application Support/ApiPost8|Library/Logs/ApiPost8	
 com.app.menubarx,com.app.menubarx-helper	MenubarX		
 com.apparentsoft.trickster,com.apparentsoft.tricksterlauncher	Trickster		
-com.apperdeck.mac.receipts	Receipts	Library/Logs/Receipts|Library/PDF Services/Save PDF to Receipts	
+com.apperdeck.mac.receipts,com.apperdeck.mac.receipts.receiptsshareextension	Receipts	Library/Logs/Receipts|Library/PDF Services/Save PDF to Receipts	
 com.appflowy.appflowy.flutter,com.appflowy.macos	AppFlowy		VHB67HRSZG
 com.appgate.sdp	AppGate SDP Client for macOS	Library/Application Support/Appgate SDP|Library/Application Support/appgate-ui	
 com.apphousekitchen.aldente-pro,com.apphousekitchen.aldente-pro_backup,com.apphousekitchen.aldente-pro_stats.sqlite3	AlDente	Library/Application Support/AlDente	
@@ -485,7 +486,7 @@ com.apptorium.teacode-dm	TeaCode
 com.apptorium.windowkeys	WindowKeys		
 com.apptorium.workspaces,com.apptorium.workspaces2-paddle	Workspaces	Library/Application Support/Workspaces	
 com.appzapper.appzapper2,com.appzapper.appzapper3000	AppZapper 3000	Library/Application Support/AppZapper	
-com.aptonic.dropzone4,com.aptonic.launchatlogin	Dropzone 4	Library/Application Support/Dropzone 4	
+com.aptonic.dropzone4,com.aptonic.dropzone4.dropzone-share-extension-non-mas,com.aptonic.launchatlogin	Dropzone 4	Library/Application Support/Dropzone 4	
 com.aquafold.datastudio.datastudio	Aqua Data Studio	.datastudio	
 com.araelium.dmgcanvas	DMG Canvas	Library/Application Support/DMG Canvas	
 com.araeliumgroup.querious	Querious	Library/Application Support/Querious|Library/Logs/Querious.log	
@@ -505,11 +506,11 @@ com.arthur.markdownviewer	MacMD Viewer
 com.arturia.arturiasoftwarecenter	Arturia Software Center		
 com.asagoo.licensed	Licensed	Library/Application Support/Licensed	
 com.asagoo.tofu	Tofu		
-com.aschmid.notebooks2	Notebooks	Library/Application Support/Notebooks	
+com.aschmid.notebooks2,com.aschmid.notebooks2.shareextension	Notebooks	Library/Application Support/Notebooks	
 com.ascoware.get-iplayer-automator,com.ascoware.getiplayerautomator	Get iPlayer Automator	Library/Application Support/Get iPlayer Automator|Library/Group Containers/group.com.ascoware.get-iplayer-automator|Library/Logs/Get iPlayer Automator	L8BMU8WLEC
 com.asiafu.bloom	Bloom		
 com.aspera.connect	IBM Aspera Connect	Library/Logs/Aspera_Connect	
-com.aspexsoftware.silhouette_studio,com.silhouettesoftware	Silhouette Studio		
+com.aspexsoftware.silhouette_studio,com.silhouettesoftware,com.silhouettesoftware.silhouette-studio	Silhouette Studio		
 com.astro-hq.astrolauncher.shared,com.astro-hq.lunadisplaymac	Luna Display	Library/Application Support/astropad|Library/Application Support/LunaDeviceSetupService|Library/Application Support/LunaDisplay|Library/Logs/Astropad	
 com.astro-hq.astropadstudiomac	Astropad Studio	Library/Application Support/astro-hq/AstropadStudio|Library/Caches/Astropad|Library/Caches/SentryCrash/Astropad Studio|Library/Logs/Astropad	
 com.astro-hq.lunasecondarymac	Luna Secondary	Library/Application Support/astropad|Library/Logs/Astropad	
@@ -551,7 +552,7 @@ com.backblaze.backblazerestore	BackblazeRestore|Backblaze Restore	Library/Applic
 com.backblaze.bzbmenu	Backblaze	Library/Logs/BackblazeGUIInstaller	
 com.baguetteengineering.cashnotify	CashNotify	Library/Application Support/Caches/cashnotify-updater|Library/Application Support/CashNotify|Library/Caches/cashnotify-updater|Library/Logs/CashNotify	7R9F9KL4CF
 com.baidu.baiduiminstaller,com.baidu.inputmethod.baiduim	Baidu Input	Library/Application Support/BaiduInput	
-com.baidu.baidunetdisk-mac	BaiduNetdisk_mac	Library/Application Support/baidunetdisk|Library/Caches/com.plausiblelabs.crashreporter.data/com.baidu.BaiduNetdisk-mac|Library/sapi/wappass.baidu.com	
+com.baidu.baidunetdisk-mac,com.baidu.baidunetdisk-mac.findersync	BaiduNetdisk_mac	Library/Application Support/baidunetdisk|Library/Caches/com.plausiblelabs.crashreporter.data/com.baidu.BaiduNetdisk-mac|Library/sapi/wappass.baidu.com	
 com.bambosh.unofficialhomestuckcollection	The Unofficial Homestuck Collection	Library/Application Support/unofficial-homestuck-collection	
 com.bambulab.bambu-connect	Bambu Connect	Library/Application Support/Bambu Connect	
 com.bambulab.bambu-studio	BambuStudio	Library/Application Support/BambuStudio|Library/Application Support/BambuStudioBeta	T3UBR9Y3B2
@@ -560,7 +561,7 @@ com.bannister.genesisplus	Genesis Plus	Library/Application Support/Bannister/Gen
 com.bannister.kigb	KiGB	Library/Application Support/Bannister/KiGB	
 com.bannister.nestopia	Nestopia	Library/Application Support/Bannister/Nestopia	
 com.bannister.smsplus	SMS Plus	Library/Application Support/Bannister/SMS Plus	
-com.barco.clickshare	ClickShare	.clickshare|Library/Application Support/ClickShare	
+com.barco.clickshare,com.barco.clickshare.updater	ClickShare	.clickshare|Library/Application Support/ClickShare	
 com.bardsoftware.ganttproject	GanttProject	.ganttproject|.ganttproject.d|Library/Caches/GanttProject	
 com.barebones.bbedit	BBEdit	Library/Application Support/BBEdit|Library/BBEdit	
 com.barebones.yojimbo4	Yojimbo	Library/Logs/Yojimbo	
@@ -573,8 +574,8 @@ com.bearisdriving.bgm.app	Background Music		PR7PXC66S5
 com.beavernotes.beaver-notes,com.danielerolli.beaver-notes	Beaver Notes	Library/Logs/com.beavernotes.beaver-notes	F8U6VTU2DJ
 com.belightsoft.amadine	Amadine	Library/Application Support/Amadine	
 com.belightsoft.getbackuppro3	Get Backup Pro 3	Library/Application Support/Get Backup 3	
-com.belightsoft.livehome3d	Live Home 3D	Library/Application Support/Live Home 3D	
-com.belightsoft.swiftpublisher5	Swift Publisher 5	Library/Application Support/Swift Publisher 5	
+com.belightsoft.livehome3d,com.belightsoft.livehome3d.thumbnailprovider	Live Home 3D	Library/Application Support/Live Home 3D	
+com.belightsoft.swiftpublisher5,com.belightsoft.swiftpublisher5.thumbnail-extension	Swift Publisher 5	Library/Application Support/Swift Publisher 5	
 com.belkadan.hermit-crab	Hermit Crab		
 com.belledonnecommunications.linphone,com.linphone.linphone	Linphone	Library/Application Support/linphone|Library/Preferences/linphone	
 com.benny.findmyports,com.benny.findmyports-helper	Find My Ports	Library/Application Support/Find My Ports	
@@ -600,22 +601,22 @@ com.bitgapp.cursr	Cursr	Library/Application Support/cursr|Library/Caches/cursr-u
 com.bitgapp.eqmac,com.bitgapp.eqmac-launchatloginhelper	eqMac		JZA6C97KJA
 com.bitmoor.whatcable,uk.whatcable.whatcable	WhatCable	Library/Application Support/WhatCable|Library/Group Containers/M4RUJ7W6MP.uk.whatcable.whatcable	M4RUJ7W6MP
 com.bitmuse.app	BitMuse	Library/Application Support/BitMuse|Library/Caches/BitMuse	
-com.bitrixsoft.bitrix24desktop	Bitrix24	.bxd	
+com.bitrixsoft.bitrix24desktop,com.bitrixsoft.bitrix24desktop.finder-ext	Bitrix24	.bxd	
 com.bitvibelabs.tickernotch	TickerNotch	Library/Logs/TickerNotch	
 com.bitwarden.desktop	Bitwarden	Library/Application Support/Bitwarden|Library/Caches/bitwarden-updater|Library/Group Containers/LTZ2PFU5D6.com.bitwarden.desktop|Library/Logs/Bitwarden	LTZ2PFU5D6
 com.bitwig.studio	Bitwig Studio	Library/Application Support/Bitwig|Library/Caches/Bitwig|Library/Logs/Bitwig	
-com.bjango.istatmenus,com.bjango.istatmenus5.extras,com.bjango.istatmenus6.extras,com.bjango.istatmenus7.extras,com.bjango.istatmenusstatus	iStat Menus	Library/Application Support/iStat Menus|Library/Application Support/iStat Menus*|Library/Caches/iStat Menus|Library/Caches/iStat Menus 7|Library/Logs/iStat Menus|Library/Logs/iStat Menus 7	
+com.bjango.istatmenus,com.bjango.istatmenus.agent,com.bjango.istatmenus.agent.mas,com.bjango.istatmenus.istat-menus-widget,com.bjango.istatmenus.menubar.7,com.bjango.istatmenus.status,com.bjango.istatmenus.updater,com.bjango.istatmenus5.extras,com.bjango.istatmenus6.extras,com.bjango.istatmenus7.extras,com.bjango.istatmenusstatus	iStat Menus	Library/Application Support/iStat Menus|Library/Application Support/iStat Menus*|Library/Caches/iStat Menus|Library/Caches/iStat Menus 7|Library/Logs/iStat Menus|Library/Logs/iStat Menus 7	
 com.bjango.istatserver	iStat Server	Library/Logs/iStat Server	
-com.bjango.pinwheel	Pinwheel	Library/Caches/Pinwheel	
+com.bjango.pinwheel,com.bjango.pinwheel.pinwheelpreviewer	Pinwheel	Library/Caches/Pinwheel	
 com.bktus.gpgfrontend,pub.gpgfrontend.gpgfrontend	GpgFrontend	Library/Application Support/GpgFrontend|Library/Preferences/GpgFrontend|Library/Preferences/GpgFrontend.plist	4279AWUL3X
 com.blackbeltlabs.zappy	Zappy	Library/zappy	
 com.blacktree.quicksilver	Quicksilver	Library/Application Support/Quicksilver	ATVCND8EAP
 com.blitterstudio.amiberry	Amiberry	Library/Application Support/Amiberry	5GQP72592A
 com.blitz.app	Blitz	Library/Application Support/Blitz|Library/Logs/Blitz	
 com.blockstream.app	Blockstream	Library/Application Support/Blockstream|Library/Caches/Blockstream	D9W37S9468
-com.bluebubbles.bluebubbles-server,com.bluebubbles.messaging	BlueBubbles	Library/Application Support/@bluebubbles|Library/Application Support/bluebubbles-server|Library/Logs/@bluebubbles|Library/Logs/bluebubbles-server	
+com.bluebubbles.bluebubbles-server,com.bluebubbles.bluebubbles-server.helper,com.bluebubbles.bluebubbles-server.helper.gpu,com.bluebubbles.bluebubbles-server.helper.plugin,com.bluebubbles.bluebubbles-server.helper.renderer,com.bluebubbles.messaging	BlueBubbles	Library/Application Support/@bluebubbles|Library/Application Support/bluebubbles-server|Library/Logs/@bluebubbles|Library/Logs/bluebubbles-server	
 com.bluesound.bluos	BluOS Controller	Library/Application Support/BluOS Controller|Library/Logs/BluOS Controller	
-com.bluestacks.appplayer,com.bluestacks.bluestacks,com.bluestacks.bluestacks-support-tool,com.now.gg.bluestacks	BlueStacks	Library/BlueStacks|Library/Caches/KSCrashReports/BlueStacks|Library/Logs/BlueStacks	
+com.bluestacks.appplayer,com.bluestacks.appplayer.diagnostictimestamp.txt,com.bluestacks.appplayer.savedframe,com.bluestacks.bluestacks,com.bluestacks.bluestacks-support-tool,com.now.gg.bluestacks	BlueStacks	Library/BlueStacks|Library/Caches/KSCrashReports/BlueStacks|Library/Logs/BlueStacks	
 com.blurb.bookwright	BookWright		
 com.bmmup.pingstalker	NetViews	Library/Application Support/NetViews	
 com.bob.sc-menu,com.ttinc.sc-menu	SC Menu		2WUMX954UB
@@ -634,12 +635,12 @@ com.bopsoft.haptictouchbar	Haptic Touch Bar	Library/Application Support/Haptic T
 com.borgbase.client.macos	Vorta	Library/Application Support/Vorta|Library/Caches/Vorta|Library/Logs/Vorta	CNMSCAXT48
 com.bose.boseupdater	Bose Updater	Library/Preferences/com.bose.Bose Updater.plist	
 com.bostrot.wsl2distromanager	WSL Manager	Library/Application Support/WSLManager	D4U2L824A5
-com.bot.pc.doubao	Doubao	Library/Application Support/Doubao|Library/Caches/Doubao	
+com.bot.pc.doubao,com.bot.pc.doubao.browser,com.bot.pc.doubao.findersyncextension	Doubao	Library/Application Support/Doubao|Library/Caches/Doubao	
 com.bouncetechnologies.font-smoothing-adjuster	Font Smoothing Adjuster		4YNZUF26AM
 com.bourgeoisbits.cloak.agent	EncryptMe		
 com.box.box-device-trust,com.box.box-edit,com.box.box-local-com-server	Box Device Trust|Box Edit|Box Local Com Server|Box Tools Custom Apps	Library/Application Support/Box/Box Edit	
-com.box.desktop	Box Drive	.Box_*|Library/Application Support/Box/Box|Library/Application Support/FileProvider/com.box.desktop.boxfileprovider|Library/Logs/Box/Box	
-com.boxcryptor.osx	Boxcryptor	Library/Application Support/Boxcryptor|Library/Logs/Boxcryptor	
+com.box.desktop,com.box.desktop.findersyncext,com.box.desktop.helper,com.box.desktop.ui	Box Drive	.Box_*|Library/Application Support/Box/Box|Library/Application Support/FileProvider/com.box.desktop.boxfileprovider|Library/Logs/Box/Box	
+com.boxcryptor.osx,com.boxcryptor.osx.rednif	Boxcryptor	Library/Application Support/Boxcryptor|Library/Logs/Boxcryptor	
 com.bradenwong.whispering	Whispering	Library/Logs/com.bradenwong.whispering	
 com.brainwy.liclipse.rcp.product	LiClipse	.liclipse	
 com.brassmonkery.multitouch	Multitouch	Library/Application Support/Multitouch	
@@ -656,7 +657,7 @@ com.brnbw.leader-key	Leader Key	Library/Application Support/Leader Key	DDB8SQMXS
 com.brnbw.moves	Moves	Library/Application Support/Moves	DDB8SQMXS9
 com.brnbw.tuna	Tuna	Library/Application Support/Tuna|Library/Caches/Tuna	
 com.broadsoft.communicator	Cloud PBX 2.0	Library/Application Support/Cisco Spark|Library/Application Support/Telekom Deutschland GmbH|Library/Caches/Telekom Deutschland GmbH|Library/Preferences/de.deutschland-lan.Cloud PBX.plist	
-com.brother.pdfreaderprofree.mac	PDF Reader Pro		
+com.brother.pdfreaderprofree.mac,com.brother.pdfreaderprofree.mac.bookmarks,com.brother.pdfreaderprofree.mac.pdfreaderprodmghelper	PDF Reader Pro		
 com.browseros.browseros	BrowserOS	Library/Application Support/BrowserOS|Library/Caches/BrowserOS	
 com.browserosaurus	Browserosaurus	Library/Application Support/Browserosaurus	
 com.browserstack.local	BrowserStackLocal	.browserstack	
@@ -684,7 +685,7 @@ com.bytieful.gitfox,com.bytieful.gitfox-retail	Gitfox	Library/Application Suppor
 com.bzg.coherencex5	Coherence X	Library/Application Support/Coherence X	
 com.bzg.unite	Unite	Library/Application Support/Unite	
 com.c-command.dropdmg	DropDMG	Library/Application Support/DropDMG|Library/Automator/DropDMG.action|Library/Automator/Expand Disk Image.action|Library/Logs/DropDMG	
-com.c-command.eaglefiler	EagleFiler	Library/Application Support/EagleFiler|Library/Logs/EagleFiler|Library/PDF Services/Save PDF to EagleFiler	
+com.c-command.eaglefiler,com.c-command.eaglefiler.eaglefilershare	EagleFiler	Library/Application Support/EagleFiler|Library/Logs/EagleFiler|Library/PDF Services/Save PDF to EagleFiler	
 com.c-command.spamsieve	SpamSieve	Library/Application Support/SpamSieve|Library/Logs/SpamSieve	
 com.cahier-app.cahier,org.cahier-app.cahier	Cahier		
 com.caldis.mos	Mos		
@@ -728,7 +729,7 @@ com.celestialteapot.shapes5	Shapes
 com.cerebroapp.cerebro	Cerebro	Library/Application Support/Cerebro	
 com.cesarhernandez.zesarux	ZEsarUX	.zesaruxrc	
 com.chabomakers.antinote	Antinote		
-com.chamburr.glance	Glance		
+com.chamburr.glance,com.chamburr.glance.qlplugin	Glance		
 com.change-vision.astah.professional	Change Vision Astah Professional	.astah/professional	
 com.change-vision.astah.uml	Change Vision Astah UML		
 com.charcoaldesign.swiftformat-for-xcode	SwiftFormat for Xcode	Library/Group Containers/com.charcoaldesign.SwiftFormat	8VQKF583ED
@@ -744,14 +745,14 @@ com.chocoford.excalidraw	ExcalidrawZ	Library/Group Containers/group.com.chocofor
 com.choosyosx.choosy,com.choosyosx.choosyprefpane	Choosy	Library/Application Support/BraveSoftware/Brave-Browser-Beta/NativeMessagingHosts/com.choosyosx.choosy.nativemessaging.json|Library/Application Support/BraveSoftware/Brave-Browser-Nightly/NativeMessagingHosts/com.choosyosx.choosy.nativemessaging.json|Library/Application Support/BraveSoftware/Brave-Browser/NativeMessagingHosts/com.choosyosx.choosy.nativemessaging.json|Library/Application Support/Choosy|Library/Application Support/com.operasoftware.Opera/NativeMessagingHosts/com.choosyosx.choosy.nativemessaging.json|Library/Application Support/com.operasoftware.OperaDeveloper/NativeMessagingHosts/com.choosyosx.choosy.nativemessaging.json|Library/Application Support/com.operasoftware.OperaNext/NativeMessagingHosts/com.choosyosx.choosy.nativemessaging.json|Library/Application Support/Google/Chrome Beta/NativeMessagingHosts/com.choosyosx.choosy.nativemessaging.json|Library/Application Support/Google/Chrome Canary/NativeMessagingHosts/com.choosyosx.choosy.nativemessaging.json|Library/Application Support/Google/Chrome Dev/NativeMessagingHosts/com.choosyosx.choosy.nativemessaging.json|Library/Application Support/Google/Chrome/NativeMessagingHosts/com.choosyosx.choosy.nativemessaging.json|Library/Application Support/Microsoft Edge Beta/NativeMessagingHosts/com.choosyosx.choosy.nativemessaging.json|Library/Application Support/Microsoft Edge Canary/NativeMessagingHosts/com.choosyosx.choosy.nativemessaging.json|Library/Application Support/Microsoft Edge Dev/NativeMessagingHosts/com.choosyosx.choosy.nativemessaging.json|Library/Application Support/Microsoft Edge/NativeMessagingHosts/com.choosyosx.choosy.nativemessaging.json|Library/Application Support/Mozilla/NativeMessagingHosts/com.choosyosx.choosy.nativemessaging.json|Library/Application Support/Vivaldi Snapshot/NativeMessagingHosts/com.choosyosx.choosy.nativemessaging.json|Library/Application Support/Vivaldi/NativeMessagingHosts/com.choosyosx.choosy.nativemessaging.json	
 com.choragus.app	Choragus		6KDM45KWS3
 com.chrisbongers.gitfit	GitFit		9LY22W4ZY3
-com.cindori.backdrop,com.cindori.backdropmetal	Backdrop	Library/Application Support/Backdrop|Library/Application Support/BackdropWallpaper	
+com.cindori.backdrop,com.cindori.backdrop.wallpaper,com.cindori.backdropmetal	Backdrop	Library/Application Support/Backdrop|Library/Application Support/BackdropWallpaper	
 com.cisco.experimental.proximity,com.cisco.proximity	Cisco Proximity		
 com.cisco.jabber	Cisco Jabber	Library/Application Support/Cisco/Unified Communications/Jabber|Library/Logs/Jabber	
-com.cisco.meetings.shortcut,com.cisco.webex,com.webex,webex-pt.webexapplauncher	Webex	Library/Application Support/Cisco Spark|Library/Application Support/Cisco Webex Launcher|Library/Application Support/Cisco/WebEx Meetings|Library/Application Support/WebEx Folder|Library/Application Support/Webex Meetings|Library/Logs/SparkMacDesktop|Library/Logs/Webex Meetings|Library/Logs/webexmta	
+com.cisco.meetings.shortcut,com.cisco.webex,com.webex,com.webex.meetingmanager,webex-pt.webexapplauncher	Webex	Library/Application Support/Cisco Spark|Library/Application Support/Cisco Webex Launcher|Library/Application Support/Cisco/WebEx Meetings|Library/Application Support/WebEx Folder|Library/Application Support/Webex Meetings|Library/Logs/SparkMacDesktop|Library/Logs/Webex Meetings|Library/Logs/webexmta	
 com.cisco.webexmeetingsapp	Webex Meetings	Library/Application Support/WebEx Folder	
 com.cisdem.asgroups,com.cisdem.documentreader	Cisdem Document Reader		
 com.cisdem.pdfconverterocr	Cisdem PDF Converter OCR	Library/Application Support/Cisdem PDF Converter OCR|Library/Application Support/Cisdem/PDF Converter OCR|Library/Preferences/com.cisdem.Cisdem PDF Converter OCR.plist	
-com.citrix.authmanager,com.citrix.citrixreceiverlauncher,com.citrix.hdxrtcengine,com.citrix.receiver,com.citrix.receiverhelper	Citrix Workspace	Library/Application Support/Citrix|Library/Application Support/Citrix Receiver|Library/Application Support/Citrix Workspace|Library/Logs/Citrix Workspace	
+com.citrix.authmanager,com.citrix.citrixreceiverlauncher,com.citrix.hdxrtcengine,com.citrix.receiver,com.citrix.receiver.nomas,com.citrix.receiverhelper	Citrix Workspace	Library/Application Support/Citrix|Library/Application Support/Citrix Receiver|Library/Application Support/Citrix Workspace|Library/Logs/Citrix Workspace	
 com.citrolabs.ego.lite	ego lite	Library/Application Support/Citro Labs/ego lite|Library/Caches/Citro Labs/ego lite	
 com.clarify.desktop	Clarify	Library/Application Support/clarify-desktop|Library/Caches/clarify-desktop-updater	Y45C5H69NK
 com.claudecode.context	claude-devtools	Library/Application Support/claude-devtools|Library/Caches/claude-devtools-updater|Library/Logs/claude-devtools	55PSHY2MW6
@@ -768,7 +769,7 @@ com.clidey.whodb	WhoDB Community	Library/Application Support/whodb	F32XW59S3D
 com.cliffweitzman.speechifymacagent	Speechify Voice AI	Library/Caches/com.crashlytics.data/com.cliffweitzman.speechifymacagent	
 com.clipy-app.clipy	Clipy	Library/Application Support/Clipy|Library/Caches/com.crashlytics.data/com.clipy-app.Clipy|Library/Caches/io.fabric.sdk.mac.data/com.clipy-app.Clipy	BBCHAJ584H
 com.cloudflare.1dot1dot1dot1.macos	Cloudflare WARP	Library/Caches/com.plausiblelabs.crashreporter.data/com.cloudflare.1dot1dot1dot1.macos	
-com.cloudup.cloudup	Cloudup	Library/Application Support/Cloudup	
+com.cloudup.cloudup,com.cloudup.cloudup.shareextension	Cloudup	Library/Application Support/Cloudup	
 com.cmic.mcloudformacosv2	中国移动云盘	Library/Application Support/mCloud	
 com.cmtrace.open	CMTrace Open	Library/Logs/com.cmtrace.open	CRHL85PH9Y
 com.cmushroom.redis-pro	redis-pro		
@@ -789,7 +790,7 @@ com.codeius.izip	iZip
 com.coderforart.mweb	MWeb Pro	Library/Application Support/MWeb	
 com.codetay.inputmethod.xkey,com.codetay.xkey	XKey	Library/Application Support/XKey|Library/Group Containers/7E6Z9B4F2H.com.codetay.inputmethod.XKey	7E6Z9B4F2H
 com.codeux.apps.textual	Textual	Library/Application Support/Textual	
-com.codeweavers	CrossOver	Library/Application Support/CrossOver|Library/Caches/Cleanup At Startup/CrossOver CD Helper.app|Library/Caches/CrossOver|Library/Logs/CrossOver	
+com.codeweavers,com.codeweavers.crossover	CrossOver	Library/Application Support/CrossOver|Library/Caches/Cleanup At Startup/CrossOver CD Helper.app|Library/Caches/CrossOver|Library/Logs/CrossOver	
 com.codybrom.blankie	Blankie	Library/Application Support/Blankie|Library/Group Containers/group.com.codybrom.blankie	KNAJ84E4NC
 com.codykrieger.gfxcardstatus,com.codykrieger.gfxcardstatus-preferences	gfxCardStatus		LF22FTQC25
 com.codyschrank.gswitch	gSwitch	Library/Caches/gSwitch	
@@ -836,7 +837,7 @@ com.cron.electron	Notion Calendar	Library/Application Support/Notion Calendar
 com.crosspaste.mac	CrossPaste	Library/Application Support/CrossPaste	MX2TGWG4UK
 com.cryptic-apps.hopper-web-4	Hopper Disassembler	Library/Application Support/Hopper|Library/Application Support/Hopper Disassembler v4	
 com.crystalidea.macsfancontrol	Macs Fan Control		ACC5R6RH47
-com.crystalmaker.crystaldiffract.v7	CrystalDiffract		
+com.crystalmaker.crystaldiffract.v7,com.crystalmaker.crystaldiffract.v7.quicklookplugin,com.crystalmaker.crystaldiffract.v7.thumbnailextension	CrystalDiffract		
 com.crystalmaker.crystalmaker.v11	CrystalMaker		
 com.crystalmaker.crystalviewer.v11	CrystalViewer		
 com.crystalmaker.singlecrystal.v5	SingleCrystal		
@@ -866,7 +867,7 @@ com.dbeaver.product.lite	DBeaverLite	Library/DBeaverData
 com.dbeaver.product.team	DBeaverTeam	Library/DBeaverData	
 com.dbeaver.product.ultimate	DBeaverUltimate	Library/DBeaverData	
 com.dbklabs.clicker-for-netflix	Clicker for Netflix		
-com.dbklabs.clicker-for-youtube	Clicker for YouTube		
+com.dbklabs.clicker-for-youtube,com.dbklabs.clicker-for-youtube.open-in-clicker-for-youtube	Clicker for YouTube		
 com.dbpro.app	DB Pro	Library/Application Support/DB Pro|Library/Caches/@dbproelectron-updater	
 com.dbschema.dbschema	DbSchema		
 com.dbvis.dbvisualizer	DbVisualizer	.dbvis	
@@ -882,10 +883,10 @@ com.dcpomatic.playlist	DCP-o-matic 2 Playlist Editor
 com.dcpomatic.server	DCP-o-matic 2 Encode Server		
 com.deadbeef.deadbeef	DeaDBeeF	Library/Preferences/deadbeef	
 com.dearnode.orbit	Orbit	Library/Application Support/Orbit	
-com.debba.tabularis,tabularis	tabularis	Library/Application Support/tabularis|Library/Caches/tabularis|Library/Logs/tabularis	824Y42SFN3
+com.debba.tabularis	tabularis	Library/Application Support/tabularis|Library/Caches/tabularis|Library/Logs/tabularis	
 com.decentr.decentr	Decentr	Library/Application Support/Decentr|Library/Caches/Decentr	
 com.decisivetactics.printopia,com.decisivetactics.printopia-server	Printopia		
-com.decisivetactics.serial	Serial		
+com.decisivetactics.serial,com.decisivetactics.serial.direct	Serial		
 com.decisivetactics.trivial	Trivial		
 com.decred.dcrdex	Bison Wallet	Library/Application Support/Dexc	
 com.deeix.winc	winc	Library/Application Support/winc|Library/Caches/winc	Y45GJWGCV5
@@ -906,7 +907,7 @@ com.developerinsider.appbox	AppBox		3PQ7E4L589
 com.developermaris.toolreleases	ToolReleases		94EK2XEZUL
 com.devinabbott.sourcenote	SourceNote	Library/Application Support/SourceNote	
 com.devolutions.remotedesktopmanager	Remote Desktop Manager	Library/Application Support/Remote Desktop Manager	
-com.devon-technologies	DEVONthink	Library/Application Support/DEVONthink*|Library/Metadata/com.devon-technologies.think*|Library/Scripts/Applications/DEVONagent|Library/Scripts/Folder Action Scripts/DEVONthink*	
+com.devon-technologies,com.devon-technologies.think	DEVONthink	Library/Application Support/DEVONthink*|Library/Metadata/com.devon-technologies.think*|Library/Scripts/Applications/DEVONagent|Library/Scripts/Folder Action Scripts/DEVONthink*	
 com.devon-technologies.agent,com.devon-technologies.get	DEVONagent	Library/Application Support/DEVONagent|Library/Caches/DEVONagent|Library/Caches/TemporaryItems/DEVONagent	
 com.devon-technologies.network-utility	Network Utility		
 com.devon-technologies.sphereexpress	DEVONsphere Express	Library/Application Support/DEVONsphere Express	
@@ -914,19 +915,19 @@ com.devon-technologies.thumbsup	ThumbsUp
 com.devon-technologies.xmenu	XMenu	Library/Application Support/XMenu	
 com.devstorm.dc3	DCommander		
 com.devtoys,com.yuki.devtoys	DevToys		V6QF45RK9R
-com.devuap.beautyshotapp	Xnapper	Library/Application Support/Xnapper|Library/Caches/Xnapper	
+com.devuap.beautyshotapp,com.devuap.beautyshotapp.xnapper-mac-share-extension	Xnapper	Library/Application Support/Xnapper|Library/Caches/Xnapper	
 com.dexterleng.pronotes	ProNotes		
 com.diasurgical.devilutionx,com.macsourceports.devilutionx	devilutionX	Library/Application Support/diasurgical/devilution	9UY8SFDNQ8
 com.differentai.openwork	OpenWork	Library/Application Support/@openwork|Library/Application Support/OpenWork|Library/Caches/@openworkdesktop-updater|Library/Caches/OpenWork	F5DJWB4CCV
 com.diffusionbee.diffusionbee	DiffusionBee	.diffusionbee|Library/Application Support/DiffusionBee|Library/Logs/DiffusionBee	6QF6Z7X8UW
 com.digiarty.5kplayer	5KPlayer		
 com.digiarty.youtubedownloader5	MacX YouTube Downloader	Library/Application Support/Digiarty	
-com.digidna.imazing3.7.3.25750mac,com.digidna.imazing3mac	iMazing	Library/Application Support/iMazing|Library/Application Support/iMazing Mini|Library/Application Support/MobileSync/Backup/iMazing.Versions|Library/Caches/com.plausiblelabs.crashreporter.data/com.DigiDNA.iMazing3Mac.Mini|Library/Caches/iMazing	
+com.digidna.imazing3.7.3.25750mac,com.digidna.imazing3.7.3.25750mac.mini,com.digidna.imazing3mac	iMazing	Library/Application Support/iMazing|Library/Application Support/iMazing Mini|Library/Application Support/MobileSync/Backup/iMazing.Versions|Library/Caches/com.plausiblelabs.crashreporter.data/com.DigiDNA.iMazing3Mac.Mini|Library/Caches/iMazing	
 com.digidna.imazingheicconvertermac	iMazing Converter		
 com.digidna.imazingprofileeditormac	iMazing Profile Editor	Library/Caches/com.plausiblelabs.crashreporter.data/com.DigiDNA.iMazingProfileEditorMac.Mini	
 com.digidna.silicon	Silicon		J5PR93692Y
 com.digilent.waveforms	WaveForms	Library/Application Support/WaveForms	
-com.digitalrebellion	Preference Manager	Library/Logs/Digital Rebellion	
+com.digitalrebellion,com.digitalrebellion.preferencemanager,com.digitalrebellion.softwareupdate	Preference Manager	Library/Logs/Digital Rebellion	
 com.digitalrebellion.posthaste	Post Haste	Library/Application Support/Digital Rebellion/Post Haste	
 com.digitalsuburban.dexed	Dexed		PZ6T894W8E
 com.dimillian.codexmonitor	Codex Monitor		Z6P74P6T99
@@ -947,7 +948,7 @@ com.downloader.mipony	Mipony	.config/Mipony
 com.drakeet.purewriter	Pure Writer Desktop		
 com.drata.agent	Drata Agent	Library/Application Support/drata-agent|Library/Caches/drata-agent-updater|Library/Logs/drata-agent	DRRUF49NQ2
 com.drawbot	DrawBot		NNVFASZ82V
-com.drbuho.buholaunchpad	BuhoLaunchpad	Library/Application Support/BuhoLaunchpad|Library/Application Support/BuhoLaunchpadServer|Library/Caches/SentryCrash/BuhoLaunchpadServer|Library/Logs/BuhoLaunchpadServer	
+com.drbuho.buholaunchpad,com.drbuho.buholaunchpad.launcher	BuhoLaunchpad	Library/Application Support/BuhoLaunchpad|Library/Application Support/BuhoLaunchpadServer|Library/Caches/SentryCrash/BuhoLaunchpadServer|Library/Logs/BuhoLaunchpadServer	
 com.dreamtonics.downloader.voicepeak,com.dreamtonics.voicepeak.editor	VOICEPEAK	Library/Caches/voicepeak|Library/Caches/voicepeak-downloader	
 com.drhelius.gearboy,me.ignaciosanchez.gearboy	Gearboy		
 com.drhelius.gearsystem,me.ignaciosanchez.gearsystem	Gearsystem		
@@ -958,7 +959,7 @@ com.druva.insync,com.druva.insyncclient	Druva inSync	Library/Application Support
 com.dsheiko.puppetry	puppetry	Library/Application Support/puppetry	
 com.dshnkao.spaceid	SpaceId		
 com.dsmelov.simsim	SimSim		
-com.dswiss.securesafe	SecureSafe	Library/Caches/DSwiss/securesafe	
+com.dswiss.securesafe,com.dswiss.securesafe.sync	SecureSafe	Library/Caches/DSwiss/securesafe	
 com.dteoh.devdocs-macos	DevDocs		
 com.duckduckgo.macos.browser	DuckDuckGo	Library/Application Support/DuckDuckGo	
 com.duplicati.app	Duplicati	.config/Duplicati|Library/Application Support/Duplicati	
@@ -992,7 +993,7 @@ com.edovia.screens.connect.express	Screens Assist
 com.edpb.wat-	website-audit	Library/Application Support/website-audit	
 com.edrawsoft.edrawmax	Wondershare EdrawMax	Library/Edraw	
 com.edrawsoft.mindmaster	EdrawMind		
-com.egnyte.desktopapp,com.egnyte.desktoplaunchhelper,com.egnyte.upgradechecker,group.com.egnyte.desktopapp.xpcbroker	Egnyte	Library/Application Support/FileProvider/com.egnyte.DesktopApp.FileProvider|Library/Caches/SentryCrash/EgnyteLaunchHelper|Library/Caches/SentryCrash/EgnyteUpgradeChecker|Library/CloudStorage/Egnyte-*	
+com.egnyte.desktopapp,com.egnyte.desktopapp.finderhelper,com.egnyte.desktoplaunchhelper,com.egnyte.upgradechecker,group.com.egnyte.desktopapp.xpcbroker	Egnyte	Library/Application Support/FileProvider/com.egnyte.DesktopApp.FileProvider|Library/Caches/SentryCrash/EgnyteLaunchHelper|Library/Caches/SentryCrash/EgnyteUpgradeChecker|Library/CloudStorage/Egnyte-*	
 com.egoist.pulse	Pulse	Library/Application Support/Pulse	GJE9R5VE87
 com.eidac.smcfancontrol2	smcFanControl	Library/Application Support/smcFanControl	H4G85G26BP
 com.eigent.app	Eigent	.eigent|Library/Application Support/eigent|Library/Caches/eigent-updater|Library/Logs/eigent	UVHV88WFW9
@@ -1025,7 +1026,6 @@ com.electron.distill-web-monitor	Distill Web Monitor	Library/Application Support
 com.electron.dyad	dyad	Library/Application Support/dyad|Library/Logs/dyad	F79J549S3K
 com.electron.editaro	Editaro	Library/Application Support/Editaro|Library/Logs/Editaro	
 com.electron.fellow	Fellow	Library/Application Support/Fellow|Library/Logs/Fellow	
-com.electron.ferdium,com.ferdium.ferdium-app,org.ferdium.ferdium-app	Ferdium	Library/Application Support/Caches/ferdium-updater|Library/Application Support/Ferdium|Library/Caches/ferdium-updater|Library/Logs/Ferdium	55E9FPJ93P
 com.electron.fiddle	Electron Fiddle	Library/Application Support/Electron Fiddle|Library/Caches/fiddle-core	UY52UFTVTM
 com.electron.frame0	Frame0	Library/Application Support/Frame0	
 com.electron.franz,com.meetfranz.franz	Franz	Library/Application Support/Caches/franz-updater|Library/Application Support/Franz|Library/Caches/@franzapp-updater|Library/Logs/Franz	TAC9P63ANZ
@@ -1076,7 +1076,7 @@ com.electron.pliim	Pliim	Library/Application Support/Pliim|Library/Logs/Pliim
 com.electron.postbird,org.paxa.postbird	Postbird	Library/Application Support/Postbird	2TQF86ZACD
 com.electron.pritunl	Pritunl	Library/Application Support/pritunl|Library/Caches/pritunl|Library/Logs/pritunl	U22BLATN63
 com.electron.rayon	Rayon	Library/Application Support/Rayon	
-com.electron.razer-macos	Razer macOS		
+com.electron.razer-macos,com.electron.razer-macos.helper.renderer	Razer macOS		
 com.electron.react-native-debugger	React Native Debugger	Library/Application Support/React Native Debugger|Library/Logs/React Native Debugger	Q5AB6DLD5L
 com.electron.readmoo	Readmoo看書	Library/Application Support/Readmoo看書|Library/Logs/Readmoo看書	DQ4448ZZE5
 com.electron.realtimeboard	Miro	Library/Application Support/RealtimeBoard|Library/Logs/RealtimeBoard	
@@ -1121,12 +1121,12 @@ com.eltima.airy	Airy
 com.eltima.cloudmounter	CloudMounter	Library/Application Support/FileProvider/com.eltima.cloudmounter.mountprovider|Library/Logs/CloudMounter.log	
 com.eltima.cmd1,com.eltima.tcxdropboxfs,com.eltima.tcxftpfs,com.eltima.tcxgdrive,com.eltima.tcxwebdavfs	Commander One		
 com.eltima.elmediaplayer	Elmedia Player	Library/Application Support/Elmedia Player	
-com.eltima.folx3,com.eltima.folxagent	Folx	Library/Application Support/Eltima Software/Folx3|Library/Application Support/Folx|Library/Application Support/Google/Chrome/NativeMessagingHosts/com.eltima.folx.host.json|Library/Application Support/Mozilla/NativeMessagingHosts/com.eltima.folx.host.json|Library/Internet Plug-Ins/Folx3Plugin.plugin|Library/Logs/Folx.log|Library/Logs/Folx3.log	
-com.eltima.syncmate	SyncMate	Library/Application Support/SyncMate*|Library/Logs/SyncMate.log	
+com.eltima.folx3,com.eltima.folx3.folxsafariextension,com.eltima.folxagent	Folx	Library/Application Support/Eltima Software/Folx3|Library/Application Support/Folx|Library/Application Support/Google/Chrome/NativeMessagingHosts/com.eltima.folx.host.json|Library/Application Support/Mozilla/NativeMessagingHosts/com.eltima.folx.host.json|Library/Internet Plug-Ins/Folx3Plugin.plugin|Library/Logs/Folx.log|Library/Logs/Folx3.log	
+com.eltima.syncmate,com.eltima.syncmate.com.eltima.syncmateservice	SyncMate	Library/Application Support/SyncMate*|Library/Logs/SyncMate.log	
 com.eltima.videoduke	VideoDuke	Library/Logs/VideoDuke.log	
 com.emby.mobile	Emby		
 com.embyapp.embymediaserver	EmbyServer	.config/emby-server	WGKJRMCSGJ
-com.emclient.mail.client	eM Client		
+com.emclient.mail.client,com.emclient.mail.client.share	eM Client		
 com.emdash,com.emdash.stable	Emdash	Library/Application Support/Emdash|Library/Caches/@emdashemdash-desktop-updater|Library/Logs/emdash	2AZ6648627
 com.emeet.emeetlink	EMEETLINK		
 com.emeet.studio.next	EMEET STUDIO	Library/Application Support/EMEET STUDIO|Library/Caches/EMEET STUDIO|Library/Logs/EMEET STUDIO	
@@ -1154,15 +1154,15 @@ com.ethanbills.dockdoor	DockDoor	Library/Application Support/DockDoor	2Q775S63Q3
 com.etiennelescot.openscreen	Openscreen	Library/Application Support/openscreen|Library/Caches/openscreen-updater|Library/Logs/openscreen	M4LK7C6S84
 com.etresoft.etrecheck	EtreCheckPro		
 com.etwok.netspotwifi	NetSpot	Library/Application Support/NetSpot	
-com.eusoft.dehelper,group.com.eusoft.dehelper	Dehelper	Library/Eudb_de	
-com.eusoft.eudic,group.com.eusoft.eudic	Eudic	Library/Eudb_en	
-com.eusoft.frhelper,group.com.eusoft.frhelper	Frhelper	Library/Eudb_fr	
+com.eusoft.dehelper,com.eusoft.dehelper.lightpeek,group.com.eusoft.dehelper	Dehelper	Library/Eudb_de	
+com.eusoft.eudic,com.eusoft.eudic.lightpeek,group.com.eusoft.eudic	Eudic	Library/Eudb_en	
+com.eusoft.frhelper,com.eusoft.frhelper.lightpeek,com.eusoft.frhelper.quicklook,group.com.eusoft.frhelper	Frhelper	Library/Eudb_fr	
 com.evercraftlabs.maestro	Maestri	.maestri	
 com.evernote.evernote,com.evernote.evernotehelper	Evernote	Library/Application Support/Caches/evernote-client-updater|Library/Application Support/Evernote|Library/Logs/Evernote	
 com.exafunction.windsurf	Devin	.devin|Library/Application Support/Devin	
 com.exafunction.windsurfnext	Devin - Next	.devin-next|Library/Application Support/Devin - Next|Library/Application Support/Devin Next	
 com.exifcleaner	ExifCleaner	Library/Application Support/ExifCleaner	
-com.expandrive.exfs,com.expandrive.expandrive	ExpanDrive	Library/Application Support/ExpanDrive|Library/Logs/ExpanDrive	
+com.expandrive.exfs,com.expandrive.expandrive,com.expandrive.expandrive.fileprovider	ExpanDrive	Library/Application Support/ExpanDrive|Library/Logs/ExpanDrive	
 com.express.vpn	ExpressVPN		
 com.extensis.suitcasefusion	Connect Fonts	.Extensis|Library/Extensis|Library/Logs/Extensis	
 com.extraheadroom.headroom	Headroom	.headroom|Library/Application Support/Headroom|Library/Logs/Headroom	ZA6LNF9PF9
@@ -1186,6 +1186,7 @@ com.felixrieseberg.macintoshjs	macintosh.js		LT94ZKYDCJ
 com.felixrieseberg.windows95	windows95	Library/Application Support/windows95	LT94ZKYDCJ
 com.felttip.soundstudio.trial	Sound Studio		
 com.fenn.app	Fenn	Library/Application Support/Fenn	
+com.ferdium.ferdium-app	Ferdium	Library/Application Support/Caches/ferdium-updater|Library/Application Support/Ferdium|Library/Logs/Ferdium	
 com.fetchsoftworks.fetch	Fetch		
 com.fidelity.activetrader	Fidelity Trader+		
 com.figma.agent,com.figma.desktop,com.figma.universallinks	Figma	Library/Application Support/Figma|Library/Application Support/figma-desktop	T8RA8NE3B7
@@ -1216,7 +1217,7 @@ com.flixtools.flixtools	FlixTools
 com.fluidapp.app	FluidVoice	Library/Application Support/FluidAudio|Library/Application Support/FluidVoice|Library/Caches/FluidAudio|Library/Logs/Fluid	V4J43B279J
 com.fluidapp.fluid	Fluid	Library/Application Support/Fluid	
 com.fluxdown.app	FluxDown	Library/Application Support/fluxdown	KD4N89AAF5
-com.flyingmeat.acorn8	Acorn	Library/Application Support/Acorn	
+com.flyingmeat.acorn8,com.flyingmeat.acorn8.acornappex	Acorn	Library/Application Support/Acorn	
 com.flyingmeat.retrobatch	Retrobatch	Library/Application Support/Retrobatch	
 com.flyingmeat.voodoopad5	VoodooPad	Library/Application Support/VoodooPad	
 com.fmr.activetrader	Active Trader Pro	Library/Application Support/Active Trader Pro	
@@ -1242,9 +1243,9 @@ com.freecad.freecad,org.freecad.freecad	FreeCAD	Library/Application Support/Free
 com.freellmapi.desktop	FreeLLMAPI	Library/Application Support/FreeLLMAPI|Library/Caches/freellmapi-desktop-updater	345756K43U
 com.freetex.app	FreeTex	Library/Application Support/FreeTex|Library/Caches/FreeTex	8VG8TNH2F2
 com.freeyourmusic.app	FreeYourMusic	Library/Application Support/Caches/freeyourmusic-updater|Library/Application Support/FreeYourMusic|Library/Logs/FreeYourMusic	
-com.freron.mailmate	MailMate	Library/Application Support/MailMate	
+com.freron.mailmate,com.freron.mailmate.mailmateshare	MailMate	Library/Application Support/MailMate	
 com.frigade.yap	Yap	Library/Application Support/Yap	2JNSQVN3N8
-com.frontapp.front	Front	Library/Application Support/Front|Library/Caches/Front|Library/FrontBoard|Library/Logs/Front	
+com.frontapp.front,com.frontapp.front.shareextension	Front	Library/Application Support/Front|Library/Caches/Front|Library/FrontBoard|Library/Logs/Front	
 com.fujifilm.denji.pixel-shift-combiner	Fujifilm Pixel Shift Combiner		
 com.fujifilm.denji.x-raw-studio	FUJIFILM X RAW STUDIO	Library/Application Support/com.fujifilm.denji/X RAW STUDIO	
 com.fujifilm.fujifilm-tether-app	FUJIFILM TETHER APP	Library/Application Support/com.fujifilm.denji/FUJIFILM TetherApp	
@@ -1256,12 +1257,12 @@ com.fvim.www	FVim
 com.fxfactory.fxfactory	FxFactory	Library/Application Support/FxFactory	
 com.gaborcsardi.rig,com.gaborcsardi.rig-launchatloginhelper	Rig|r-rig-app		5CK56ZU9YH
 com.galambalazs.smoothscroll	SmoothScroll		
-com.gamemac.www	GameHub	Library/Application Support/GameHub|Library/Logs/com.gamemac.www	
+com.gamemac.www,com.gamemac.www.quicklook,com.gamemac.www.thumbnail	GameHub	Library/Application Support/GameHub|Library/Logs/com.gamemac.www	
 com.gaosun.eul,com.gaosun.eul-launchatloginhelper	eul	Library/Group Containers/com.gaosun.eul.shared	M8G2RFZVFV
 com.garmin.basecamp,com.garmin.mapinstall,com.garmin.mapmanager	Garmin BaseCamp	Library/Application Support/Garmin|Library/Caches/Garmin|Library/Logs/Garmin	
 com.garmin.connectiq.sdkmanager	SdkManager		
 com.garmin.connectiq.simulator	MonkeyMotion|ConnectIQ	Library/Application Support/Garmin	
-com.garmin.renu	Garmin Express	Library/Application Support/Garmin/Express	
+com.garmin.renu,com.garmin.renu.client,com.garmin.renu.service	Garmin Express	Library/Application Support/Garmin/Express	
 com.garrylachman.electrocrud	electrocrud	Library/Application Support/ElectroCRUD	
 com.gather.gather	Gather	Library/Application Support/Gather|Library/Caches/gather-electron-updater|Library/Logs/Gather	W28UKP642P
 com.gdevelop-app.ide	GDevelop 5	Library/Application Support/GDevelop 5|Library/Caches/gdevelop-updater|Library/Logs/GDevelop 5	5CG65LEVUK
@@ -1297,7 +1298,7 @@ com.gistoapp.gisto2	Gisto	Library/Application Support/Gisto|Library/Logs/Gisto
 com.gitahead.gitahead	GitAhead	Library/Application Support/GitAhead	CNU9P2K643
 com.gitbutler.app	GitButler	Library/Application Support/gitbutler|Library/Logs/com.gitbutler.app	
 com.github.buckets.application	Buckets	Library/Application Support/Buckets|Library/Application Support/Caches/buckets-updater|Library/Logs/Buckets	
-com.github.copilotforxcode,group.com.github.copilotforxcode.prefs	GitHub Copilot for Xcode	Library/Logs/GitHubCopilot	
+com.github.copilotforxcode,com.github.copilotforxcode.editorextension,com.github.copilotforxcode.extensionservice,group.com.github.copilotforxcode.prefs	GitHub Copilot for Xcode	Library/Logs/GitHubCopilot	
 com.github.fuji-mak.capsomnia	Capsomnia	Library/Caches/Capsomnia|Library/Logs/Capsomnia	ZJZ8627852
 com.github.githubapp	GitHub Copilot	.copilot|.github-copilot-cli|Library/Caches/copilot|Library/Caches/copilot-desktop-gh-*|Library/Caches/github-copilot-git-*|Library/Caches/github-copilot-sdk	VEKTX9H2N7
 com.github.githubclient	GitHub Desktop	Library/Application Support/GitHub Desktop|Library/Application Support/ShipIt_stderr.log|Library/Application Support/ShipIt_stdout.log|Library/Logs/GitHub Desktop	
@@ -1339,8 +1340,8 @@ com.glodonyuntu.cadreadermac	CAD快速看图
 com.glouel.aerial-app	Aerial	Library/Application Support/Aerial|Library/Logs/Aerial|Library/Screen Savers/Aerial.saver	3L54M5L5KK
 com.gluonhq.scenebuilder	SceneBuilder	.scenebuilder|Library/Application Support/Scene Builder	
 com.gns3.gns3,net.gns3	GNS3		5C3VHX9RG5
-com.godspeedapp	Godspeed	Library/Application Support/Godspeed	
-com.gog.galaxy	GOG Galaxy		
+com.godspeedapp,com.godspeedapp.godspeed	Godspeed	Library/Application Support/Godspeed	
+com.gog.galaxy,com.gog.galaxy.cef.renderer	GOG Galaxy		
 com.goldenfrog.vyprvpn	VyprVPN	Library/Logs/GoldenFrog/VyprVPN.log	
 com.gologin.desktop,com.gologin.orbita	Gologin	.gologin|Library/Application Support/Gologin	
 com.gonitro.nitropdfpro	Nitro PDF Pro		
@@ -1348,16 +1349,16 @@ com.goodsnooze.macwhisper	MacWhisper	Library/Application Support/MacWhisper
 com.goodsnooze.sebby-gum,group.com.goodsnooze.posturepal.shared	Posture Pal		
 com.goodsnooze.vivid	Vivid	Library/Application Support/Vivid	
 com.google.agi	AGI	.agic	EQHXZ8M8AV
-com.google.analyticsoptoutsafari	Google Analytics Opt Out		
+com.google.analyticsoptoutsafari,com.google.analyticsoptoutsafari.extension	Google Analytics Opt Out		
 com.google.android.mtpagent,com.google.android.mtpviewer	Android File Transfer	Library/Application Support/Google/Android File Transfer	EQHXZ8M8AV
 com.google.android.performance.analyzer	Android Performance Analyzer	Library/Application Support/Google/AndroidPerformanceAnalyzer|Library/Caches/Google/AndroidPerformanceAnalyzer|Library/Logs/Google/AndroidPerformanceAnalyzer	
 com.google.antigravity	Antigravity	.antigravity|.gemini/antigravity|Library/Application Support/Antigravity|Library/Caches/com.google.antigravity|Library/Logs/Antigravity	EQHXZ8M8AV
 com.google.antigravity-ide	Antigravity IDE	.antigravity-ide|.antigravity-ide-server|.gemini/antigravity-ide|Library/Application Support/Antigravity IDE	
 com.google.chat	Chat	Library/Application Support/Chat|Library/Logs/Chat	
-com.google.chrome,com.google.googleupdater,com.google.keystone.agent	Google Chrome|Google Chrome Beta|Google Chrome Canary|Google Chrome Dev	Library/Application Support/Google/Chrome|Library/Application Support/Google/Chrome Beta|Library/Application Support/Google/Chrome Canary|Library/Application Support/Google/Chrome Dev|Library/Caches/Google/Chrome|Library/Caches/Google/Chrome Beta|Library/Caches/Google/Chrome Canary|Library/Caches/Google/Chrome Dev|Library/Google/Google Chrome Brand.plist|Library/Google/GoogleSoftwareUpdate|Library/Logs/GoogleSoftwareUpdateAgent.log	EQHXZ8M8AV
+com.google.chrome,com.google.chrome.beta,com.google.chrome.canary,com.google.chrome.dev,com.google.googleupdater,com.google.keystone.agent	Google Chrome|Google Chrome Beta|Google Chrome Canary|Google Chrome Dev	Library/Application Support/Google/Chrome|Library/Application Support/Google/Chrome Beta|Library/Application Support/Google/Chrome Canary|Library/Application Support/Google/Chrome Dev|Library/Caches/Google/Chrome|Library/Caches/Google/Chrome Beta|Library/Caches/Google/Chrome Canary|Library/Caches/Google/Chrome Dev|Library/Google/Google Chrome Brand.plist|Library/Google/GoogleSoftwareUpdate|Library/Logs/GoogleSoftwareUpdateAgent.log	EQHXZ8M8AV
 com.google.chromeremotedesktop.me2me-host-uninstaller	Chrome Remote Desktop		
 com.google.drivefs	Google Drive	Library/Application Support/FileProvider/com.google.drivefs.fpext|Library/Application Support/Google/DriveFS|Library/Group Containers/EQHXZ8M8AV.group.com.google.drivefs|Library/Preferences/Google Drive File Stream Helper.plist	EQHXZ8M8AV
-com.google.geminimacos	Gemini	Library/Google/GoogleSoftwareUpdate/Actives/com.google.GeminiMacOS	
+com.google.geminimacos,com.google.geminimacos.launcher	Gemini	Library/Google/GoogleSoftwareUpdate/Actives/com.google.GeminiMacOS	
 com.google.googleadseditor	Google Ads Editor		
 com.google.googleearthpro,com.google.googleearthupdatehelper	Google Earth Pro	Library/Application Support/Google Earth|Library/Caches/Google Earth	
 com.google.inputmethod.japanese.tool.configdialog,com.google.uninstallgooglejapaneseinput	Google Japanese Input Method Editor	Library/Application Support/Google/JapaneseInput|Library/Logs/GoogleJapaneseInput	
@@ -1374,7 +1375,7 @@ com.googlecode.rimeime.inputmethod.squirrel,im.rime.inputmethod.squirrel	Squirre
 com.gorillized.outlinemac.standalone	Outline	Library/Application Support/Outline|Library/Outline	
 com.governikus.ausweisapp2	AusweisApp		G7EQCJU4BR
 com.gpxsee.gpxsee	GPXSee	Library/Caches/GPXSee	
-com.grammarly.grllamaonboarding,com.grammarly.projectllama	Grammarly Installer|Grammarly Desktop		
+com.grammarly.grllamaonboarding,com.grammarly.projectllama,com.grammarly.projectllama.loginhelper	Grammarly Installer|Grammarly Desktop		
 com.graphpad.prism	Prism 11	Library/Application Support/GraphPad|Library/Logs/GraphPad	
 com.green-go.control	Green-GO Control	Library/Application Support/green-go-control|Library/Logs/green-go-control	
 com.greenery.app	Greenery	Library/Application Support/Greenery|Library/Caches/greenery-updater|Library/Group Containers/6QP8F29KMG.finance.greenery.greenery|Library/Logs/Greenery	6QP8F29KMG
@@ -1424,7 +1425,7 @@ com.hnc.discordptb	Discord PTB	Library/Application Support/discordptb
 com.hobbyistsoftware.vlcsetup	VLC Setup	Library/Logs/VLC Setup	
 com.hobbyistsoftware.vlcstreamer	VLCStreamer	Library/Application Support/VLCStreamer	
 com.hogbaysoftware.bike	Bike		
-com.hogbaysoftware.taskpaper3	TaskPaper	Library/Application Support/TaskPaper	
+com.hogbaysoftware.taskpaper3,com.hogbaysoftware.taskpaper3.direct	TaskPaper	Library/Application Support/TaskPaper	
 com.holst.desktop	Holst	Library/Application Support/Holst|Library/Caches/holst-desktop-app-updater|Library/Logs/Holst	
 com.homielab.mountmate	MountMate		79LQ4MHVMG
 com.hoptodesk.hoptodesk	HopToDesk	Library/Logs/HopToDesk	
@@ -1467,7 +1468,7 @@ com.ikryanov.clipbook	ClipBook	Library/Application Support/ClipBook*|Library/Cac
 com.imactools.ibackup-viewer	iBackup Viewer	Library/Application Support/iBackup Viewer|Library/Logs/iBackup Viewer	
 com.image-line.flstudio	FL Studio		
 com.imagetasks.istatistica-core,com.imagetasks.istatistica-core-helper	iStatistica Core		
-com.imimot.mitti	Mitti	Library/Application Support/Mitti|Library/Logs/Mitti	
+com.imimot.mitti,com.imimot.mitti.3	Mitti	Library/Application Support/Mitti|Library/Logs/Mitti	
 com.immosw.midikeys	MidiKeys		26G7NGZPAT
 com.imothee.tmpdisk,com.imothee.tmpdiskhelper,com.imothee.tmpdisklauncher	TmpDisk		AGZ3AP53DM
 com.incident57.codekit3	CodeKit		
@@ -1478,7 +1479,7 @@ com.incrediblebee.renamer,com.incrediblebee.renamer7	Renamer	Library/Application
 com.inderdhir.datweatherdoe	DatWeatherDoe		Q8X4D3A8MT
 com.indragie.context	Context	Library/Application Support/Context|Library/Preferences/ContextStoreAgent.plist	H73VKH7W9W
 com.infinitekind.moneydanceosx	Moneydance		
-com.infomaniak.drive.desktopclient	kDrive	Library/Application Support/kDrive|Library/Logs/kDrive|Library/Preferences/kDrive	
+com.infomaniak.drive.desktopclient,com.infomaniak.drive.desktopclient.extension	kDrive	Library/Application Support/kDrive|Library/Logs/kDrive|Library/Preferences/kDrive	
 com.infomaniak.meet	kMeet	Library/Application Support/Caches/kmeet-electron-updater|Library/Application Support/kMeet|Library/Logs/kMeet	
 com.inform7.inform-compiler	Inform	Library/Group Containers/97V36B3QYK.com.inform7.inform-compiler|Library/Inform	97V36B3QYK
 com.inin.purecloud.directory	Genesys Cloud		
@@ -1506,12 +1507,12 @@ com.install4j.8434-9327-1469-6373.59,openrocket.favoritepresets	OpenRocket	Libra
 com.install4j.8435-0008-8661-5857.2,com.jprofiler.history,jprofiler.vmoptions	JProfiler	.jprofiler*	
 com.install4j.8590-9381-8680-5625.23	Offset Explorer 4	.kafkatool4	
 com.instatus.out	Instatus Out	Library/Application Support/instatus-out	
-com.insynchq.insync	Insync	Library/Application Support/Insync	
+com.insynchq.insync,com.insynchq.insync.insync-finder-integration	Insync	Library/Application Support/Insync	
 com.intelliscapesolutions.caffeine	Caffeine		YD6LEYT6WZ
 com.interceptsuite.proxybridge	ProxyBridge		
 com.internxt.drive,internxt.internxtdesktop	Internxt Drive	.internxt-desktop|Library/Application Support/internxt-drive|Library/Group Containers/JR4S3SY396.group.internxt.desktop|Library/Logs/Internxt Drive|Library/Logs/internxt-drive	JR4S3SY396
 com.interversehq.qview,com.qview.qview	qView		
-com.interviewman	InterviewMan Launcher	Library/Application Support/CoreSpeech Helper|Library/Caches/com.crashlytics.data/com.interviewman.*	
+com.interviewman,com.interviewman.launcher	InterviewMan Launcher	Library/Application Support/CoreSpeech Helper|Library/Caches/com.crashlytics.data/com.interviewman.*	
 com.intii.copilotforxcode,group.com.intii.copilotforxcode	Copilot for Xcode	Library/Group Containers/5YKZ4Y3DAW.group.com.intii.CopilotForXcode	5YKZ4Y3DAW
 com.intuit.quickbooks2023	QuickBooks 2023	Library/Application Support/QuickBooks 2023|Library/Logs/QuickBooks	
 com.intuit.turbotax.2024	TurboTax 2024	Library/Application Support/TurboTax 2024|Library/Caches/KSCrash/TurboTax|Library/Caches/TurboTax 2024	
@@ -1519,7 +1520,7 @@ com.intuitibits.airtool2	Airtool	Library/Application Support/Airtool 2
 com.intuitibits.wifiexplorerpro3	WiFi Explorer Pro	Library/Application Support/WiFi Explorer Pro 3	
 com.iospirit.remotebuddy	Remote Buddy	Library/Application Support/Remote Buddy	
 com.ipaverse	ipaverse	Library/Application Support/ipaverse	64RW322232
-com.ipvanish.ipvanish	IPVanish VPN	Library/Logs/IPVanish VPN	
+com.ipvanish.ipvanish,com.ipvanish.ipvanish.secure-browser.action-extension	IPVanish VPN	Library/Logs/IPVanish VPN	
 com.iriun.macwebcam,com.iriun.webcam	Iriun		
 com.ironcladapp.rivet	Rivet		N79DJXD83L
 com.ironic.fresh5	Fresh	Library/Application Support/Fresh	
@@ -1527,7 +1528,7 @@ com.ironic.yep5	Yep	Library/Application Support/Yep
 com.irradiatedsoftware.jazzup	JazzUp		
 com.irradiatedsoftware.sizeup	SizeUp	Library/Application Support/SizeUp	
 com.irradiatedsoftware.tuck	Tuck		
-com.isaacmarovitz.whisky	Whisky	Library/Logs/com.isaacmarovitz.Whisky	
+com.isaacmarovitz.whisky,com.isaacmarovitz.whisky.whiskythumbnail	Whisky	Library/Logs/com.isaacmarovitz.Whisky	
 com.islide.islidetools	iSlide	Library/Application Support/iSlide Tools|Library/Caches/islidetools-updater|Library/Logs/iSlide|Library/Logs/iSlide Tools	
 com.itaysoft.cameracontroller	CameraController	Library/Application Support/CameraController	PY9WJ3M9MW
 com.itiger.tigertrade-mac	Tiger Trade		
@@ -1556,18 +1557,19 @@ com.jeff.easydmg	EasyDMG	Library/Logs/EasyDMG	M2ABUL7722
 com.jelleglebbeek.youtube-dl-gui	Open Video Downloader		4YH4NYX6B6
 com.jellystyle.netflix-wrapper	Netflix		
 com.jeremyvizzini.gluemotion.macos	GlueMotion	Library/Application Support/GlueMotion	
-com.jeremyvizzini.metaimage	MetaImage	Library/Application Support/MetaImage	
+com.jeremyvizzini.metaimage,com.jeremyvizzini.metaimage.macos	MetaImage	Library/Application Support/MetaImage	
 com.jeremyvizzini.metarename	MetaRename	Library/Application Support/MetaRename	
-com.jeremyvizzini.metavideo	MetaVideo	Library/Application Support/MetaVideo	
+com.jeremyvizzini.metavideo,com.jeremyvizzini.metavideo.macos	MetaVideo	Library/Application Support/MetaVideo	
 com.jeremyvizzini.photosrevive.macos	PhotosRevive	Library/Application Support/PhotosRevive	
 com.jeremyvizzini.snapmotion.osx	SnapMotion	Library/Application Support/SnapMotion	
 com.jetbrains.air	Air	Library/Application Support/JetBrains/Air|Library/Caches/JetBrains/Air|Library/Logs/JetBrains/Air	
-com.jetbrains.aqua-eap	Aqua	Library/Application Support/JetBrains/Aqua2024.3|Library/Caches/JetBrains/Aqua2024.3|Library/Logs/JetBrains/Aqua2024.3	
+com.jetbrains.aqua-eap,com.jetbrains.aqua-eap.savedstate	Aqua	Library/Application Support/JetBrains/Aqua2024.3|Library/Caches/JetBrains/Aqua2024.3|Library/Logs/JetBrains/Aqua2024.3	
+com.jetbrains.clion	CLion	Library/Application Support/JetBrains/CLion2026.3|Library/Caches/JetBrains/CLion2026.3|Library/Logs/JetBrains/CLion2026.3	
 com.jetbrains.datagrip	DataGrip	Library/Application Support/JetBrains/DataGrip*|Library/Caches/JetBrains/DataGrip*|Library/Logs/JetBrains/DataGrip*	
 com.jetbrains.dataspell	DataSpell	Library/Application Support/DataSpell*|Library/Application Support/JetBrains/DataSpell*|Library/Caches/JetBrains/DataSpell*|Library/Logs/JetBrains/DataSpell*|Library/Preferences/DataSpell*	
 com.jetbrains.gateway	JetBrains Gateway	Library/Application Support/JetBrains/JetBrainsGateway2026.3|Library/Caches/JetBrains/JetBrainsGateway2026.3|Library/Logs/JetBrains/JetBrainsGateway2026.3	
 com.jetbrains.goland,goland2026.3	GoLand	Library/Application Support/JetBrains/GoLand|Library/Application Support/JetBrains/GoLand2026.3|Library/Caches/JetBrains/GoLand2026.3|Library/Logs/JetBrains/GoLand2026.3	
-com.jetbrains.intellij,com.jetbrains.intellij-eap,intellijidea2026.3,intellijidea2026.3.2	IntelliJ IDEA	Library/Application Support/JetBrains/IntelliJIdea2026.3|Library/Application Support/JetBrains/IntelliJIdea2026.3.2|Library/Caches/JetBrains/IntelliJIdea2026.3|Library/Caches/JetBrains/IntelliJIdea2026.3.2|Library/Logs/JetBrains/IntelliJIdea2026.3|Library/Logs/JetBrains/IntelliJIdea2026.3.2	
+com.jetbrains.intellij,com.jetbrains.intellij-eap,intellijidea2026.3	IntelliJ IDEA	Library/Application Support/JetBrains/IntelliJIdea2026.3|Library/Application Support/JetBrains/IntelliJIdea2026.3.2|Library/Caches/JetBrains/IntelliJIdea2026.3|Library/Caches/JetBrains/IntelliJIdea2026.3.2|Library/Logs/JetBrains/IntelliJIdea2026.3|Library/Logs/JetBrains/IntelliJIdea2026.3.2	
 com.jetbrains.intellij.ce	IntelliJ IDEA OSS	Library/Application Support/JetBrains/IdeaIC2026.3|Library/Caches/JetBrains/IdeaIC2026.3|Library/Logs/JetBrains/IdeaIC2026.3	2ZEFAR8TH3
 com.jetbrains.mps,mps2026.2	MPS	Library/Logs/MPS2026.2	
 com.jetbrains.phpstorm	PhpStorm	Library/Application Support/JetBrains/consentOptions|Library/Application Support/JetBrains/PhpStorm2026.3|Library/Caches/JetBrains/PhpStorm2026.3|Library/Logs/JetBrains/PhpStorm2026.3	
@@ -1579,7 +1581,7 @@ com.jetbrains.rustrover	RustRover	Library/Application Support/JetBrains/RustRove
 com.jetbrains.space.desktop	JetBrains Space	Library/Application Support/JetBrains Space|Library/Logs/JetBrains Space	
 com.jetbrains.toolbox	JetBrains Toolbox	Library/Application Support/JetBrains/Toolbox|Library/Caches/JetBrains/Toolbox|Library/Logs/JetBrains/Toolbox	
 com.jetbrains.webstorm,webstorm2026.3	WebStorm	Library/Application Support/JetBrains/WebStorm2026.3|Library/Caches/JetBrains/WebStorm2026.3|Library/Logs/JetBrains/WebStorm2026.3|Library/Preferences/webstorm.plist	
-com.jetbrains.writerside-eap	Writerside 2024.3 EAP|Writerside	Library/Application Support/JetBrains/Writerside2024.3|Library/Caches/JetBrains/Writerside2024.3|Library/Logs/JetBrains/Writerside2024.3	
+com.jetbrains.writerside-eap,com.jetbrains.writerside-eap.savedstate	Writerside 2024.3 EAP|Writerside	Library/Application Support/JetBrains/Writerside2024.3|Library/Caches/JetBrains/Writerside2024.3|Library/Logs/JetBrains/Writerside2024.3	
 com.jgraph.drawio.desktop	draw.io	Library/Application Support/draw.io|Library/Caches/draw.io-updater|Library/Logs/draw.io	UZEUFB4N53
 com.jh.runtimeviewer,com.jh.runtimeviewercatalysthelper,com.jh.runtimeviewercatalystservice,com.jh.runtimeviewerfileservice,com.jh.runtimeviewerframeworkservice,com.jh.runtimeviewerlocalservice,com.jh.runtimeviewerservice	RuntimeViewer	Library/Application Support/RuntimeViewer	D5Q73692VW
 com.jibapps.displays,com.jibapps.displaysmigrator	Displays		
@@ -1626,7 +1628,7 @@ com.kid3.kid3	kid3
 com.kiding.inputmethod.sok	SokIM		MHKL47BD47
 com.kindlecomicconverter.kindlecomicconverter,kindle comic converter	Kindle Comic Converter	Library/Preferences/Kindle Comic Converter.plist	2RX96D262F
 com.kingsoft.kdocs.mac	金山文档		
-com.kingsoft.wpsoffice.mac,yk4wke5wam.wpsoffice	wpsoffice		
+com.kingsoft.wpsoffice.mac,com.kingsoft.wpsoffice.mac.findersync,com.kingsoft.wpsoffice.mac.recentfiles,com.kingsoft.wpsoffice.mac.wpsfindermenu,yk4wke5wam.wpsoffice	wpsoffice		
 com.kingsoft.wpsoffice.mac.global	wpsoffice		
 com.kinoni.epoccam	EpocCam		
 com.kinvolk.headlamp,com.microsoft.headlamp	Headlamp	Library/Application Support/Headlamp|Library/Caches/headlamp-updater|Library/Logs/Headlamp	5N2JF58U87
@@ -1654,7 +1656,7 @@ com.kobot.adze	Adze
 com.koingosw.macpilot	MacPilot		
 com.koolesache.colorsnapper2	ColorSnapper2	Library/Application Support/ColorSnapper2	
 com.koushikdutta.helium	Helium		
-com.krill.coderunner	CodeRunner	Library/Application Support/CodeRunner|Library/Autosave Information/com.krill.CodeRunner.plist	
+com.krill.coderunner,com.krill.coderunner.coderunnerthumbs	CodeRunner	Library/Application Support/CodeRunner|Library/Autosave Information/com.krill.CodeRunner.plist	
 com.kruszoneq.macusb	macUSB	Library/Application Support/macUSB	27NC66L8P2
 com.krzyzanowskim.commander	Commander	Library/Application Support/Commander|Library/Caches/Commander|Library/Commander	
 com.kubernetic.desktop	Kubernetic	.kubernetic|Library/Application Support/Kubernetic|Library/Logs/Kubernetic	
@@ -1674,17 +1676,17 @@ com.lapcatsoftware.bonjeff	Bonjeff		8LT69JF8NZ
 com.lapier.recents	Recents	Library/Caches/com.plausiblelabs.crashreporter.data/com.lapier.Recents	
 com.larksuite.larkapp	LarkSuite		
 com.laserpecker.pc	LaserPecker Design Space	Library/Application Support/laserpecker_design_spaces|Library/Logs/laserpecker_design_spaces	
-com.lastpass.lastpass,com.lastpass.lastpassmacdesktop	LastPass		
+com.lastpass.lastpass,com.lastpass.lastpassmacdesktop,com.lastpass.lastpassmacdesktop.safariext	LastPass		
 com.latenightsw.scriptdebugger8	Script Debugger	Library/Application Support/Script Debugger 8	
 com.leapp.app	Leapp	.Leapp|Library/Application Support/Leapp|Library/Logs/Leapp	
 com.leavesunderfoot.nimblenote	nimblenote	Library/Application Support/nimblenote|Library/Caches/nimblenote-updater	B69AA5JTK9
-com.ledger.live	Ledger Wallet	Library/Application Support/Ledger Wallet	
+com.ledger.live,com.ledger.live.helper	Ledger Wallet	Library/Application Support/Ledger Wallet	
 com.leemin.nugget,com.nugget.nugget,com.nugget.settings	Nugget	Library/Preferences/com.nugget.MGA Data.plist	2P4CP47H76
 com.lego.education.spikenext	SPIKE		
 com.lego.ev3	EV3Classroom	Library/Application Support/MINDSTORMS_EDU|Library/Caches/mindstorms_edu-updater|Library/Logs/EV3 Classroom	
 com.leigod.macacc	雷神加速器	Library/Application Support/leigod	
 com.leisterpro.reunion.version,com.leisterpro.reunion14	Reunion 14	Library/Application Support/Reunion|Library/Preferences/Reunion Preferences	
-com.lemon.lvpro	VideoFusion-macOS		
+com.lemon.lvpro,com.lemon.lvpro.helper.renderer	VideoFusion-macOS		
 com.lemonmojo.royaltsx.app	Royal TSX	Library/Application Support/Royal TSX	
 com.lexfriedman.g-as-in-gnome	Gnome	Library/Application Support/Gnome	
 com.lgsi.onscreen-control	LG OnScreen Control		
@@ -1702,7 +1704,7 @@ com.lightricks.ltx-desktop	LTX Desktop
 com.limetech.unraid-usb-creator	Unraid USB Creator	Library/Preferences/net.unraid.Unraid USB Creator.plist	B4L35Y5N35
 com.lindegroup.autopkgr	AutoPkgr	Library/Application Support/AutoPkgr	JVY2ZR6SEF
 com.linear	Linear	Library/Application Support/Linear	
-com.linebreak.cloudappmacosx,com.linebreak.cloudappmacosx-launchatloginhelper	Zight	Library/Logs/Zight	
+com.linebreak.cloudappmacosx,com.linebreak.cloudappmacosx-launchatloginhelper,com.linebreak.cloudappmacosx.share	Zight	Library/Logs/Zight	
 com.lingsmbp.statustrio	Status Trio	Library/Application Support/StatusTrio	HCB7JKMQ2F
 com.linguee.deeplcopytranslator,com.linguee.deepllauncher,com.linguee.deeplstatusbar,com.linguee.deepluninstall	DeepL	Library/Application Support/DeepL	
 com.lirik.zush	Zush	Library/Application Support/Zush|Library/Caches/Zush	
@@ -1728,10 +1730,10 @@ com.loki-project.messenger-desktop	Session	Library/Application Support/Session|L
 com.lollipopkit.toolbox	Server Box	Library/Application Support/ServerBox|Library/Group Containers/BA88US33G6.com.lollipopkit.toolbox	BA88US33G6
 com.longbridge.app.desktop	Longbridge	Library/Application Support/Longbridge|Library/Caches/longbridge|Library/Logs/Longbridge	
 com.lookingglassfactory.studio	Looking Glass Studio	Library/Application Support/LookingGlassStudio	
-com.loom.desktop	Loom	Library/Application Support/Loom|Library/Logs/Loom	
+com.loom.desktop,com.loom.desktop.native	Loom	Library/Application Support/Loom|Library/Logs/Loom	
 com.lov.veze-r	Vezér		
 com.lowtechguys.cling	Cling	Library/Application Support/Cling|Library/Caches/Cling	
-com.lowtechguys.clop	Clop	.clop-debug-logs|Library/Application Support/Clop|Library/Caches/Clop	
+com.lowtechguys.clop,com.lowtechguys.clop.finderoptimiser	Clop	.clop-debug-logs|Library/Application Support/Clop|Library/Caches/Clop	
 com.lowtechguys.istherenet	IsThereNet	.config/istherenet	
 com.lowtechguys.rcmd	rcmd	.config/rcmd|.local/bin/rcmd|Library/Application Support/rcmd	
 com.lowtechguys.startupfolder	StartupFolder	Library/Caches/startup-folder-favicons	
@@ -1742,7 +1744,7 @@ com.luckymarmot.paw	RapidAPI
 com.lujjjh.linearmouse	LinearMouse	.config/linearmouse	
 com.lukaspistrol.timemachinestatus,com.lukaspistrol.timemachinestatushelper	TimeMachineStatus		F992DREF6G
 com.lukilabs.craft-agent	Craft Agents	Library/Application Support/Craft Agents|Library/Caches/@craft-agentelectron-updater	6M3F56SRFC
-com.lukilabs.lukiapp	Craft		
+com.lukilabs.lukiapp,com.lukilabs.lukiapp.craft	Craft		
 com.luminance-hdr	Luminance HDR 2.6.0		
 com.lunii.luniistore	Luniistore	Library/Application Support/Luniitheque	
 com.lutzroeder.netron	Netron	Library/Application Support/Netron|Library/Caches/netron-updater|Library/Logs/Netron	W72HKFW6P5
@@ -1758,7 +1760,7 @@ com.macclean.app,com.macclean.menu,com.macclean.shared	Mac Sai	Library/Applicati
 com.mace.app,com.mace.helper,com.mace.updater	MACE	Library/Application Support/MACE|Library/Logs/MACE	7U624389H9
 com.macenhance.dockmate	DockMate	Library/Application Support/DockMate|Library/Caches/com.plausiblelabs.crashreporter.data/com.macenhance.dockmate	
 com.macenhance.iconchamp	IconChamp	Library/Application Support/IconChamp	
-com.macenhance.macforge,com.macenhance.macforgedocktile,com.macenhance.macforgehelper,com.macenhance.sipkit	MacForge	Library/Application Support/MacEnhance	
+com.macenhance.macforge,com.macenhance.macforge.preferenceloader,com.macenhance.macforgedocktile,com.macenhance.macforgehelper,com.macenhance.sipkit	MacForge	Library/Application Support/MacEnhance	
 com.macgamestore.client2	MacGameStore	Library/Application Support/.macgamestore	
 com.macility.keycue	KeyCue	Library/Application Support/KeyCue	
 com.macility.popchar3	PopChar	Library/Application Support/PopChar	
@@ -1766,11 +1768,11 @@ com.macility.typinator2	Typinator	Library/Application Support/Typinator
 com.macinchem.ibabel	iBabel		
 com.macitbetter.betterzip	BetterZip		
 com.macparakeet.macparakeet	MacParakeet	Library/Application Support/MacParakeet|Library/Logs/MacParakeet	FYAF2ZD7RM
-com.macpaw.cleanmymac5	CleanMyMac_5|CleanMyMac	Library/Application Support/CleanMyMac_5|Library/Caches/SentryCrash/CleanMyMac_5|Library/Logs/com.macpaw.CleanMyMac5	
-com.macpaw.clearvpn.macos-site-ver	ClearVPN		
+com.macpaw.cleanmymac5,com.macpaw.cleanmymac5.healthmonitor,com.macpaw.cleanmymac5.menu	CleanMyMac_5|CleanMyMac	Library/Application Support/CleanMyMac_5|Library/Caches/SentryCrash/CleanMyMac_5|Library/Logs/com.macpaw.CleanMyMac5	
+com.macpaw.clearvpn.macos-site-ver,com.macpaw.clearvpn.macos-site-ver.widget	ClearVPN		
 com.macpaw.site.gemini	Gemini 2	Library/Application Support/Gemini*|Library/Logs/com.macpaw.site.Gemini*	
 com.macpaw.wallwiz-site	Wallpaper Wizard	Library/Application Support/Wallpaper Wizard|Library/Logs/com.macpaw.WallWiz-site	
-com.macpaw.zh.cleanmymac4	CleanMyMac-X	Library/Application Support/CleanMyMac-X*|Library/Caches/CleanMyMac 4|Library/Logs/CleanMyMac X Menu|Library/Logs/com.macpaw.zh.CleanMyMac4	
+com.macpaw.zh.cleanmymac4,com.macpaw.zh.cleanmymac4.healthmonitor,com.macpaw.zh.cleanmymac4.menu	CleanMyMac-X	Library/Application Support/CleanMyMac-X*|Library/Caches/CleanMyMac 4|Library/Logs/CleanMyMac X Menu|Library/Logs/com.macpaw.zh.CleanMyMac4	
 com.macphun.aurorahdr2019	Aurora HDR		
 com.macplus-software.com.dockview-2	DockView 2	Library/Application Support/DockView 2	
 com.macplus-software.com.supertab-7	SuperTab 7	Library/Application Support/SuperTab 7	
@@ -1796,13 +1798,13 @@ com.magicquit	MagicQuit
 com.mailbutler.agent,com.mailbutler.app,group.com.mailbutler.agent	Mailbutler	Library/Caches/SentryCrash/Mailbutler*	
 com.mailspring,com.mailspring.mailspring	Mailspring	Library/Application Support/Mailspring|Library/Logs/Mailspring	X9RJ36K9D4
 com.mailxapp.desktop	MailX	Library/Application Support/MailX	F738CM77MJ
-com.maintain.cocktail	Cocktail	Library/Logs/Cocktail.log	
+com.maintain.cocktail,com.maintain.cocktail.goldengate	Cocktail	Library/Logs/Cocktail.log	
 com.makeblock.xtool-studio	xTool Studio	Library/Application Support/xTool Studio|Library/Logs/xTool Studio	
 com.makemkv.makemkv	MakeMKV	Library/MakeMKV	
 com.makera.makeracam	MakeraCAM	Library/Application Support/MakeraCAM	LZK8689AS8
 com.makkuk.stillcolor	Stillcolor		KH5HQL98XH
 com.malcolmhardie.sqleditor.cocoa	SQLEditor	Library/Application Support/SQLEditor|Library/Logs/SQLEditor.log	
-com.malwarebytes.mbam.frontend	Malwarebytes for Mac	Library/Caches/com.crashlytics.data/com.malwarebytes.mbam.frontend.*|Library/Caches/io.fabric.sdk.mac.data/com.malwarebytes.mbam.frontend.*	
+com.malwarebytes.mbam.frontend,com.malwarebytes.mbam.frontend.agent	Malwarebytes for Mac	Library/Caches/com.crashlytics.data/com.malwarebytes.mbam.frontend.*|Library/Caches/io.fabric.sdk.mac.data/com.malwarebytes.mbam.frontend.*	
 com.mango3d.lychee	LycheeSlicer	Library/Application Support/LycheeSlicer|Library/Logs/LycheeSlicer	
 com.mangobuns.switchy	Switchy	Library/Application Support/Switchy	6YGB7SMZRD
 com.manytricks.butler	Butler	Library/Application Support/Butler	
@@ -1815,7 +1817,7 @@ com.manytricks.namemangler	Name Mangler	Library/Application Support/Name Mangler
 com.manytricks.resolutionator	Resolutionator		
 com.manytricks.timesinkclient	Time Sink	Library/Time Sink	
 com.manytricks.witch,com.manytricks.witchdaemon	Witch	Library/Application Support/Witch	
-com.mapbox.xcodeclangformat	XcodeClangFormat		
+com.mapbox.xcodeclangformat,com.mapbox.xcodeclangformat.clang-format	XcodeClangFormat		
 com.marcoarment.quitter	Quitter		
 com.marioaguzman.music-miniplayer	Music MiniPlayer		
 com.marioaguzman.music-remote	Music Remote		
@@ -1863,7 +1865,7 @@ com.microlarge.compositor	Compositor
 com.microsoft.aks-desktop,com.microsoft.aksdesktop	AKS desktop	Library/Application Support/AKS desktop|Library/Caches/aks-desktop-updater|Library/Logs/AKS desktop	UBF8T346G9
 com.microsoft.autoupdate.fba,com.microsoft.autoupdate.helper,com.microsoft.autoupdate2,com.microsoft.shared,com.microsoft.update.agent	Microsoft AutoUpdate|Microsoft Auto Update	Library/Application Support/Microsoft AutoUpdate|Library/Caches/Microsoft/uls/com.microsoft.autoupdate.fba|Library/Caches/Microsoft/uls/com.microsoft.autoupdate2|Library/Group Containers/UBF8T346G9.ms|Library/Group Containers/UBF8T346G9.Office	UBF8T346G9
 com.microsoft.bing.wallpaper	Bing Wallpaper		
-com.microsoft.companyportalmac,group.com.microsoft.companyportalmac	Company Portal	Library/Caches/com.plausiblelabs.crashreporter.data/com.microsoft.CompanyPortalMac|Library/Caches/CompanyPortalCache	
+com.microsoft.companyportalmac,com.microsoft.companyportalmac.ssoextension,group.com.microsoft.companyportalmac	Company Portal	Library/Caches/com.plausiblelabs.crashreporter.data/com.microsoft.CompanyPortalMac|Library/Caches/CompanyPortalCache	
 com.microsoft.copilot.dockmigration,com.microsoft.copilot.installmarker,com.microsoft.m365copilot	Microsoft Copilot		
 com.microsoft.edgemac,com.microsoft.edgeupdater	Microsoft Edge	Library/Application Support/Microsoft Edge|Library/Application Support/Microsoft/EdgeUpdater|Library/Caches/Microsoft Edge|Library/Microsoft/MicrosoftSoftwareUpdate/Actives/com.microsoft.edgemac	
 com.microsoft.edgemac.beta,com.microsoft.edgemac.wdgextension.beta	Microsoft Edge Beta	Library/Application Support/Microsoft Edge Beta|Library/Application Support/Microsoft/EdgeUpdater|Library/Caches/Microsoft Edge Beta|Library/Microsoft/MicrosoftSoftwareUpdate/Actives/com.microsoft.edgemac.Beta	
@@ -1879,7 +1881,7 @@ com.microsoft.outlook	Microsoft Outlook	Library/Group Containers/UBF8T346G9.com.
 com.microsoft.pasteboard-xpc,com.microsoft.rdc.macos	Windows App	Library/Group Containers/UBF8T346G9.com.microsoft.entrabroker|Library/Group Containers/UBF8T346G9.com.microsoft.oneauth|Library/Group Containers/UBF8T346G9.com.microsoft.rdc|Library/Group Containers/UBF8T346G9.com.microsoft.teams	UBF8T346G9
 com.microsoft.powerpoint	Microsoft PowerPoint	Library/Group Containers/UBF8T346G9.com.microsoft.entrabroker|Library/Group Containers/UBF8T346G9.com.microsoft.oneauth|Library/Group Containers/UBF8T346G9.group.com.microsoft.shared|Library/Group Containers/UBF8T346G9.ms|Library/Group Containers/UBF8T346G9.Office|Library/Group Containers/UBF8T346G9.OfficeOneDriveSyncIntegration|Library/Group Containers/UBF8T346G9.OfficeOsfWebHost|Library/Group Containers/UBF8T346G9.OfficePPTWidget	UBF8T346G9
 com.microsoft.remotehelp	Microsoft Remote Help		
-com.microsoft.skypeforbusinesstap	Skype for Business	Library/Application Support/Skype for Business	
+com.microsoft.skypeforbusinesstap,com.microsoft.skypeforbusinesstap.debuglogging	Skype for Business	Library/Application Support/Skype for Business	
 com.microsoft.storageexplorer,com.microsoft.storageexplorerhelper	Microsoft Azure Storage Explorer	Library/Application Support/StorageExplorer|Library/Logs/StorageExplorer	UBF8T346G9
 com.microsoft.vscode	Visual Studio Code	.vscode|.vscode-shared|Library/Application Support/Code	UBF8T346G9
 com.microsoft.vscodeinsiders	Visual Studio Code - Insiders	.vscode-insiders|Library/Application Support/Code - Insiders	
@@ -1920,13 +1922,13 @@ com.mongrel.desktop	Mongrel	Library/Application Support/Mongrel|Library/Logs/Mon
 com.monotype.monotype-fonts,com.monotype.notification-service	Monotype Desktop App	Library/Application Support/Monotype Fonts|Library/Logs/Monotype Fonts	
 com.moonlight-stream.moonlight	Moonlight	Library/Caches/Moonlight Game Streaming Project	45U78722YL
 com.moonloaf.geospoof.gps	GeoSpoof GPS	Library/Application Support/GeoSpoof GPS|Library/Logs/GeoSpoof GPS	
-com.moonshot.kimichat	Kimi	.kimi-webbridge|.kimi-work|Library/Application Support/kimi|Library/Application Support/kimi-desktop|Library/Caches/KimiAppCache|Library/Logs/kimi-desktop	
+com.moonshot.kimichat,com.moonshot.kimichat.share	Kimi	.kimi-webbridge|.kimi-work|Library/Application Support/kimi|Library/Application Support/kimi-desktop|Library/Caches/KimiAppCache|Library/Logs/kimi-desktop	
 com.moonsworth.client	Lunar Client	Library/Application Support/lunarclient|Library/Logs/Lunar Client	
 com.mortenjust.androidtool	AndroidTool	Library/Application Support/AndroidTool	UDGLB23X37
 com.mortenjust.rendermock	Rotato	Library/Application Support/Rotato	
-com.mothersruin.apparency	Apparency		
+com.mothersruin.apparency,com.mothersruin.apparency.qlpreviewextension	Apparency		
 com.mothersruin.archaeology	Archaeology		
-com.mothersruin.suspiciouspackage,com.mothersruin.suspiciouspackageapp	Suspicious Package		
+com.mothersruin.suspiciouspackage,com.mothersruin.suspiciouspackageapp,com.mothersruin.suspiciouspackageapp.qlpreview	Suspicious Package		
 com.mothsoftware.messages	MAX Messages	Library/Application Support/.installation_maxmessages|Library/Application Support/MAX Messages	
 com.motionik.screenrecorder	Motionik	Library/Application Support/motionik|Library/Logs/motionik	
 com.motionvfx.minstaller	mInstaller	Library/Application Support/mInstaller|Library/Caches/mInstaller	
@@ -1946,7 +1948,7 @@ com.mucommander.mucommander	muCommander	Library/Preferences/muCommander	CZHQQ65L
 com.muesli.app	Muesli	.cache/muesli|Library/Application Support/Muesli	58W55QJ567
 com.mulesoft.arc	AdvancedRestClient	Library/Application Support/advanced-rest-client|Library/Caches/advanced-rest-client-updater|Library/Logs/AdvancedRestClient	28GF7N4NRS
 com.multimodalsolutions.taphouse	Taphouse	Library/Application Support/Taphouse|Library/Caches/Taphouse	
-com.murgaa	MurGaa Random Mouse Clicker		
+com.murgaa,com.murgaa.random-mouse-clicker-by-murgaa-com	MurGaa Random Mouse Clicker		
 com.mutedeck.mac,com.mutedeck.mutedeck	Mutedeck	Library/Application Support/mutedeck	
 com.myagents.app,com.myagents.cuse	MyAgents	Library/Logs/com.myagents.app	PMSG2Y8C6Z
 com.mycard.mycard	MyCard	Library/Application Support/mycard|Library/Application Support/MyCardLibrary|Library/Logs/MyCard	
@@ -1956,7 +1958,7 @@ com.mysticalbits.lookaway,com.mysticalbits.lookaway-launchatloginhelper	LookAway
 com.naarak.collections	iCollections		
 com.naarak.direqual	DirEqual	Library/Application Support/DirEqual	
 com.nabocorp.witsy	Witsy	Library/Application Support/Witsy|Library/Logs/Witsy	TP8BYQ64C4
-com.naiveapps.juxtacode	JuxtaCode	Library/Caches/SentryCrash/JuxtaCode	
+com.naiveapps.juxtacode,com.naiveapps.juxtacode.juxtacodehighlightservice,com.naiveapps.juxtacode.juxtacodelocalchangesservice	JuxtaCode	Library/Caches/SentryCrash/JuxtaCode	
 com.nakiwo.doukutsu	Doukutsu|Cave Story		
 com.nanshanbei.diffcode	DiffCode	Library/Application Support/DiffCode	GHCJ3L8B7T
 com.nao	nao	Library/Application Support/nao	
@@ -1989,7 +1991,7 @@ com.neilsardesai.pictogram	Pictogram
 com.nektony.app-cleaner-pro,com.nektony.app-cleaner-siii,com.nektony.startupdiskfull	App Cleaner 10		
 com.nektony.disk-expert-sii	Disk Expert 6	Library/Application Support/Disk-Expert-SII*	
 com.nektony.duplicate-file-finder-sii	Duplicate File Finder 9		
-com.nektony.funter-siii	Funter 7		
+com.nektony.funter-siii,com.nektony.funter-siii.findersyncext	Funter 7		
 com.nektony.maccleaner-pro-sii	Nektony MacCleaner Pro		
 com.nektony.memory-cleaner-sii,com.nektony.memory-cleaner-siii	Memory Cleaner 5	Library/Application Support/Memory Cleaner	
 com.nektony.vsdviewers	VSD Viewer	Library/Application Support/VSD Viewer	
@@ -2040,9 +2042,9 @@ com.nonpolynomial.intifacecentral	Intiface Central
 com.nonstrict.bezel-direct,com.nonstrict.bezelappletvhelper,com.nonstrict.bezeldalservice	Bezel		
 com.noodlewerk.pusher	Pusher	Library/Pusher	
 com.nordicsemi.nrfconnect	nRF Connect for Desktop	.nrfconnect-apps|Library/Application Support/nrfconnect|Library/Caches/nrfconnect-updater	P3R8YQEV4L
-com.nordlocker.macos,group.com.nordlocker.macos.firebase	NordLocker		
+com.nordlocker.macos,com.nordlocker.macos.launcher,group.com.nordlocker.macos.firebase	NordLocker		
 com.nordsec.nordpass	NordPass	Library/Application Support/NordPass|Library/Caches/nordpass-updater	
-com.nordvpn.macos,com.nordvpn.nordvpn,group.com.nordvpn.macos.firebase	NordVPN	Library/Logs/NordVPN	
+com.nordvpn.macos,com.nordvpn.macos.nordvpnlauncher,com.nordvpn.nordvpn,group.com.nordvpn.macos.firebase	NordVPN	Library/Logs/NordVPN	
 com.northernsw.nswcachecleaner	Golden Gate Cache Cleaner	Library/Preferences/Golden Gate Cache Cleaner Preferences|Library/Preferences/Sonoma Cache Cleaner Preferences|Library/Preferences/Tahoe Cache Cleaner Preferences|Library/Preferences/Ventura Cache Cleaner Preferences	
 com.northpolesec.santa	Santa	Library/Group Containers/group.ZMCG7MLDV9.com.northpolesec.santa|Library/Group Containers/ZMCG7MLDV9.com.northpolesec.santa.netd	ZMCG7MLDV9
 com.nosqlbooster.mongodb	NoSQLBooster for MongoDB	Library/Application Support/NoSQLBooster for MongoDB	
@@ -2094,17 +2096,17 @@ com.oculus.odh	Meta VR Developer Hub	Library/Application Support/Meta Quest Deve
 com.officecommun.search	Search	Library/Application Support/Search	7BYKA895MC
 com.ohanaware.sleepaid-help,com.ohanaware.sleepaidrg2	Sleep Aid		
 com.okatbest.boop	Boop		RLZ8XBTX7G
-com.okta.mobile,group.okta.verify.shared	Okta Verify		
+com.okta.mobile,com.okta.mobile.auth-service-extension,group.okta.verify.shared	Okta Verify		
 com.oleafly.app	Oleafly		9RGK3KH92K
 com.oliverpeate.bluesnooze,com.oliverpeate.bluesnooze-launchatloginhelper	Bluesnooze	Library/Application Support/Bluesnooze	7X3FR535W8
 com.omnigroup.omnidisksweeper,com.omnigroup.omnisoftwareupdate.osucheckservice	OmniDiskSweeper		
 com.omnigroup.omnifocus,com.omnigroup.omnifocus4	OmniFocus	Library/Caches/Metadata/com.omnigroup.OmniFocus*	
 com.omnigroup.omnigraffle7	OmniGraffle	Library/Application Support/CloudDocs/session/containers/iCloud.com.omnigroup.OmniGraffle|Library/Application Support/CloudDocs/session/containers/iCloud.com.omnigroup.OmniGraffle.plist	
-com.omnigroup.omnioutliner6	OmniOutliner		
+com.omnigroup.omnioutliner6,com.omnigroup.omnioutliner6.thumbnails	OmniOutliner		
 com.omnigroup.omniplan4	OmniPlan		
 com.omnigroup.omnipresence	OmniPresence		
 com.omnissa.horizon.client.mac,com.omnissa.horizon.keyboard,com.omnissa.horizonapp	Omnissa Horizon Client	.omnissa|Library/Application Support/Omnissa Horizon Client|Library/Logs/Omnissa|Library/Logs/Omnissa Horizon Client	
-com.omz-software.vidl	ViDL	Library/Application Support/ViDL	
+com.omz-software.vidl,com.omz-software.vidl.vidl-safariextension	ViDL	Library/Application Support/ViDL	
 com.onaips.dmenu-macos	dmenu-mac		PKTAQE4A5U
 com.ondesoft-audiobook-converter	Ondesoft AudioBook Converter	Library/Application Support/Ondesoft AudioBook Converter	
 com.onecast.macos	OneCast	Library/Application Support/OneCast	
@@ -2116,7 +2118,7 @@ com.opalcamera.opal.v2,com.opalcamera.v2.opal	Opal Composer
 com.openai.atlas	ChatGPT Atlas	Library/Application Support/OpenAI/ChatGPT Atlas	
 com.openai.chat	ChatGPT Classic	Library/Application Support/ChatGPT|Library/Caches/ChatGPTHelper|Library/Preferences/ChatGPTHelper.plist	
 com.openai.codex	Codex	Library/Application Support/Codex|Library/Logs/com.openai.codex	
-com.openai.sky.cuaservice	ChatGPT	Library/Application Support/Codex|Library/Application Support/OpenAI/Codex|Library/Caches/Codex|Library/Logs/com.openai.codex	
+com.openai.sky.cuaservice,com.openai.sky.cuaservice.cli	ChatGPT	Library/Application Support/Codex|Library/Application Support/OpenAI/Codex|Library/Caches/Codex|Library/Logs/com.openai.codex	
 com.openclip.openclip	OpenClip	.openclip|Library/Logs/OpenClip	C24QP73SQM
 com.opencodex.desktop	OpenCodex	.opencodex|.opencodex-desktop	U9ATA49N28
 com.openframe.console	OpenFrame Console	Library/Logs/com.openframe.console	F7LDSU8JPJ
@@ -2124,7 +2126,8 @@ com.openhuman.app	OpenHuman	.openhuman	V76768QVFE
 com.openmedia.4kimagecompressor	4K Image Compressor	Library/Application Support/4kdownload.com/4K Image Compressor|Library/Preferences/com.4kdownload.4K Image Compressor.plist	
 com.openmedia.4kslideshowmaker	4K Slideshow Maker	Library/Application Support/4kdownload.com|Library/Preferences/com.4kdownload.4K Slideshow Maker.plist	
 com.openmedia.4ktokkit	4K Tokkit	Library/Application Support/4kdownload.com/4K Tokkit|Library/Preferences/com.4kdownload.4K Tokkit.plist	
-com.openmindt.berrycast	Berrycast	Library/Application Support/berrycast-desktop|Library/Logs/Berrycast|Library/Logs/berrycast-desktop	
+com.openmedia.4kvideodownloaderplus	4K Video Downloader+	Library/Application Support/4kdownload.com/4K Video Downloader+|Library/Preferences/com.4kdownload.4K Video Downloader+.plist	
+com.openmindt.berrycast,com.openmindt.berrycast.helper,com.openmindt.berrycast.helper.gpu,com.openmindt.berrycast.helper.plugin,com.openmindt.berrycast.helper.renderer	Berrycast	Library/Application Support/berrycast-desktop|Library/Logs/Berrycast|Library/Logs/berrycast-desktop	
 com.opensoundmeter.opensoundmeter	OpenSoundMeter	.config/opensoundmeter|Library/Caches/OpenSoundMeter	2UDPYZD274
 com.openwebui.desktop	Open WebUI	Library/Application Support/open-webui|Library/Caches/open-webui-updater	5943X3W722
 com.openworker.desktop	OpenWorker		4D4TN54F7T
@@ -2135,7 +2138,7 @@ com.operasoftware.installer.operagx,com.operasoftware.operagx	Opera GX
 com.operasoftware.installer.operanext,com.operasoftware.operanext	Opera Beta		
 com.oracle.mysqlworkbench,com.oracle.workbench.mysqlworkbench	MySQL Workbench	Library/Application Support/MySQL Workbench|Library/Application Support/MySQL/Workbench	
 com.orama-interactive.pixelorama,com.orama_interactive.pixelorama	Pixelorama		
-com.orcaslicer.orcaslicer,com.softfever3d.orca-slicer,com.softfever3d.orcaslicer	OrcaSlicer	Library/Application Support/OrcaSlicer	XQK7C38HH5
+com.orcaslicer.orcaslicer	OrcaSlicer	Library/Application Support/OrcaSlicer	XQK7C38HH5
 com.orpheus.prowritingaid.mac	ProWritingAid	Library/Application Support/ProWritingAid|Library/Application Support/ProWritingAid Desktop	
 com.osbytes.ffworks	ff·Works	Library/Application Support/ffWorks	
 com.oskarkwasniewski.minisim	MiniSim		Z3M9P6G4WY
@@ -2147,7 +2150,7 @@ com.overlayed.dev	Overlayed		H4E76U4AJW
 com.overmacs.photosweeperpaddle	PhotoSweeper X		
 com.overwolf.curseforge	CurseForge	Library/Application Support/Caches/curseforge-updater|Library/Application Support/CurseForge|Library/Logs/CurseForge	
 com.ovice.desktop.prod	ovice	Library/Application Support/ovice	
-com.owncloud.desktopclient	ownCloud	Library/Application Support/ownCloud|Library/Preferences/ownCloud	
+com.owncloud.desktopclient,com.owncloud.desktopclient.findersyncext	ownCloud	Library/Application Support/ownCloud|Library/Preferences/ownCloud	
 com.oxideterm.app	OxideTerm	Library/Logs/com.oxideterm.app	5P54UZU9Q3
 com.oxygen.odriveapp,com.oxygencloud.odrive	odrive	.odrive	
 com.oxygenxml	oXygen XML Editor		
@@ -2167,7 +2170,7 @@ com.pancake.therm	Therm	Library/Application Support/Therm
 com.pandora.desktop	Pandora	Library/Application Support/Pandora|Library/Logs/Pandora	
 com.panic.candybar3	CandyBar	Library/Application Support/CandyBar|Library/Caches/Cleanup At Startup/CandyBar	
 com.panic.mirror	Mirror	Library/Preferences/Mirror Preferences	
-com.panic.nova	Nova		
+com.panic.nova,com.panic.nova.novaquicklookpreview,com.panic.nova.novaquicklookthumbnail	Nova		
 com.panic.transmit	Transmit	Library/Application Support/Transmit|Library/Caches/com.plausiblelabs.crashreporter.data/com.panic.Transmit|Library/Caches/Transmit	
 com.panwriter.app	PanWriter	Library/Application Support/PanWriter	
 com.paperpile.paperpile	Paperpile	Library/Application Support/Paperpile|Library/Caches/Paperpile	
@@ -2176,12 +2179,12 @@ com.paragon-software.camptunex	Paragon CampTune
 com.paragon-software.extfs	extFS for Mac by Paragon Software		
 com.paragon-software.ntfs	Microsoft NTFS for Mac by Paragon Software		
 com.parallel-code.app	Parallel Code	Library/Application Support/parallel-code|Library/Caches/parallel-code-updater|Library/Logs/parallel-code	363FAFK383
-com.parallels.desktop,com.parallels.parallels,com.parallels.pdinfo	Parallels Desktop	.parallels_settings|Library/Caches/Parallels Software/Parallels Desktop|Library/Logs/parallels.log|Library/Parallels/Applications Menus|Library/Parallels/Downloads|Library/Parallels/Parallels Desktop|Library/Preferences/com.parallels.Parallels Desktop Events.plist|Library/Preferences/com.parallels.Parallels Desktop Statistics.plist|Library/Preferences/com.parallels.Parallels Desktop.plist|Library/Preferences/Parallels	
+com.parallels.desktop,com.parallels.desktop.console,com.parallels.parallels,com.parallels.pdinfo	Parallels Desktop	.parallels_settings|Library/Caches/Parallels Software/Parallels Desktop|Library/Logs/parallels.log|Library/Parallels/Applications Menus|Library/Parallels/Downloads|Library/Parallels/Parallels Desktop|Library/Preferences/com.parallels.Parallels Desktop Events.plist|Library/Preferences/com.parallels.Parallels Desktop Statistics.plist|Library/Preferences/com.parallels.Parallels Desktop.plist|Library/Preferences/Parallels	
 com.parallels.toolbox	Parallels Toolbox	Library/Logs/ParallelsToolbox|Library/Logs/prl.toolbox.ceplog.log|Library/Logs/prl.toolbox.ceplog.xml	
 com.parsehub.client	ParseHub	Library/Application Support/ParseHub	
 com.pascal.freeruler	Free Ruler		X88CY268NZ
 com.pascalgiguere.json-viewer,dev.pascalgiguere.jsonviewer	JSON Viewer		
-com.pauldavis.crest,com.zack40x.crest.safari	Crest	Library/Application Support/Crest|Library/Caches/Crest	3U2R97HLXF
+com.pauldavis.crest	Crest	Library/Application Support/Crest|Library/Caches/Crest	3U2R97HLXF
 com.paulpacifico.shutterencoder	Shutter Encoder		
 com.paulthetall.portingkit	Porting Kit	Library/Application Support/portingkit|Library/Caches/portingkit-updater|Library/Logs/portingkit	45WEPZ3433
 com.pbe.qownnotes	QOwnNotes		
@@ -2195,14 +2198,14 @@ com.peterborgapps.lingonpro10	Lingon Pro
 com.peterborgapps.smultron14	Smultron		
 com.pfn.plamo-translation	PLaMo翻訳	Library/Application Support/PLaMo翻訳|Library/Logs/PLaMo翻訳	
 com.phamhungtien.phtv	PHTV	Library/Application Support/PHTV|Library/Logs/PHTV	95AKA2N383
-com.philandro.anydesk	AnyDesk	.anydesk	
+com.philandro.anydesk,com.philandro.anydesk.frontend,com.philandro.anydesk.helper,com.philandro.anydesk.service	AnyDesk	.anydesk	
 com.piatekjimenez.xrg	XRG		
 com.pickle.desktop	Pickle		
 com.picotech.picoscope7	PicoScope	.local/share/Pico Technology	
 com.picsart.apps.aiplayground	AI Playground	Library/Application Support/AI Playground	
 com.pieces.os	Pieces OS	Library/com.pieces.os	
 com.pieces.x	Pieces	Library/com.pieces.pfd	
-com.pigigaldi.pock	Pock	Library/Application Support/Pock	
+com.pigigaldi.pock,com.pigigaldi.pock.qlpockwidget	Pock	Library/Application Support/Pock	
 com.pikcloud.pikpak.mac,com.pikcloud.pikplayer.mac	PikPak	Library/Application Support/PikPak|Library/Logs/PikPak	
 com.pilotmoon.dropshelf	Dropshelf		
 com.pilotmoon.dwellclick	DwellClick		
@@ -2210,7 +2213,7 @@ com.pilotmoon.popclip	PopClip	Library/Application Support/PopClip|Library/Caches
 com.pilotmoon.scroll-reverser	Scroll Reverser		
 com.pineapple.spencer	Spencer	Library/Application Support/Spencer	
 com.pinegrow.pg,com.pinegrow.pinegrow	Pinegrow	Library/Application Support/.pinegrow-data-locks|Library/Application Support/Pinegrow|Library/Caches/Pinegrow	TUDW5VX558
-com.pingidentity.pingid	PingID	Library/Logs/PingID	
+com.pingidentity.pingid,com.pingidentity.pingid.pcclient	PingID	Library/Logs/PingID	
 com.pingman.pingplotter.mac	PingPlotter	Library/Application Support/PingPlotter|Library/Logs/PingPlotter	
 com.piphero.app	PiPHero	Library/Application Support/piphero|Library/Caches/piphero-updater|Library/Logs/piphero	36K946H7U5
 com.piriform.ccleaner	Piriform CCleaner	Library/Application Support/CCleaner	
@@ -2222,7 +2225,8 @@ com.playstation.remoteplay	PS Remote Play	Library/Application Support/Sony Corpo
 com.plexapp.plexmediaserver	Plex Media Server	Library/Application Support/Plex Media Server|Library/Caches/PlexMediaServer|Library/Logs/Plex Media Server	
 com.plotly.orca	orca	Library/Application Support/orca	
 com.plug.plug2	Plug		
-com.plugdata.plugdata,com.plugdata.plugdatastandalone	plugdata|PlugData	Library/Caches/PlugData|Library/PlugData	7SV7JPRR2L
+com.plugdata.plugdata	plugdata|PlugData	Library/Caches/PlugData|Library/PlugData	7SV7JPRR2L
+com.plugdata.plugdatastandalone	PlugData	Library/Caches/PlugData|Library/PlugData	
 com.pocketbard.pocketbard	Pocket Bard		
 com.pocketsoap.osx.soqlxplorer	SoqlXplorer		
 com.pointum.hazeover	HazeOver		
@@ -2243,7 +2247,7 @@ com.pozdeev.invisorfree	Invisor Lite
 com.prabusoftware.serverbuddy	ServerBuddy		
 com.praetersoftware.physics101se	Physics 101	Library/Application Support/Physics 101	
 com.prakashjoshipax.voiceink	VoiceInk	Library/Application Support/VoiceInk	V6J6A3VWY2
-com.pratikkumar.airserver-mac	AirServer		
+com.pratikkumar.airserver-mac,com.pratikkumar.airserver-mac.airserver	AirServer		
 com.prect.navicatdatamodeleressentials3	Navicat Data Modeler Essentials		
 com.prect.navicatpremium15	Navicat Premium	Library/Application Support/PremiumSoft CyberTech/Navicat CC/Navicat Premium	
 com.prezi.pitch.desktop	Prezi Next	Library/Logs/Prezi Next|Library/Logs/Prezi Next_debug.log	
@@ -2262,7 +2266,7 @@ com.prolific.cdc.plcdcfsdriver,com.prolific.plvcdriver	Prolific USB to Serial Ca
 com.prosofteng.datarescue	Data Rescue	Library/Application Support/Data Rescue|Library/Preferences/com.prosofteng.Data Rescue.plist	
 com.prosoftnet.idrive,com.prosoftnet.idrivedaemon,com.prosoftnet.idrivemonitor,idrive.finderpluginapp	iDrive	Library/Application Support/IDriveforMac	
 com.protonmail.bridge	Proton Mail Bridge	Library/Application Support/protonmail|Library/Caches/Proton AG/Proton Mail Bridge|Library/Caches/protonmail	2SB5Z68H26
-com.proxyman	Proxyman	.proxyman*|Library/Application Support/Proxyman|Library/Caches/com.plausiblelabs.crashreporter.data/com.proxyman.NSProxy|Library/Caches/Proxyman	
+com.proxyman,com.proxyman.nsproxy	Proxyman	.proxyman*|Library/Application Support/Proxyman|Library/Caches/com.plausiblelabs.crashreporter.data/com.proxyman.NSProxy|Library/Caches/Proxyman	
 com.proxyman.proxymanguard	Tiny Shield		
 com.proxyman.tcpviewer	TCP Viewer	Library/Application Support/TCPViewer	
 com.pruneo.app	Pruneo	.local/bin/pruneo|Library/Application Support/Pruneo	
@@ -2272,7 +2276,7 @@ com.psi-plus	Psi+	Library/Application Support/Psi+|Library/Caches/Psi+
 com.pubblog.mailsteward	MailSteward		
 com.puremac.app	PureMac		H3WXHVTP97
 com.purevpn.app.mac,group.com.purevpn.app.mac.firebase	PureVPN		
-com.purplecover.anylist.mac	AnyList	Library/Logs/AnyList	
+com.purplecover.anylist.mac,com.purplecover.anylist.mac.recipe-import	AnyList	Library/Logs/AnyList	
 com.pvncher.repoprompt	Repo Prompt	Library/Application Support/RepoPrompt	
 com.pyrolyse.fluor	Fluor		Q2E884V952
 com.qarea.duefocus	DueFocus	Library/Application Support/DueFocus|Library/Logs/DueFocus	
@@ -2280,7 +2284,7 @@ com.qdirstat.qdirstat,com.yourcompany.qdirstat	QDirStat		XKURB6WHH2
 com.qiditech.qidi-studio	QIDIStudio	Library/Application Support/QIDIStudio	5J4Z7YXY79
 com.qiuyuzhou.shadowsocksx-ng	ShadowsocksX-NG-R8	.ShadowsocksX-NG|Library/Application Support/ShadowsocksX-NG	
 com.qiuyuzhou.shadowsocksx-ng2	ShadowsocksX-NG2	Library/Application Support/ShadowsocksX-NG*	S878RH3PA8
-com.qnap.qsync	Qnap Qsync		
+com.qnap.qsync,com.qnap.qsync.findersync	Qnap Qsync		
 com.qnap.qudedupextool	Qnap QuDedup Extract Tool	Library/Application Support/QNAP/QuDedup Extract Tool|Library/Preferences/QNAP/QuDedup Extract Tool.plist	
 com.qobuz.desktop,com.qobuz.qobuzdesktop	Qobuz	Library/Application Support/Qobuz|Library/Application Support/QobuzDesktop|Library/Caches/com.plausiblelabs.crashreporter.data/com.qobuz.QobuzDesktop|Library/Logs/QobuzDesktop	
 com.qoder.app	Qoder	.qoder	
@@ -2289,7 +2293,7 @@ com.qotoqot.qbserve,com.qotoqot.qbservelogin	Qbserve	Library/Application Support
 com.qtproject.qtcreator,org.qt-project.qtcreator	Qt Creator		
 com.quark.clouddrive.desktop	Quark Cloud Drive	Library/Application Support/QuarkCloudDrive|Library/Caches/QuarkCloudDriveInstaller|Library/Logs/QuarkCloudDrive	
 com.quicken.quicken	Quicken	Library/Application Support/Quicken	
-com.quip.desktop	Quip		
+com.quip.desktop,com.quip.desktop.quick-look-preview	Quip		
 com.quitallapp.quitall-paddle	QuitAll	Library/Application Support/Quit All|Library/Application Support/QuitAll|Library/Caches/com.plausiblelabs.crashreporter.data/com.quitallapp.quitall-paddle	
 com.quora.poe.electron	Poe	Library/Application Support/Poe|Library/Application Support/poe-electron|Library/Logs/Poe	
 com.qvacua.vimr	VimR		H96Q2NKTQH
@@ -2297,7 +2301,7 @@ com.radiosilenceapp.client	Radio Silence	Library/Application Support/Radio Silen
 com.ragingmenace.menumeters,com.yujitach.menumeters	MenuMeters	Library/PreferencePanes/MenuMeters.prefPane	95AQ7YKR5A
 com.raise3d.ideamaker	ideaMaker	Library/Application Support/ideaMaker	
 com.rampatra.presentify	Presentify	Library/Preferences/presentify-user-defaults-suite.plist	
-com.ranchero.netnewswire-evergreen	NetNewsWire	Library/Application Support/NetNewsWire|Library/Group Containers/group.com.ranchero.NetNewsWire-Evergreen	M8L2WTLA8W
+com.ranchero.netnewswire-evergreen,com.ranchero.netnewswire-evergreen.subscribe-to-feed	NetNewsWire	Library/Application Support/NetNewsWire|Library/Group Containers/group.com.ranchero.NetNewsWire-Evergreen	M8L2WTLA8W
 com.raphaelamorim.canario	Canario	Library/Application Support/canario	V3V92VA6SS
 com.raphaelamorim.rio	rio	Library/Caches/rio	V3V92VA6SS
 com.raphaelhanneken.iconizer	Iconizer		
@@ -2365,7 +2369,7 @@ com.rlxone.equinox	Equinox		ANWX99972B
 com.roam-research.desktop-app	Roam Research	Library/Application Support/Roam Research	
 com.robbietilton.compositor,com.wonderassembly.compositor	Compositor	Library/Application Support/Compositor	3E4X3B9Z9T
 com.robinebers.openusage	OpenUsage	Library/Application Support/OpenUsage|Library/Caches/com.plausiblelabs.crashreporter.data/com.robinebers.openusage|Library/Logs/OpenUsage	QC3D3H67V9
-com.roblox.roblox,com.roblox.robloxplayer,com.roblox.robloxplayerchannel	RobloxPlayer|Roblox	Library/Logs/Roblox|Library/Roblox	
+com.roblox.roblox,com.roblox.robloxplayer,com.roblox.robloxplayer.menubar,com.roblox.robloxplayerchannel	RobloxPlayer|Roblox	Library/Logs/Roblox|Library/Roblox	
 com.roblox.robloxstudio,com.roblox.robloxstudiochannel	RobloxStudio		
 com.rode.rodecentral	Rode Central		
 com.rode.rodeconnect	Rode Connect		
@@ -2405,7 +2409,7 @@ com.rwilinski.dynobase,com.todesktop.220811zswf4aj4x	Dynobase	Library/Applicatio
 com.ryanchallinor.bespokesynth	BespokeSynth		J5RJ562GN5
 com.ryanthomson.nightfall,net.ryanthomson.nightfall,net.ryanthomson.nightfalllauncher	Nightfall		48NA7APC3F
 com.s1dashu.quietmd	Quiet	Library/Application Support/quiet-md|Library/Caches/quiet-md|Library/Logs/quiet.md	9UXM7M6CX5
-com.safeincloud.safe-in-cloud.osx	SafeInCloud Password Manager		
+com.safeincloud.safe-in-cloud.osx,com.safeincloud.safe-in-cloud.osx.safari-extension	SafeInCloud Password Manager		
 com.saleae.saleae	Saleae Logic	Library/Application Support/Logic|Library/Logs/Logic2	
 com.samschott.maestral	Maestral	Library/Application Support/maestral|Library/Logs/maestral	G34LNR8C4Y
 com.samsung.magician	Samsung Magician Software	Library/Application Support/Samsung Magician|Library/Application Support/Samsung/Samsung Magician	
@@ -2422,10 +2426,10 @@ com.scenegroup.cavalry	Cavalry	Library/Application Support/Cavalry|Library/Prefe
 com.schlaubi.locationsimulator,de.davidklopp.locationsimulator	LocationSimulator	Library/Application Support/LocationSimulator|Library/Group Containers/com.apple.CoreSimulator	YJ8XYES89R
 com.schoolcraft.worksheetcrafter.wscquicklook,com.schoolcraft.worksheetcrafter.wscthumbnail	WorksheetCrafter	Library/Application Support/WorksheetCrafter|Library/Preferences/com.schoolcraft.Worksheet Crafter.plist	
 com.scitools.license,com.scitools.understand	Understand	Library/Application Support/SciTools	
-com.scootersoftware.beyondcompare	Beyond Compare	Library/Application Support/Beyond Compare*	
+com.scootersoftware.beyondcompare,com.scootersoftware.beyondcompare.bcfinder	Beyond Compare	Library/Application Support/Beyond Compare*	
 com.screenkite.mac,group.com.screenkite.mac.firebase	ScreenKite	Library/Application Support/ScreenKite|Library/Caches/com.crashlytics.data/com.screenkite.mac|Library/Logs/ScreenKite	
 com.sdegutis.appgrid	AppGrid		
-com.seafile.seadrive	Seadrive	.seadrive	
+com.seafile.seadrive,com.seafile.seadrive.fprovider	Seadrive	.seadrive	
 com.seafile.seafile-client	Seafile Client		
 com.secondlife.indra.viewer	Second Life Viewer	Library/Application Support/SecondLife|Library/Caches/SecondLife	
 com.seewillow.willowmac	Willow Voice	Library/Caches/SentryCrash/Willow Voice	B9LTMN6KAW
@@ -2444,28 +2448,28 @@ com.seriflabs.affinityphoto	Affinity Photo	Library/Application Support/Affinity 
 com.seriflabs.affinityphoto2	Affinity Photo 2	Library/Application Support/Affinity Photo 2	
 com.seriflabs.affinitypublisher	Affinity Publisher	Library/Application Support/Affinity Publisher	
 com.seriflabs.affinitypublisher2	Affinity Publisher 2	Library/Application Support/Affinity Publisher 2	
-com.sessionwatcher.app	SessionWatcher	Library/Application Support/SessionWatcher	
-com.setapp.desktopclient	Setapp	Library/Application Support/Setapp*|Library/Logs/Setapp	
+com.sessionwatcher.app,com.sessionwatcher.app.widgets,com.sessionwatcher.app.writer	SessionWatcher	Library/Application Support/SessionWatcher	
+com.setapp.desktopclient,com.setapp.desktopclient.setappagent,com.setapp.desktopclient.setappagent.findersyncext	Setapp	Library/Application Support/Setapp*|Library/Logs/Setapp	
 com.seventhstring.transcribe	Transcribe!	Library/Preferences/Transcribe!9 Preferences	
 com.shade.shade,com.shade.sync	Shade	.shade|Library/Application Support/Shade|Library/Logs/Shade|Library/Logs/ShadeFS XPC Service	
 com.shadowfax.niftyman	Niftyman	Library/Application Support/Niftyman	
 com.shapr3d.shapr	Shapr3D		
-com.sharefile.desktop.widget	ShareFile	.sharefile.swp|Library/Application Support/ShareFileRecovery|Library/Logs/com.sharefile.desktop.widget	
+com.sharefile.desktop.widget,com.sharefile.desktop.widget.citrixfileprovider	ShareFile	.sharefile.swp|Library/Application Support/ShareFileRecovery|Library/Logs/com.sharefile.desktop.widget	
 com.shatteredpixel.shatteredpixeldungeon.apple	Shattered Pixel Dungeon	Library/Application Support/Shattered Pixel Dungeon	4VQU88TJ6P
 com.shedworx.smartconverter	Smart Converter Pro 3		
 com.sheepsystems.bookmacster	BookMacster	Library/Application Support/BookMacster	
 com.shellrs.shellrs	ShellRS	Library/Application Support/shellrs|Library/Caches/shellrs	J57N366627
 com.shimo.desktop.main	石墨文档		
 com.shinywhitebox.ishowu-instant	iShowU Instant	Library/Application Support/iShowU Instant|Library/Application Support/iShowU Studio	
-com.shirtpocket.superduper4	SuperDuper!	Library/Application Support/SuperDuper!	
+com.shirtpocket.superduper4,com.shirtpocket.superduper4.menu,com.shirtpocket.superduper4.shared	SuperDuper!	Library/Application Support/SuperDuper!	
 com.shortcutlabs.flicmac	Flic		
 com.shortcutor.shortcutor	Shortcutor	Library/Application Support/Shortcutor|Library/Logs/Shortcutor	
 com.shure.motiv.desktop	ShurePlus MOTIV	Library/Application Support/ShurePlus MOTIV|Library/Logs/ShurePlus MOTIV	
 com.sibersystems.goodsyncmac2000	GoodSync	.goodsync|Library/Application Support/GoodSync	
-com.sibersystems.roboform,com.sibersystems.roboformmac	RoboForm	Library/Application Support/RoboForm|Library/Caches/com.crashlytics.data/com.SiberSystems.RoboForm|Library/Caches/com.crashlytics.data/com.SiberSystems.RoboForm.RoboFormService|Library/Caches/io.fabric.sdk.mac.data/com.SiberSystems.RoboForm|Library/Caches/io.fabric.sdk.mac.data/com.SiberSystems.RoboForm.RoboFormService	
+com.sibersystems.roboform,com.sibersystems.roboform.safari-companion,com.sibersystems.roboformmac,com.sibersystems.roboformmac.rfcredentialprovider,com.sibersystems.roboformmac.safariappextension	RoboForm	Library/Application Support/RoboForm|Library/Caches/com.crashlytics.data/com.SiberSystems.RoboForm|Library/Caches/com.crashlytics.data/com.SiberSystems.RoboForm.RoboFormService|Library/Caches/io.fabric.sdk.mac.data/com.SiberSystems.RoboForm|Library/Caches/io.fabric.sdk.mac.data/com.SiberSystems.RoboForm.RoboFormService	
 com.siden.sidex	SideX	.sidex	D983H3RN86
 com.sidequestvr.app	SideQuest	Library/Application Support/SideQuest|Library/Application Support/SideQuestDesktop|Library/Caches/sidequest-desktop-updater	SMM2U3ND73
-com.sids.displaybuddy,com.sids.displaybuddy-launchatloginhelper	DisplayBuddy		
+com.sids.displaybuddy,com.sids.displaybuddy-launchatloginhelper,com.sids.displaybuddy.displaybuddywidget	DisplayBuddy		
 com.sieren.widgettoggler	WidgetToggler		VEESE9857L
 com.sigil-ebook.sigil.app	Sigil	Library/Application Support/sigil-ebook	2SMCVQU3CJ
 com.sigmaos.sigmaos.macos	SigmaOS		
@@ -2475,11 +2479,11 @@ com.sina.stock.desktop	新浪财经APP
 com.sindresorhus.app-buddy	App Buddy	Library/Application Support/App Buddy	YG56YK5RN5
 com.sindresorhus.caprine	Caprine	Library/Application Support/Caprine|Library/Logs/Caprine	
 com.sipgate.desktop	sipgate	Library/Application Support/sipgate-desktop|Library/Caches/sipgate-desktop-updater|Library/Logs/sipgate-desktop	
-com.sketchup.layout.2027,com.sketchup.sketchup.2027,com.sketchup.stylebuilder.2027	SketchUp	Library/Application Support/SketchUp 2027|Library/Preferences/Trimble.SketchUp-Helper.(Renderer).plist	
+com.sketchup.layout.2027,com.sketchup.layout.2027.layoutthumbnailextension,com.sketchup.sketchup.2027,com.sketchup.sketchup.2027.sketchupthumbnailextension,com.sketchup.stylebuilder.2027	SketchUp	Library/Application Support/SketchUp 2027|Library/Preferences/Trimble.SketchUp-Helper.(Renderer).plist	
 com.skype.s4l	Skype	Library/Application Support/Microsoft/Skype for Desktop	
-com.skype.skype,com.skype.skypewifi	Skype	Library/Address Book Plug-Ins/SkypeABCaller.bundle|Library/Address Book Plug-Ins/SkypeABChatter.bundle|Library/Address Book Plug-Ins/SkypeABDialer.bundle|Library/Address Book Plug-Ins/SkypeABSMS.bundle|Library/Application Support/Microsoft/Skype for Desktop|Library/Application Support/Skype|Library/Application Support/Skype Helper|Library/Application Support/T/SkypeRT|Library/Caches/com.plausiblelabs.crashreporter.data/com.skype.skype	
+com.skype.skype,com.skype.skype.shareagent,com.skype.skypewifi	Skype	Library/Address Book Plug-Ins/SkypeABCaller.bundle|Library/Address Book Plug-Ins/SkypeABChatter.bundle|Library/Address Book Plug-Ins/SkypeABDialer.bundle|Library/Address Book Plug-Ins/SkypeABSMS.bundle|Library/Application Support/Microsoft/Skype for Desktop|Library/Application Support/Skype|Library/Application Support/Skype Helper|Library/Application Support/T/SkypeRT|Library/Caches/com.plausiblelabs.crashreporter.data/com.skype.skype	
 com.slab.slab	Slab	Library/Application Support/Slab|Library/Logs/Slab	Q67SW996Z5
-com.slashy.email	Slashy	Library/Application Support/slashyemail	
+com.slashy.email,com.slashy.email.calendar-widget	Slashy	Library/Application Support/slashyemail	
 com.slidepad.slidepad	Slidepad	Library/Application Support/Slidepad	
 com.slite.desktop	Slite	Library/Application Support/Slite	
 com.smallstep.agent.token	Smallstep Agent		
@@ -2497,7 +2501,8 @@ com.snoize.midimonitor,com.snoize.midimonitordriver,com.snoize.midispyframework	
 com.snoize.sysexlibrarian	SysEx Librarian		
 com.soda.music	汽水音乐	Library/Application Support/SodaMusic	
 com.soduto.soduto,com.soduto.sodutobrowser,com.soduto.sodutolauncher	Soduto		
-com.softissimo.reversocontext	Reverso		
+com.softfever3d.orca-slicer,com.softfever3d.orcaslicer	OrcaSlicer	Library/Application Support/OrcaSlicer	
+com.softissimo.reversocontext,com.softissimo.reversocontext.auto-launcher-reverso,com.softissimo.reversocontext.macosapp,com.softissimo.reversocontext.macosapp.helper,com.softissimo.reversocontext.reverso-quick-search	Reverso		
 com.softorino.beamer	Beamer	Library/Application Support/Beamer|Library/Logs/Beamer	
 com.softorino.foldercolorizer	Folder Colorizer	Library/Application Support/Folder Colorizer	
 com.softorino.ibettercharge	iBetterCharge		
@@ -2540,7 +2545,7 @@ com.splashtop.splashtop-streamer	Splashtop Streamer	Library/Application Support/
 com.splashtop.stb.macosx	Splashtop Business	Library/Application Support/Splashtop Business	
 com.splashtop.stp.macosx	Splashtop Personal	Library/Application Support/Splashtop Personal	
 com.splasm.audiobookbuilder2	Audiobook Builder		
-com.splice	Splice		
+com.splice,com.splice.splice	Splice		
 com.splode.pomotroid	Pomotroid	Library/Application Support/pomotroid	
 com.spotify.client,com.spotify.client-launcher	Spotify	Library/Application Support/Spotify|Library/Logs/Spotify	2FNC3A47ZF
 com.spreaker.freepodcasttranscription	Free Podcast Transcription		
@@ -2556,14 +2561,14 @@ com.squirrels.reflector-2	Reflector 2	Library/Application Support/Logs/Reflector
 com.sqwarq.detectx-swift	DetectX Swift	Library/Application Support/DetectX Swift	
 com.srylain.clonehero	Clone Hero	Library/Application Support/srylain Inc./Clone Hero|Library/Logs/srylain Inc./Clone Hero|Library/Logs/srylain Inc_	YJ4Z9SZ37Q
 com.ssop.clipside	CLIPS IDE		
-com.stairways.keyboardmaestro	Keyboard Maestro	Library/Application Support/Keyboard Maestro|Library/Logs/Keyboard Maestro	
+com.stairways.keyboardmaestro,com.stairways.keyboardmaestro.editor,com.stairways.keyboardmaestro.engine	Keyboard Maestro	Library/Application Support/Keyboard Maestro|Library/Logs/Keyboard Maestro	
 com.stashpad.app	Stashpad	Library/Application Support/Stashpad|Library/Caches/Stashpad|Library/Caches/stashpad-updater|Library/Logs/Stashpad	G9VUR94HUB
 com.staticz.soundcontrol	Sound Control		
 com.staticz.soundsiphon.playeragent,com.staticz.soundsiphon3	Sound Siphon	Library/Application Support/Sound Siphon	
 com.stclairsoft.apptamer	App Tamer	Library/Application Support/.com.stclairsoft.data	
 com.stclairsoft.go64	Go64		
 com.stclairsoft.historyhound	HistoryHound	Library/Application Support/HistoryHound	
-com.stclairsoft.jettison	Jettison	Library/Application Support/Jettison	
+com.stclairsoft.jettison,com.stclairsoft.jettison.appstore	Jettison	Library/Application Support/Jettison	
 com.steelseries.gg.client,com.steelseries.gg.uninstaller,com.steelseries.steelseries-gg	SteelSeries GG 108	Library/Application Support/steelseries-gg-client	
 com.steinberg-dorico6.dialoggeometry,com.steinberg.dorico,com.steinberg.dorico6,com.steinberg.vst3.doricobeep,net.steinberg.dorico_extractaudio	Dorico	Library/Application Support/CloudDocs/session/containers/iCloud.com.steinberg.iosdorico*|Library/Application Support/Steinberg/Dorico 6|Library/Caches/Dorico 6|Library/Caches/Steinberg/Dorico|Library/Preferences/Dorico 6 AudioEngine	
 com.steinberg.halionlibrarymanager	Steinberg Library Manager	Library/Preferences/Steinberg Library Manager	
@@ -2576,7 +2581,7 @@ com.steipete.vibemeter	VibeMeter
 com.stengo.deskpad	DeskPad		TYPC962S4N
 com.stepcap.vrampro	VRAMPro	Library/Application Support/VRAMPro	
 com.stick.app.jiggler	Jiggler		
-com.stonerl.thaw	Thaw	Library/Application Support/Thaw|Library/Group Containers/A7CKWF99ML.com.stonerl.Thaw|Library/Logs/Thaw	456BPWQ6U5
+com.stonerl.thaw,com.stonerl.thaw.menubaritemservice	Thaw	Library/Application Support/Thaw|Library/Group Containers/A7CKWF99ML.com.stonerl.Thaw|Library/Logs/Thaw	456BPWQ6U5
 com.stoplight.studio	Stoplight Studio	Library/Application Support/Stoplight Studio|Library/Caches/stoplight-studio-updater|Library/Logs/Stoplight Studio	892VTWTHWB
 com.streamlabs.slobs	Streamlabs Desktop	Library/Application Support/slobs-client|Library/Application Support/slobs-plugins	
 com.streetwriters.notesnook,org.streetwriters.notesnook	Notesnook	Library/Application Support/Notesnook|Library/Caches/@notesnookdesktop-updater|Library/Logs/Notesnook	53CWBG3QUC
@@ -2592,7 +2597,7 @@ com.sunsama.native-app	Sunsama	Library/Application Support/Sunsama|Library/Logs/
 com.supasidebar	supasidebar	Library/Application Support/supasidebar	ZH7HN3N93K
 com.supaterm.desktop	Supaterm	.supaterm|Library/Application Support/supaterm-backend-recovery|Library/Application Support/supaterm-v2|Library/Caches/supaterm-updater|Library/Group Containers/group.com.supaterm.desktop.credentials	9ZLSJ2GN2B
 com.super-productivity.app	Super Productivity	Library/Application Support/superProductivity|Library/Caches/superproductivity-updater|Library/Logs/superProductivity	363FAFK383
-com.superace.updf.installer,com.superace.updf.mac	UPDF	Library/Caches/UPDF|Library/Caches/UPDF Installer	
+com.superace.updf.installer,com.superace.updf.mac,com.superace.updf.mac.file	UPDF	Library/Caches/UPDF|Library/Caches/UPDF Installer	
 com.superduper.superwhisper	superwhisper	Library/Application Support/superwhisper	
 com.superhighfives.pika,com.superhighfives.pika-launchatloginhelper	Pika	Library/Application Support/Pika	TGHU37N6EX
 com.superhuman.codaapp.desktop	Superhuman Docs	Library/Application Support/Superhuman Docs|Library/Logs/Superhuman Docs	
@@ -2602,7 +2607,7 @@ com.superlogical.rex	Rex	.config/rex|Library/Application Support/rex
 com.superset.desktop	Paradev	Library/Application Support/Paradev|Library/Application Support/Superset|Library/Caches/@supersetdesktop-updater|Library/Logs/Paradev|Library/Logs/Superset	2HVBK29S3C
 com.superultra.homerow	Homerow		
 com.suprhackersteve.crescendo	Crescendo	Library/Group Containers/AD94776VX5.com.suprhackersteve.crescendo.CrescendoExtension	AD94776VX5
-com.surfshark.vpnclient.macos	Surfshark		
+com.surfshark.vpnclient.macos,com.surfshark.vpnclient.macos.direct	Surfshark		
 com.surteesstudios.bartender	Bartender 7	Library/Application Support/Bartender 7	
 com.suwayomi.tachidesksorayomi	Sorayomi		
 com.svp-team.svp4,com.svp-team.svpmanager	SVP 4 Mac	Library/Application Support/SVP4	
@@ -2629,7 +2634,7 @@ com.sync.desktop	Sync
 com.syncplay.interface,com.syncplay.mainwindow,com.syncplay.moresettings,com.syncplay.playerlist,pl.syncplay.syncplay	Syncplay	.syncplay	
 com.syncwithtech.radar	Radar	Library/Application Support/Caches/radar-updater|Library/Application Support/Radar|Library/Logs/Radar	
 com.syniumsoftware.cleanapp,com.syniumsoftware.cleanappdaemon,com.syniumsoftware.stats_config	CleanApp	Library/Application Support/CleanApp|Library/PreferencePanes/CleanApp Logging Service.prefPane	
-com.synology.cloudstation,com.synology.cloudstationui,com.synology.synologydrive	Synology Drive	Library/Application Support/FileProvider/com.synology.CloudStationUI.FileProvider|Library/Application Support/SynologyDrive	
+com.synology.cloudstation,com.synology.cloudstationui,com.synology.synologydrive,com.synology.synologydrive.finderhelper	Synology Drive	Library/Application Support/FileProvider/com.synology.CloudStationUI.FileProvider|Library/Application Support/SynologyDrive	
 com.synology.dsassistant	SynologyAssistant		
 com.synology.hyperbackupexplorer	HyperBackupExplorer		
 com.synology.photos	Synology Image Assistant	Library/Application Support/Synology Image Assistant|Library/Logs/Synology Image Assistant	
@@ -2643,7 +2648,7 @@ com.t3tools.t3code	T3 Code (Beta)|T3 Code (Nightly)	Library/Application Support/
 com.tableau.registration,com.tableau.tableau-2026.3,com.tableausoftware.tableaudesktop	Tableau Desktop	Library/Tableau	
 com.tableau.tableau-prep-tableau-2026-3,com.tableausoftware.tableauprep	Tableau Prep	Library/Application Support/Tableau Prep Builder 2026.3.3|Library/Tableau	
 com.tableausoftware.tableaureader	Tableau Reader	Library/Tableau	
-com.tablecruncher	Tablecruncher		
+com.tablecruncher,com.tablecruncher.tablecruncher	Tablecruncher		
 com.tableplus.vmpal	VMPal	.vmpal|Library/Application Support/VMPal|Library/Application Support/VMPal Remote|Library/Caches/SentryCrash/VMPal|Library/Logs/VMPal	
 com.tablepro	TablePro	Library/Application Support/TablePro	D7HJ5TFYCU
 com.tagtraum.beatunes	beaTunes	Library/Application Support/beaTunes|Library/Caches/beaTunes|Library/Logs/beaTunes	
@@ -2658,7 +2663,7 @@ com.taperlabs.shadow	Shadow	Library/Application Support/Shadow/App Runtime|Libra
 com.tappytaps.geotagphotosdesktop	Geotag Photos Pro 2	Library/Application Support/Geotag Photos Pro 2|Library/Application Support/Geotag Photos Pro*|Library/Caches/geotag-updater|Library/Logs/Geotag Photos Pro 2|Library/Logs/Geotag Photos Pro*	RFNM3GYYTM
 com.tapzapp.tapforms-mac	Tap Forms Mac 5		
 com.taskade	Taskade	Library/Application Support/taskade	
-com.tastycocoabytes.cocoapacketanalyzer	CocoaPacketAnalyzer	Library/Application Support/CocoaPacketAnalyzer	
+com.tastycocoabytes.cocoapacketanalyzer,com.tastycocoabytes.cocoapacketanalyzer.cpaqlext,com.tastycocoabytes.cocoapacketanalyzer.cpaqlspotlightimporter	CocoaPacketAnalyzer	Library/Application Support/CocoaPacketAnalyzer	
 com.tastytrade.desktop	tastytrade	Library/Application Support/tastytrade	
 com.tauritavern.client	TauriTavern	Library/Caches/tauritavern|Library/Preferences/tauritavern.plist	Y82Q3U47CB
 com.tavotto.tavotto	Tavotto	Library/Logs/com.tavotto.tavotto	RC3QCYTVLK
@@ -2670,7 +2675,7 @@ com.teamrizu.outfox	OutFox	Library/Application Support/Project OutFox|Library/Ca
 com.teamspeak.6.client	TeamSpeak	Library/Preferences/TeamSpeak	
 com.teamspeak.teamspeak3	TeamSpeak 3 Client	Library/Application Support/TeamSpeak 3	
 com.teamviewer,com.teamviewer.teamviewer	TeamViewer	Library/Application Support/TeamViewer|Library/Caches/TeamViewer|Library/Logs/TeamViewer	H7UGFBUGV6
-com.teamviewer.blizz	TeamViewerMeeting		
+com.teamviewer.blizz,com.teamviewer.blizz.preferences,com.teamviewer.blizz.preferences.machine	TeamViewerMeeting		
 com.teamviewer.teamviewerhost	TeamViewer Host	Library/Application Support/TeamViewer Host|Library/Logs/TeamViewer	
 com.teamviewer.teamviewerqj	TeamViewerQJ|TeamViewer QuickJoin		
 com.teamviewer.teamviewerqs	TeamViewerQS|TeamViewer QuickSupport		
@@ -2698,7 +2703,7 @@ com.tencent.weworkmac,com.tencent.weworkmacdebug,com.tencent.weworkmacuidev	企�
 com.tencent.workbuddy.mac	WorkBuddy	.workbuddy|Library/Application Support/WorkBuddy	
 com.tencent.xinwechat	WeChat		
 com.tencent.yuanbao	元宝		
-com.tencent.yybmac	YYBMacApp	Library/com.tencent.yybmac|Library/Logs/com.tencent.yybmac	
+com.tencent.yybmac,com.tencent.yybmac.healthagent	YYBMacApp	Library/com.tencent.yybmac|Library/Logs/com.tencent.yybmac	
 com.tenorshare.tenorshareultdata	UltData	Library/Application Support/UltData|Library/Application Support/UltData(TSAI)	
 com.tentaclesync.tentacle-sync-studio	Tentacle Sync Studio		
 com.teradici.pcoipclient,com.teradici.swiftclient,com.teradici.usb-mediator	PCoIPClient	Library/Preferences/com.teradici.PCoIP Client Connection Info.plist|Library/Preferences/com.teradici.Teradici PCoIP Client.plist	
@@ -2728,7 +2733,7 @@ com.thomsonresearchsoft.endnote,com.thomsonreuters.endnotecustomizer	EndNote	Lib
 com.ti.et.elg.ticonnect.ticonnectapplication	TI Connect CE	Library/Logs/Texas Instruments/TI Connect CE	
 com.ti.et.smartview.tismartviewce84.app	TI SmartView CE Emulator Software for the TI-84 Plus Family	Library/Logs/Texas Instruments/TI-SmartView CE for the TI-84 Plus Family	
 com.ticktick.task.mac	TickTick	Library/Caches/TickTick	
-com.tidal	TIDAL	Library/Application Support/TIDAL|Library/Logs/TIDAL	
+com.tidal,com.tidal.desktop	TIDAL	Library/Application Support/TIDAL|Library/Logs/TIDAL	
 com.tidbits.setshot	SetShot	Library/Application Support/SetShot	6SCP2R96HY
 com.tiddlywiki	TiddlyDesktop	Library/Application Support/TiddlyDesktop|Library/Caches/TiddlyDesktop	
 com.tidgi	TidGi	Library/Application Support/TidGi	
@@ -2749,7 +2754,7 @@ com.titan.milkytracker	MilkyTracker
 com.titanium.calhash	CalHash	Library/Logs/CalHash.log	
 com.titanium.deeper	Deeper	Library/Logs/Deeper.log	
 com.titanium.maintenance	Maintenance		
-com.titanium.onyx	OnyX	Library/Logs/OnyX.log|Library/Preferences/OnyX.plist	
+com.titanium.onyx,com.titanium.onyx.update	OnyX	Library/Logs/OnyX.log|Library/Preferences/OnyX.plist	
 com.tldraw.desktop	tldraw office	Library/Application Support/tldraw|Library/Caches/@tldesktop-updater|Library/Caches/@tloffline-updater	T4G22CLJ2K
 com.tmdh.laravel-kit	Laravel Kit	Library/Application Support/laravel-kit	
 com.tmog.taskmanager	Task Manager TMOG	Library/Application Support/TMOG	
@@ -2795,7 +2800,7 @@ com.transgui	Transmission Remote GUI	.config/Transmission Remote GUI
 com.transocks.mac.signed,group.com.transocks.mac	穿梭Transocks		
 com.treasy.hovrly	Hovrly	Library/Application Support/Hovrly|Library/Caches/hovrly-updater|Library/Logs/Hovrly	FVDBT9B8SA
 com.trendmicro.trendcleanerpro	CleanerOnePro	Library/Logs/com.trendmicro.TrendCleanerPro	
-com.tresorit.mac	Tresorit	Library/Application Support/Tresorit	
+com.tresorit.mac,com.tresorit.mac.fileprovider,com.tresorit.mac.tresoritextension	Tresorit	Library/Application Support/Tresorit	
 com.tristan.fsmonitor	FSMonitor	Library/Application Support/FSMonitor	
 com.tristanedwards.codespace	Codespace	Library/Application Support/Codespace|Library/Logs/CodeSpace	
 com.trollworks.gcs,gcs.json	GCS	Library/Logs/com.trollworks.gcs|Library/Logs/gcs.log	PDL2XXWAW8
@@ -2855,17 +2860,17 @@ com.vadimdemedes.lotus	Lotus	Library/Application Support/Lotus
 com.valerijs.boguckis.gumroad.textsniper,com.valerijs.boguckis.gumroad.textsniper-launchatloginhelper	TextSniper	Library/Application Support/TextSniper	
 com.valkey.admin	Valkey Admin	Library/Application Support/Valkey Admin|Library/Caches/valkey-admin-updater|Library/Logs/Valkey Admin	4FAU79UG64
 com.vallettaventures.texpad	Texifier	Library/Application Support/CloudDocs/session/containers/iCloud.com.vallettaventures.texpadm|Library/Application Support/CloudDocs/session/containers/iCloud.com.vallettaventures.texpadm.plist|Library/Application Support/Texpad	
-com.valvesoftware.steam	Steam	Library/Application Support/Steam	
+com.valvesoftware.steam,com.valvesoftware.steam.helper,com.valvesoftware.steam.helper.eh	Steam	Library/Application Support/Steam	
 com.vcg.meshlab,com.vcg.meshlab_64bit_fp	MeshLab2025.07	Library/Application Support/VCG/MeshLab_64bit_fp	UD5NTZR656
 com.vector35.binaryninja	Binary Ninja	Library/Application Support/Binary Ninja|Library/Preferences/com.vector35.Binary Ninja.plist	
 com.veepn.macos.direct,group.com.veepn.macos.direct.firebase	VeePN	Library/Preferences/4KQR4QVSRS.4KQR4QVSRS.com.veepn.macos.direct.plist	
-com.versionsapp.v3	Versions	Library/Application Support/Versions	
-com.veszelovszki.cmdr	Cmdr	Library/Logs/com.veszelovszki.cmdr	
+com.versionsapp.v3,com.versionsapp.v3.finder	Versions	Library/Application Support/Versions	
+com.veszelovszki.cmdr,com.veszelovszki.cmdr.finder-extension	Cmdr	Library/Logs/com.veszelovszki.cmdr	
 com.vh.sereneapp	Serene	Library/Application Support/Serene|Library/Logs/Serene	
 com.vheissulabs.gitdifferent	GitDifferent	Library/Logs/com.vheissulabs.gitdifferent	
 com.vial.vial	Vial	Library/Application Support/Vial|Library/Caches/Vial|Library/Preferences/Vial.plist	
 com.vibeproxy.app	VibeProxy		GJ2RT96SZT
-com.viber.osx	Viber	Library/Application Support/ViberPC|Library/Caches/SentryCrash/Viber|Library/Caches/Viber Media S.à r.l	
+com.viber.osx,com.viber.osx.macvibershare	Viber	Library/Application Support/ViberPC|Library/Caches/SentryCrash/Viber|Library/Caches/Viber Media S.à r.l	
 com.vicinaehq.vicinae	Vicinae	.cache/vicinae|.config/vicinae|.local/share/vicinae|.local/state/vicinae|Library/Caches/vicinae	GAKKWN484D
 com.vidalvanbergen.vimediamanager-alpha	ViMediaManager	Library/Application Support/ViMediaManager	
 com.vimcal.app	Vimcal	Library/Application Support/Vimcal	
@@ -2903,7 +2908,7 @@ com.vu.chronoid	Chronoid
 com.vu.smoothcapture	SmoothCapture		
 com.w.paper,com.w.paper-launchatloginhelper	pap.er		
 com.w8wjb.qth	QTH	Library/Logs/com.w8wjb.QTH	
-com.wacom	Wacom Tablet		
+com.wacom,com.wacom.wacomtablet,com.wacom.wacomtouchdriver	Wacom Tablet		
 com.wails.deviceshelf	DeviceShelf	Library/Application Support/DeviceShelf	
 com.wails.remanager,io.scottlabs.remanager	reManager	Library/Application Support/reManager	6QX3VAS2ZQ
 com.wannabespace.tamery	Tamery	Library/Application Support/Tamery|Library/Caches/@tamerydesktop-updater	
@@ -2933,7 +2938,7 @@ com.winzip.winzip-mac	WinZip	Library/Logs/WinZip-Mac.log
 com.wireframesketcher.studio	WireframeSketcher		
 com.withopal.opalmacos,group.com.withopal.opalmacos.firebase	Opal	Library/Caches/com.crashlytics.data/com.withopal.opalmacos	
 com.witt-software.pdf-squeezer	PDF Squeezer		
-com.witt-software.rocket-typist-2	Rocket Typist	Library/Application Support/Rocket Typist|Library/Caches/com.plausiblelabs.crashreporter.data/com.witt-software.Rocket-Typist-2	
+com.witt-software.rocket-typist-2,com.witt-software.rocket-typist-2.share-text-with-rocket-typist	Rocket Typist	Library/Application Support/Rocket Typist|Library/Caches/com.plausiblelabs.crashreporter.data/com.witt-software.Rocket-Typist-2	
 com.wixc3.wcs	Codux	Library/Application Support/Codux	
 com.wlly.janome.audiotranscribe	TranscribeX		
 com.wolai.app	wolai	Library/Application Support/wolai|Library/Logs/wolai	
@@ -2984,17 +2989,17 @@ com.yetone.alma	Alma	.alma|.cache/alma|.config/alma|Library/Application Support/
 com.yetone.magpie	magpie	.cache/magpie|.config/magpie|Library/Caches/magpie|Library/Logs/magpie	LY7MVTUDZG
 com.yingdev.tickeys	Tickeys		
 com.yinxiang.mac,com.yinxiang.machelper	印象笔记		
-com.yojam.app	Yojam	.config/yojam|Library/Application Support/Yojam|Library/Logs/Yojam	
+com.yojam.app,com.yojam.app.nativehost,com.yojam.app.safariextension,com.yojam.app.shareextension	Yojam	.config/yojam|Library/Application Support/Yojam|Library/Logs/Yojam	
 com.youdao.note.youdaonotemac	有道云笔记	Library/Application Support/ynote-desktop|Library/Logs/ynote-desktop|Library/Preferences/ynote-desktop.plist	
 com.youku.mac	优酷	Library/Application Support/youku-app|Library/Logs/优酷	
 com.youlean.standalone.youlean-loudness-meter	Youlean Loudness Meter	Library/Application Support/Youlean/Youlean Loudness Meter*	
 com.yourcompany.amneziavpn,org.amneziavpn.amneziavpn	AmneziaVPN|Amnezia VPN	Library/Preferences/AmneziaVPN.plist	X7UJ388FXK
 com.yourcompany.bdinfo-osx	BDInfo OSX		
 com.yourcompany.cemu	CEmu	Library/Preferences/cemu-dev	Z3B7V95FNU
-com.yourcompany.cool-retro-term	cool-retro-term	Library/Application Support/cool-retro-term|Library/Caches/cool-retro-term	
+com.yourcompany.cool-retro-term,com.yourcompany.cool-retro-term.cool-retro-term	cool-retro-term	Library/Application Support/cool-retro-term|Library/Caches/cool-retro-term	
 com.yourcompany.dust3d	dust3d		
 com.yourcompany.firebird-emu,org.firebird-emus.firebird-emu	firebird-emu		Z3B7V95FNU
-com.yourcompany.flyingcarpet,dev.spiegl	FlyingCarpet		
+com.yourcompany.flyingcarpet,dev.spiegl,dev.spiegl.flyingcarpet	FlyingCarpet		
 com.yourcompany.librepcb,org.librepcb.librepcb	librepcb		
 com.yourcompany.littlenavmap	Little Navconnect|Little Navmap	.config/ABarthel	
 com.yourcompany.mindforger	mindforger	.local/share/MindForger|.mindforger.md|Library/Application Support/MindForger	
@@ -3013,7 +3018,7 @@ com.yuque.app	语雀	Library/Application Support/yuque-desktop
 com.yuzeguitar.deck	Deck	Library/Application Support/Deck	9A3Z3BZGG8
 com.yworks.yed	yEd	Library/yWorks/yEd	
 com.zachgray.hyprmac	HyprMac	Library/Application Support/HyprMac|Library/Logs/HyprMac	WYY8494SWG
-com.zack40x.crest,crest.spaces.detached	Crest	.copilot/hooks/crest.json|Library/Application Support/Crest	
+com.zack40x.crest,com.zack40x.crest.safari,crest.spaces.detached	Crest	.copilot/hooks/crest.json|Library/Application Support/Crest	
 com.zafaco.breitbandmessung	Festnetz-Check	Library/Application Support/Breitbandmessung	
 com.zagrios.obelisk	Obelisk	Library/Logs/Obelisk	FGW3Z8B82D
 com.zed-industries.delta	Delta	.config/delta|Library/Application Support/delta|Library/Caches/delta-ipc	
@@ -3022,7 +3027,7 @@ com.zekalogic.appgrid.app.direct	AppGridMac
 com.zenangst.gray	Gray	Library/Group Containers/com.zenangst.Gray	E23HUP39A3
 com.zenangst.keyboard-cowboy	Keyboard Cowboy	.keyboard-cowboy.json	E23HUP39A3
 com.zenangst.syncalicious	Syncalicious		
-com.zengobi.curio	Curio	Library/Application Support/Curio	
+com.zengobi.curio,com.zengobi.curio.curio-quick-look-	Curio	Library/Application Support/Curio	
 com.zennaware.cornerstone	Cornerstone		
 com.zentraedi.zspacemacapp	极空间	Library/Application Support/zspace|Library/Logs/zspace	
 com.zephyr4123.snug	Snug	Library/Application Support/Snug|Library/Logs/Snug.log*	29898YBGWD
@@ -3037,7 +3042,7 @@ com.zhipu.chatglm	智谱清言	Library/Application Support/chatglm|Library/Logs/
 com.zhuhaoyu.iconchanger	IconChanger	.iconchanger	44BN78992X
 com.ziadeh.snapline	Snapline	Library/Application Support/Snapline|Library/Caches/Snapline	
 com.zipzapmac.go2shell	Go2Shell		
-com.zive.kiwi	Kiwi for Gmail	Library/Application Support/Kiwi for Gmail	
+com.zive.kiwi,com.zive.kiwi.loginhelper,com.zive.kiwi.share	Kiwi for Gmail	Library/Application Support/Kiwi for Gmail	
 com.zoho.cliq	Zoho Cliq	Library/Application Support/Zoho Cliq|Library/Logs/Zoho Cliq	
 com.zoho.mail.desktop	Zoho Mail - Desktop	Library/Application Support/Zoho Mail - Desktop|Library/Logs/Zoho Mail - Desktop	
 com.zohosync.workdrive,org.zoho.zohoworkdrive	Zoho WorkDrive	.zohoworkdrive|Library/Application Support/Zoho WorkDrive	
@@ -3088,11 +3093,11 @@ de.devolo.dlan.cockpit	Devolo dLAN Cockpit
 de.die-gutbrods.thecommander	TheCommander	Library/Application Support/TheCommander	
 de.dirkwhoffmann.vc64,de.dirkwhoffmann.virtualc64	VirtualC64	Library/Application Support/VirtualC64	3NG65ZLYW7
 de.exactcode.exactscan	ExactScan		
-de.fau.rrze.networksharemounter	Network Share Mounter		
+de.fau.rrze.networksharemounter,de.fau.rrze.networksharemounter.doge.state	Network Share Mounter		
 de.heinekingmedia.stashcatdesktopmessenger	Stashcat	Library/Application Support/Stashcat	
 de.hohnstaedt.xca	xca	Library/Application Support/xca	HWR8GSJ73M
 de.holtwick.mac.homebrew.pdfify	PDFify	Library/Logs/PDFify	
-de.holtwick.mac.homebrew.receipts2	Receipts Space	Library/Caches/ReceiptsExport|Library/Logs/Receipts/de_holtwick_mac_homebrew_Receipts2*	
+de.holtwick.mac.homebrew.receipts2,de.holtwick.mac.homebrew.receipts2.receiptsshareextension	Receipts Space	Library/Caches/ReceiptsExport|Library/Logs/Receipts/de_holtwick_mac_homebrew_Receipts2*	
 de.htw.lcs.imagex	ImageX		
 de.icab.icab	iCab	Library/Application Support/iCab|Library/Preferences/iCab	
 de.ivolume.mac	iVolume		
@@ -3109,7 +3114,7 @@ de.pecuniabanking.pecunia	Pecunia
 de.qdev.exifrenamer	ExifRenamer		
 de.rme-audio.digicheckng	DigiCheck NG	Library/Application Support/RME DigiCheck	
 de.rwth-aachen.sync-my-l2p,de.sync-my-l2p.sync-my-l2p	Sync-my-L2P	Library/Application Support/Sync-my-L2P	44GTV4NJA9
-de.sidneys.pb-for-desktop	PB for Desktop	Library/Application Support/PB for Desktop|Library/Application Support/ShipIt_stderr.log|Library/Application Support/ShipIt_stdout.log|Library/Logs/PB for Desktop	
+de.sidneys.pb-for-desktop,de.sidneys.pb-for-desktop.helper,de.sidneys.pb-for-desktop.helper.gpu,de.sidneys.pb-for-desktop.helper.plugin,de.sidneys.pb-for-desktop.helper.renderer	PB for Desktop	Library/Application Support/PB for Desktop|Library/Application Support/ShipIt_stderr.log|Library/Application Support/ShipIt_stdout.log|Library/Logs/PB for Desktop	
 de.t7n.apps.mqtt-explorer	MQTT Explorer		
 de.tune-instructor.tune-instructor	Tune•Instructor		
 de.tutao.tutanota	Tuta Mail	Library/Application Support/tutanota-desktop	
@@ -3118,7 +3123,7 @@ de.wengenmayer.cheetah3d	Cheetah3D	Library/Application Support/Cheetah3D
 de.wfs-apps.neofinder	NeoFinder	Library/Application Support/NeoFinder	
 de.yichuanshen.sabaki	Sabaki	Library/Application Support/Sabaki|Library/Caches/sabaki-updater|Library/Logs/Sabaki	KYFTPP92KJ
 de.zeezide.swift.swiftpmcatalog	SwiftPM Catalog	Library/Caches/SwiftPM Catalog|Library/org.swift.swiftpm	
-de.zettelkasten.thearchive,group.de.zettelkasten.thearchive.prefs	The Archive	Library/Application Support/TheArchive|Library/Logs/TheArchive	
+de.zettelkasten.thearchive,de.zettelkasten.thearchive.quickentryhelper,group.de.zettelkasten.thearchive.prefs	The Archive	Library/Application Support/TheArchive|Library/Logs/TheArchive	
 denbeke.youtube-downloader	Youtube Downloader		
 design.brilliant	brilliant	.config/brilliant|.config/brilliant.design|Library/Application Support/Brilliant	
 design.rafa.hidock,design.rafa.hidock-launchatloginhelper	HiDock		
@@ -3143,7 +3148,7 @@ dev.ethui	ethui	Library/Application Support/ethui|Library/Caches/ethui	2MH3LA25S
 dev.expo.autolauncher,dev.expo.orbit	Expo Orbit		C8D8QTF339
 dev.firezone.firezone,dev.firezone.keep-firezone-running	Firezone	Library/Group Containers/47R2M6779T.dev.firezone.firezone|Library/Group Containers/47R2M6779T.group.dev.firezone.firezone	47R2M6779T
 dev.fka.textream	Textream		RJA7656U34
-dev.foxglove.studio	Foxglove	Library/Application Support/Foxglove|Library/Application Support/Foxglove Studio	
+dev.foxglove.studio,dev.foxglove.studio.quicklook	Foxglove	Library/Application Support/Foxglove|Library/Application Support/Foxglove Studio	
 dev.ftb.app	FTB Electron App	Library/Application Support/FTB Electron App|Library/Logs/FTB Electron App	
 dev.ftop.app	Ftop	.config/ftop	YHQ2HJF58N
 dev.gbstudio.gbstudio	GB Studio	Library/Application Support/GB Studio	
@@ -3217,7 +3222,7 @@ dwarves.blurred,dwarves.blurredlauncher,foundation.dwarves.blurred	Blurred
 dwarves.microsniff,dwarves.microsnifflauncher	Micro Sniff		
 earthlingsoft.geburtstagschecker	GeburtstagsChecker		
 eclipse.theia	TheiaIDE	.theia-ide|Library/Application Support/Theia IDE|Library/Logs/Theia IDE	
-edu.berkeley.boinc	Berkeley Open Infrastructure for Network Computing	Library/Application Support/BOINC|Library/Preferences/BOINC Manager Preferences	
+edu.berkeley.boinc,edu.berkeley.boinc.finish-install	Berkeley Open Infrastructure for Network Computing	Library/Application Support/BOINC|Library/Preferences/BOINC Manager Preferences	
 edu.mit.scratch.scratch-desktop	Scratch 3	Library/Application Support/Scratch	
 edu.stanford.protege	Protégé	.Protege|Library/Preferences/protege_preferences.*	
 edu.ucsd.cs.mmccrack.bibdesk	BibDesk	Library/Application Support/BibDesk	
@@ -3258,7 +3263,7 @@ fr.arievanboxel.fmail	FMail
 fr.arievanboxel.fmail2	FMail2		
 fr.arievanboxel.fmail3	FMail3		
 fr.chachatelier.pierre.chalk	Chalk	Library/Autosave Information/Calculator.chalk	
-fr.chachatelier.pierre.latexit	LaTeXiT		
+fr.chachatelier.pierre.latexit,fr.chachatelier.pierre.latexit.appex	LaTeXiT		
 fr.handbrake.handbrake	HandBrake	Library/Application Support/HandBrake	
 fr.inria.coq.coqide	Coq-Platform~8.20~2025.01	.config/coq|Library/Application Support/coq	G7J8NYU3HT
 fr.madrau.switchres.desktop-layout,fr.madrau.switchresx.app,fr.madrau.switchresx.daemon	SwitchResX		
@@ -3268,7 +3273,7 @@ freshbits.proxygen	Proxygen
 fun.thriller.xcodepilot	XcodePilot		
 fun.tw93.kaku	Kaku	Library/Application Support/kaku|Library/Caches/kaku	5EH69Y5X38
 fyi.lunar.lunar	Lunar	Library/Application Support/Lunar|Library/Caches/Lunar	
-g69scx94xu.duck,io.mountainduck	Mountain Duck	Library/Application Support/Mountain Duck|Library/Logs/Mountain Duck	
+g69scx94xu.duck,io.mountainduck,io.mountainduck.fileprovider,io.mountainduck.findersync,io.mountainduck.loginitem	Mountain Duck	Library/Application Support/Mountain Duck|Library/Logs/Mountain Duck	
 ga.gabema.wheelwizard	WheelWizard	.net/WheelWizard	Z4D7MUNZ97
 gama	Gama	Library/Preferences/Gama.plist	7P3RDZML8M
 ganz.webkinz	Webkinz	Library/Application Support/Webkinz|Library/Logs/Webkinz	
@@ -3289,7 +3294,7 @@ gov.llnl.visit	VisIt		A827VH86QR
 gov.nasa.giss.panoply	Panoply		
 gravitational.teleport.connect	Teleport Connect	Library/Application Support/Teleport Connect|Library/Caches/Teleport Connect	
 group.org.hola.hola2e.widget-container,org.hola.hola2e	HolaVPN2E	Library/Application Support/Hola2E	
-group.pl.wojciechkulik.snippety.firebase,pl.wojciechkulik.snippety	Snippety	Library/Application Support/Snippety|Library/Logs/pl.wojciechkulik.Snippety.migration-logs-*|Library/Logs/snippety.txt	
+group.pl.wojciechkulik.snippety.firebase,pl.wojciechkulik.snippety,pl.wojciechkulik.snippety.revenuecat	Snippety	Library/Application Support/Snippety|Library/Logs/pl.wojciechkulik.Snippety.migration-logs-*|Library/Logs/snippety.txt	
 guru.ludwig	Ludwig	Library/Application Support/Ludwig|Library/Logs/Ludwig	
 gzdoom.ini,org.drdteam.gzdoom	GZDoom		
 h3p.neon-vision-editor	Neon Vision Editor	Library/Application Support/NeonVisionEditor|Library/Group Containers/group.h3p.Neon-Vision-Editor|Library/Logs/NeonVisionEditorUpdater.log	CS727NF72U
@@ -3327,7 +3332,7 @@ io.aircall.phone	Aircall	Library/Application Support/Aircall
 io.alberti42.volumecontrol,io.alberti42.volumecontrolhelper	Volume Control		9V3X7C8VCK
 io.appium.inspector	Appium Inspector	Library/Application Support/appium-inspector|Library/Logs/Appium Inspector	
 io.appmakes.otty	Otty	.config/otty|Library/Caches/otty	
-io.appmakes.paletro,io.appmakes.paletrolaunchhelper	Paletro	Library/Application Support/Paletro|Library/Application Support/Paletro Preferences	
+io.appmakes.paletro,io.appmakes.paletro.preferences,io.appmakes.paletrolaunchhelper	Paletro	Library/Application Support/Paletro|Library/Application Support/Paletro Preferences	
 io.appvolume	AppVolume	Library/Application Support/AppVolume	
 io.astrofox.app	Astrofox	Library/Application Support/Astrofox|Library/Caches/astrofox-updater|Library/Logs/Astrofox	RXKCUSCKL7
 io.atomicwallet	Atomic Wallet	Library/Application Support/atomic|Library/Logs/atomic	
@@ -3463,7 +3468,7 @@ io.restream.chat	Restream Chat	Library/Application Support/Restream Chat|Library
 io.retrace.app	Retrace	Library/Application Support/Retrace|Library/Logs/Retrace	
 io.rize	Rize	Library/Application Support/Rize|Library/Caches/rize-updater	3Y3295MGQ6
 io.robbie.homeassistant	Home Assistant	Library/Group Containers/group.io.robbie.homeassistant	QMQYCKL255
-io.sevendegrees.juicy.direct	Juicy	Library/Application Support/Juicy	
+io.sevendegrees.juicy.direct,io.sevendegrees.juicy.direct.juicywidgets	Juicy	Library/Application Support/Juicy	
 io.sipapp.sip-paddle	Sip	.sip_v*|Library/Application Support/Sip	
 io.sofluffy.lumide	Lumide		66UZUS2MST
 io.softal.facescreen	FaceScreen		
@@ -3473,7 +3478,7 @@ io.staruml.staruml	StarUML	Library/Application Support/Caches/staruml-updater|Li
 io.tailscale.ipn.macos.network-extension,io.tailscale.ipn.macsys	Tailscale		
 io.tldv.desktop	tldv	Library/Application Support/tldv|Library/Caches/tldv-updater	
 io.trezor.trezorsuite	Trezor Suite	Library/Application Support/@trezor/suite-desktop	
-io.ungoogled-software.ungoogled-chromium,org.chromium.chromium	Chromium	Library/Application Support/Chromium|Library/Caches/Chromium	B9A88FL5XJ
+io.ungoogled-software.ungoogled-chromium	Chromium	Library/Application Support/Chromium|Library/Caches/Chromium	B9A88FL5XJ
 io.unobserved.furtherance	Furtherance		Z5MKQX2NCZ
 io.visualvm.visualvm	VisualVM	Library/Application Support/VisualVM|Library/Caches/VisualVM	VB5E2TV963
 io.vlinx.vlxterm.release	VelaTerm		
@@ -3512,7 +3517,7 @@ jp.co.nikon.nx-studio	NX Studio	Library/Application Support/Nikon
 jp.co.pixela.stationtv-link	StationTV Link		
 jp.co.roland.zenbeats	Zenbeats	Library/Caches/com.juce.locks/juceAppLock_Roland Zenbeats	
 jp.co.sonymusicsolutions.moradownloader	Mora Downloader	Library/Application Support/moraDownloader	
-jp.co.yamaha.ux.syncroom	SYNCROOM		
+jp.co.yamaha.ux.syncroom,jp.co.yamaha.ux.syncroom.syncroom	SYNCROOM		
 jp.co.zoom.m3editplay	ZOOM M3 Edit & Play		
 jp.go.jpki	JPKI User Client Software		
 jp.gyazsquare.gyazmail	GyazMail	Library/Application Support/GyazMail	
@@ -3553,7 +3558,7 @@ local.fanbar.app,local.fanbar.helper	FanBar	Library/Application Support/FanBar|L
 lofi.rocks	lofi	Library/Application Support/lofi	
 loop.desktop,ru.loop.app	LOOP	Library/Application Support/LOOP|Library/Logs/LOOP	
 ltd.anybox.browserdeputy	Browser Deputy	Library/Application Support/Browser Deputy|Library/Caches/Browser Deputy	
-ltd.anybox.folderpreview.pro	Folder Preview Pro		
+ltd.anybox.folderpreview.pro,ltd.anybox.folderpreview.pro.archivepreview,ltd.anybox.folderpreview.pro.extension	Folder Preview Pro		
 ltd.iwt.quickwhisper	MeetMic		
 ly.anoma.inbox	Crypt	Library/Logs/Crypt	
 maccatalyst.com.agiletortoise.mail-assistant	Mail Assistant		
@@ -3571,13 +3576,13 @@ me.daneden.zeitgeist	Zeitgeist	Library/Group Containers/group.me.daneden.Zeitgei
 me.hyliu.fluentreader	Fluent Reader	Library/Application Support/fluent-reader|Library/Caches/fluent-reader-updater|Library/Logs/fluent-reader	P2CG8QD3BP
 me.kopiro.soundanchor	soundanchor|SoundAnchor		
 me.lukehaas.runjs	RunJS	Library/Application Support/runjs|Library/Caches/runjs-updater|Library/Logs/runjs	8X99KL9DLV
-me.metaebene.kugelblitz	Kugelblitz		
+me.metaebene.kugelblitz,me.metaebene.kugelblitz.preview,me.metaebene.kugelblitz.share	Kugelblitz		
 me.morishin.xdeck	XDeck		4GERXBURZN
 me.nabdev.iloader	iloader		42Q7QX86GV
 me.nanoleaf.desktop-app	Nanoleaf Desktop	Library/Application Support/Nanoleaf Desktop	
 me.pedrovieira.holeberry	Holeberry	Library/Group Containers/group.me.pedrovieira.holeberry	5UN5GTF749
 me.proton.lumo-app	Lumo	Library/Logs/me.proton.lumo-app	
-me.proton.pass.electron	Proton Pass	Library/Application Support/Proton Pass|Library/Logs/Proton Pass	
+me.proton.pass.electron,me.proton.pass.electron.xpcservice	Proton Pass	Library/Application Support/Proton Pass|Library/Logs/Proton Pass	
 me.qii404.another-redis-desktop-manager	Another Redis Desktop Manager	Library/Application Support/another-redis-desktop-manager|Library/Caches/another-redis-desktop-manager-updater|Library/Logs/another-redis-desktop-manager	68JN8DV835
 me.timschneeberger.galaxybudsclient	GalaxyBudsClient	Library/Application Support/GalaxyBudsClient	
 me.villani.lorenzo.chai	Chai		
@@ -3632,7 +3637,7 @@ net.earthlingsoft.unicodechecker	UnicodeChecker	Library/Application Support/Unic
 net.edgeservices-config,net.edgeservices.connections,net.edgeservices.secure-pipes	Secure Pipes	Library/Application Support/Secure Pipes|Library/Caches/Secure Pipes	
 net.elasticthreads.nv	nvALT	Library/Application Support/nvALT	
 net.fedistar	fedistar	Library/Group Containers/HB4N6B2YVM.net.fedistar	HB4N6B2YVM
-net.filebot.filebot,net.filebot.ui	FileBot		
+net.filebot.filebot,net.filebot.filebot.app,net.filebot.ui	FileBot		
 net.flexoptix.flexoptix.app	FLEXOPTIX App	Library/Application Support/flexoptix-app	
 net.flxzt.rnote	Rnote		
 net.freemacsoft.appcleaner,net.freemacsoft.appcleaner-smartdelete	AppCleaner		
@@ -3656,16 +3661,16 @@ net.maxon.cinebench	Cinebench	Library/Preferences/MAXON
 net.mayswind.ariang	AriaNg Native		
 net.mcreator	MCreator	.mcreator	4C448V5K7M
 net.mediaarea.mediainfo.mac-old	MediaInfo		
-net.mediaarea.qctools	QCTools		
+net.mediaarea.qctools,net.mediaarea.qctools.mac	QCTools		
 net.mimikaki.mi	mi	Library/Application Support/mi3	
 net.mkswap.dropshare	Dropshare 6	Library/Application Support/Dropshare*|Library/Logs/Dropshare*	
 net.mtgto.inputmethod.macskk	macSKK		W3A6B7FDC7
-net.mtjo.macstroke	MacStroke	Library/Caches/MacStroke	
+net.mtjo.macstroke,net.mtjo.macstroke.findersyncextension	MacStroke	Library/Caches/MacStroke	
 net.mullvad.mullvadbrowser	Mullvad Browser	Library/Application Support/MullvadBrowser|Library/Caches/MullvadBrowser	
 net.mullvad.vpn	Mullvad VPN	Library/Application Support/Mullvad VPN|Library/Logs/Mullvad VPN	
 net.notational.velocity	Notational Velocity		E45CR7ALA5
 net.nurik.roman.materialcolors	Material Colors	Library/Application Support/Material Colors|Library/Caches/Material Colors	
-net.nutstore.nutstorejavabe,net.nutstore.osxapp	Nutstore		
+net.nutstore.nutstorejavabe,net.nutstore.osxapp,net.nutstore.osxapp.findersyncextension	Nutstore		
 net.obscura.vpn-client-app	Obscura VPN		
 net.octobrowser.client,net.octobrowser.shared	Octo Browser	.Octo Browser	
 net.oldj.switchhosts	SwitchHosts	.SwitchHosts|Library/Application Support/SwitchHosts|Library/Logs/net.oldj.switchhosts|Library/Preferences/SwitchHosts.plist	J5J6USUX2F
@@ -3677,7 +3682,7 @@ net.pcsx2.pcsx2	PCSX2-v2.8.2|PCSX2	Library/Application Support/PCSX2	PTMR35SWS3
 net.penguinlabs.cacher	Cacher	.cacher|Library/Application Support/Cacher	
 net.phere.gitx,nl.frim.gitx	GitX		4RZN52RN5P
 net.pms.pms	Universal Media Server	Library/Application Support/UMS	9V2H7S647T
-net.poedit.poedit	Poedit	Library/Application Support/Poedit	
+net.poedit.poedit,net.poedit.poedit.cfg	Poedit	Library/Application Support/Poedit	
 net.pornel.imageoptim	ImageOptim		
 net.projectwizards.merlinproject	Merlin Project		
 net.publicspace.abfa7	A Better Finder Attributes 7		
@@ -3686,7 +3691,7 @@ net.publicspace.dist.bmfm	Big Mean Folder Machine 2	Library/Application Support/
 net.publicspace.dist.vitaminr4	Vitamin-R 4	Library/Application Support/Vitamin-R	
 net.publicspace.mb5	MacBreakZ 5		
 net.publicspace.niftyfilelists	Nifty File Lists		
-net.raiblocks.rai_wallet	Nano	Library/RaiBlocks	
+net.raiblocks.rai_wallet,net.raiblocks.rai_wallet.nano	Nano	Library/RaiBlocks	
 net.retina.utcmenuclock	UTCMenuClock		
 net.ricochetrefresh	Ricochet Refresh	Library/Application Support/Ricochet-Refresh	N76973Z5T2
 net.roslynpad	RoslynPad		W5CQXR2L4P
@@ -3710,11 +3715,11 @@ net.sourceforge.grandperspectiv	GrandPerspective
 net.sourceforge.lynkeos	Lynkeos		
 net.sourceforge.mumble.mumble	Mumble	Library/Application Support/Mumble|Library/Logs/Mumble.log	
 net.sourceforge.scidavis	scidavis	.config/SciDAVis	
-net.sourceforge.skim-app.skim	Skim		
+net.sourceforge.skim-app.skim,net.sourceforge.skim-app.skim.bookmarks,net.sourceforge.skim-app.skim.quicklook-preview,net.sourceforge.skim-app.skim.quicklook-thumbnails	Skim		
 net.sourceforge.supercollider	SuperCollider	Library/Application Support/SuperCollider	HE5VJFE9E4
 net.sourceforge.supertuxkart	SuperTuxKart	Library/Application Support/SuperTuxKart	R3RLJ9TW52
 net.sourceforge.torrent-file-editor	Torrent File Editor		
-net.sourceforge.vmpk	vmpk		
+net.sourceforge.vmpk,net.sourceforge.vmpk.vmpk	vmpk		
 net.sourceforge.xaos.xaos	XaoS		
 net.sourceforge.xmoto	X-Moto		
 net.steampp.app	Steam++	Library/Caches/Steam++|Library/Steam++	
@@ -3734,7 +3739,7 @@ net.whatroute.whatroute2	WhatRoute	Library/Logs/net.whatroute.whatroute2
 net.whatsapp.whatsapp,net.whatsapp.whatsapp-sparkle-progress,net.whatsapp.whatsapp-sparkle-updater	WhatsApp		
 net.wz2100.warzone2100	Warzone 2100	Library/Application Support/Warzone 2100*	
 net.xmind.vana.app,org.xmind.cathy.application	Xmind	Library/Application Support/Xmind|Library/XMind	
-net.yanue.v2rayu	V2rayU	.V2rayU|Library/Logs/V2rayU.log	
+net.yanue.v2rayu,net.yanue.v2rayu.launcher	V2rayU	.V2rayU|Library/Logs/V2rayU.log	
 net.yuandev.onexray.se	OneXraySE	Library/Group Containers/group.net.yuandev.onexray.se	2CKAULFA9J
 net.zenprivacy.zen	Zen	Library/Application Support/Zen|Library/Caches/Zen|Library/Logs/Zen	PX6J676SVM
 netdcy.flowvision	FlowVision	Library/Application Support/FlowVision	M9PR3WG2FN
@@ -3750,11 +3755,11 @@ nl.root3.support	Support	Library/Application Support/Support	98LJ4XBGYK
 nl.tolp.ved	Ved	Library/Application Support/ved	
 nl.ultimaker.cura,nl.ultimaker.cura_ultimaker_cura	UltiMaker Cura	.cura|Library/Application Support/cura|Library/Caches/Ultimaker B.V./Ultimaker-Cura|Library/Logs/cura	V4B3JXRRQS
 nl.xs4all.gp.macpardeluxe	MacPAR deLuxe	Library/Caches/com.crashlytics.data/nl.xs4all.gp.macpardeluxe	
-nl.xs4all.gp.virtualii	Virtual ][	Library/Application Support/Virtual ][|Library/Caches/SentryCrash/Virtual ][	
+nl.xs4all.gp.virtualii,nl.xs4all.gp.virtualii.viidiskviewerqlextension,nl.xs4all.gp.virtualii.viisavedstateviewerextension	Virtual ][	Library/Application Support/Virtual ][|Library/Caches/SentryCrash/Virtual ][	
 no.blogspot.rsyncui	RsyncUI		93M47F4H9T
 no.fengestad.fs-uae	FS-UAE	Library/Preferences/fs-uae	69R669CQU7
 no.fengestad.fs-uae-launcher	FS-UAE Launcher	Library/Preferences/fs-uae-launcher	69R669CQU7
-no.jotta.jottacloud	Jottacloud	Library/Application Support/Jottacloud|Library/Logs/Jottacloud.log	
+no.jotta.jottacloud,no.jotta.jottacloud.jottafinderextension	Jottacloud	Library/Application Support/Jottacloud|Library/Logs/Jottacloud.log	
 no.lightdev.ontime	ontime	Library/Application Support/ontime|Library/Application Support/ontime-electron|Library/Caches/ontime-electron-updater|Library/Logs/ontime-electron	MDAU6QK6R4
 no.mifi.losslesscut-mac	LosslessCut	Library/Application Support/LosslessCut|Library/Caches/lossless-cut-updater|Library/Logs/LosslessCut	46F6T3M669
 no.tip.tapmap	TapMap	Library/Application Support/TapMap	FUV73783MZ
@@ -3795,7 +3800,7 @@ org.audacityteam.audacity	Audacity	Library/Application Support/audacity	6EPAF2X3
 org.audacityteam.audacity4	Audacity 4	Library/Application Support/audacity|Library/Caches/Audacity	6EPAF2X3PR
 org.b3log.siyuan	SiYuan	.siyuan|Library/Application Support/SiYuan|Library/Application Support/SiYuan-Electron|Library/Group Containers/FJT3K7XAD8.org.b3log.siyuan.quicklook	FJT3K7XAD8
 org.betterwispr.app	BetterWispr	Library/Application Support/BetterWispr	
-org.bino3d	Bino		
+org.bino3d,org.bino3d.bino	Bino		
 org.birdfont.birdfont	BirdFontNonCommercial		
 org.bitcoin.bitcoin-qt,org.bitcoinfoundation.bitcoin-qt	Bitcoin-Qt|Bitcoin Core	Library/Application Support/Bitcoin/blocks|Library/Application Support/Bitcoin/chainstate	
 org.blave.desktop	Blave	Library/Application Support/Blave|Library/Caches/blave-desktop-updater	QRN2TFCH8G
@@ -3810,6 +3815,7 @@ org.bungie.source.marathon	Classic Marathon	Library/Application Support/Marathon
 org.bungie.source.marathon2	Classic Marathon 2	Library/Application Support/Marathon 2|Library/Logs/Marathon 2 Log.txt|Library/Preferences/Marathon 2	E8K89CXZE7
 org.bungie.source.marathoninfinity	Classic Marathon Infinity	Library/Application Support/Marathon Infinity|Library/Logs/Marathon Infinity Log.txt|Library/Preferences/Marathon Infinity	E8K89CXZE7
 org.bzflag.bzflag	BZFlag-2.4.32	Library/Application Support/BZFlag	
+org.chromium.chromium	Chromium	Library/Application Support/Chromium|Library/Caches/Chromium	
 org.chromium.thorium	Thorium|Thorium Browser	Library/Application Support/Thorium|Library/Caches/Thorium	
 org.cindori.sensei,org.cindori.senseimonitor	Sensei	Library/Application Support/Sensei|Library/Caches/amplitude/org.cindori.Sensei|Library/Caches/com.plausiblelabs.crashreporter.data/org.cindori.Sensei|Library/Caches/SentryCrash/Sensei	
 org.cindori.trimenabler,org.cindori.trimenabler4	Trim Enabler	Library/Application Support/Trim Enabler|Library/Caches/com.plausiblelabs.crashreporter.data/org.cindori.TrimEnabler4	
@@ -3821,7 +3827,7 @@ org.cogx.cog	Cog	Library/Application Support/Cog
 org.computop.sage,org.computop.sagemath	SageMath-10-9	.sage|Library/Application Support/SageMath|Library/Preferences/SageMath.plist	A3LBEGBB69
 org.contourterminal.contour	contour	.config/contour|Library/Caches/contour	6T525MU9UR
 org.coscreen.coscreen	CoScreen	Library/Application Support/CoScreen|Library/Logs/CoScreen	
-org.crosswire.eloquent	Eloquent	Library/Application Support/Eloquent|Library/Logs/Eloquent.log	
+org.crosswire.eloquent,org.crosswire.eloquent.plist.lockfile	Eloquent	Library/Application Support/Eloquent|Library/Logs/Eloquent.log	
 org.cryptomator	Cryptomator	Library/Application Support/Cryptomator|Library/Logs/Cryptomator	YZQJQUHA3L
 org.darktable	darktable	.cache/darktable|.config/darktable|.local/share/darktable	
 org.dash.dash-qt	Dash-Qt	Library/Application Support/DashCore	44RJ69WHFF
@@ -3837,7 +3843,7 @@ org.djvu.djview	DjView
 org.dmarcotte.easy-move-resize	Easy Move+Resize		2592SJ8QAU
 org.dolphin-emu.dolphin	Dolphin	Library/Application Support/Dolphin	
 org.doomseeker.app,zandronum.ini	Zandronum|Doomseeker	Library/Application Support/Doomseeker|Library/Application Support/Zandronum|Library/Preferences/Doomseeker	
-org.doxygen	Doxygen		
+org.doxygen,org.doxygen.doxywizard	Doxygen		
 org.drdteam.raze,org.zdoom.raze,raze.ini	Raze	Library/Application Support/Raze	MHNLSTH76Z
 org.dvdstyler.dvdstyler	DVDStyler	Library/Preferences/DVDStyler Preferences	
 org.eclipse.jdt.internal.jarinjarloader	TouchPortal		
@@ -3854,12 +3860,13 @@ org.exist.start.main	Elemental|eXist-db
 org.eyebeam.selfcontrol	SelfControl		
 org.factorcode.factor	Factor		
 org.fedoraproject.mediawriter	FedoraMediaWriter		
+org.ferdium.ferdium-app	Ferdium	Library/Application Support/Caches/ferdium-updater|Library/Application Support/Ferdium|Library/Caches/ferdium-updater|Library/Logs/Ferdium	55E9FPJ93P
 org.fiji,sc.fiji.cellcounter	Fiji		
 org.firestormviewer.firestorm	Firestorm-Releasex64	Library/Application Support/Firestorm|Library/Caches/Firestorm_x64|Library/Preferences/Firestorm.plist	
 org.flameshot.flameshot	Flameshot	.cache/flameshot|.config/flameshot|Library/Caches/flameshot	
 org.flightgear.mac	FlightGear	Library/Application Support/FlightGear	
 org.freac.freac	freac		EY3MGX8Y96
-org.freedownloadmanager.fdm6	Free Download Manager	Library/Application Support/Free Download Manager|Library/Application Support/Softdeluxe/Free Download Manager|Library/Caches/Softdeluxe/Free Download Manager|Library/Preferences/com.softdeluxe.Free Download Manager.plist	
+org.freedownloadmanager.fdm6,org.freedownloadmanager.fdm6.launcher	Free Download Manager	Library/Application Support/Free Download Manager|Library/Application Support/Softdeluxe/Free Download Manager|Library/Caches/Softdeluxe/Free Download Manager|Library/Preferences/com.softdeluxe.Free Download Manager.plist	
 org.freefilesync.freefilesync	FreeFileSync	Library/Application Support/FreeFileSync	
 org.freeorion.freeorion	FreeOrion	Library/Application Support/FreeOrion	
 org.freeplane.launcher	Freeplane		
@@ -3907,8 +3914,9 @@ org.ijhack.qtpass,org.qtpass	QtPass
 org.inkscape.inkscape	Inkscape	.config/inkscape|Library/Application Support/Inkscape	
 org.insecure.zenmap	Zenmap	.zenmap	
 org.ioquake.ioquake3	ioquake3	Library/Application Support/Quake3/baseq3	
-org.iota.firefly,org.iota.firefly-shimmer	Firefly|Firefly Shimmer	Library/Application Support/Firefly|Library/Application Support/Firefly Shimmer|Library/Caches/desktop-updater|Library/Logs/Firefly|Library/Logs/Firefly Shimmer	UG77RJKZHH
-org.iqmol	IQmol		
+org.iota.firefly	Firefly	Library/Application Support/Firefly|Library/Logs/Firefly	
+org.iota.firefly-shimmer	Firefly Shimmer	Library/Application Support/Firefly|Library/Application Support/Firefly Shimmer|Library/Caches/desktop-updater|Library/Logs/Firefly|Library/Logs/Firefly Shimmer	UG77RJKZHH
+org.iqmol,org.iqmol.iqmol	IQmol		
 org.itksnap	ITK-SNAP		
 org.jabref	JabRef	Library/Application Support/JabRef|Library/Logs/jabref	6792V39SK3
 org.jalview.jalview-desktop	Jalview	.jalview_properties	
@@ -3998,7 +4006,7 @@ org.opencpn	OpenCPN	Library/Logs/opencpn.log|Library/Preferences/opencpn
 org.openemu.atari800,org.openemu.bliss,org.openemu.bsnes,org.openemu.crabemu,org.openemu.desmume,org.openemu.dolphin,org.openemu.fceu,org.openemu.gambatte,org.openemu.genesisplus,org.openemu.higan,org.openemu.mednafen,org.openemu.mgba,org.openemu.mupen64plus,org.openemu.neopop,org.openemu.nestopia,org.openemu.o2em,org.openemu.openemu,org.openemu.picodrive,org.openemu.ppsspp,org.openemu.prosystem,org.openemu.snes9x,org.openemu.stella,org.openemu.twombit,org.openemu.vecxgl,org.openemu.visualboyadvance	OpenEmu	Library/Application Support/OpenEmu|Library/Caches/OpenEmu	
 org.openjdk.jmc	JDK Mission Control	.jmc	
 org.openlogi.agent,org.openlogi.openlogi,org.openlogi.overlay	OpenLogi	.config/openlogi|.local/share/openlogi	
-org.openlp	OpenLP	Library/Application Support/openlp	
+org.openlp,org.openlp.openlp	OpenLP	Library/Application Support/openlp	
 org.openmw.openmw	OpenMW|OpenMW-CS	Library/Application Support/openmw|Library/Preferences/openmw	
 org.openphdguiding.phd2	PHD2		
 org.opensc-project.mac.opensctoken.opensctokenapp	OpenSCTokenApp|OpenSC		L7897KTAHV
@@ -4006,13 +4014,13 @@ org.opensciencetools.psychopy	PsychoPy	.psychopy3
 org.opensong.opensong	OpenSong		
 org.opensourcephysics.cabrillo.tracker	Tracker		
 org.openstenoproject.plover	Plover	Library/Application Support/plover	3RUZ2AD5FW
-org.openttd.openttd	OpenTTD		
+org.openttd.openttd,org.openttd.openttd.jgrpp	OpenTTD		
 org.openvanilla	OpenVanilla	Library/Application Support/OpenVanilla	
 org.openvanilla.inputmethod.mcbopomofo,org.openvanilla.mcbopomofo.mcbopomofoinstaller	McBopomofo		
 org.openvpn.client.app	OpenVPN Connect client	Library/Application Support/OpenVPN Connect|Library/Logs/OpenVPN Connect	
 org.org.pythonmac.unspecified.electrum	Electrum	.electrum|Library/Preferences/Electrum.plist	
 org.oscar-team.oscar,org.oscar-team.oscar20	OSCAR20		
-org.otfried.ipe	Ipe	.ipe	
+org.otfried.ipe,org.otfried.ipe.ipe	Ipe	.ipe	
 org.otfried.ipe.ipepresenter	IpePresenter		
 org.ovito	Ovito		
 org.owasp.threatdragon	Threat-Dragon-ng	Library/Application Support/Threat Dragon|Library/Caches/threat-dragon-updater|Library/Logs/Threat Dragon	J8C9TX9747
@@ -4035,7 +4043,7 @@ org.psi-im	Psi	Library/Application Support/Psi|Library/Caches/Psi
 org.ptpwebcam.ptpwebcamagent	PTP Webcam		
 org.pyfaorg.pyfa	pyfa		
 org.pythonmac.unspecified.aviatrixvpnclient	Aviatrix VPN Client	Library/Aviatrix|Library/Logs/AviatrixVPNC	
-org.pythonmac.unspecified.cura-lulzbot	Cura LulzBot Edition	.cura|Library/Application Support/cura-lulzbot	
+org.pythonmac.unspecified.cura-lulzbot,org.pythonmac.unspecified.cura-lulzbot.cura-lulzbot	Cura LulzBot Edition	.cura|Library/Application Support/cura-lulzbot	
 org.pyzo.app	pyzo	Library/Application Support/pyzo	7YZ9634TUT
 org.qbittorrent.qbittorrent	qBittorrent|qbittorrent	.config/qBittorrent|Library/Application Support/qBittorrent|Library/Caches/qBittorrent|Library/Preferences/qBittorrent	
 org.qcad	QCAD	.config/QCAD	
@@ -4139,7 +4147,8 @@ org.youknowone.inputmethod.gureum,org.youknowone.inputmethod.korean.preferences	
 org.yuanli.utools	uTools	Library/Application Support/uTools|Library/Logs/uTools	
 org.zaproxy.addon,org.zaproxy.zap	ZAP	Library/Application Support/ZAP	
 org.zgcoder.komet	Komet		
-org.zotero.safariextensionapp.safariextension,org.zotero.zotero,org.zotero.zotero-beta	Zotero	Library/Application Support/Zotero|Library/Caches/Zotero	
+org.zotero.zotero	Zotero	Library/Application Support/Zotero|Library/Caches/Zotero	
+org.zotero.zotero-beta	Zotero	Library/Application Support/Zotero|Library/Caches/Zotero	
 org.zulip.zulip-electron	Zulip	Library/Application Support/Zulip|Library/Caches/zulip-updater|Library/Logs/Zulip	66KHCWMEYB
 packetproxy/packetproxy	PacketProxy	.packetproxy	N5ZRG3QGE6
 page.tine.tine	Tine	Library/Logs/page.tine.Tine	RQ5V4LK7N2
@@ -4219,7 +4228,7 @@ sjmcl	SJMCL	Library/Application Support/SJMCL|Library/Caches/SJMCL|Library/Logs/
 skula.wblock	wBlock	Library/Application Support/wBlock|Library/Group Containers/DNP7DGUB7B.group.skula.wBlock	DNP7DGUB7B
 so.amie.electron-app	Amie	Library/Application Support/amie-desktop|Library/Caches/amie-desktop|Library/Caches/amie-desktop-updater|Library/Logs/amie-desktop	64VV6PCRWU
 so.onekey.wallet.desktop	OneKey	Library/Application Support/@onekeyhq|Library/Caches/@onekeyhqdesktop-updater|Library/Group Containers/group.so.onekey.wallet|Library/Logs/@onekeyhq	BVJ3FU5H2K
-so.stencil.tern	Tern	Library/Application Support/Tern|Library/Caches/Tern|Library/Logs/Tern	
+so.stencil.tern,so.stencil.tern.tray	Tern	Library/Application Support/Tern|Library/Caches/Tern|Library/Logs/Tern	
 so.yogurt.app	Yogurt	Library/Application Support/Yogurt|Library/Caches/yogurt-updater	2JNSQVN3N8
 social.whalebird.app	Whalebird	Library/Application Support/Whalebird|Library/Logs/Whalebird	HB4N6B2YVM
 socialstream.electron	socialstream	Library/Application Support/socialstream	H3CKR5XB3J
@@ -4238,7 +4247,8 @@ studio.techflow.badgeify	Badgeify	Library/Logs/studio.techflow.badgeify
 synology.note.station	Synology Note Station Client	Library/Application Support/synology-note-station-client|Library/Caches/synology-note-station-client	
 syride.sys-pc-tool	SYS PC Tool	.syride	
 systems.lockdown.cyd	Cyd	Library/Application Support/cyd	
-szamowski.hora-direct	hora Calendar		
+szamowski.hora-direct,szamowski.hora-direct.horawidgets	hora Calendar		
+tabularis	tabularis	Library/Application Support/tabularis|Library/Caches/tabularis|Library/Logs/tabularis	824Y42SFN3
 tandem.app	Tandem	Library/Application Support/Caches/tandem-updater|Library/Application Support/Tandem|Library/Logs/Tandem	
 tanin.tip	ProgrammableTooltip		S6482XAL5E
 tech.baye.opencat	OpenCat	Library/Application Support/OpenCat|Library/Caches/CloudKit/tech.baye.OpenCat|Library/Caches/com.crashlytics.data/tech.baye.OpenCat|Library/Caches/SentryCrash/OpenCat	

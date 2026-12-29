@@ -90,18 +90,26 @@ def owns(i, r):
     # It says nothing of the app's name, and no seal speaks for it: "flox" quits the helper of Nix.
     if r.isInstalled: return parts[1] == plain(r.word) and len({base(x.cask) for x in seen[i]}) == 1
     return len({x.word for x in seen[i]}) == 1
-# Several editions of one app share an inner name and are one entry.
+# Several editions under one inner name are one entry. An edition of another name (Chrome Beta, Firefox Nightly) is an app of its own, whatever parts both name.
+for r in rows:
+    r.ids = {i for i in r.listed | r.proven if owns(i, r)} | {s.ids[0] for s in r.seals}
+    r.chief = {s.ids[0] for s in r.seals} or r.ids & r.quits or r.ids
 entries, at = [], {}
 for r in rows:
-    ids = {i for i in r.listed | r.proven if owns(i, r)}
-    # The shortest ones speak for their helpers too.
-    ids = {i for i in ids if not any(i != j and i.startswith(j + ".") for j in ids)} | {s.ids[0] for s in r.seals}
-    if not ids: continue
-    e = dict(ids=ids, names=list(r.names), places=dict(r.places), teams={s.team for s in r.seals})
-    for o in {id(at[i]): at[i] for i in sorted(ids) if i in at}.values():
-        e["ids"] |= o["ids"]; e["names"] = list(dict.fromkeys(o["names"] + e["names"])); e["places"] = {**e["places"], **o["places"]}; e["teams"] |= o["teams"]; entries.remove(o)
+    if not r.ids: continue
+    e = dict(chief=set(r.chief), rows=[r])
+    for o in {id(at[i]): at[i] for i in sorted(r.chief) if i in at}.values():
+        e["chief"] |= o["chief"]; e["rows"] = o["rows"] + e["rows"]; entries.remove(o)
     entries.append(e)
-    for i in e["ids"]: at[i] = e
+    for i in e["chief"]: at[i] = e
+said = collections.Counter(i for e in entries for i in set().union(*(r.ids for r in e["rows"])))
+for e in entries:
+    # What two of them name is the one's whose own name it is, or none's: the updater all of Chrome's editions bring.
+    ids = {i for r in e["rows"] for i in r.ids if i in e["chief"] or i not in at and said[i] == 1}
+    # The shortest ones speak for their helpers too.
+    e["ids"] = {i for i in ids if i in e["chief"] or not any(i != j and i.startswith(j + ".") for j in ids)}
+    e["names"] = list(dict.fromkeys(n for r in e["rows"] for n in r.names)); e["teams"] = {s.team for r in e["rows"] for s in r.seals}
+    e["places"] = {k: v for r in reversed(e["rows"]) for k, v in r.places.items()}
 low = lambda x: (x.lower(), x)
 def written(e): return "\t".join([",".join(sorted(e["ids"])), "|".join(e["names"]), "|".join(sorted(e["places"].values(), key=low)), next(iter(e["teams"])) if len(e["teams"]) == 1 else ""])
 lines = sorted(map(written, entries))
