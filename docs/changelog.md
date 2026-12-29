@@ -1,13 +1,13 @@
 # Tarix
 
-## 0.25.0 dan keyin
+## Keyingi versiya
 - Disk sahifasida kub toʻqqiz ustunga boʻlinadi: narsa qancha katta boʻlsa, ustuni shuncha baland, nomi va hajmi ustida yozilgan. Boʻsh joyning ustuni yoʻq, uni sarlavha aytadi. Papkaning ustuni bosilsa, u yangi ustunlarga boʻlinadi, orqaga qaytganda ular yana shu ustunga yigʻiladi. Oldin yupqa qavatlar ustma-ust turardi, nomlari kubdan uzoqda, qaysi nom qaysi qavatniki ekani qiyin topilardi.
 - Toʻqqiztadan ortiq narsalar ochroq koʻk ustunda, nechtaligi yozilgan: "Yana 14 ta". U hech bir nomni toʻsmaydi, bosilsa faqat oʻsha narsalar roʻyxati chiqadi.
 - Diskda dasturning papkasi bosilsa, ustuni yorishadi: nima ekani, qayerda oʻchirilishi va ikkita tugma, "Finderʼda körsatiş" va oʻchiradigan joyi (Cubeamʼning boʻlimi yoki "Dockerʼni oçiş" kabi). Yoʻli nomi ustiga borilganda koʻrinadi.
 - Strelkalar ustunlar orasida yuradi, Enter ochadi, Esc bir qadam orqaga.
 - Papkaga Enter bilan kirgandan keyin birinchi Esc hech narsa qilmasdi, endi darhol orqaga qaytaradi.
 
-## Keyingi versiya
+## 0.25.0 (2026-12-29)
 - Tozalash bitta bosishda tugaydi: qayta yaratiladigan vaqtincha fayllar darhol butunlay oʻchadi, qolgani Savatga koʻchadi. Qancha butunlay, qancha Savatga ketishi tugma ustida bosishdan oldin yoziladi, "Köriş" roʻyxatini belgilari bilan ochadi. Oldin besh marta bosish kerak edi.
 - Savatdan oʻchirish alohida oynada: sabablari boʻyicha guruhlar, qoʻlda tanlangani birinchi turadi. Bir qismini qaytarib, qolganini oʻchirsa boʻladi.
 - Natija sahifasida bitta tugma qoldi: "Tayyor".

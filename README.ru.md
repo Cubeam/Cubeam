@@ -25,7 +25,7 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/oyna-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/oyna-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/oyna-tun.webp">
-    <img src="docs/img/ru/oyna.webp" width="100%" alt="Окно Cubeam: список файлов, оставленных ИИ-агентами. У каждого написано, почему он лишний, когда его открывали и сколько он занимает. Внизу кнопка «В Корзину».">
+    <img src="docs/img/ru/oyna.webp" width="100%" alt="Окно Cubeam: список файлов, оставленных ИИ-агентами. У каждого написано, почему он лишний, когда его открывали и сколько он занимает. Над кнопкой сказано, что удалится навсегда, а что переместится в Корзину.">
   </picture>
 </a>
 
@@ -43,7 +43,7 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/ilovalar-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/ilovalar-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/ilovalar-tun.webp">
-    <img src="docs/img/ru/ilovalar.webp" width="100%" alt="Удаление программы вместе с временными файлами и настройками. Чем занят диск: каждая папка — слой куба, белый слой пока свободен.">
+    <img src="docs/img/ru/ilovalar.webp" width="100%" alt="Удаление программы вместе с временными файлами и настройками. Чем занят диск: каждый слой куба — что-то одно, белый слой пока свободен.">
   </picture>
 </a>
 
