@@ -4,28 +4,22 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
   <channel>
     <title>Cubeam</title>
     <item>
-      <title>0.24.0</title>
-      <pubDate>Tue, 29 Dec 2026 06:49:32 +0000</pubDate>
-      <sparkle:version>0.24.0</sparkle:version>
-      <sparkle:shortVersionString>0.24.0</sparkle:shortVersionString>
+      <title>0.24.1</title>
+      <pubDate>Tue, 29 Dec 2026 07:16:23 +0000</pubDate>
+      <sparkle:version>0.24.1</sparkle:version>
+      <sparkle:shortVersionString>0.24.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
       <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-      <description sparkle:format="plain-text"><![CDATA[Ilova macOS uçun ham töliq Cubeam: içki nomi yangilandi
-Sozlamalar, disk tarixi va AI kaliti özi köçib ötadi
-Töliq disk ruxsati bir marta qayta beriladi
-Applicationsʼda eski nomda qolgan fayl Cubeam böladi]]></description>
-      <notes-ru><![CDATA[Приложение и для macOS полностью Cubeam: обновлено внутреннее имя
-Настройки, история диска и ключ ИИ переносятся сами
-Полный доступ к диску нужно выдать один раз заново
-Файл со старым именем в «Программах» станет Cubeam]]></notes-ru>
-      <notes-en><![CDATA[Cubeam to macOS as well: the inner name is new
-Settings, disk history and the AI key move over by themselves
-Full Disk Access has to be given once more
-A file with the old name in Applications becomes Cubeam]]></notes-en>
-      <enclosure url="https://github.com/Cubeam/Cubeam/releases/download/v0.24.0/Cubeam.zip" type="application/octet-stream" sparkle:edSignature="4H1TApFk/ceypCycpp4QK/AMpLQgKUeCwqXOi6wxGbhFCx77aP5fi9nKE7dze9zQdMA+I8b/A3NN2t86V/QaCA==" length="26527465"></enclosure>
+      <description sparkle:format="plain-text"><![CDATA[Ruxsatlar röyxatida “MoveIn” degan notaniş nom endi çiqmaydi
+0.23.0 dan ötganda töliq disk ruxsati bir marta qayta beriladi]]></description>
+      <notes-ru><![CDATA[В списке разрешений больше не появляется незнакомое имя «MoveIn»
+При переходе с 0.23.0 полный доступ к диску нужно выдать один раз заново]]></notes-ru>
+      <notes-en><![CDATA[The unfamiliar name “MoveIn” no longer appears in the list of permissions
+When coming from 0.23.0, Full Disk Access has to be given once more]]></notes-en>
+      <enclosure url="https://github.com/Cubeam/Cubeam/releases/download/v0.24.1/Cubeam.zip" type="application/octet-stream" sparkle:edSignature="BBc/a0Tu3IqUzvRgvaKU1DQdKrGNRykqy892w2y30Yh7OpHxuoy4lqbnhH9zuxhOmjKqfm1AtS+w1l0V3wsFCw==" length="26544620"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: p5daLgctlmSwDRYSysuNV8aI++SGxV16MZqTxycGo8LdGRY0FLblRvV2MvsKxYEFs6+DL5NUGzWbHjTWmWQ6DQ==
-length: 2036
+edSignature: BvoF/nfksqCy+dZeIbozLLH6tP2W2EQp3pwIfyNkpCQdVcTaOmqbaikEPbCEjvdyXt7AHxENW256ked3pFzTDA==
+length: 1746
 -->
