@@ -267,7 +267,7 @@ export class Stage {
   constructor(isTouch) { this.painter = new Painter(isTouch); Object.assign(this, { all: [], dark: false, still: false, frame: 0, last: 0, isTouch }); this.painter.canvas.addEventListener('webglcontextlost', () => { this.lost = true; this.onlost?.(); }); }
   add(one) {
     one.stage = this; this.all.push(one);
-    const look = new IntersectionObserver(([e]) => { one.visible = e.isIntersecting; if (one.visible) { one.dirty = true; this.wake(); } }, { rootMargin: '80px' });
+    const look = new IntersectionObserver(all => { one.visible = all.at(-1).isIntersecting; if (one.visible) { one.dirty = true; this.wake(); } }, { rootMargin: '80px' });
     look.observe(one.canvas); new ResizeObserver(() => { one.size(); one.dirty = true; this.wake(); }).observe(one.canvas);
     return one;
   }
