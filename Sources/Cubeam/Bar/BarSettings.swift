@@ -9,14 +9,14 @@ struct BarSettings: View {
         SideHead(tr("Sozlamalar"))
         Text(tr("Kartalar")).font(.panelStrong).paint(.text).line().padding(.top, 14).padding(.bottom, 10).accessibilityAddTraits(.isHeader)
         CardChoice()
-        Rule().padding(.vertical, 14)
+        Rule().padding(.top, 12).padding(.bottom, 16)
         Text(tr("Belgi yonidagi son")).font(.panelStrong).paint(.text).line().padding(.bottom, 10).accessibilityAddTraits(.isHeader)
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible())], spacing: 6) {
             ForEach(BarModel.Beside.allCases, id: \.self) { b in
                 BesideBox(beside: b, isOn: model.beside == b) { model.beside = b; BarControl.tellChanged() }
             }
         }
-        Rule().padding(.top, 8).padding(.bottom, 16)
+        Rule().padding(.top, 12).padding(.bottom, 16)
         // The person decided how long, and the Mac goes to sleep by itself again after that.
         HStack(spacing: 6) {
             Text(tr("Uyqu rejimini öçiriş")).font(.panelStrong).paint(.text).minimumScaleFactor(0.8)
@@ -69,13 +69,13 @@ private struct CardTile: View {
     var body: some View {
         let isOn = model.shows(card), isLocked = card == .disk
         Button { model.turn(card) } label: {
-            HStack(spacing: 8) {
+            // "Температура" and its tick have to fit into half of the page, in letters as large as those of the other names.
+            HStack(spacing: 5) {
                 Sign(name: BarText.symbol(card), box: 18).paint(.soft)
-                Text(BarText.name(card)).font(.panelText).paint(isOn ? .text : .soft).minimumScaleFactor(0.8)
-                Spacer(minLength: 0)
-                if isLocked { Sign(name: "lock", box: 16, size: 11.5).paint(.soft) } else if isOn { Sign(name: "checkmark", box: 16, size: 12, weight: .semibold).paint(.mark) }
+                Text(BarText.name(card)).font(.panelSmall).paint(isOn ? .text : .soft).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading)
+                if isLocked { Sign(name: "lock", box: 12, size: 11).paint(.soft) } else if isOn { Sign(name: "checkmark", box: 12, size: 11.5, weight: .semibold).paint(.mark) }
             }
-            .lineLimit(1).padding(.horizontal, 10).frame(maxWidth: .infinity).frame(height: 34)
+            .lineLimit(1).padding(.leading, 9).padding(.trailing, 10).frame(maxWidth: .infinity).frame(height: 34)
             .background(isOn ? Ink.chosen : hovering ? .over : .cell, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).contentShape(Rectangle())
         }
         .buttonStyle(.plain).allowsHitTesting(!isLocked).pointed($hovering).place("card-\(card.rawValue)", corner: 11, gap: 1, run: isLocked ? nil : { model.turn(card) })

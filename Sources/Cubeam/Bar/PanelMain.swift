@@ -60,7 +60,7 @@ struct PanelMain: View {
         }
         .frame(width: PanelSize.main.width, height: PanelPlan.height(of: rows), alignment: .top)
         .modifier(PanelGround())
-        .animation(isCalm ? nil : .panelBar, value: rows)
+        .animation(isCalm ? nil : Animation.panelBar.delay(0.1), value: rows)
         .onChange(of: PanelPlan.height(of: rows)) { model.reshaped?() }
     }
 }
@@ -84,17 +84,22 @@ struct CardRow: View {
                     case .projects: ProjectsBlock(isWide: c.width == PanelPlan.whole)
                     }
                 }
-                .transition(.card(isCalm))
+                // What comes into a card that grows moves along with it.
+                .geometryGroup().transition(.card(isCalm))
             }
         }
         .frame(width: PanelPlan.whole, height: row.height, alignment: .leading)
     }
 }
 private extension AnyTransition {
-    /// The neighbour makes room first, or the card has left before it spreads.
+    /// A card has gone before anything moves over its place, and one that comes waits until its place is free.
     static func card(_ isCalm: Bool) -> AnyTransition {
-        isCalm ? .identity : .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.2).delay(0.2)), removal: .opacity.animation(.easeOut(duration: 0.12)))
+        isCalm ? .identity : .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.2).delay(0.3)), removal: .opacity.animation(.easeOut(duration: 0.1)))
     }
+}
+/// The right half of a card that has a whole row to itself.
+private extension View {
+    func inSecondHalf(_ y: CGFloat, height: CGFloat, _ isCalm: Bool) -> some View { frame(width: 176, height: height, alignment: .top).at(186, y).transition(.card(isCalm)) }
 }
 
 // MARK: Head and foot
@@ -332,6 +337,7 @@ private struct CellShape: View, @preconcurrency Animatable {
 struct DiskBlock: View {
     let width: CGFloat
     @Environment(BarModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var isCalm
     private var long: CGFloat { width - 28 }
     var body: some View {
         PanelBlock(page: .disk, width: width, height: 152) {
@@ -358,7 +364,7 @@ struct DiskBlock: View {
             }
             .foot(152)
             if width == PanelPlan.whole, !stage.isWork, let o = model.largest {
-                WhoLine(name: HistoryText.name(o.owner), value: Format.size(o.size), number: Double(o.size)) { OwnerSign(owner: o.owner) }.frame(width: 164, height: 32).at(198, 108)
+                WhoLine(name: HistoryText.name(o.owner), value: Format.size(o.size), number: Double(o.size)) { OwnerSign(owner: o.owner) }.inSecondHalf(114, height: 20, isCalm)
             }
         }
     }
@@ -518,6 +524,7 @@ struct Bolt: View {
 struct NetBlock: View {
     let isWide: Bool
     @Environment(BarModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var isCalm
     var body: some View {
         PanelBlock(page: .network, width: isWide ? 376 : 184, height: 138) {
             HStack(spacing: 6) {
@@ -527,7 +534,7 @@ struct NetBlock: View {
             .paint(.soft).frame(width: 156, height: 18, alignment: .leading).at(14, 12)
             if let o = model.outage { broken(o) } else {
                 flowing
-                if isWide { NetUsers().at(198, 11) }
+                if isWide { NetUsers().inSecondHalf(11, height: 109, isCalm) }
             }
         }
     }
@@ -561,6 +568,8 @@ struct NetBlock: View {
         } else if o == .link, model.linkKind == .wifi {
             Button(tr("Qayta ulaş")) { model.rejoinNow() }.buttonStyle(PanelButton(isQuiet: true)).place("rejoin", corner: 11, gap: 1) { model.rejoinNow() }.foot(138)
         } else { Text(f.tip).font(.panelText).paint(.soft).line(32).at(14, 94) }
+        // The words about the provider say it already.
+        if isWide, o == .link || o == .router { Text(BarText.since(cut: model.outageSince)).font(.panelText).paint(.soft).minimumScaleFactor(0.8).line(32).frame(width: 176, alignment: .trailing).at(186, 94) }
     }
 }
 
@@ -571,7 +580,6 @@ struct NetUsers: View {
         VStack(spacing: 24.5) {
             ForEach(model.netUsers, id: \.user) { u in WhoLine(name: BarText.name(u.user), value: BarText.traffic(u.bytes), number: Double(u.bytes)) { UserIcon(user: u.user, size: 20) } }
         }
-        .frame(width: 164, height: 109, alignment: .top)
     }
 }
 
@@ -653,6 +661,7 @@ struct ChainPicture: View {
 struct ProjectsBlock: View {
     let isWide: Bool
     @Environment(BarModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var isCalm
     var body: some View {
         let all = model.projects, sessions = all.reduce(0) { $0 + $1.sessions }, servers = all.reduce(0) { $0 + $1.servers.count }
         PanelBlock(page: .projects, width: isWide ? 376 : 184, height: 138) {
@@ -666,7 +675,7 @@ struct ProjectsBlock: View {
                         WhoLine(name: p.name, value: "\(BarText.tenths(size)) \(BarText.gb)", number: size) { Sign(name: p.isShared ? "square.stack" : "folder", box: 20, size: 14).paint(.soft) }
                     }
                 }
-                .frame(width: 164, height: 109, alignment: .top).at(198, 11)
+                .inSecondHalf(11, height: 109, isCalm)
             }
             Text(all.isEmpty ? model.isWhole ? BarText.no : BarText.none : tr("\(all.count) ta")).font(.panelFigure(22)).tracking(-0.2).paint(.text).frame(height: 30).at(14, 30)
             VStack(alignment: .leading, spacing: 8) {
