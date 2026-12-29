@@ -207,7 +207,7 @@ enum InnerData {
         if isHost, let d = FileManager.default.contents(atPath: path), let to = (try? JSONSerialization.jsonObject(with: d) as? [String: Any])?["path"] as? String, FileManager.default.fileExists(atPath: to) { return !owner.holds(to) }
         var id = name
         for end in [".json", ".plist", ".savedState", ".sock", ".log", ".db"] where id.hasSuffix(end) { id = String(id.dropLast(end.count)) }
-        id = InnerName.core(id)
+        id = InnerName.core(id) { Surroundings.place(of: $0) != nil }
         guard InnerName.isInner(id), InnerName.tops.contains(String(id.prefix { $0 != "." })), !InnerName.isFile(id), !owner.isNamed(id) else { return false }
         return Surroundings.place(of: id).map { !$0.contains("/.Trash") && !$0.hasPrefix("/System/") && FileManager.default.fileExists(atPath: $0) && !owner.holds($0) } ?? false
     }

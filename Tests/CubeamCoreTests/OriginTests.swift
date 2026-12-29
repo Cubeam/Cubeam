@@ -40,7 +40,8 @@ struct Town {
     }
 
     /// The answers a place may get: a verdict, or "app:" with the one program it may go with.
-    func check(_ place: String, _ allowed: String..., at line: SourceLocation = #_sourceLocation) {
+    func check(_ place: String, _ allowed: String..., at line: SourceLocation = #_sourceLocation) { check(place, allowed, at: line) }
+    func check(_ place: String, _ allowed: [String], at line: SourceLocation = #_sourceLocation) {
         let path = place.hasPrefix("/") ? place : Self.home + "/" + place
         guard let r = OriginJudge(facts).everything().first(where: { $0.path == path }) else { Issue.record("no such place", sourceLocation: line); return }
         let said = r.verdict == .app ? "app:\(r.owner?.id ?? "")" : r.verdict.rawValue
