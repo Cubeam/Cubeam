@@ -72,11 +72,11 @@
   <section class="whole" id="nima">
     <div class="words">
       <h2>Сначала видите, потом очищаете</h2>
-      <p>Рядом с каждым файлом написано, почему он лишний. Отмеченное уходит в Корзину, остальное не трогается.</p>
+      <p>Рядом с каждым файлом написано, почему он лишний. Что удалится насовсем, а что уйдёт в Корзину, сказано над кнопкой. Неотмеченное не трогается.</p>
     </div>
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="../img/window/ru/list-dark.webp">
-      <img src="../img/window/ru/list-light.webp" width="1120" height="740" loading="lazy" alt="Окно Cubeam: список файлов, оставленных ИИ-агентами, у каждого причина, дата и размер. Внизу кнопка «В Корзину».">
+      <img src="../img/window/ru/list-light.webp" width="1120" height="740" loading="lazy" alt="Окно Cubeam: список файлов, оставленных ИИ-агентами, у каждого причина, дата и размер. Внизу одна кнопка «Очистить».">
     </picture>
     <div class="overview" aria-hidden="true">
       <ul>
@@ -101,9 +101,9 @@
         <h2>Накопившиеся временные файлы</h2>
         <p>Приложения создадут их заново сами. Файлы открытых приложений остаются нетронутыми.</p>
         <div class="demo">
-          <button type="button" class="row" aria-pressed="true" data-sign="again" data-mb="5800"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Временные файлы</b><small>Программа создаст их заново</small></span><em>5,8 ГБ</em></button>
+          <button type="button" class="row" aria-pressed="true" data-sign="again" data-mb="5800" data-anew="5800"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Временные файлы</b><small>Программа создаст их заново</small></span><em>5,8 ГБ</em></button>
           <button type="button" class="row" aria-pressed="true" data-sign="lines" data-mb="360"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Старые записи о работе</b><small>Их уже никто не читает</small></span><em>360 МБ</em></button>
-          <div class="bar"><p aria-live="polite"><b data-sum>Выбрано 6,2 ГБ</b><small data-count>2, сначала в Корзину</small></p><button type="button" class="glaze small" data-clean>В Корзину</button></div>
+          <div class="bar"><p aria-live="polite"><b data-sum>Выбрано 6,2 ГБ</b><small data-count>5,8 ГБ удалится навсегда, 360 МБ уйдёт в Корзину</small></p><button type="button" class="glaze small" data-clean>Очистить</button></div>
         </div>
         <p class="aside">Это пример, строки можно отмечать.</p>
       </article>
@@ -135,7 +135,7 @@
       <article data-step="map" id="map">
         <div class="cube" aria-hidden="true"><canvas data-cube></canvas></div>
         <h2>Чем занят ваш диск</h2>
-        <p>Каждая папка — слой куба: чем он толще, тем больше она занимает. Белый слой пока свободен. Нажмите на папку, чтобы заглянуть внутрь.</p>
+        <p>Каждый слой куба — что-то одно на диске: чем он толще, тем больше оно занимает. Белый слой пока свободен. Нажмите, чтобы заглянуть внутрь.</p>
         <div class="hold"><div class="folders" id="folders">
           <nav class="crumbs" data-crumbs aria-label="Путь к папке"></nav>
           <div data-rows></div>
@@ -212,11 +212,11 @@
         <h2>Что остаётся от ИИ-агентов</h2>
         <p>Файлы, которые оставляют Claude Code, Cursor, Codex и другие. Cubeam проверяет, нет ли в копиях несохранённой или неотправленной работы, и отмечает только безопасное.</p>
         <div class="demo">
-          <button type="button" class="row" aria-pressed="true" data-sign="sand" data-mb="8100"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Временные файлы</b><small>Сами чаты останутся на месте</small></span><em>8,1 ГБ</em></button>
+          <button type="button" class="row" aria-pressed="true" data-sign="sand" data-mb="8100" data-anew="4600"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Временные файлы</b><small>Сами чаты останутся на месте</small></span><em>8,1 ГБ</em></button>
           <button type="button" class="row" aria-pressed="true" data-sign="stack" data-mb="2900"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Старые версии</b><small>Уже есть новая</small></span><em>2,9 ГБ</em></button>
           <button type="button" class="row" aria-pressed="true" data-sign="check" data-mb="2900"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Законченные работы</b><small>Всё сохранено на сервере</small></span><em>2,9 ГБ</em></button>
           <button type="button" class="row" aria-pressed="false" data-sign="talk" data-mb="15100"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Старые чаты</b><small>После удаления не вернуть</small></span><em>15,1 ГБ</em></button>
-          <div class="bar"><p aria-live="polite"><b data-sum>Выбрано 13,9 ГБ</b><small data-count>3 объекта, сначала в Корзину</small></p><button type="button" class="glaze small" data-clean>В Корзину</button></div>
+          <div class="bar"><p aria-live="polite"><b data-sum>Выбрано 13,9 ГБ</b><small data-count>4,6 ГБ удалится навсегда, 9,3 ГБ уйдёт в Корзину</small></p><button type="button" class="glaze small" data-clean>Очистить</button></div>
         </div>
         <p class="aside">Ключи, настройки и память агентов никогда не попадают в список.</p>
       </article>
@@ -226,10 +226,10 @@
         <h2>Что осталось от разработки</h2>
         <p>Файлы, которые накопили Xcode, симуляторы, Docker и пакеты. Отмечается только то, что соберётся или скачается заново.</p>
         <div class="demo">
-          <button type="button" class="row" aria-pressed="true" data-sign="pack" data-mb="8000"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Пакеты</b><small>При необходимости скачается заново</small></span><em>8 ГБ</em></button>
-          <button type="button" class="row" aria-pressed="true" data-sign="build" data-mb="4400"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Результаты сборки</b><small>Создастся заново при следующей сборке</small></span><em>4,4 ГБ</em></button>
+          <button type="button" class="row" aria-pressed="true" data-sign="pack" data-mb="8000" data-anew="8000"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Пакеты</b><small>При необходимости скачается заново</small></span><em>8 ГБ</em></button>
+          <button type="button" class="row" aria-pressed="true" data-sign="build" data-mb="4400" data-anew="4400"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Результаты сборки</b><small>Создастся заново при следующей сборке</small></span><em>4,4 ГБ</em></button>
           <button type="button" class="row" aria-pressed="false" data-sign="dead" data-mb="2500"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Нерабочие симуляторы</b><small>Их система удалена</small></span><em>2,5 ГБ</em></button>
-          <div class="bar"><p aria-live="polite"><b data-sum>Выбрано 12,4 ГБ</b><small data-count>2, сначала в Корзину</small></p><button type="button" class="glaze small" data-clean>В Корзину</button></div>
+          <div class="bar"><p aria-live="polite"><b data-sum>Выбрано 12,4 ГБ</b><small data-count>Будет удалено навсегда: 12,4 ГБ</small></p><button type="button" class="glaze small" data-clean>Очистить</button></div>
         </div>
         <p class="aside">Остатки Docker и системы симулятора iOS не попадают в Корзину, а удаляются сразу. Поэтому они не отмечены заранее.</p>
       </article>
@@ -274,8 +274,8 @@
       <h2>Ошибиться не страшно</h2>
       <dl>
         <div><dt>Сомнительное не отмечается</dt><dd>Если внутри есть несохранённая работа или единственный экземпляр файла, рядом написана причина. Выбор остаётся за вами.</dd></div>
-        <div><dt>Файлы сначала попадают в Корзину</dt><dd>Передумали? Кнопка «Вернуть» положит их на место. Удаление из Корзины подтверждается отдельно, остальные ваши файлы там не трогаются.</dd></div>
-        <div><dt>О том, что удаляется сразу, сказано заранее</dt><dd>Если попросить помощника «нужно 50 ГБ», временные файлы, которые создаются заново, удаляются насовсем после одного подтверждения. Остатки Docker и системы симулятора тоже не попадают в Корзину. Если включить это в настройках, удаляются и копии проектов, работа которых уже на GitHub, вернуть их можно в течение 30 дней.</dd></div>
+        <div><dt>О том, что удаляется насовсем, сказано заранее</dt><dd>Временные файлы, которые создаются заново, удаляются сразу, остальное перемещается в Корзину. Сколько куда уйдёт, написано над кнопкой. Передумали? Кнопка «Вернуть» положит то, что в Корзине, на место. Удаление из Корзины подтверждается отдельно, и удаляется только то, что переместил Cubeam.</dd></div>
+        <div><dt>Мимо Корзины идёт ещё кое-что</dt><dd>Остатки Docker и системы симулятора удаляют их собственные программы, и только если вы отметили их сами. Если включить это в настройках, удаляются и копии проектов, работа которых уже на GitHub, их можно вернуть в течение 30 дней.</dd></div>
         <div><dt>Файлы остаются на Mac</dt><dd>Cubeam выходит в интернет, когда проверяет новую версию, когда при открытой панели меню проверяет связь, когда вы пользуетесь помощником со своим ключом или пишете нам отзыв. Если вы согласитесь, раз в день отправляет и анонимные данные. <a href="privacy/">Полный список</a></dd></div>
       </dl>
     </section>

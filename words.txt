@@ -60,10 +60,6 @@ Ilovalar
 Приложения
 Apps
 
-3 ta, avval Savatga köçadi
-3 объекта, сначала в Корзину
-3 items, moved to the Trash first
-
 Röyxat namuna, belgilab körsangiz böladi.
 Это пример, строки можно отмечать.
 This list is a sample, so tick away.
@@ -236,21 +232,21 @@ Içida saqlanmagan iş yoki noyob fayl bölsa, yonida sababi yoziladi. Tanlov si
 Если внутри есть несохранённая работа или единственный экземпляр файла, рядом написана причина. Выбор остаётся за вами.
 If there is unsaved work or a one-of-a-kind file inside, the reason is written next to it. The choice is yours.
 
-Fayllar avval Savatga köçadi
-Файлы сначала попадают в Корзину
-Files go to the Trash first
+Nima butunlay öçişi oldindan aytiladi
+О том, что удаляется насовсем, сказано заранее
+What is erased for good is named beforehand
 
-Fikringizdan qaytsangiz, “Qaytariş” tugmasi ularni joyiga qöyadi. Savatdan öçiriş alohida söraladi, u yerdagi boşqa fayllaringizga tegilmaydi.
-Передумали? Кнопка «Вернуть» положит их на место. Удаление из Корзины подтверждается отдельно, остальные ваши файлы там не трогаются.
-Changed your mind? “Bring back” returns them to their place. Erasing from the Trash is a separate question, and your other files there are left alone.
+Qayta yaratiladigan vaqtinça fayllar darhol butunlay öçadi, qolgani Savatga köçadi. Qança butunlay, qança Savatga ketişi tugma ustida yoziladi. Fikringizdan qaytsangiz, “Qaytariş” tugmasi Savatdagilarni joyiga qöyadi. Savatdan öçiriş alohida söraladi va faqat Cubeam köçirgan narsalar öçadi.
+Временные файлы, которые создаются заново, удаляются сразу, остальное перемещается в Корзину. Сколько куда уйдёт, написано над кнопкой. Передумали? Кнопка «Вернуть» положит то, что в Корзине, на место. Удаление из Корзины подтверждается отдельно, и удаляется только то, что переместил Cubeam.
+Temporary files that are made again are erased at once, everything else moves to the Trash. How much goes where is written above the button. Changed your mind? “Bring back” returns what is in the Trash to its place. Erasing from the Trash is a separate question, and only what Cubeam moved is erased.
 
 Töliq röyxati
 Полный список
 The full list
 
-Darhol öçadigani oldindan aytiladi
-О том, что удаляется сразу, сказано заранее
-What is erased at once is named beforehand
+Savatga tuşmaydigan yana ikki narsa bor
+Мимо Корзины идёт ещё кое-что
+Two more things skip the Trash
 
 Yuklab olingan faylni oçing.
 Откройте скачанный файл.
@@ -307,10 +303,6 @@ Open this address on your Mac: %1
 Heç narsa tanlanmagan
 Ничего не выбрано
 Nothing selected
-
-%@ ta, avval Savatga köçadi
-%1 {1:объект|объекта|объектов}, сначала в Корзину
-%1 {1:item|items}, moved to the Trash first
 
 Belgilab köring
 Попробуйте отметить что-нибудь
@@ -592,9 +584,9 @@ Tozalab köring
 Попробовать очистку
 Try a cleanup
 
-Har bir fayl yonida nega ortiqçaligi yozilgan. Belgilangani Savatga köçadi, qolganiga tegilmaydi.
-Рядом с каждым файлом написано, почему он лишний. Отмеченное уходит в Корзину, остальное не трогается.
-Next to every file it says why it can go. What you tick moves to the Trash, the rest is left alone.
+Har bir fayl yonida nega ortiqçaligi yozilgan. Nima butunlay öçişi, nima Savatga köçişi tugma ustida turadi. Belgilanmaganiga tegilmaydi.
+Рядом с каждым файлом написано, почему он лишний. Что удалится насовсем, а что уйдёт в Корзину, сказано над кнопкой. Неотмеченное не трогается.
+Next to every file it says why it can go. What is erased for good and what moves to the Trash is written above the button. What you leave unticked is left alone.
 
 Ilova özi qayta yaratadi
 Программа создаст их заново
@@ -607,10 +599,6 @@ Nobody reads them any more
 6,2 GB tanlandi
 Выбрано 6,2 ГБ
 6.2 GB selected
-
-2 ta, avval Savatga köçadi
-2, сначала в Корзину
-2, to the Trash first
 
 Savatga
 В Корзину
@@ -664,9 +652,9 @@ Ilova va uning qoldiqlari
 Программа и её остатки
 The app and its leftovers
 
-Har papka kubning bir qavati: qança qalin bölsa, şunça köp joy olgan. Oq qavat hali böş. Papkani bosib, içiga kiring.
-Каждая папка — слой куба: чем он толще, тем больше она занимает. Белый слой пока свободен. Нажмите на папку, чтобы заглянуть внутрь.
-Each folder is a layer of the cube: the thicker it is, the more room it takes. The white layer is still free. Press a folder to look inside.
+Kubning har qavati diskdagi bitta narsa: qança qalin bölsa, şunça köp joy olgan. Oq qavat hali böş. Bosib, içiga kiring.
+Каждый слой куба — что-то одно на диске: чем он толще, тем больше оно занимает. Белый слой пока свободен. Нажмите, чтобы заглянуть внутрь.
+Each layer of the cube is one thing on the disk: the thicker it is, the more room it takes. The white layer is still free. Press one to look inside.
 
 Har ustun bitta kun: qança baland bölsa, şunça köp joy olingan. Pastga osilgani böşagan joy.
 Каждый столбик — один день: чем он выше, тем больше места занято. Вниз свисает то, что освободилось.
@@ -804,9 +792,9 @@ Mac nega qotgani
 Почему Mac завис
 Why the Mac froze
 
-Yordamçidan “50 GB joy kerak” deb sörasangiz, qayta yaratiladigan vaqtinça fayllar bitta tasdiqdan keyin butunlay öçadi. Docker qoldiqlari va simulyator tizimi ham Savatga tuşmaydi. Sozlamada yoqilsa, işi GitHubʼga yetgan loyiha nusxalari ham öçadi, ular 30 kun içida qaytariladi.
-Если попросить помощника «нужно 50 ГБ», временные файлы, которые создаются заново, удаляются насовсем после одного подтверждения. Остатки Docker и системы симулятора тоже не попадают в Корзину. Если включить это в настройках, удаляются и копии проектов, работа которых уже на GitHub, вернуть их можно в течение 30 дней.
-If you ask the assistant for “50 GB of room”, temporary files that apps make again are erased for good after one confirmation. Docker leftovers and simulator systems do not go to the Trash either. If turned on in Settings, project copies whose work is already on GitHub are erased too, and can be brought back within 30 days.
+Docker qoldiqlari va simulyator tizimini öz dasturi öçiradi, ularni faqat özingiz belgilaysiz. Sozlamada yoqilsa, işi GitHubʼga yetgan loyiha nusxalari ham öçadi, ular 30 kun içida qaytariladi.
+Остатки Docker и системы симулятора удаляют их собственные программы, и только если вы отметили их сами. Если включить это в настройках, удаляются и копии проектов, работа которых уже на GitHub, их можно вернуть в течение 30 дней.
+Docker leftovers and simulator systems are erased by their own tools, and only if you tick them yourself. If turned on in Settings, project copies whose work is already on GitHub are erased too, and can be brought back within 30 days.
 
 Fayllaringiz Macʼda qoladi
 Файлы остаются на Mac
@@ -834,9 +822,9 @@ Yetti bölakli nurli kub: har bölagi Macʼning bitta joyi, tirqişlaridagi nur 
 Светящийся куб из семи частей: каждая — место на Mac, а свет в щелях — лишние файлы
 A glowing cube of seven pieces: each is a part of the Mac, and the light in the gaps is what can go
 
-Cubeam oynasi: AI agentlar qoldirgan fayllar röyxati, har birining sababi, sanasi va hajmi bilan. Pastda Savatga tugmasi.
-Окно Cubeam: список файлов, оставленных ИИ-агентами, у каждого причина, дата и размер. Внизу кнопка «В Корзину».
-The Cubeam window: a list of files left by AI agents, each with its reason, date and size. A To the Trash button at the bottom.
+Cubeam oynasi: AI agentlar qoldirgan fayllar röyxati, har birining sababi, sanasi va hajmi bilan. Pastda bitta “Tozalaş” tugmasi.
+Окно Cubeam: список файлов, оставленных ИИ-агентами, у каждого причина, дата и размер. Внизу одна кнопка «Очистить».
+The Cubeam window: a list of files left by AI agents, each with its reason, date and size. A single Clean up button at the bottom.
 
 Menyu qatoridagi panel. Tepasida “Xcode Macʼni qotirdi” deb yozilgan. Pastda kataklar: protsessor 19%, xotira 11,5 GB band, disk 78 GB böş, qurilmalar quvvati, internet va loyihalar.
 Панель в строке меню. Вверху написано: «Mac завис из-за Xcode». Ниже плитки: процессор 19%, занято 11,5 ГБ памяти, свободно 78 ГБ на диске, заряд устройств, интернет и проекты.
@@ -1109,3 +1097,43 @@ This site
 Sayt GitHub Pagesʼda turadi, GitHub taşrifçining IP manzilini xavfsizlik uçun yozib boradi. Saytning özida cookie va hisoblagiç yöq.
 Сайт размещён на GitHub Pages, GitHub записывает IP-адреса посетителей в целях безопасности. На самом сайте нет cookie и счётчиков.
 The site is on GitHub Pages, and GitHub logs visitors’ IP addresses for security. The site itself has no cookies and no counters.
+
+Boşidan
+Сначала
+Start again
+
+Tozalaş
+Очистить
+Clean up
+
+%@ Savatga köçiriladi
+Будет перемещено в Корзину: %1
+%1 will move to the Trash
+
+%@ butunlay öçiriladi
+Будет удалено навсегда: %1
+%1 will be deleted for good
+
+%@ butunlay öçiriladi, %@ Savatga köçiriladi
+%1 удалится навсегда, %2 уйдёт в Корзину
+%1 deleted for good, %2 to the Trash
+
+5,8 GB butunlay öçiriladi, 360 MB Savatga köçiriladi
+5,8 ГБ удалится навсегда, 360 МБ уйдёт в Корзину
+5.8 GB deleted for good, 360 MB to the Trash
+
+12,4 GB butunlay öçiriladi
+Будет удалено навсегда: 12,4 ГБ
+12.4 GB will be deleted for good
+
+4,6 GB butunlay öçiriladi, 9,3 GB Savatga köçiriladi
+4,6 ГБ удалится навсегда, 9,3 ГБ уйдёт в Корзину
+4.6 GB deleted for good, 9.3 GB to the Trash
+
+Savatdagi %@ hali öçirilmagan
+%1 в Корзине ещё не удалено
+%1 in the Trash is not deleted yet
+
+Bu fayllar kerak bölganda qayta yaratiladi
+Эти файлы создадутся заново, когда понадобятся
+These files are made again when needed

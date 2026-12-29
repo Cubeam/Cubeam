@@ -72,11 +72,11 @@
   <section class="whole" id="nima">
     <div class="words">
       <h2>See it first, then clean it</h2>
-      <p>Next to every file it says why it can go. What you tick moves to the Trash, the rest is left alone.</p>
+      <p>Next to every file it says why it can go. What is erased for good and what moves to the Trash is written above the button. What you leave unticked is left alone.</p>
     </div>
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="../img/window/en/list-dark.webp">
-      <img src="../img/window/en/list-light.webp" width="1120" height="740" loading="lazy" alt="The Cubeam window: a list of files left by AI agents, each with its reason, date and size. A To the Trash button at the bottom.">
+      <img src="../img/window/en/list-light.webp" width="1120" height="740" loading="lazy" alt="The Cubeam window: a list of files left by AI agents, each with its reason, date and size. A single Clean up button at the bottom.">
     </picture>
     <div class="overview" aria-hidden="true">
       <ul>
@@ -101,9 +101,9 @@
         <h2>Piled-up temporary files</h2>
         <p>Apps create them again on their own. Files of open apps are left alone.</p>
         <div class="demo">
-          <button type="button" class="row" aria-pressed="true" data-sign="again" data-mb="5800"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Temporary files</b><small>The app makes them again</small></span><em>5.8 GB</em></button>
+          <button type="button" class="row" aria-pressed="true" data-sign="again" data-mb="5800" data-anew="5800"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Temporary files</b><small>The app makes them again</small></span><em>5.8 GB</em></button>
           <button type="button" class="row" aria-pressed="true" data-sign="lines" data-mb="360"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Old records of what apps did</b><small>Nobody reads them any more</small></span><em>360 MB</em></button>
-          <div class="bar"><p aria-live="polite"><b data-sum>6.2 GB selected</b><small data-count>2, to the Trash first</small></p><button type="button" class="glaze small" data-clean>To the Trash</button></div>
+          <div class="bar"><p aria-live="polite"><b data-sum>6.2 GB selected</b><small data-count>5.8 GB deleted for good, 360 MB to the Trash</small></p><button type="button" class="glaze small" data-clean>Clean up</button></div>
         </div>
         <p class="aside">This list is a sample, so tick away.</p>
       </article>
@@ -135,7 +135,7 @@
       <article data-step="map" id="map">
         <div class="cube" aria-hidden="true"><canvas data-cube></canvas></div>
         <h2>What fills your disk</h2>
-        <p>Each folder is a layer of the cube: the thicker it is, the more room it takes. The white layer is still free. Press a folder to look inside.</p>
+        <p>Each layer of the cube is one thing on the disk: the thicker it is, the more room it takes. The white layer is still free. Press one to look inside.</p>
         <div class="hold"><div class="folders" id="folders">
           <nav class="crumbs" data-crumbs aria-label="Folder path"></nav>
           <div data-rows></div>
@@ -212,11 +212,11 @@
         <h2>What AI agents leave behind</h2>
         <p>Files left by Claude Code, Cursor, Codex and others. Cubeam checks the copies for unsaved or unpushed work and ticks only what is safe.</p>
         <div class="demo">
-          <button type="button" class="row" aria-pressed="true" data-sign="sand" data-mb="8100"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Temporary files</b><small>The chats themselves stay</small></span><em>8.1 GB</em></button>
+          <button type="button" class="row" aria-pressed="true" data-sign="sand" data-mb="8100" data-anew="4600"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Temporary files</b><small>The chats themselves stay</small></span><em>8.1 GB</em></button>
           <button type="button" class="row" aria-pressed="true" data-sign="stack" data-mb="2900"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Old versions</b><small>A newer one has replaced them</small></span><em>2.9 GB</em></button>
           <button type="button" class="row" aria-pressed="true" data-sign="check" data-mb="2900"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Finished work</b><small>Everything is saved on the server</small></span><em>2.9 GB</em></button>
           <button type="button" class="row" aria-pressed="false" data-sign="talk" data-mb="15100"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Old chats</b><small>Once deleted, they do not come back</small></span><em>15.1 GB</em></button>
-          <div class="bar"><p aria-live="polite"><b data-sum>13.9 GB selected</b><small data-count>3 items, moved to the Trash first</small></p><button type="button" class="glaze small" data-clean>To the Trash</button></div>
+          <div class="bar"><p aria-live="polite"><b data-sum>13.9 GB selected</b><small data-count>4.6 GB deleted for good, 9.3 GB to the Trash</small></p><button type="button" class="glaze small" data-clean>Clean up</button></div>
         </div>
         <p class="aside">Keys, settings and agent memory never make the list.</p>
       </article>
@@ -226,10 +226,10 @@
         <h2>What coding leaves behind</h2>
         <p>Files piled up by Xcode, simulators, Docker and packages. Only what can be rebuilt or downloaded again gets ticked.</p>
         <div class="demo">
-          <button type="button" class="row" aria-pressed="true" data-sign="pack" data-mb="8000"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Packages</b><small>Downloaded again when needed</small></span><em>8 GB</em></button>
-          <button type="button" class="row" aria-pressed="true" data-sign="build" data-mb="4400"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Build results</b><small>Recreated on the next build</small></span><em>4.4 GB</em></button>
+          <button type="button" class="row" aria-pressed="true" data-sign="pack" data-mb="8000" data-anew="8000"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Packages</b><small>Downloaded again when needed</small></span><em>8 GB</em></button>
+          <button type="button" class="row" aria-pressed="true" data-sign="build" data-mb="4400" data-anew="4400"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Build results</b><small>Recreated on the next build</small></span><em>4.4 GB</em></button>
           <button type="button" class="row" aria-pressed="false" data-sign="dead" data-mb="2500"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Simulators that cannot open</b><small>Their system is gone</small></span><em>2.5 GB</em></button>
-          <div class="bar"><p aria-live="polite"><b data-sum>12.4 GB selected</b><small data-count>2, to the Trash first</small></p><button type="button" class="glaze small" data-clean>To the Trash</button></div>
+          <div class="bar"><p aria-live="polite"><b data-sum>12.4 GB selected</b><small data-count>12.4 GB will be deleted for good</small></p><button type="button" class="glaze small" data-clean>Clean up</button></div>
         </div>
         <p class="aside">Docker leftovers and iOS simulator systems do not go to the Trash, they are erased at once. That is why they are never ticked beforehand.</p>
       </article>
@@ -274,8 +274,8 @@
       <h2>Don’t worry about deleting the wrong thing</h2>
       <dl>
         <div><dt>Anything doubtful stays unticked</dt><dd>If there is unsaved work or a one-of-a-kind file inside, the reason is written next to it. The choice is yours.</dd></div>
-        <div><dt>Files go to the Trash first</dt><dd>Changed your mind? “Bring back” returns them to their place. Erasing from the Trash is a separate question, and your other files there are left alone.</dd></div>
-        <div><dt>What is erased at once is named beforehand</dt><dd>If you ask the assistant for “50 GB of room”, temporary files that apps make again are erased for good after one confirmation. Docker leftovers and simulator systems do not go to the Trash either. If turned on in Settings, project copies whose work is already on GitHub are erased too, and can be brought back within 30 days.</dd></div>
+        <div><dt>What is erased for good is named beforehand</dt><dd>Temporary files that are made again are erased at once, everything else moves to the Trash. How much goes where is written above the button. Changed your mind? “Bring back” returns what is in the Trash to its place. Erasing from the Trash is a separate question, and only what Cubeam moved is erased.</dd></div>
+        <div><dt>Two more things skip the Trash</dt><dd>Docker leftovers and simulator systems are erased by their own tools, and only if you tick them yourself. If turned on in Settings, project copies whose work is already on GitHub are erased too, and can be brought back within 30 days.</dd></div>
         <div><dt>Your files stay on the Mac</dt><dd>Cubeam goes online to check for a new version, to test the connection while the menu bar panel is open, when you use the assistant with your own key, or when you send us feedback. If you agree, it also sends anonymous data once a day. <a href="privacy/">The full list</a></dd></div>
       </dl>
     </section>

@@ -106,7 +106,7 @@ if (stage && touch) {
     cube?.set({ ...facts, waiting: 0, isFree: true, full: 0.889 });
     await wait(420); if (mine !== run) return;
     figure.textContent = tr('%@ böşadi', size(32.5)); told.disk.textContent = tr('%@ böş', size(110.5));
-    button.textContent = tr('Qaytariş'); button.disabled = false;
+    button.textContent = tr('Boşidan'); button.disabled = false;
   }
   function back() {
     run++; cleaned = false; cube?.set(whole());
@@ -129,15 +129,22 @@ const put = (cube, step, deeper) => { const s = scenes[step]; if (!s) return; cu
 const refresh = (step, deeper) => { for (const c of shown(step)) if (c !== smallOf(step) || seen.has(step)) put(c, step, deeper); };
 const light = (step, spot) => { for (const c of shown(step)) c.light(spot); };
 
-// Namuna roʻyxat: belgilanadi, Savatga ketadi, joyiga qaytadi. Kubda har qator bitta boʻlak, belgisi ham bir xil.
+// Namuna roʻyxat: belgilanadi, qayta yaratiladigani (`data-anew`) butunlay oʻchadi, qolgani Savatga ketadi, keyin boshidan. Kubda har qator bitta boʻlak, belgisi ham bir xil.
 for (const demo of $$('.demo:not(#ice)')) {
   const step = demo.closest('article').id, rows = $$('.row', demo), sum = $('[data-sum]', demo), note = $('[data-count]', demo), clean = $('[data-clean]', demo), parts = [...rows].sort((a, b) => b.dataset.mb - a.dataset.mb);
   let cleaned = false;
-  const picked = () => rows.filter(pressed), total = () => { const mb = picked().reduce((n, r) => n + +r.dataset.mb, 0); return mb >= 1000 ? size(+(mb / 1000).toFixed(1)) : size(mb, 'MB'); };
+  const picked = () => rows.filter(pressed);
+  const weigh = mb => mb >= 1000 ? size(+(mb / 1000).toFixed(1)) : size(mb, 'MB'), add = (list, key) => list.reduce((n, r) => n + +(r.dataset[key] ?? 0), 0);
   const show = () => {
-    const n = picked().length;
-    if (cleaned) { sum.textContent = tr('%@ Savatga köçirildi', total()); note.textContent = tr('Joy Savatdan öçirilgaç böşaydi'); } else { sum.textContent = n ? tr('%@ tanlandi', total()) : tr('Heç narsa tanlanmagan'); note.textContent = n ? tr('%@ ta, avval Savatga köçadi', n) : tr('Belgilab köring'); }
-    clean.disabled = !n; clean.textContent = cleaned ? tr('Qaytariş') : tr('Savatga');
+    const all = picked(), mb = add(all, 'mb'), gone = add(all, 'anew'), moved = mb - gone;
+    if (cleaned) {
+      sum.textContent = gone ? tr('%@ böşadi', weigh(gone)) : tr('%@ Savatga köçirildi', weigh(moved));
+      note.textContent = !gone ? tr('Joy Savatdan öçirilgaç böşaydi') : moved ? tr('Savatdagi %@ hali öçirilmagan', weigh(moved)) : tr('Bu fayllar kerak bölganda qayta yaratiladi');
+    } else {
+      sum.textContent = mb ? tr('%@ tanlandi', weigh(mb)) : tr('Heç narsa tanlanmagan');
+      note.textContent = !mb ? tr('Belgilab köring') : !gone ? tr('%@ Savatga köçiriladi', weigh(moved)) : moved ? tr('%@ butunlay öçiriladi, %@ Savatga köçiriladi', weigh(gone), weigh(moved)) : tr('%@ butunlay öçiriladi', weigh(gone));
+    }
+    clean.disabled = !mb; clean.textContent = cleaned ? (gone ? tr('Boşidan') : tr('Qaytariş')) : gone ? tr('Tozalaş') : tr('Savatga');
     rows.forEach(r => r.classList.toggle('gone', cleaned && pressed(r)));
     const left = parts.map(r => cleaned && pressed(r) ? 0 : r.dataset.mb / 1000);
     scenes[step] = { inside: { from: FROM[step], parts: parts.map((r, i) => ({ sign: r.dataset.sign, gb: left[i], on: pressed(r) })), hasRest: rows.length > 2, isWhole: !left.some(Boolean) } };
