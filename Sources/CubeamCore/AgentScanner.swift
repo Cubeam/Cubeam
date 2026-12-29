@@ -128,6 +128,7 @@ public struct AgentScanner: Sendable {
     /// Whether the disk map should lead from here to this section.
     public static func covers(_ path: String, home: String) -> Bool {
         let p = path + "/"
+        if p.hasPrefix("/private/tmp/claude-\(getuid())/") { return true }
         return WorktreeScanner.isAgentMade(URL(filePath: p + "x")) || [".claude", ".codex", ".ollama", ".lmstudio", ".gemini", ".cache/huggingface", "Library/Application Support/Claude"].contains { p.hasPrefix("\(home)/\($0)/") }
     }
 

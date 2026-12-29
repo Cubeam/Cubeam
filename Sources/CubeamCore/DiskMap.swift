@@ -12,8 +12,10 @@ public final class DiskNode: Identifiable, Sendable {
         case small
         /// Blocks that several copies of a file share (APFS clones). They belong to no single folder.
         case shared
-        /// What the disk uses beyond the places we could read: macOS, swap, snapshots, closed folders.
+        /// What the disk uses beyond the places the map opens. What is known of it lies inside.
         case system
+        /// Of that: macOS with the parts it has downloaded, what did not fit in memory, and what nobody may look into.
+        case macOS, swap, guarded
         /// Snapshots of the disk. macOS keeps their size to itself: they are part of `.system`, and this has a size of 0.
         case snapshots
         case free
@@ -63,10 +65,12 @@ public struct DiskMapScanner: Sendable {
     var list: Census.Lister = Census.lister
     /// Most entries one folder shows; the rest is folded into `.small`.
     static let most = 48
-    /// Simulators and other parts macOS downloads. The map leaves them inside "macOS", but the history must know who asked for them.
+    /// Simulators and other parts macOS downloads. The history must know who asked for them, and on the map they lie in "macOS and the rest".
     static let assets = "/System/Library/AssetsV2"
     /// Where programs put what they need only for a while. macOS keeps these apart from the home folder, and nobody ever looks there.
     static let passing = ["/private/tmp", "/private/var/tmp", "/private/var/folders"]
+    /// macOS's own files on the volume of the person: its databases, the picture of the memory for sleep, an update that waits.
+    static let own = ["/private/var/db", "/private/var/vm", "/System/Volumes/Data/macOS Install Data"]
 
     public init(_ workspace: Workspace, fullAccess: Bool) {
         self.workspace = workspace
@@ -92,10 +96,11 @@ public struct DiskMapScanner: Sendable {
     /// The same walk also tells whose each part is and what has appeared since that moment.
     /// `isQuiet` works with one thread, for when nobody is waiting.
     public func read(since: Date, disk: DiskSpace, isQuiet: Bool = false, progress: @escaping ProgressHandler) async throws -> (map: DiskMap, reading: DiskReading, arrivals: [Arrival]) {
-        let census = begin(DayFinder(since: since, now: .now), ProgressMeter(progress)), swap = swap
+        let census = begin(DayFinder(since: since, now: .now), ProgressMeter(progress)), swap = swap, beyond = isLive ? Kernel.otherVolumes(beside: workspace.home.path) : nil
         try census.run(helpers: isQuiet ? 0 : Readers.most - 1)
         let owners = DiskOwners(workspace), read = census.reading(owners, places: looked, disk: disk, swap: swap)
-        return (census.map(owners, disk: disk), read.reading, read.arrivals)
+        let own = beyond == nil ? 0 : try Self.own.reduce(0) { try $0 + TreeWalker.measure(URL(filePath: $1)).size }
+        return (census.map(owners, disk: disk, beyond: beyond.map { Beyond(swap: swap, macOS: max(0, $0 - swap) + own) }), read.reading, read.arrivals)
     }
 
     private func walk(progress: @escaping ProgressHandler) throws -> Census {
@@ -106,7 +111,7 @@ public struct DiskMapScanner: Sendable {
 
     private var isLive: Bool { workspace.trashOverride == nil }
     private var swap: Int64 { isLive ? Kernel.swapFiles() : 0 }
-    /// Read for the history only.
+    /// Read together with the history. The map keeps them apart from the person's own folders.
     private var unseen: [String] { isLive ? [Self.assets] + Self.passing : [] }
     /// Every place the history looks at, also one that does not exist yet: when it appears one day, that is growth.
     private var looked: Set<String> {
@@ -121,6 +126,9 @@ public struct DiskMapScanner: Sendable {
         return census
     }
 }
+
+/// What lies outside every folder of the census and can still be told: the files of moved-out memory, and all that is macOS's own.
+struct Beyond: Sendable { var swap: Int64, macOS: Int64 }
 
 // MARK: In several goes
 
@@ -172,7 +180,7 @@ final class Census: Sendable {
         var size: Int64 = 0
         /// Holds a `.git`, so it is a project of its own.
         var isRepository = false
-        /// Read for the history only.
+        /// Lies outside the folders a person knows.
         var isHidden = false
     }
     struct Fresh { var folder: Int32; var day: Int32; var bytes: Int64 }
@@ -369,11 +377,11 @@ final class Census: Sendable {
 
     // MARK: From flat lists to a tree
 
-    func map(_ owners: DiskOwners, disk: DiskSpace?) -> DiskMap {
-        state.withLock { s in Self.tree(&s, owners, disk: disk) }
+    func map(_ owners: DiskOwners, disk: DiskSpace?, beyond: Beyond? = nil) -> DiskMap {
+        state.withLock { s in Self.tree(&s, owners, disk: disk, beyond: beyond) }
     }
 
-    private static func tree(_ s: inout State, _ owners: DiskOwners, disk: DiskSpace?) -> DiskMap {
+    private static func tree(_ s: inout State, _ owners: DiskOwners, disk: DiskSpace?, beyond: Beyond?) -> DiskMap {
         let home = owners.home
         // A folder always comes after its parent, so one pass backwards adds everything up.
         var total = s.folders.map(\.size), files = s.folders.map { Int($0.files) }
@@ -414,6 +422,27 @@ final class Census: Sendable {
             built[i] = make(here == home ? .home : .folder, name, here, total[i], files[i], children)
         }
 
+        /// The largest first, and last what is left when all that is known has been taken away.
+        func parts(of system: Int64, _ beyond: Beyond) -> [DiskNode] {
+            var macOS = beyond.macOS, all: [DiskNode] = []
+            for node in s.folders.indices.prefix(while: { s.folders[$0].parent < 0 }).filter({ s.folders[$0].isHidden }).compactMap({ built[$0] }) {
+                let around = owners.top(node.path)
+                guard case .assets = around.zone else { all.append(node); continue }
+                // Some of what macOS has downloaded another program asked for.
+                let asked = node.children.filter { $0.kind == .folder && owners.part($0.name, at: $0.path, in: around, isRepository: false)?.owner != around.owner }
+                all += asked
+                macOS += node.size - asked.reduce(0) { $0 + $1.size }
+            }
+            if beyond.swap >= least { all.append(make(.swap, "", "", beyond.swap)) }
+            let left = system - all.reduce(0) { $0 + $1.size }
+            // Much can come and go while the disk is read. Parts that are more than the whole say nothing.
+            guard left >= 0 else { return [] }
+            if macOS >= least { all.append(make(.macOS, "", "", min(macOS, left))) }
+            all.sort { $0.size > $1.size }
+            if left - macOS >= least { all.append(make(.guarded, "", "", left - macOS)) }
+            return all
+        }
+
         var top = places.compactMap { built[$0] }.sorted { $0.size > $1.size }
         var whole = read
         if let disk {
@@ -423,7 +452,7 @@ final class Census: Sendable {
             let shared = min(rest, s.shared)
             if shared >= least { top.append(make(.shared, "", "", shared, s.clones.count)) }
             let system = shared >= least ? rest - shared : rest
-            if system > 0 { top.append(make(.system, "", "", system)) }
+            if system > 0 { top.append(make(.system, "", "", system, 0, beyond.map { parts(of: system, $0) } ?? [])) }
             if disk.free > 0 { top.append(make(.free, "", "", disk.free)) }
         }
         let root = DiskNode(id: 0, kind: .disk, size: whole, count: places.reduce(0) { $0 + files[$1] }, children: top)

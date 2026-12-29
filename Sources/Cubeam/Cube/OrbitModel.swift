@@ -24,12 +24,19 @@ extension MapModel {
         let all = cubes, top = Orbits.most + 2
         var f = OrbitFacts(way: path.map { $0.gathered.isEmpty || $0.isSpare ? $0.id : OrbitFacts.group }, size: focus.size, number: language.size(focus.size), name: MapText.name(focus), things: [])
         func told(_ gain: Int64) -> String { gain > 0 ? MapText.gain(gain) : "" }
+        /// Two of one name say where they lie. Beside what can go there is not always room for it, and then only the list says it.
+        func under(_ t: DiskThing, _ way: Cleaner?) -> String {
+            let frees = told(gain(t)), words = way?.section.title ?? frees
+            guard let place = twins[t.id]?.text else { return words }
+            let both = words.isEmpty ? place : place + ", " + (way?.section.title ?? MapText.later(frees))
+            return words.isEmpty || OrbitWords.width(both, OrbitWords.more) <= 2 * OrbitWords.widest + 20 ? both : words
+        }
         f.more = isAtTop ? "" : told(gain(focus))
         f.wide = OrbitWords.half(f.name, f.more)
         f.things = all.enumerated().map { i, t in
             let way = self.way(on: t)
             var one = OrbitFacts.Thing(id: t.id, size: t.size, number: language.number(t.size, inUnitOf: focus.size), opens: t.canOpen || way != nil, isRest: t.kind == .small, gain: gain(t))
-            if i < top { (one.name, one.more) = (MapText.name(t), way?.section.title ?? told(one.gain)); one.wide = OrbitWords.half(one.name, one.more) }
+            if i < top { (one.name, one.more) = (MapText.name(t), under(t, way)); one.wide = OrbitWords.half(one.name, one.more) }
             return one
         }
         f.gathered = (0..<min(top, all.count)).map { i in OrbitWords.half(MapText.more(all.count - i), told(all[i...].reduce(0) { $0 + gain($1) })) }
