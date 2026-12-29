@@ -4,40 +4,28 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
   <channel>
     <title>Cubeam</title>
     <item>
-      <title>0.23.0</title>
-      <pubDate>Tue, 29 Dec 2026 05:29:21 +0000</pubDate>
-      <sparkle:version>0.23.0</sparkle:version>
-      <sparkle:shortVersionString>0.23.0</sparkle:shortVersionString>
+      <title>0.24.0</title>
+      <pubDate>Tue, 29 Dec 2026 06:49:32 +0000</pubDate>
+      <sparkle:version>0.24.0</sparkle:version>
+      <sparkle:shortVersionString>0.24.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
       <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-      <description sparkle:format="plain-text"><![CDATA[Papkaning töliq yöli körinadi 🧭 Bobur endi adaşmaydi
-Röyxat teskari ham tartiblanadi 👆 Bobur ikki marta bosdi
-Diskda bölak hajmi yirik körinadi 🔍 Bobur yaqindan qaradi
-Brauzerdagidek surib qaytiladi ⚡ Bobur allaqaçon uyda
-AI kaliti uçun havola bor 🔑 Bobur eşikni oçdi
-Finder bilan farq izohlanadi 🧮 Bobur sanab çiqdi
-Çala loyiha nusxasi özi belgilanmaydi
-Fikrga kub ravonligi ham qöşiladi, ixtiyoriy]]></description>
-      <notes-ru><![CDATA[Виден полный путь к папке 🧭 Бобур теперь не заблудится
-Список можно перевернуть 👆 Бобур жмёт два раза
-Размер части диска виден крупно 🔍 Бобур смотрит поближе
-Назад жестом, как в браузере ⚡ Бобур уже дома
-Есть ссылка на ключ для ИИ 🔑 Бобур открывает дверь
-Разница с Finder объяснена 🧮 Бобур всё считает
-Незаконченная копия проекта сама не отмечается
-К отзыву добавляется плавность куба, по желанию]]></notes-ru>
-      <notes-en><![CDATA[Folders show their full path 🧭 Bobur won't get lost now
-Lists can be sorted in reverse 👆 Bobur clicked twice
-Point at a disk piece for its size 🔍 Bobur took a closer look
-Swipe back, like in a browser ⚡ Bobur is home already
-A link to get an AI key 🔑 Bobur opened the door
-The Finder difference is explained 🧮 Bobur did the maths
-Unfinished project copies are not ticked by default
-Feedback can include how smoothly the cube moves]]></notes-en>
-      <enclosure url="https://github.com/Cubeam/Cubeam/releases/download/v0.23.0/Cubeam.zip" type="application/octet-stream" sparkle:edSignature="Zo4RqmXiVWygDz6wNwKqp6gBY30qnSMqEtU08ne3uOsyj6CBjHzRmWOuURb1KNZbeFRkjxjlwUXHsG9Igr9XBg==" length="26439827"></enclosure>
+      <description sparkle:format="plain-text"><![CDATA[Ilova macOS uçun ham töliq Cubeam: içki nomi yangilandi
+Sozlamalar, disk tarixi va AI kaliti özi köçib ötadi
+Töliq disk ruxsati bir marta qayta beriladi
+Applicationsʼda eski nomda qolgan fayl Cubeam böladi]]></description>
+      <notes-ru><![CDATA[Приложение и для macOS полностью Cubeam: обновлено внутреннее имя
+Настройки, история диска и ключ ИИ переносятся сами
+Полный доступ к диску нужно выдать один раз заново
+Файл со старым именем в «Программах» станет Cubeam]]></notes-ru>
+      <notes-en><![CDATA[Cubeam to macOS as well: the inner name is new
+Settings, disk history and the AI key move over by themselves
+Full Disk Access has to be given once more
+A file with the old name in Applications becomes Cubeam]]></notes-en>
+      <enclosure url="https://github.com/Cubeam/Cubeam/releases/download/v0.24.0/Cubeam.zip" type="application/octet-stream" sparkle:edSignature="4H1TApFk/ceypCycpp4QK/AMpLQgKUeCwqXOi6wxGbhFCx77aP5fi9nKE7dze9zQdMA+I8b/A3NN2t86V/QaCA==" length="26527465"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: +DrwzvAlqSM/ayFALJdfcFZF33egPRS5qhtRnSXrumJxEV1gAGGcAFC6VUCyLzJLZN/n3C49/y7eM1MecoMbDg==
-length: 2836
+edSignature: p5daLgctlmSwDRYSysuNV8aI++SGxV16MZqTxycGo8LdGRY0FLblRvV2MvsKxYEFs6+DL5NUGzWbHjTWmWQ6DQ==
+length: 2036
 -->
