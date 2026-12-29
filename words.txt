@@ -902,9 +902,9 @@ Fayllaringiz Macʼda qoladi. Internetga nima, qaçon va nima uçun yuborilişi �
 Ваши файлы остаются на Mac. Здесь написано, что, когда и зачем отправляется в интернет.
 Your files stay on your Mac. This page says what is sent to the internet, when and why.
 
-2026-yil 28-dekabr, ikkinçi tahrir. Cubeam 0.21.0 va undan yangi versiyalar uçun.
-28 декабря 2026 года, вторая редакция. Для Cubeam 0.21.0 и более новых версий.
-28 December 2026, second edition. For Cubeam 0.21.0 and later.
+2026-yil 29-dekabr, uçinçi tahrir. Cubeam 0.21.0 va undan yangi versiyalar uçun.
+29 декабря 2026 года, третья редакция. Для Cubeam 0.21.0 и более новых версий.
+29 December 2026, third edition. For Cubeam 0.21.0 and later.
 
 Savol bölsa
 Если есть вопросы
@@ -998,9 +998,9 @@ Ilovadan yozilganda
 Если написать из приложения
 Written in the app
 
-Yozgan matningiz va uning turi, masalan “Xato”, yuboriladi. Cubeam va macOS versiyasi, Mac modeli, oçiq bölim nomi va disk ruxsati holati ham qöşiladi, ularni yuborişdan oldin olib taşlaş mumkin.
-Отправляются ваш текст и его вид, например «Ошибка». Добавляются версии Cubeam и macOS, модель Mac, название открытого раздела и состояние доступа к диску, их можно убрать перед отправкой.
-Your text and its kind, such as “Bug”, are sent. The versions of Cubeam and macOS, the Mac’s model, the name of the open section and the state of disk access are added, and you can take them out before sending.
+Yozgan matningiz va uning turi, masalan “Xato”, yuboriladi. Cubeam va macOS versiyasi, Mac modeli, oçiq bölim nomi, disk ruxsati holati va kub harakatining ravonligi ham qöşiladi, ularni yuborişdan oldin olib taşlaş mumkin.
+Отправляются ваш текст и его вид, например «Ошибка». Добавляются версии Cubeam и macOS, модель Mac, название открытого раздела, состояние доступа к диску и плавность движения куба, их можно убрать перед отправкой.
+Your text and its kind, such as “Bug”, are sent. The versions of Cubeam and macOS, the Mac’s model, the name of the open section, the state of disk access and how smoothly the cube moved are added, and you can take them out before sending.
 
 Yuborilgan vaqt va IP manzil ham saqlanadi.
 Сохраняются также время отправки и IP-адрес.
