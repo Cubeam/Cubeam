@@ -60,6 +60,9 @@ struct OrbitPage: View {
                 if app.asksForAccess, (app.map.map?.closed ?? 0) > 0 { Button(MapText.closed) { AccessNote.openSettings() }.buttonStyle(CubeLinkStyle()) }
                 if !app.map.snapshots.isEmpty { SnapshotsLink() }
             }
+        } else if app.map.focus?.kind == .system {
+            // Most of what cannot be told here lies in folders that are only closed.
+            if app.map.picked == nil, app.asksForAccess, (app.map.map?.closed ?? 0) > 0 { Button(MapText.closed) { AccessNote.openSettings() }.buttonStyle(CubeLinkStyle()) }
         } else if app.map.picked == nil, let focus = app.map.focus, focus.gathered.isEmpty, let c = MapModel.cleaner(of: focus, in: app.workspace), c.isAll || c.size >= 100_000_000 {
             Button(c.isAll ? MapText.cleanIn(c.section.title) : MapText.cleanIn(c.section.title, part: c.size)) { app.open(c.section, at: c.path) }.buttonStyle(CubeLinkStyle())
         }
@@ -139,7 +142,7 @@ private struct OrbitRows: View {
         let map = app.map
         guard isOpen, map.focus?.id == folder else { return said }
         let whole = Double(max(1, map.focus?.size ?? 1)), most = Double(max(1, map.cubes.first?.size ?? 1)), query = app.inside.query
-        said.rows = app.mapRows.map { .init(thing: $0, share: Double($0.size) / whole, long: Double($0.size) / most, gain: map.gain($0), way: map.way(on: $0), isLit: touch.spot == .thing($0.id), isPicked: map.picked?.id == $0.id) }
+        said.rows = app.mapRows.map { .init(thing: $0, share: Double($0.size) / whole, long: Double($0.size) / most, gain: map.gain($0), way: map.way(on: $0), isTwin: map.twins[$0.id] != nil, isLit: touch.spot == .thing($0.id), isPicked: map.picked?.id == $0.id) }
         said.nothing = query.isEmpty ? tr("Fayllar qolmadi") : tr("“\(query)” topilmadi")
         return said
     }
@@ -181,6 +184,8 @@ private struct OrbitRow: View {
         let share: Double, long: Double
         let gain: Int64
         let way: MapModel.Cleaner?
+        /// Another one beside it has the same name.
+        let isTwin: Bool
         let isLit: Bool, isPicked: Bool
         var id: Int { thing.id }
     }
@@ -191,14 +196,16 @@ private struct OrbitRow: View {
     private var thing: DiskThing { facts.thing }
     private var gain: Int64 { facts.gain }
     private var sign: String { thing.canOpen ? "folder" : thing.kind == .file ? "doc" : thing.kind == .folder ? "cube" : "circle.dotted" }
-    /// It follows a comma there.
-    private func later(_ words: String) -> String { words.prefix(1).lowercased() + words.dropFirst() }
-    /// Where it lies, where it can go, or how much of it: there is room for one of them.
-    private func place(_ way: MapModel.Cleaner?) -> String? {
-        switch thing.kind { case .home, .folder, .file: way?.section.title ?? (gain > 0 ? later(MapText.gain(gain)) : String(MapText.placed("", thing, home: app.workspace.home.path).trimmingPrefix(", "))); default: nil }
+    /// Where it can go, or how much of it.
+    private func goes(_ way: MapModel.Cleaner?) -> String? { way?.section.title ?? (gain > 0 ? MapText.later(MapText.gain(gain)) : nil) }
+    /// Where it lies or what it is. There is seldom room for both, so it gives way to where it can go, but not for two with one name.
+    private func lies(_ goes: String?) -> String? {
+        guard goes == nil || facts.isTwin else { return nil }
+        if let line = MapText.line(thing) { return line }
+        return [.home, .folder, .file].contains(thing.kind) ? String(MapText.placed("", thing, home: app.workspace.home.path).trimmingPrefix(", ")) : nil
     }
     var body: some View {
-        let way = facts.way, place = self.place(way)
+        let way = facts.way, goes = self.goes(way), lies = self.lies(goes)
         Button { app.open(.thing(thing.id)) } label: {
             HStack(spacing: 11) {
                 Image(systemName: sign).font(.system(size: 14, weight: .medium)).foregroundStyle(CubeInk.mark).frame(width: 20)
@@ -209,8 +216,10 @@ private struct OrbitRow: View {
                         Text(Format.size(thing.size)).font(.ui(.body, .medium, digits: true)).foregroundStyle(CubeInk.strong).fixedSize()
                     }
                     HStack(spacing: 0) {
-                        Text(MapText.share(facts.share) + (place == nil ? "" : ", ")).foregroundStyle(CubeInk.soft)
-                        if let place { Text(place).foregroundStyle(gain > 0 || way != nil ? CubeInk.mark : CubeInk.soft).truncationMode(.middle) }
+                        // Only a path may be cut: half a number is a wrong one.
+                        Text(MapText.share(facts.share) + (goes == nil && lies == nil ? "" : ", ")).foregroundStyle(CubeInk.soft).fixedSize()
+                        if let lies { Text(lies).foregroundStyle(CubeInk.soft).truncationMode(.middle) }
+                        if let goes { Text((lies == nil ? "" : ", ") + goes).foregroundStyle(CubeInk.mark).layoutPriority(1) }
                     }
                     .font(.ui(.note, digits: true)).lineLimit(1)
                 }
@@ -236,7 +245,7 @@ private struct OrbitRow: View {
         .onHover(perform: hover)
         .contextMenu { if !thing.paths.isEmpty { Button(MapText.reveal) { thing.reveal() } } }
         .accessibilityLabel(MapText.name(thing))
-        .accessibilityValue([Format.size(thing.size), MapText.share(facts.share), place].compactMap(\.self).joined(separator: ", "))
+        .accessibilityValue([Format.size(thing.size), MapText.share(facts.share), lies, goes].compactMap(\.self).joined(separator: ", "))
         .accessibilityAddTraits(facts.isPicked ? .isSelected : [])
     }
 }

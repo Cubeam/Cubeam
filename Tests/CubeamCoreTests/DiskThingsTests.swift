@@ -136,6 +136,49 @@ private let gb: Int64 = 1_000_000_000
         #expect(all.map(\.kind) == [.folder, .folder, .small] && all.last?.count == 24 && all.last?.size == 2 * gb)
     }
 
+    /// What lies beside the person's folders goes by names as well.
+    @Test func partsOfMacOS() throws {
+        let m = Maker(), folders = "/private/var/folders"
+        let passing = [m.tree("/private/tmp", [("claude-501/s", 200), ("build/x", 25)]), m.tree(folders, [("ab/cd/C/org.blender", 60), ("ab/cd/C/com.apple.Safari", 4), ("ab/cd/C/com.apple.dock", 1), ("ab/cd/T/com.spotify.client", 6), ("ab/cd/C/com.spotify.client", 5), ("zz", 2)]), m.node("/private/var/tmp", 1)]
+        let assets = "/System/Library/AssetsV2/com_apple_MobileAsset_"
+        let system = m.node("", 0, passing + [m.node(assets + "iOSSimulatorRuntime", 90), m.node(assets + "appleTVOSSimulatorRuntime", 50), m.node(assets + "MetalToolchain", 30), m.node("", 70, kind: .swap), m.node("", 350, kind: .macOS), m.node("", 420, kind: .guarded)], kind: .system)
+        let map = DiskMap(root: m.node("", 0, [m.tree("/Users/a", [("Movies/x", 9)]), system, m.node("", 800, kind: .free)], kind: .disk), closed: 0, names: DiskNames(home: "/Users/a", installed: Self.apps))
+        let whole = try #require(map.names.things(in: map.names.disk(map)).first { $0.kind == .system }), all = map.names.things(in: whole)
+        #expect(whole.canOpen && all.reduce(0) { $0 + $1.size } == whole.size)
+        #expect(all.map(\.kind) == [.guarded, .macOS, .folder, .folder, .swap, .folder, .folder])
+        #expect(names(all.filter { $0.kind == .folder }) == ["Vaqtinça fayllar", "iOS simulyatori", "tvOS simulyatori", "Metal Toolchain"])
+        #expect(all.filter(\.canOpen).map { $0.name.text(in: .uz) } == ["Vaqtinça fayllar"])
+        let passed = try #require(all.first { $0.canOpen }), inside = map.names.things(in: passed)
+        #expect(passed.places.count == 3 && inside.reduce(0) { $0 + $1.size } == passed.size)
+        #expect(names(inside) == ["Claude", "org.blender", "build", "Spotify", "Safari", "macOS fayllari", ""])
+        #expect(inside[3].places.count == 2 && inside.last?.kind == .small && !inside.contains(where: \.canOpen))
+        #expect(all.filter { $0.about != nil }.count == 3)
+        // What a section has found in it counts, and is found again.
+        let spare = SpareRoom([("/private/tmp/claude-501/s/1", 150 * gb / 10)])
+        #expect(spare.size(in: whole) == 15 * gb && map.names.loose(in: map.names.disk(map), spare).map { $0.name.text(in: .uz) } == ["Claude"])
+    }
+
+    /// Letters by chance go, whatever a person or a program has meant stays.
+    @Test func chanceIsNoName() throws {
+        for (name, told) in [("flutter_tools.AbCdEf", "flutter_tools"), ("tmp.A1b2C3d4E5", "tmp"), ("cache-3f9a1c07be", "cache")] { #expect(DiskNames.named(name) == told) }
+        for name in ["com.maker.App2Go", "com.unity3d.UnityEditor5.x", "node-compile-cache", "v8-compile-cache-501", "My-MacBook", "phpstan", "build-20261229", "Photos.noindex", "report.final2", "rv.aBc1", ".tmpA1b2C3", "6F9619FF-8B86-D011-B42D-00CF4FC964FF"] { #expect(DiskNames.named(name) == name) }
+        let m = Maker(), one = m.tree("/private/tmp", [("flutter_tools.AbCdEf/a", 4), ("flutter_tools.GhIjKl/a", 3), ("tmp.A1b2C3d4E5/a", 2), ("own/a", 1)])
+        let map = DiskMap(root: m.node("", 0, [m.node("", 0, [one], kind: .system)], kind: .disk), closed: 0, names: DiskNames(home: "/Users/a", installed: [:]))
+        let all = try things(map, "", "Vaqtinça fayllar")
+        #expect(names(all) == ["Flutter", "tmp", "own"] && all[0].places.count == 2 && all[0].size == 7 * gb / 10)
+    }
+
+    @Test func thingsOfOneNameSayWhereTheyLie() throws {
+        let m = Maker()
+        let map = m.map([m.tree("/Users/a", [("Library/Fonts/x", 10), ("Library/Google/x", 2), ("Library/Application Support/Google/GoogleUpdater", 30), ("Movies/x", 9)]), m.tree("/Library", [("Fonts/x", 5)])], installed: Self.apps)
+        let all = try things(map), twins = map.names.twins(all)
+        #expect(names(all.filter { twins[$0.id] != nil }) == ["Library", "Library"])
+        #expect(all.compactMap { twins[$0.id]?.text(in: .uz) } == ["Uy papkasi", "Disk"])
+        let home = try #require(all.first), inside = map.names.things(in: home), google = map.names.twins(inside)
+        #expect(inside.compactMap { google[$0.id]?.text(in: .uz) } == (google.isEmpty ? [] : ["Application Support", "Library"]))
+        #expect(map.names.twins([]).isEmpty && map.names.twins([home]).isEmpty)
+    }
+
     /// The scan hands its own knowledge of the apps on.
     @Test func afterARealScan() async throws {
         let s = try Sandbox()

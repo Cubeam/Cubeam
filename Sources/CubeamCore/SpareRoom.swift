@@ -44,7 +44,8 @@ public struct SpareRoom: Equatable, Sendable {
         return switch thing.kind {
         case .disk: total
         case .home, .folder, .file: thing.places.reduce(0) { $0 + size(in: $1.path, of: $1.size) }
-        case .small, .shared, .system, .snapshots, .free: 0
+        case .system: thing.places.reduce(0) { $0 + $1.children.reduce(0) { $0 + size(in: $1.path, of: $1.size) } }
+        case .small, .shared, .macOS, .swap, .guarded, .snapshots, .free: 0
         }
     }
     private func first(_ isBehind: (String) -> Bool) -> Int {
