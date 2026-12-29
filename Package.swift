@@ -17,6 +17,7 @@ let package = Package(
         // Runs once after an update from 0.23.0 or older, see `MoveIn`.
         .executableTarget(name: "MoveInHelper"),
         .testTarget(name: "CubeamCoreTests", dependencies: ["CubeamCore"]),
+        .testTarget(name: "CubeamTests", dependencies: ["Cubeam", .product(name: "Sparkle", package: "Sparkle")]),
     ],
     swiftLanguageModes: [.v6]
 )
