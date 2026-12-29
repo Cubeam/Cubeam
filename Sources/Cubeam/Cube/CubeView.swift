@@ -5,8 +5,13 @@ import QuartzCore
 import simd
 import SwiftUI
 
-/// What somebody points at: a piece of the cube, or of the one that is open.
-enum CubeHit: Hashable { case piece(CubePart), spot(InsideFacts.Spot) }
+/// What somebody points at: a piece of the cube, one of the apps on it, by the place where that lies, or a piece of the one that is open.
+enum CubeHit: Hashable {
+    case piece(CubePart), app(String), spot(InsideFacts.Spot)
+    var piece: CubePart? { switch self { case .piece(let p): p; case .app: .apps; case .spot: nil } }
+    /// A hand that slides from one app to the next while it presses is still on the same piece.
+    func isBeside(_ other: CubeHit) -> Bool { self == other || piece != nil && piece == other.piece }
+}
 
 /// Puts the cube on the screen, and no more often than something in it moves.
 struct CubeView: NSViewRepresentable {
@@ -18,6 +23,8 @@ struct CubeView: NSViewRepresentable {
     /// The page of a new version: the cube acts out what is written there.
     let news: CubeNews?
     let hover: CubeHit?
+    /// Counts how often the Mac has changed its look, and the icons of the apps with it.
+    let look: Int
     /// Whether it gives way to a hand: only where the cube itself is the page, and nothing is being done.
     let isLoose: Bool
     let hand: CubeHand
@@ -36,6 +43,7 @@ struct CubeView: NSViewRepresentable {
         view.press = press
         view.touch = touch
         view.show(facts, inside: inside, days: days, news: news, hover: hover, isDark: scheme == .dark, isStill: reduceMotion)
+        view.paint(look: look)
         view.isCalm = isLoose
         view.isLoose = isLoose && !reduceMotion
     }
@@ -291,7 +299,7 @@ final class CubeCanvas: CubeSurface {
         let p = place(event)
         defer { (pressed, trail, grip) = (nil, nil, nil) }
         guard isPulling else {
-            if let pressed, point(at: p) == pressed { press?(pressed) }
+            if let pressed, point(at: p)?.isBeside(pressed) == true { press?(pressed) }
             return
         }
         letLoose()
@@ -408,9 +416,10 @@ final class CubeCanvas: CubeSurface {
     func show(_ facts: CubeFacts, inside open: InsideFacts?, days: DaysFacts?, news: CubeNews?, hover: CubeHit?, isDark: Bool, isStill: Bool) {
         guard let r = renderer else { return }
         let body = r.body, inside = r.inside
-        var part: CubePart?, spot: InsideFacts.Spot?
-        switch hover { case .piece(let p): part = p; case .spot(let s): spot = s; case nil: break }
-        guard !hasShown || body.facts != facts || inside.facts != open || self.days != days || body.news !== news || body.hover != part || inside.hover != spot || r.isDark != isDark || body.isStill != isStill else { return }
+        let part = hover?.piece
+        let spot: InsideFacts.Spot? = if case .spot(let s) = hover { s } else { nil }
+        let app: Int? = if case .app(let path) = hover { facts.apps.first { $0.value.path == path }?.key } else { nil }
+        guard !hasShown || body.facts != facts || inside.facts != open || self.days != days || body.news !== news || body.hover != part || body.pointed != app || inside.hover != spot || r.isDark != isDark || body.isStill != isStill else { return }
         body.facts = facts
         self.days = days
         if body.news !== news {
@@ -422,6 +431,7 @@ final class CubeCanvas: CubeSurface {
         // A layer that is pressed grows from where it lies, so it is asked before the pointer is forgotten.
         inside.facts = open
         body.hover = open == nil ? part : nil
+        body.pointed = open == nil ? app : nil
         inside.hover = spot
         body.isStill = isStill
         r.isDark = isDark
@@ -429,6 +439,9 @@ final class CubeCanvas: CubeSurface {
         hasShown = true
         wake()
     }
+
+    /// The pictures of the apps come a moment after their names.
+    func paint(look: Int) { renderer?.paint(look: look) { [weak self] in self?.wake() } }
 
     /// The opened piece is told where its place among the others is, because it comes from there and goes back to it.
     private func step(_ dt: Float, snap: Bool) {
@@ -456,7 +469,7 @@ final class CubeCanvas: CubeSurface {
         guard !r.days.isShown, !isPulling, !r.body.dawn.isBusy else { return nil }
         let camera = r.body.camera(bounds.size)
         if r.inside.shown != nil { return r.inside.spot(from: camera.eye, along: camera.ray(at: p)).map(CubeHit.spot) }
-        return r.body.part(from: camera.eye, along: camera.ray(at: p)).map(CubeHit.piece)
+        return r.body.hit(from: camera.eye, along: camera.ray(at: p))
     }
 
     override func stir() { renderer?.body.isAsleep = false }

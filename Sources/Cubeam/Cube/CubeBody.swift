@@ -38,7 +38,8 @@ enum CubePart: Int, CaseIterable {
 struct CubeFacts: Equatable {
     /// One strip of light: gigabytes, and how long nobody needed them, 0 for today and 1 for a year and more.
     struct Strip: Equatable { var gb: Float, age: Float = 0 }
-    struct Tile: Equatable { var share: Float, isTicked = false }
+    /// An app on the cube. `path` is where it lies: its picture and its name are found by that.
+    struct Tile: Equatable { var path: String, isTicked = false }
 
     /// The largest first.
     var strips: [CubePart: [Strip]] = [:]
@@ -46,7 +47,8 @@ struct CubeFacts: Equatable {
     var holding: Set<CubePart> = []
     /// How much of the large files is ticked, 0...1.
     var ticked: Float = 0
-    var apps: [Tile] = []
+    /// By their seats, see `AppWall`. Those without one stay plain.
+    var apps: [Int: Tile] = [:]
     /// Of the disk, 0...1.
     var full: Float = 0
     /// Gigabytes still taking room: ticked, on their way out or in the Trash.
@@ -104,8 +106,13 @@ struct CubeFacts: Equatable {
         var at = SIMD3<Float>()
     }
 
+    /// One tile: how much of its picture is there, how far that has gone over from the ink of the cube to its own colours, how far it stands out, and how far it is ticked.
+    struct Tile { var there: Float = 0, color: Float = 0, lift: Float = 0, tick: Float = 0 }
+
     var facts = CubeFacts()
     var hover: CubePart?
+    /// The tile that is pointed at.
+    var pointed: Int?
     /// Where the pointer is, -1...1 across the window and down it.
     var pointer = SIMD2<Float>()
     /// Whoever asked macOS for less motion gets a still picture of every state.
@@ -114,6 +121,9 @@ struct CubeFacts: Equatable {
     var isAsleep = false
 
     private(set) var pieces = [Piece](repeating: Piece(), count: CubePart.allCases.count)
+    /// The tiles of the apps, and those of them whose pictures are ready.
+    private(set) var tiles = [Tile](repeating: Tile(), count: AppWall.room)
+    var painted: Set<Int> = []
     private(set) var breath: Float = 0
     private(set) var spring: Float = 0
     /// How high the disk stands on what still takes room.
@@ -142,6 +152,8 @@ struct CubeFacts: Equatable {
     private(set) var shine: Float = 0
     /// How far it holds its breath for that.
     private var calm: Float = 0
+    /// Since when the apps are pointed at, or no longer are, in seconds, and whether a tile still moves.
+    private var wave: Float = 0, isNear = false, isWallBusy = false
     private var lean = SIMD2<Float>(), phase: Float = 0, depth: Float = 0, speed: Float = 0, fall: Float = 0, isUp = false, clock: Float = 0
 
     /// Width and depth of the light in a slit.
@@ -164,7 +176,7 @@ struct CubeFacts: Equatable {
 
     /// Nothing but the breath is left to move.
     var isResting: Bool {
-        guard facts.looking.isEmpty, turning == 0, !turn.isBusy, !dawn.isBusy, calm == 0, shine == 0, abs(speed) < 0.002, abs(spring) < 0.0005, simd_distance(lean, isStill ? .zero : pointer) < 0.002, abs(wait - rise) < 0.001, abs(full - facts.full) < 0.001, abs(aside - (facts.stand == .aside ? 1 : 0)) < 0.001, abs(beside - (facts.stand == .beside ? 1 : 0)) < 0.001, gone == (facts.isGone ? 1 : 0), telling == (news == nil ? 0 : 1), !isTelling else { return false }
+        guard facts.looking.isEmpty, turning == 0, !turn.isBusy, !dawn.isBusy, calm == 0, shine == 0, abs(speed) < 0.002, abs(spring) < 0.0005, simd_distance(lean, isStill ? .zero : pointer) < 0.002, abs(wait - rise) < 0.001, abs(full - facts.full) < 0.001, abs(aside - (facts.stand == .aside ? 1 : 0)) < 0.001, abs(beside - (facts.stand == .beside ? 1 : 0)) < 0.001, gone == (facts.isGone ? 1 : 0), telling == (news == nil ? 0 : 1), !isTelling, !isWallBusy else { return false }
         return CubePart.allCases.allSatisfy { p in
             let g = self[p]
             return abs(g.lift - (forward == p ? Self.raised : 0)) < 0.001 && (spread > 0 ? abs(g.gap - spread) < 0.0005 : g.isShut)
@@ -195,6 +207,7 @@ struct CubeFacts: Equatable {
             move(p, spread, dt, snap)
             self[p].lift += ((forward == p && turning == 0 ? Self.raised : 0) - self[p].lift) * ease(9)
         }
+        wall(dt, snap, ease)
         hold(dt, snap)
         speed += (-150 * spring - 11 * speed) * dt
         spring += speed * dt
@@ -206,6 +219,25 @@ struct CubeFacts: Equatable {
         tell(dt, snap, ease)
         gone = snap ? (facts.isGone ? 1 : 0) : min(1, max(0, gone + (facts.isGone ? 1 : -1) * dt / 0.3))
         stand(ease)
+    }
+
+    /// Whoever points at the apps sees them in their own colours, one after another from the edge in the middle outwards. Beside a list they are too small for that.
+    private func wall(_ dt: Float, _ snap: Bool, _ ease: (Float) -> Float) {
+        let near = hover == .apps && facts.stand != .beside
+        wave = near == isNear ? min(10, wave + dt) : 0
+        isNear = near
+        isWallBusy = false
+        func go(_ x: inout Float, _ goal: Float, _ rate: Float) {
+            x += (goal - x) * ease(rate)
+            if abs(goal - x) < 0.004 { x = goal } else { isWallBusy = true }
+        }
+        for i in tiles.indices {
+            let app = facts.apps[i], isHot = near && app != nil && pointed == i, isTicked = app?.isTicked == true, wait = 0.05 * (abs(Float(i % AppWall.row) - 2.5) + Float(i / AppWall.row))
+            go(&tiles[i].there, app != nil && painted.contains(i) ? 1 : 0, 9)
+            go(&tiles[i].tick, isTicked ? 1 : 0, 13)
+            go(&tiles[i].lift, (isTicked ? 0.07 : 0) + (isHot ? isTicked ? 0.03 : 0.06 : 0), 13)
+            if snap || wave >= wait { go(&tiles[i].color, near ? 1 : 0, 9) } else if tiles[i].color != (near ? 1 : 0) { isWallBusy = true }
+        }
     }
 
     private func hand(_ dt: Float, _ snap: Bool, _ ease: (Float) -> Float) {
@@ -356,13 +388,22 @@ struct CubeFacts: Equatable {
         return m
     }
 
-    /// The piece on that line of sight, the nearest one.
-    func part(from eye: SIMD3<Float>, along ray: SIMD3<Float>) -> CubePart? {
-        let p = grip(from: eye, along: ray)?.part
-        return p == .back ? nil : p
+    /// The piece on that line of sight, the nearest one, and on the piece of the apps the app.
+    func hit(from eye: SIMD3<Float>, along ray: SIMD3<Float>) -> CubeHit? {
+        guard let g = grip(from: eye, along: ray), g.part != .back else { return nil }
+        guard g.part == .apps, g.out > 0, let tile = facts.apps[Self.seat(g.face, g.spot)] else { return .piece(g.part) }
+        return .app(tile.path)
     }
-    /// Where a hand takes hold of it: which piece, and which of its faces.
-    struct Grip { var part: CubePart, face: Int, out: Float, pose: simd_quatf }
+    /// How far it is from the middle of one tile to that of the next.
+    nonisolated static let pitch: Float = 0.29
+    /// Which tile lies there on the piece of the apps, or nearest to it: between two of them the pointer must not fall through. -1 on its lid.
+    nonisolated static func seat(_ face: Int, _ spot: SIMD3<Float>) -> Int {
+        guard face != 1 else { return -1 }
+        func third(_ x: Float) -> Int { min(1, max(-1, Int((x / pitch).rounded()))) }
+        return (1 - third(spot.y)) * AppWall.row + (face == 0 ? 3 + third(-spot.z) : third(spot.x)) + 1
+    }
+    /// Where a hand takes hold of it: which piece, which of its faces, and where on that, from the middle of the piece.
+    struct Grip { var part: CubePart, face: Int, out: Float, pose: simd_quatf, spot = SIMD3<Float>() }
 
     /// Nothing while its layers turn, because then no piece is in its place.
     func grip(from eye: SIMD3<Float>, along ray: SIMD3<Float>) -> Grip? {
@@ -375,7 +416,9 @@ struct CubeFacts: Equatable {
             let a = (middle - half - o) / d, b = (middle + half - o) / d, first = simd_min(a, b), near = first.max(), far = simd_max(a, b).min()
             guard near <= far, far > 0, near < best?.1 ?? .infinity else { continue }
             let face = (0..<3).first { first[$0] == near } ?? 0
-            best = (Grip(part: p, face: face, out: d[face] < 0 ? 1 : -1, pose: pose), near)
+            // The tiles end a little before the edge of what can be pointed at, and seen from the side that is a finger's width.
+            let there = p == .apps ? near + 0.03 / max(0.05, abs(d[face])) : near
+            best = (Grip(part: p, face: face, out: d[face] < 0 ? 1 : -1, pose: pose, spot: o + d * there - middle), near)
         }
         return best?.0
     }

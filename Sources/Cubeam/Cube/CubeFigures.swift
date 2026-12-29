@@ -33,7 +33,9 @@ struct CubeSums {
     var left: Int64 = 0, ticked: Int64 = 0, isEmpty = true
     /// Of the large files: with those saved more than once, and a file that is in both lists only once.
     var both: Int64 = 0
-    var strips: [CubeFacts.Strip] = [], tiles: [CubeFacts.Tile] = []
+    var strips: [CubeFacts.Strip] = []
+    /// The apps on the cube by their seats, and how many nobody opened for a month, also those there is no tile for.
+    var tiles: [Int: CubeFacts.Tile] = [:], idle = 0
 }
 
 extension AppModel {
@@ -44,8 +46,11 @@ extension AppModel {
         for i in m.items where !leaving.contains(i.id) { sums.isEmpty = false; sums.left += i.size }
         sums.ticked = m.selected.reduce(0) { leaving.contains($1.id) ? $0 : $0 + $1.size }
         if s == .apps {
-            let top = m.apps.sorted { $0.total > $1.total }.prefix(18), most = Float(max(1, top.first?.total ?? 1))
-            sums.tiles = top.map { .init(share: Float($0.total) / most, isTicked: m.selection.contains($0.id)) }
+            let idle = AppWall.idle(m.apps.filter { !leaving.contains($0.id) }), ids = Set(idle.map(\.id))
+            // What is ticked goes, so it is there too, however lately it was opened.
+            let going = m.apps.filter { !$0.isGone && m.selection.contains($0.id) && !leaving.contains($0.id) && !ids.contains($0.id) }.prefix(AppWall.room)
+            sums.idle = idle.count
+            sums.tiles = Self.seated((idle.prefix(AppWall.room - going.count) + going).map { .init(path: $0.app.url.path, isTicked: m.selection.contains($0.id)) })
         } else if s == .large {
             let ids = Set(m.items.map(\.id))
             sums.both = self[.copies].groups.flatMap(\.sets).flatMap(\.extras).filter { !ids.contains($0.id) }.reduce(m.found) { $0 + $1.size }
@@ -53,6 +58,8 @@ extension AppModel {
         m.sums = (key, sums)
         return sums
     }
+
+    private static func seated(_ tiles: [CubeFacts.Tile]) -> [Int: CubeFacts.Tile] { Dictionary(zip(AppWall.seats(tiles.count), tiles)) { a, _ in a } }
 
     var cubeStage: CubeStage {
         let m = self[.home]
@@ -164,7 +171,7 @@ extension AppModel {
         let ids = Set(items.map(\.id)), gb = { (b: Int64) in Float(Double(b) / 1e9) }
         // What lies in another one of them is counted with it.
         let all = items.filter { !leaving.contains($0.id) && $0.parentID.map(ids.contains) != true }
-        (f.isChecked, f.holding, f.strips, f.ticked, f.apps) = (true, [], [:], 0, [])
+        (f.isChecked, f.holding, f.strips, f.ticked, f.apps) = (true, [], [:], 0, [:])
         for (part, own) in Dictionary(grouping: all, by: { CubePart($0) ?? .back }) where part.isMouth {
             let sizes = own.map(\.size).sorted(by: >), sum = sizes.reduce(0, +)
             f.holding.insert(part)
@@ -173,8 +180,8 @@ extension AppModel {
                 f.ticked = Float(own.reduce(0) { on.contains($1.id) ? $0 + $1.size : $0 }) / Float(max(1, sum))
             } else { f.strips[part] = sizes.prefix(5).map { .init(gb: gb($0)) } + (sizes.count > 5 ? [.init(gb: gb(sizes.dropFirst(5).reduce(0, +)), age: 0.5)] : []) }
         }
-        let apps = all.filter { if case .application = $0.kind { true } else { false } }.sorted { $0.size > $1.size }.prefix(18), most = Float(max(1, apps.first?.size ?? 1))
-        f.apps = apps.map { .init(share: Float($0.size) / most, isTicked: on.contains($0.id)) }
+        let apps = all.filter { if case .application = $0.kind { true } else { false } }.sorted { $0.size > $1.size }.prefix(AppWall.room)
+        f.apps = Self.seated(apps.map { .init(path: $0.url.path, isTicked: on.contains($0.id)) })
         f.waiting = gb(trashSize + all.reduce(0) { on.contains($1.id) ? $0 + $1.size : $0 })
     }
 
@@ -211,12 +218,19 @@ extension AppModel {
         if m.phase == .cleaning || m.meter != nil { return tr("Jarayon davom etmoqda") }
         if cubeStage != .cleaning, isLooking(s) { return tr("Tekşirilmoqda") }
         guard isTold(s) else { return cubeStage == .start || cubeStage == .scanning ? "" : tr("Tekşirilmagan") }
-        if p == .apps { return tr("\(m.apps.count { !$0.isGone }) ta ilova") }
         let sums = sums(s)
+        // The count of all of them is said above the cube to whoever points here.
+        if p == .apps { return sums.idle > 0 ? tr("\(sums.idle) tasi bir oy oçilmagan") : tr("\(m.apps.count { !$0.isGone }) ta ilova") }
         if p == .large { return sums.both > 0 ? Format.size(sums.both) : tr("toza") }
         if sums.left == 0 { return isDone && self[.home].outcome.trashed.contains { CubePart($0.item) == p } ? tr("Savatda") : tr("toza") }
         let stays = leaving.isEmpty ? m.found : SectionModel.total(m.items.filter { !leaving.contains($0.id) })
         return sums.ticked > 0 ? Format.size(sums.ticked) : tr("\(Format.size(stays)) qoladi")
+    }
+
+    /// What is said under the cube of the app that lies there while somebody points at it.
+    func pointed(at path: String) -> (name: String, line: String)? {
+        guard let one = self[.apps].apps.first(where: { $0.app.url.path == path }) else { return nil }
+        return (one.app.name, Format.ago(one.opened).map { tr("\($0) oçilgan") } ?? Format.size(one.total))
     }
 
     func lookedWhen(_ s: Section) -> String {

@@ -50,7 +50,7 @@ extension CubeFacts {
         (f.strips, f.looking, f.ticked, f.waiting) = ([:], [], 0, 0)
         (f.isChecked, f.isFree, f.stand) = (true, false, .middle)
         f.holding = Set(CubePart.mouths)
-        f.apps = apps.map { .init(share: $0.share) }
+        f.apps = apps.mapValues { .init(path: $0.path) }
         return f
     }
 }

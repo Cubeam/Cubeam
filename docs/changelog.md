@@ -1,6 +1,7 @@
 # Tarix
 
 ## Chiqmagan
+- Bosh sahifadagi kubning "Ilovalar" boʻlagida har katak bitta ilovani koʻrsatadi: bir oydan beri ochilmaganlari, eng eskisi birinchi, 18 tagacha. Belgilar kubning oʻz rangida, sichqoncha kelganda asl rangiga kiradi va ostida ilova nomi bilan qachon ochilgani yoziladi. Bosilsa, roʻyxat shu ilovadan boshlanadi. Oldin kataklar boʻsh turardi, balandligi hajmni bildirardi.
 - Safari ichida ishlaydigan ilovalar (1Password for Safari, AdBlock) va oynasiz yordamchi dasturlar "Bir oy oçilmagan" deyilmaydi. Oldin har kuni ishlasa ham bir necha oydan beri keraksizdek koʻrinardi.
 
 ## 0.24.0 (chiqarilmagan)

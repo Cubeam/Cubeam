@@ -65,6 +65,8 @@ struct CubeKit: @unchecked Sendable {
     let near, look: MTLDepthStencilState
     let corners, index: MTLBuffer, indexCount: Int
     let signs: MTLTexture
+    /// Where no app has a picture yet.
+    let blank: AppSheet
 
     static let samples = 4, solidFormat = MTLPixelFormat.rgba16Float, hdr = MTLPixelFormat.rg11b10Float, screen = MTLPixelFormat.bgra8Unorm
 
@@ -114,11 +116,12 @@ struct CubeKit: @unchecked Sendable {
             return device.makeDepthStencilState(descriptor: d)
         }
         let mesh = Self.roundBox()
-        guard let near = depth(writes: true), let look = depth(writes: false), let signs = CubeSigns.texture(device, queue),
+        guard let near = depth(writes: true), let look = depth(writes: false), let signs = CubeSigns.texture(device, queue), let blank = AppSheet.blank(device),
               let corners = device.makeBuffer(bytes: mesh.corners, length: mesh.corners.count * 4), let index = device.makeBuffer(bytes: mesh.index, length: mesh.index.count * 2) else { return nil }
         self.near = near
         self.look = look
         self.signs = signs
+        self.blank = blank
         self.corners = corners
         self.index = index
         indexCount = mesh.index.count
@@ -167,6 +170,8 @@ struct CubeKit: @unchecked Sendable {
     private var opening: CubeOpening? { inside.opening }
     var isDark = false { didSet { if isDark != oldValue { wear() } } }
 
+    /// The pictures of the apps on their tiles.
+    private var sheet: AppSheet
     private let kit: CubeKit
     private var queue: MTLCommandQueue { kit.queue }
     private let shade: MTLTexture
@@ -195,10 +200,34 @@ struct CubeKit: @unchecked Sendable {
         guard let shade = device.makeTexture(descriptor: m), let ring = device.makeBuffer(length: Self.slots * Self.slot, options: [.storageModeShared, .cpuCacheModeWriteCombined]) else { return nil }
         self.device = device
         self.kit = kit
+        sheet = kit.blank
         self.shade = shade
         self.ring = ring
         wear()
         furnish()
+    }
+
+    // MARK: The pictures of the apps
+
+    /// Which ones the sheet is made for, and in which look of the Mac.
+    private var asked: AppSheet.Key?
+    /// Made anew only when other apps come, or when the Mac changes its look and their icons with it. Until they are there the tiles keep what they have.
+    func paint(look: Int, done: @escaping @MainActor () -> Void) {
+        let key = AppSheet.Key(paths: Set(body.facts.apps.values.map(\.path)), look: look)
+        findPainted()
+        // A shorter list needs no new sheet.
+        guard !key.paths.isEmpty, asked.map({ $0.look != key.look || !$0.paths.isSuperset(of: key.paths) }) ?? true else { return }
+        asked = key
+        Task {
+            guard let new = await AppSheet.make(key, kit), asked == key else { return }
+            sheet = new
+            findPainted()
+            done()
+        }
+    }
+    private func findPainted() {
+        let all = Set(body.facts.apps.filter { sheet.layers[$0.value.path] != nil }.keys)
+        if all != body.painted { body.painted = all }
     }
 
     // MARK: The room
@@ -445,6 +474,8 @@ struct CubeKit: @unchecked Sendable {
             e.setFragmentBuffer(ring, offset: nearAt, index: 3)
             e.setFragmentTexture(shade, index: 0)
             e.setFragmentTexture(kit.signs, index: 1)
+            e.setFragmentTexture(sheet.colors, index: 2)
+            e.setFragmentTexture(sheet.inks, index: 3)
             e.setRenderPipelineState(kit.solid)
             e.setDepthStencilState(kit.near)
             box(e, things.boxes.count)
@@ -581,6 +612,10 @@ struct CubeKit: @unchecked Sendable {
         all.append(SIMD4(body.pose.vector))
         all.append([body.spring, body.wait, body.full, Float(lamps) + body.aside])
         all.append([body.beside, body.gone, body.telling, body.telling * body.tale.up])
+        // A tile that comes out throws its shadow, and one that lights up shines. Weighed by their places, or one that rises would hide another that sinks.
+        var wall = SIMD4<Float>()
+        for (i, t) in body.tiles.enumerated() { wall += SIMD4(t.lift * 10, t.color, t.there, t.tick) * (1 + Float(i) * 0.1) }
+        all.append(wall)
         if body.dawn.isBusy { all.append([Float(body.dawn.bar) * 4, Float(body.dawn.black), scene.window.z, 1]) }
         if let now = body.turn.now { all.append([Float(now.axis * 4 + now.side), now.angle, now.open, body.shine]) }
         if body.telling > 0 {
@@ -873,15 +908,15 @@ struct CubeKit: @unchecked Sendable {
         }
     }
 
-    /// Nine on each side. The larger the app, the further it stands out; a ticked one comes out more and is blue.
+    /// Nine on each side, each with the picture of its app in the ink of the signs. A ticked one stands out, blue with a white picture.
     private func tiles(_ shell: SIMD3<Float>, _ at: (SIMD3<Float>) -> float4x4) -> [Box] {
-        let spots: [(x: Float, y: Float)] = [(0, 0), (1, 0), (0, 1), (-1, 0), (0, -1), (1, 1), (-1, 1), (-1, -1), (1, -1)], step: Float = 0.29, side: Float = 0.125
-        return (0..<18).map { i in
-            let a = i < body.facts.apps.count ? body.facts.apps[i] : .init(share: 0), s = spots[i / 2], isRight = i % 2 == 1
-            let deep = 0.04 + 0.09 * a.share.squareRoot(), out = 0.5 + deep / 2 - 0.02 + (a.isTicked ? 0.07 : 0)
-            let color = simd_mix(shell, ink(0x2f74ff), SIMD3(repeating: a.isTicked ? 0.9 : 0))
-            return Box(place: at(isRight ? [out, s.y * step, -s.x * step] : [s.x * step, s.y * step, out]), half: SIMD4(isRight ? [deep / 2, side, side] : [side, side, deep / 2], min(0.034, deep * 0.48)),
-                       ink: SIMD4(color, Stuff.tile), more: [0, 0, 0, a.isTicked ? 0.75 : 0])
+        let side: Float = 0.125, deep: Float = 0.05, sign = ink(isDark ? 0xa9d0ff : 0x1c55e6)
+        return body.tiles.enumerated().map { i, t in
+            let c = i % AppWall.row, isRight = c > 2, x = Float(c % 3 - 1) * CubeBody.pitch, y = Float(1 - i / AppWall.row) * CubeBody.pitch, out = 0.48 + deep / 2 + t.lift
+            let color = simd_mix(shell, ink(0x2f74ff), SIMD3(repeating: 0.9 * t.tick)), own = simd_mix(sign, SIMD3(repeating: 1), SIMD3(repeating: t.tick))
+            let layer = body.facts.apps[i].flatMap { sheet.layers[$0.path] }.map { Float($0) } ?? -1
+            return Box(place: at(isRight ? [out, y, -x] : [x, y, out]), half: SIMD4(isRight ? [deep / 2, side, side] : [side, side, deep / 2], 0.024), ink: SIMD4(color, Stuff.tile), more: [0, 0, 0, 0.75 * t.tick],
+                       mark: [layer, own.x, own.y, own.z], cut: [t.color, t.there, 0, 0])
         }
     }
 }
