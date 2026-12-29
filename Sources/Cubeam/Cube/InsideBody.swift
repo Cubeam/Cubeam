@@ -40,6 +40,8 @@ struct InsideFacts: Equatable {
     var view = View.page
     /// How deep into the folders of the disk.
     var depth = 0
+    /// The layer that stands out of the cube, while the others go pale.
+    var picked: Int?
     var isAlone: Bool { if case .one = view { true } else { false } }
 
     /// Wider than on the cube of the Mac: here the light is what the page is about.
@@ -115,6 +117,8 @@ extension [InsideBody.Stand] {
         var top: Solid
         var light: Solid? = nil
         var act: Float = 0, heat: Float = 0, scale: Float = 1
+        /// Of a layer: how far it has come out, and how far it gives way to the one that has, 0...1.
+        var pull: Float = 0, pale: Float = 0
         /// Alone it is the whole cube, and all of its sides are outer ones.
         var isWhole = false, isLayer = false, isFree = false, isTall = true
         var sign: CubeSign? = nil, isBright = false
@@ -145,12 +149,14 @@ extension [InsideBody.Stand] {
     private(set) var frame = Frame()
     private(set) var stands: [Stand] = []
 
-    private var speed: Float = 0, since: Float = 0, opens: [Float] = [], acts: [Float] = [], near: [Spot: Float] = [:], shows: [Spot: Float] = [:], heal: Float = 0, plain: Float = 1
+    private var speed: Float = 0, since: Float = 0, opens: [Float] = [], acts: [Float] = [], near: [Spot: Float] = [:], shows: [Spot: Float] = [:], pulls: [Int: Float] = [:], pale: Float = 0, heal: Float = 0, plain: Float = 1
     private var bottom: Float = -1, tall: Float = 2, seat = Frame(), aim = Frame()
 
     nonisolated static let round: Float = 0.032
     static let air: Float = 1.13, raised: Float = 0.09
     private static let gap: Float = 0.022
+    /// How far a layer comes out, towards the edge in front: so it is the same on both sides.
+    private static let reach = simd_normalize(SIMD3<Float>(1, 0, 1)) * 0.5
 
     /// Two sides, or three of them, or quarters: the largest is always the nearest to the eye.
     static func seats(_ n: Int) -> [SIMD3<Float>] {
@@ -183,6 +189,7 @@ extension [InsideBody.Stand] {
                 (bottom, tall) = (s.least.y, max(0.05, s.most.y - s.least.y))
             } else { (bottom, tall) = (-1.12, 2.24) }
         } else if isNew { (bottom, tall) = (-1, 2) }
+        if shown?.layers.map(\.id) != facts.layers.map(\.id) { (pulls, pale) = ([:], 0) }
         if facts.hasIce, let was = shown, !was.hasIce, !isNew { shows[.ice] = 0 }
         shown = facts
         hover = nil
@@ -211,6 +218,8 @@ extension [InsideBody.Stand] {
             let isSeen = if case .one(let one) = shown.view, facts != nil { one == s } else { true }
             shows[s, default: 1] += ((isSeen ? 1 : 0) - shows[s, default: 1]) * ease(8)
         }
+        for l in shown.layers { pulls[l.id, default: 0] += ((picked == l.id ? 1 : 0) - pulls[l.id, default: 0]) * ease(8) }
+        pale += ((picked == nil ? 0 : 1) - pale) * ease(8)
         heal += ((shown.isWhole ? 1 : 0) - heal) * ease(4)
         // What has no name goes out of sight with the others when one stands alone.
         plain += ((facts?.isAlone == true ? 0 : 1) - plain) * ease(8)
@@ -224,6 +233,9 @@ extension [InsideBody.Stand] {
         frame.size += (aim.size - frame.size) * k
         if facts == nil, out < 0.01 { self.shown = nil; out = 0; speed = 0; stands = [] }
     }
+
+    /// On its way home, and small beside a list, it is one cube again.
+    private var picked: Int? { facts != nil && shown?.view == .page ? shown?.picked : nil }
 
     /// Between its place on the cube and the place it is opened at.
     var place: Frame {
@@ -241,6 +253,7 @@ extension [InsideBody.Stand] {
         guard facts != nil, out > 0.999, abs(speed) < 0.002, since > 0.35, abs(tall - 2) < 0.001 else { return false }
         guard simd_distance(frame.p, aim.p) < 0.001, abs(frame.size - aim.size) < 0.001, simd_length((frame.q.inverse * aim.q).imag) < 0.001 else { return false }
         guard abs(heal - (shown.isWhole ? 1 : 0)) < 0.001, abs(plain - (shown.isAlone ? 0 : 1)) < 0.01 else { return false }
+        guard abs(pale - (picked == nil ? 0 : 1)) < 0.004, shown.layers.allSatisfy({ abs(pulls[$0.id, default: 0] - (picked == $0.id ? 1 : 0)) < 0.002 }) else { return false }
         let goals = shown.opens
         return opens.indices.allSatisfy { i in
             let p = shown.parts[i], lit: Float = p.gb <= 0 ? 0 : p.isTicked ? 1.3 : hover == .part(i) ? 1 : 0.6
@@ -294,9 +307,9 @@ extension [InsideBody.Stand] {
         return all.map { l in
             let h = tall * l.share, heat = near[.layer(l.id), default: 0], thick = max(0.012, h - Self.gap), w = 1 + 0.035 * heat
             defer { y += h }
-            let at = SIMD3<Float>(0, y + h / 2 + heat * Self.raised * 0.4, 0)
+            let pull = pulls[l.id, default: 0], at = SIMD3<Float>(0, y + h / 2 + heat * Self.raised * 0.4, 0) + Self.reach * pull
             return Stand(spot: .layer(l.id), seat: [1, 0, 1], top: Solid(at: at, half: [w, thick / 2, w], radius: min(Self.round, thick / 2.2)),
-                         light: l.isFree ? Solid(at: at - [0, h / 2 + Self.gap / 2, 0], half: [0.98, Self.gap, 0.98]) : nil, act: l.isFree ? 1.2 : 0, heat: l.isFree ? 0 : heat, isWhole: true, isLayer: true, isFree: l.isFree)
+                         light: l.isFree ? Solid(at: at - [0, h / 2 + Self.gap / 2, 0], half: [0.98, Self.gap, 0.98]) : nil, act: l.isFree ? 1.2 : 0, heat: l.isFree ? 0 : heat, pull: pull, pale: pale * (1 - pull), isWhole: true, isLayer: true, isFree: l.isFree)
         }
     }
 
@@ -340,10 +353,11 @@ extension [InsideBody.Stand] {
         let spot: Spot
         let at: CGPoint, side: Side
     }
-    /// Every name of a cube that has come to rest. The left and the right are always the same, whatever stands open wider.
+    /// Every name of a cube that has come to rest. The left and the right are always the same, whatever stands open wider, and no name moves when a layer comes out.
     static func labels(_ facts: InsideFacts, size: CGSize) -> [Label] {
         var facts = facts
         facts.view = .page
+        facts.picked = nil
         let body = rest(facts, size: size), camera = CubeCamera(size: size), middle = size.width / 2
         var out: [Label] = []
         if !facts.layers.isEmpty {

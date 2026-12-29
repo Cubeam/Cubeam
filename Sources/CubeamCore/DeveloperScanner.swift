@@ -105,6 +105,15 @@ public struct DeveloperScanner: Sendable {
         }
     }
 
+    /// Whether the disk map should lead from here to this section: one of its places, or something in one.
+    public static func covers(_ path: String, in w: Workspace) -> Bool {
+        places(in: w).contains { p in
+            let place = p.url.path
+            guard p.each, !p.prefix.isEmpty else { return path == place || path.hasPrefix(place + "/") }
+            return path.hasPrefix(place + "/" + p.prefix)
+        }
+    }
+
     /// Whether somebody codes or works with AI agents on this Mac. Everyone else is spared these sections.
     /// One sign is enough: a section too many only takes a row, one too few would hide what fills the disk.
     public static func isUsed(in w: Workspace) -> Bool {

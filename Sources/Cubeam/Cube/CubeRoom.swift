@@ -74,10 +74,11 @@ struct CubeRoom: View {
         guard app.isAtCube else { return nil }
         return app.cubeMenu.contains(p) ? hit : nil
     }
-    private func press(_ hit: CubeHit) {
+    private func press(_ hit: CubeHit?) {
         switch hit {
+        case nil: if app.openPart == .disk { app.map.drop() }
         // Beside a list the whole of it is the way back.
-        case .piece(let p): if known(hit) != nil { app.open(p) } else if app.listed != nil { app.goHome() }
+        case .piece(let p): if known(.piece(p)) != nil { app.open(p) } else if app.listed != nil { app.goHome() }
         case .spot(let s): app.open(s)
         }
     }
@@ -110,17 +111,17 @@ extension AppModel {
             case .part(let i): let all = shelves(p); if all.indices.contains(i), all[i].size > 0 { inside.show(.reason(all[i].id)) }
             case .rest: if rest(p).count > 0 { inside.show(.rest) }
             case .ice: inside.show(.ice)
-            case .layer(let id): if let node = map.layers.first(where: { $0.id == id })?.node { map.open(node) } else { inside.show(.all) }
+            case .layer(let id): if let thing = map.layers.first(where: { $0.id == id })?.thing { map.press(thing) } else { inside.show(.all) }
             }
         }
     }
     func goHome() { withAnimation(.easeInOut(duration: 0.35)) { current = .home } }
-    /// One step: from a list to its cube, from a folder to the one above it, from the history to the disk, and from there to the home page.
+    /// One step: from a list to its cube, from what stands out of the cube to the whole of it, from a folder to the one above it, from the history to the disk, and from there to the home page.
     func goBack() {
         withAnimation(.easeInOut(duration: 0.35)) {
             if current == .history { current = .map }
             else if openPart != nil, inside.list != nil, openPart?.opensAsList != true { inside.show(nil) }
-            else if openPart == .disk, !map.isAtTop { map.climb() } else { current = .home }
+            else if openPart == .disk, !map.isAtTop || map.picked != nil { map.climb() } else { current = .home }
         }
     }
 }

@@ -28,7 +28,7 @@ struct InsideView: View {
                     .accessibilityHidden(stage == .asking)
                     .transition(.opacity)
             }
-            InsideTitle(part: part, stage: stage, list: list, spot: list == nil ? touch.spot : nil) { showsFailures = true }
+            InsideTitle(part: part, stage: stage, list: list, spot: list == nil ? touch.spot ?? (part == .disk ? app.map.picked.map { .layer($0.id) } : nil) : nil) { showsFailures = true }
                 .frame(width: min(620, at.size.width - 360))
                 .position(x: at.middle, y: at.title)
             InsideFoot(part: part, stage: stage, list: list, at: at) { if part == .ice { isFreezing = true } else { isConfirming = true } }
@@ -49,7 +49,8 @@ struct InsideView: View {
             return .handled
         }
         .onKeyPress(.escape) {
-            if touch.key != nil { touch.key = nil } else { app.goBack() }
+            // What stands out of the cube goes first.
+            if touch.key != nil, app.map.picked == nil { touch.key = nil } else { app.goBack() }
             return .handled
         }
         .onAppear { hasKeys = true }
@@ -98,7 +99,7 @@ struct InsideView: View {
         let words = app.names(part, facts), all = InsideBody.labels(facts, size: at.size)
         return ZStack {
             ForEach(all.filter { words[$0.spot] != nil }, id: \.spot) { l in
-                InsideName(words: words[l.spot]!, side: l.side, isLit: touch.spot == l.spot, isKeyed: keyed == l.spot && hasKeys, isOpen: stage == .found, room: room(l),
+                InsideName(words: words[l.spot]!, side: l.side, isLit: touch.spot == l.spot || words[l.spot]?.isPicked == true, isKeyed: keyed == l.spot && hasKeys, isOpen: stage == .found, room: room(l),
                            open: { app.open(l.spot) }, tick: { tick(l.spot) }, hover: { touch.name(.spot(l.spot), $0) }, menu: { menu(l.spot) })
                     .position(l.at)
             }
@@ -118,8 +119,8 @@ struct InsideView: View {
     private func alone(_ stage: CubeStage) -> String? { stage == .found && part != .disk && part != .ice ? part.section?.rowTitle : nil }
 
     @ViewBuilder private func menu(_ spot: InsideFacts.Spot) -> some View {
-        if case .layer(let id) = spot, let url = app.map.layers.first(where: { $0.id == id })?.node?.url {
-            Button(MapText.reveal) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+        if case .layer(let id) = spot, let thing = app.map.layers.first(where: { $0.id == id })?.thing, !thing.paths.isEmpty {
+            Button(MapText.reveal) { thing.reveal() }
         }
     }
 
@@ -182,6 +183,10 @@ struct InsideName: View {
         let tick: TickState?
         /// On the disk the figure stands beside the name.
         var isInLine = false
+        /// On the disk a small arrow tells what can be opened from what is one thing.
+        var leads = false
+        /// It stands out of the cube, or another one does.
+        var isPicked = false, isFaint = false
     }
     let words: Words
     let side: InsideBody.Label.Side
@@ -221,6 +226,7 @@ struct InsideName: View {
             layout {
                 Text(words.title).font(.ui(.body, .medium)).lineLimit(1).truncationMode(.middle).frame(maxWidth: max(80, room - 60), alignment: Alignment(horizontal: text, vertical: .center)).fixedSize()
                     .foregroundStyle(side == .upon ? AnyShapeStyle(Color([0.03, 0.10, 0.28])) : isLit ? AnyShapeStyle(CubeInk.mark) : AnyShapeStyle(CubeInk.strong))
+                if words.isInLine, words.leads { Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).foregroundStyle(isLit ? AnyShapeStyle(CubeInk.mark) : AnyShapeStyle(CubeInk.soft)).padding(.leading, -2).accessibilityHidden(true) }
                 Text(words.figure).font(.ui(.note, digits: true)).contentTransition(.numericText())
                     .foregroundStyle(side == .upon ? AnyShapeStyle(Color([0.03, 0.10, 0.28])) : isLit ? AnyShapeStyle(CubeInk.strong) : AnyShapeStyle(CubeInk.soft))
             }
@@ -234,9 +240,12 @@ struct InsideName: View {
         .allowsHitTesting(isOpen)
         .focusable(false)
         .contextMenu { menu }
+        .opacity(words.isFaint && !isLit ? 0.5 : 1)
         .animation(.easeOut(duration: 0.18), value: isLit)
+        .animation(.easeOut(duration: 0.22), value: words.isFaint)
         .accessibilityLabel(words.title)
         .accessibilityValue(words.figure)
+        .accessibilityAddTraits(words.isPicked ? .isSelected : [])
     }
     @ViewBuilder private var box: some View {
         if let state = words.tick {
@@ -342,7 +351,7 @@ private struct InsideTitle: View {
     }
 
     @ViewBuilder private func under(_ m: SectionModel) -> some View {
-        if let list { if part.opensAsList, app.flat(part).near > 0 || app.lists(part).allSatisfy({ app[$0].missed == nil }) { FlatLine(part: part) } else { Text(about(list)) } } else if let spot, stage == .found, let word = app.detail(spot, of: part) { Text(word) } else {
+        if let list { if part.opensAsList, app.flat(part).near > 0 || app.lists(part).allSatisfy({ app[$0].missed == nil }) { FlatLine(part: part) } else { Text(about(list)) } } else if let spot, stage == .found, let word = app.detail(spot, of: part) { Text(word).truncationMode(.middle) } else {
             switch stage {
             case .start: Text(app.isLooking(m.section) ? tr("Tekşirilmoqda") : m.notice?.text ?? " ")
             case .scanning:
@@ -466,7 +475,10 @@ private struct InsideFoot: View {
     }
 
     @ViewBuilder private func found(_ m: SectionModel) -> some View {
-        if part == .disk { if app.map.isStale, list == nil { Button(tr("Qayta tekşiriş")) { app.scan(.map) } } }
+        if part == .disk {
+            if list == nil, let thing = app.map.picked, !thing.paths.isEmpty { Button(MapText.reveal) { thing.reveal() }.keyboardShortcut("r", modifiers: [.command, .shift]) }
+            else if app.map.isStale, list == nil { Button(tr("Qayta tekşiriş")) { app.scan(.map) } }
+        }
         else if list == .ice { EmptyView() }
         else if app.isRefused(part) { Button(tr("Ruxsat beriş")) { AccessNote.openSettings() } }
         else if part == .ice, app.freezer.projects == nil { Button(tr("Tekşiriş")) { app.scan(.freezer) }.keyboardShortcut(.defaultAction).disabled(app.isLooking(.freezer)) }
@@ -521,8 +533,11 @@ private struct InsideFoot: View {
     /// One thing more that can be done from here.
     @ViewBuilder private func hint(_ m: SectionModel) -> some View {
         if part == .disk {
-            if let focus = app.map.focus, let section = app.map.cleaner(home: app.workspace.home) {
-                Button(MapText.cleanIn(section.title)) { app.open(section, at: focus.path) }.buttonStyle(CubeLinkStyle())
+            let thing = app.map.picked ?? app.map.focus, cleaner = app.map.isAtTop && app.map.picked == nil ? nil : thing.flatMap { MapModel.cleaner(of: $0, in: app.workspace) }
+            if let c = cleaner, c.isAll || thing.flatMap(MapText.about) == nil && c.size >= 100_000_000 {
+                Button(c.isAll ? MapText.cleanIn(c.section.title) : MapText.cleanIn(c.section.title, part: c.size)) { app.open(c.section, at: c.path) }.buttonStyle(CubeLinkStyle())
+            } else if let picked = app.map.picked {
+                if let word = MapText.about(picked) { Text(word) }
             } else if app.map.isAtTop {
                 VStack(spacing: 7) {
                     if let finder = app.map.finder, let more = app.map.finderMore { Text(MapText.finder(finder, more: more)) }

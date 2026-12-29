@@ -571,7 +571,7 @@ struct CubeKit: @unchecked Sendable {
             var all = [SIMD4(f.p, f.size), f.q.vector, [o.out, Float(lamps), Float(o.stands.count), 0]]
             for s in o.stands {
                 all.append(SIMD4(s.top.at, s.scale))
-                all.append(SIMD4(s.top.half, s.act + s.heat))
+                all.append(SIMD4(s.top.half, s.act + s.heat + 2 * s.pale))
                 if let low = s.low { all.append(SIMD4(low.at, low.half.y)) }
             }
             return all
@@ -755,7 +755,8 @@ struct CubeKit: @unchecked Sendable {
             }
             func side(_ up: Bool, _ down: Bool) -> Float { s.isWhole ? Float((up ? 4 : 0) | (down ? 8 : 0)) : inner(s.seat, up: up, down: down) }
             if s.isLayer {
-                add(s.top, s.isFree ? ink(isDark ? 0x8ea4d6 : 0xeef3ff) : ink(0x1c4fd6), s.isFree ? Stuff.shell : Stuff.layer, [0, 0, 0, s.heat * 0.4])
+                let blue = simd_mix(ink(0x1c4fd6), ink(isDark ? 0x1b2c63 : 0x7f9ade), SIMD3(repeating: 0.72 * s.pale))
+                add(s.top, s.isFree ? ink(isDark ? 0x8ea4d6 : 0xeef3ff) : blue, s.isFree ? Stuff.shell : Stuff.layer, [0, 0, 0, 0.4 * max(s.heat * (1 - 0.6 * s.pale), s.pull)])
             } else if let low = s.low {
                 let open = s.light?.half.y ?? 0, glow = min(1.2, s.act) * min(1, open * 26) * (isDark ? 1 : 1.25), color = s.isBright ? lit : dim, isUpper = s.seat.y > 0
                 add(low, shell, Stuff.shell, [side(true, isUpper), glow, -1, 0])

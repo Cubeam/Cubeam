@@ -252,7 +252,7 @@ private struct HistoryRow: View {
     @State private var hovering = false
 
     var body: some View {
-        let place = sum.place, cleaner = place.flatMap { MapModel.cleaner($0.home(app.workspace), home: app.workspace.home.path, isOwn: sum.owner.isPlace) }
+        let place = sum.place, cleaner = place.flatMap { MapModel.cleaner($0.home(app.workspace), in: app.workspace, isOwn: sum.owner.isPlace) }
         HStack(spacing: 12) {
             RoundedRectangle(cornerRadius: 4, style: .continuous).fill(color).frame(width: 14, height: 14).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {

@@ -14,6 +14,7 @@ import SwiftUI
         if let i = args.firstIndex(of: "--history") { args.count > i + 1 ? carryOn(URL(filePath: args[i + 1]), seconds: args.count > i + 2 ? Double(args[i + 2]) ?? 60 : 60) : readHistory() }
         if let i = args.firstIndex(of: "--glyphs"), args.count > i + 1 { BarDebug.drawGlyphs(to: URL(filePath: args[i + 1])); exit(0) }
         if args.contains("--inside") { measureInside() }
+        if args.contains("--names") { nameDisk() }
         if let i = args.firstIndex(of: "--cube"), args.count > i + 1 { CubeDebug.draw(to: URL(filePath: args[i + 1]), args.dropFirst(i + 2).map { $0 }) }
         if let i = args.firstIndex(of: "--ask"), args.count > i + 2 { ask(Array(args[(i + 2)...]), into: URL(filePath: args[i + 1])) }
     }
@@ -96,6 +97,28 @@ import SwiftUI
             } }
         }
         return wrong
+    }
+
+    /// Reads the real disk and prints what the map would call everything on it. Nothing is written.
+    private static func nameDisk() -> Never {
+        TreeWalker.forbidCloudDownloads()
+        Task.detached {
+            let began = Date(), w = Workspace.live, home = w.home.path, full = AppModel.hasFullAccess()
+            guard let disk = DiskSpace.current(at: w.home), let map = try? await DiskMapScanner(w, fullAccess: full).scan(disk: disk, progress: { _ in }) else { exit(1) }
+            let read = -began.timeIntervalSinceNow, named = Date()
+            _ = map.names.things(in: map.names.disk(map))
+            print("full access: \(full), closed: \(map.closed), read in \(Int(read)) s, the first page named in \(Int(-named.timeIntervalSinceNow * 1000)) ms")
+            func tell(_ thing: DiskThing, _ depth: Int) {
+                for t in map.names.things(in: thing).prefix(depth == 0 ? 14 : 12) where t.size > 300_000_000 {
+                    let cleaner = MapModel.cleaner(of: t, in: w).map { " [\($0.section.rawValue)\($0.isAll ? "" : " \(Format.size($0.size))")]" } ?? ""
+                    print(String(repeating: "    ", count: depth) + (t.canOpen ? "> " : "- ") + MapText.placed(MapText.name(t) + "  " + Format.size(t.size), t, home: home) + cleaner + (MapText.about(t).map { " | " + $0 } ?? ""))
+                    if t.canOpen, depth < 2 { tell(t, depth + 1) }
+                }
+            }
+            tell(map.names.disk(map), 0)
+            exit(0)
+        }
+        dispatchMain()
     }
 
     /// Reads the real disk and prints what the first page of the diary would say. Nothing is written, so the diary the person uses stays as it is.
@@ -570,15 +593,15 @@ import SwiftUI
         for name in (env["CUBEAM_OPEN"] ?? "").split(separator: "/") {
             try? await Task.sleep(for: .seconds(1.4))
             guard let next = model.map.things.first(where: { MapText.name($0) == name }) else { break }
-            model.map.open(next)
+            model.map.press(next)
         }
         openList(model, env)
         await pretendSnapshots(model, env)
         // `CUBEAM_CRUMB=1` goes back to every step of the path in turn, from here each time, and tells where it led. Then the same from the history, and one step at a time.
         guard env["CUBEAM_CRUMB"] != nil else { return }
         let list = model.inside.list, path = model.map.path
-        func place() -> String { "\(model.current.rawValue)/\(model.map.path.map(\.name).joined(separator: "/")) list: \(model.inside.list.map { "\($0)" } ?? "-")" }
-        func again() { model.current = .map; if let end = path.last { model.map.go(to: path[0]); model.map.open(end) }; model.inside.show(list) }
+        func place() -> String { "\(model.current.rawValue)/\(model.map.path.map(MapText.name).joined(separator: "/")) list: \(model.inside.list.map { "\($0)" } ?? "-")" }
+        func again() { model.current = .map; model.map.go(to: path[0]); path.dropFirst().forEach(model.map.press); model.inside.show(list) }
         for (i, step) in model.crumbs(.part(.disk), list).enumerated() { again(); model.crumbs(.part(.disk), list)[i].go?(); print(step.title, "->", place()) }
         for (i, step) in model.crumbs(.history, nil).enumerated() { again(); model.current = .history; model.crumbs(.history, nil)[i].go?(); print("history:", step.title, "->", place()) }
         again(); model.current = .history
@@ -831,7 +854,7 @@ import SwiftUI
             let apps = build(.many("Applications", 48, 24), in: ""), library = build(.many("Library", 14, 8), in: "")
             let system = DiskNode(id: 900_001, kind: .system, size: 61_000_000_000), free = DiskNode(id: 900_002, kind: .free, size: 118_000_000_000)
             let top = [home, apps, library, system, free]
-            return DiskMap(root: DiskNode(id: 0, kind: .disk, size: top.reduce(0) { $0 + $1.size }, count: home.count, children: top), closed: 0)
+            return DiskMap(root: DiskNode(id: 0, kind: .disk, size: top.reduce(0) { $0 + $1.size }, count: home.count, children: top), closed: 0, names: DiskNames(home: "/Users/home", installed: ["com.docker.docker": "Docker", "com.google.android.studio": "Android Studio", "ru.keepcoder.Telegram": "Telegram"]))
         }
     }
 }
