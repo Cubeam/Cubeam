@@ -8,7 +8,11 @@ import Synchronization
 @MainActor @Observable
 final class BarModel {
     /// What stands beside the panel. nil is nothing. `battery` is every device with a charge.
-    enum Page: String, CaseIterable { case processor, memory, network, disk, battery, projects, settings }
+    enum Page: String, CaseIterable {
+        case processor, memory, network, disk, battery, projects, settings
+        /// What can go, and the clean-up. It belongs to the block of the disk.
+        case junk
+    }
     /// What stands next to the icon in the menu bar.
     enum Beside: String, CaseIterable { case space, load, heat, none }
 
@@ -35,8 +39,6 @@ final class BarModel {
         /// Who was asked to stop.
         var ids: [Running.ID] = []
     }
-    /// What a clean-up could not take, and why.
-    struct Leftover: Equatable { var count: Int, why: String }
     /// How far back the line of time goes, in seconds.
     enum Stretch: Double, CaseIterable { case minutes = 300, hour = 3600 }
     enum Speed: Equatable { case unknown, measuring(SpeedTest.Run), known(SpeedTest), failed }
@@ -74,7 +76,7 @@ final class BarModel {
     /// How much of it Cubeam itself moved there. Only that can be erased from here.
     private(set) var waiting: Int64 = 0
     /// What the main window last found that can go.
-    private(set) var junk: JunkNote?
+    var junk: JunkNote?
     private(set) var speed = Speed.unknown
     /// Bits a second in the direction being measured, twice a second.
     private(set) var speedNow = 0.0
@@ -104,8 +106,6 @@ final class BarModel {
     /// By row: `row(_:)` for apps and projects, `disk-…`, `idle-servers`, `wifi`, `login`.
     private(set) var attempts: [String: Attempt] = [:]
     @ObservationIgnored private var ends: [String: Task<Void, Never>] = [:]
-    /// Of the last clean-up in the panel.
-    var leftover: Leftover?
     /// The row that asks in its own place whether it may be closed.
     var asked: String?
     /// The word over a sign the pointer rests on.
@@ -306,20 +306,17 @@ final class BarModel {
         isOpen = true
         openedAt = .now
         junk = store.junk
-        // What the last clean-up came to has been seen, and what waits in the Trash for long has its own row there.
-        switch stage {
-        case .freed: stage = .idle
-        case .trashed(let b, _): stage = stagedAt.timeIntervalSinceNow < -3600 ? .idle : .trashed(b, asks: false)
-        default: break
-        }
-        if stage == .idle { leftover = nil }
         cursor = nil; peek = nil; hint = nil; asked = nil
         endAwake()
         // A click beside the panel closes it, often by mistake. Whoever comes right back finds everything as it was.
         if -closedAt.timeIntervalSinceNow > 60 {
             forgetAttempts()
             if speed == .failed { speed = .unknown }
-            page = nil; question = nil; note = nil; pin = nil; past = nil; stretch = .minutes; idle = []; relieved = nil; outage = nil; calendar = NetCalendar()
+            // What the last clean-up came to has been seen. One that has ended meanwhile, or goes on, is what somebody opens the panel for.
+            let isNews = stage.isWork || stagedAt > closedAt
+            if stage.outcome != nil, !isNews { stage = .idle }
+            asksBin = false
+            page = isNews ? .junk : nil; question = nil; note = nil; pin = nil; past = nil; stretch = .minutes; idle = []; relieved = nil; outage = nil; calendar = NetCalendar()
         }
         beats = 0
         nextKind = nil
@@ -550,9 +547,11 @@ final class BarModel {
         speak(atOnce: true)
     }
     /// One of the states the drawing has beside the calm one.
+    /// The room a drawn clean-up makes.
+    func drawRoom(_ more: Int64) { vitals?.disk?.free += more }
     func act(_ word: String) {
         guard var v = vitals else { return }
-        forgetAttempts(); leftover = nil; speed = .unknown; isJoining = false; isDiskTight = false; awake = .no; awakeUntil = nil; startsAtLogin = true; for i in v.programs.indices where v.programs[i].name == "Xcode" { v.programs[i].cpu = 0.03 * Measure.cores }; v.disk?.free = 78_000_000_000; v.network.address = "192.168.1.24"; v.network.router = "192.168.1.1"; v.sensors.fans = [0, 0]; v.sensors.chip = 52; v.thermal = .nominal
+        forgetAttempts(); binned = 0; asksBin = false; speed = .unknown; isJoining = false; isDiskTight = false; awake = .no; awakeUntil = nil; startsAtLogin = true; for i in v.programs.indices where v.programs[i].name == "Xcode" { v.programs[i].cpu = 0.03 * Measure.cores }; v.disk?.free = 78_000_000_000; v.network.address = "192.168.1.24"; v.network.router = "192.168.1.1"; v.sensors.fans = [0, 0]; v.sensors.chip = 52; v.thermal = .nominal
         outage = nil; stage = .idle; v.battery = BatteryState(charge: 84, isPluggedIn: false, isCharging: false, minutes: 310, cycles: 312, watts: -11)
         openedAt = .now
         for i in slow?.gadgets.indices ?? 0..<0 where slow?.gadgets[i].kind == .mouse { slow?.gadgets[i].charge = 42 }
@@ -577,11 +576,7 @@ final class BarModel {
         case "nowifi": v.network.address = nil; v.network.router = nil; outage = .link; outageSince = .now.addingTimeInterval(-70); attempts["wifi"] = Attempt(stage: .failed, title: tr("Wi‑Fi qayta ulanmadi"), line: tr("Menyu qatoridagi Wi‑Fi belgisidan tarmoqni tanlaş kerak"))
         case "asleep": awake = .four; awakeUntil = Calendar.current.date(bySettingHour: 18, minute: 20, second: 0, of: .now)
         case "nologin": startsAtLogin = false; attempts["login"] = Attempt(stage: .failed, title: tr("macOS ruxsat bermadi"), line: tr("Tizim sozlamalarida Kiriş obyektlari bölimidan yoqiş kerak"))
-        case "partly": stage = .trashed(junk?.bytes ?? 0, asks: false); trash = Bin(size: 35_700_000_000, isEmpty: false); leftover = Leftover(count: 3, why: tr("\(3) ta faylga macOS ruxsat bermadi"))
-        case "run": stage = .moving(done: 12 * gb, total: junk?.bytes ?? 0)
-        case "bin": stage = .trashed(junk?.bytes ?? 0, asks: false); trash = Bin(size: 35_700_000_000, isEmpty: false)
-        case "sure": stage = .trashed(junk?.bytes ?? 0, asks: true)
-        case "freed": stage = .freed(junk?.bytes ?? 0)
+        case "look", "looked", "nothing", "scan", "run", "emptying", "bin", "sure", "partly", "freed", "moved", "returned", "partial", "unticked": drawJunk(word); v.disk?.free = drawnFree
         case "wifi": outage = .link; outageSince = .now.addingTimeInterval(-70)
         case "router": outage = .router; outageSince = .now.addingTimeInterval(-70)
         case "provider": outage = .provider; outageSince = .now.addingTimeInterval(-70)
@@ -634,7 +629,7 @@ final class BarModel {
 
     /// Opens a page beside the panel. With `second` it opens at that moment.
     func go(_ page: Page?, at second: Second? = nil) {
-        question = nil; asked = nil; hint = nil
+        question = nil; asked = nil; asksBin = false; hint = nil
         for (row, a) in attempts where a.stage == .asks { put(row, nil) }
         drop()
         cursor = nil; peek = nil; pin = nil; past = nil; day = nil
@@ -646,17 +641,18 @@ final class BarModel {
             hold(second)
         }
         if page == .network { lookOutside() }
-        if page == .disk { lookIntoTrash() }
+        if page == .disk || page == .junk { lookIntoTrash() }
         if page == .settings { lookAtLogin() }
     }
     /// A block pressed again closes its page. After a freeze the page of the processor opens at that moment.
     func press(_ page: Page) {
-        if page == .processor, let f = unseen { go(page, at: f.moment.second) } else { go(self.page == page ? nil : page) }
+        // While the panel is at work its block leads to the work.
+        if page == .disk, stage.isWork { go(self.page == .junk ? nil : .junk) } else if page == .disk, self.page == .junk { go(nil) } else if page == .processor, let f = unseen { go(page, at: f.moment.second) } else { go(self.page == page ? nil : page) }
     }
 
     /// One step back: from a question to its row, from a held second to the present, from chosen days to all of them, then the page closes. False when there is nowhere left.
     func back() -> Bool {
-        if question != nil { question = nil; cursor = nil } else if let row = attempts.first(where: { $0.value.stage == .asks })?.key { put(row, nil); cursor = nil } else if asked != nil { asked = nil; cursor = nil } else if pin != nil { hold(nil) } else if page == .network, calendar.back() {} else if page != nil { go(nil) } else { return false }
+        if question != nil { question = nil; cursor = nil } else if let row = attempts.first(where: { $0.value.stage == .asks })?.key { put(row, nil); cursor = nil } else if asked != nil { asked = nil; cursor = nil } else if asksBin { asksBin = false; cursor = nil } else if pin != nil { hold(nil) } else if page == .network, calendar.back() {} else if page != nil { go(nil) } else { return false }
         return true
     }
 
@@ -1069,15 +1065,18 @@ final class BarModel {
     /// The one who keeps the processor busy, and since when.
     private(set) var busy: (program: Program, since: Date)?
     /// Room is being made on the disk right here.
-    var isCleaning: Bool { stage.isWork }
-    /// The clean-up in the cell of the disk, `QuickWords`.
+    var isCleaning: Bool { stage.isWork && !stage.isLooking }
+    /// The reading and the clean-up of the panel, `QuickWords`.
     var stage = CleanStage.idle
+    /// What the panel has moved to the Trash and is still there, and whether to erase it is being asked.
+    var binned: Int64 = 0
+    var asksBin = false
     @ObservationIgnored var worker: pid_t?
     /// The person has pressed "Töxtatiş".
-    @ObservationIgnored var isStopping = false
+    var isStopping = false
     #if DEBUG
     @ObservationIgnored var pretended: Task<Void, Never>?
-    @ObservationIgnored var drawnBytes: Int64 = 0
+    @ObservationIgnored var drawnFree: Int64 = 78_000_000_000
     #endif
     @ObservationIgnored private var stagedAt = Date.distantPast
     /// The figures around it are read anew.
@@ -1087,8 +1086,16 @@ final class BarModel {
         if isPretending { return }
         #endif
         junk = store.junk
+        count()
         Task { [weak self, monitor] in self?.take(await monitor.slow()) }
         lookIntoTrash(isNew: true)
+    }
+    func keepTicks(_ note: JunkNote) {
+        junk = note
+        #if DEBUG
+        if isPretending, !BarDebug.isAtWork { return }
+        #endif
+        store.junk = note
     }
     @ObservationIgnored private var trashAt = Date.distantPast
     /// It may have been emptied in Finder a moment ago.
@@ -1103,8 +1110,7 @@ final class BarModel {
             let bin = await BarControl.trashSize()
             guard let self else { return }
             trash = bin?.all; waiting = bin?.ours ?? 0
-            // Nothing is left to bring back or to erase.
-            if bin?.quick == 0, stagedAt == staged, case .trashed = stage { stage = .idle; leftover = nil }
+            if let quick = bin?.quick, stagedAt == staged, !stage.isWork { binned = quick; if quick == 0 { asksBin = false } }
         }
     }
     private func lookAtLogin() {
@@ -1168,8 +1174,7 @@ final class BarModel {
     @ObservationIgnored private var owners: [(owner: DiskOwner, size: Int64)] = []
     private func count(_ found: [(owner: DiskOwner, size: Int64)]? = nil) {
         if let found { owners = found }
-        // What lies in the Trash because of the panel is still where it was drawn.
-        guard let d = disk, parts == nil || stage.waits == nil && !stage.isWork else { return }
+        guard let d = disk, parts == nil || !stage.isWork else { return }
         let owners = owners, shares = junk?.shares.map { Dictionary($0.compactMap { k, v in DiskParts.Kind(rawValue: k).map { ($0, v) } }, uniquingKeysWith: +) } ?? junk.map { [.rest: $0.bytes] }
         Task { [weak self] in
             let home = NSHomeDirectory()
@@ -1501,6 +1506,12 @@ struct JunkNote: Codable, Equatable {
     var at: Date, bytes: Int64
     /// The same bytes by the part of the disk they lie in, `DiskParts.Kind`. nil in a note of an older version.
     var shares: [String: Int64]?
+    /// By section and reason, with its ticks. nil in a note of an older version, and then the panel has nothing to show.
+    var list: QuickList?
+    /// Ticks set in the panel since then, by `QuickList.key`. The window and the next reading take them over.
+    var ticks: [String: Bool]?
+    /// Read without Full Disk Access.
+    var isPartial: Bool?
     var isStale: Bool { -at.timeIntervalSinceNow > 14 * 86_400 }
 }
 
@@ -1574,7 +1585,13 @@ extension DiskSpace {
 /// Kept with the main app's own settings, so both see the same.
 @MainActor struct BarStore {
     nonisolated(unsafe) private let d: UserDefaults
-    nonisolated init() { d = BarControl.isHelper ? UserDefaults(suiteName: BarControl.mainID) ?? .standard : .standard }
+    nonisolated init() {
+        #if DEBUG
+        // A trial has settings of its own and never writes into those of the app somebody uses.
+        if BarDebug.isAtWork { d = .standard; return }
+        #endif
+        d = BarControl.isHelper ? UserDefaults(suiteName: BarControl.mainID) ?? .standard : .standard
+    }
 
     /// The person wants it in the menu bar.
     var wanted: Bool {

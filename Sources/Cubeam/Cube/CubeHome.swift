@@ -8,7 +8,8 @@ struct CubeHome: View {
     @Environment(AppModel.self) private var app
     @Environment(Updates.self) private var updates
     @FocusState private var hasKeys: Bool
-    @State private var isConfirming = false
+    /// The sheet with what the button will take. `isAsking` when the button itself has brought it up.
+    @State private var plan: (isAsking: Bool, rows: [PlanSheet.Row])?
     @State private var showsFailures = false
     @AppStorage(AccessNote.hidden) private var noteIsHidden = false
 
@@ -16,15 +17,14 @@ struct CubeHome: View {
         let facts = app.cube, stage = app.cubeStage, spots = CubeBody.labels(facts, in: CubeCamera(size: at.size))
         ZStack {
             names(facts, spots, touch.piece)
-                .opacity(stage == .asking || touch.isAway ? 0 : 1)
-                .allowsHitTesting(stage != .asking && !touch.isAway)
+                .opacity(touch.isAway ? 0 : 1)
+                .allowsHitTesting(!touch.isAway)
                 .animation(.easeOut(duration: 0.25), value: touch.isAway)
-                .accessibilityHidden(stage == .asking)
             CubeTitle(stage: stage, lit: touch.piece, showFailures: { showsFailures = true })
                 .frame(width: min(620, at.size.width - 360))
                 .position(x: at.middle, y: at.title)
             Group {
-                CubeFoot(stage: stage, at: at, isBesideNotes: updates.isWaiting || app.asksForAccess && !noteIsHidden, confirm: { isConfirming = true })
+                CubeFoot(stage: stage, at: at, isBesideNotes: updates.isWaiting || app.asksForAccess && !noteIsHidden, look: { plan = (false, app.planned()) }, clean: clean)
                 corners
             }
             .environment(\.isByTheCube, true)
@@ -52,12 +52,27 @@ struct CubeHome: View {
         .onAppear { hasKeys = true }
         .onChange(of: stage) { updates.arrived = nil }
         .onDisappear { updates.arrived = nil }
-        .confirmClean(isPresented: $isConfirming, section: .home)
+        .sheet(isPresented: Binding(get: { plan != nil }, set: { if !$0 { plan = nil } })) {
+            PlanSheet(section: .home, rows: plan?.rows ?? [], isAsking: plan?.isAsking ?? false) { _ in plan = nil; app.cleanUp(.home) } cancel: { plan = nil }.presentationBackground(.dialog)
+        }
+        #if DEBUG
+        .task {
+            guard let word = ProcessInfo.processInfo.environment["CUBEAM_CONFIRM"] else { return }
+            while app.pendingSize == 0 { do { try await Task.sleep(for: .milliseconds(300)) } catch { return } }
+            if word == "all" { for s in app.parts { app[s].selection = Set(app[s].items.filter { $0.verdict != .blocked }.map(\.id)) } }
+            plan = (word == "ask", app.planned())
+        }
+        #endif
         .sheet(isPresented: $showsFailures) {
             let failures = app[.home].outcome.failures
             FailureSheet(failures: failures, retry: failures.contains(where: \.canRetry) ? { showsFailures = false; app.retry(.home) } : nil) { showsFailures = false }
                 .presentationBackground(.dialog)
         }
+    }
+
+    /// The one press. It asks only where the line above it could not say what it does.
+    private func clean() {
+        if app.asksFirst(app.pending(.home)) { plan = (true, app.planned()) } else { app.cleanUp(.home) }
     }
 
     private func names(_ facts: CubeFacts, _ spots: [CubePart: CGPoint], _ lit: CubePart?) -> some View {
@@ -105,7 +120,7 @@ struct CubeHome: View {
 
     private func walk(_ step: Int) -> KeyPress.Result {
         let menu = app.cubeMenu
-        guard !menu.isEmpty, app.cubeStage != .asking else { return .ignored }
+        guard !menu.isEmpty else { return .ignored }
         let now = if case .piece(let p) = touch.key { menu.firstIndex(of: p) } else { Int?.none }
         touch.key = (now.map { menu[($0 + step + menu.count) % menu.count] } ?? (step > 0 ? menu.first : menu.last)).map(CubeHit.piece)
         return .handled
@@ -177,6 +192,7 @@ private struct CubeTitle: View {
     let lit: CubePart?
     let showFailures: () -> Void
     @Environment(AppModel.self) private var app
+    @Environment(Watch.self) private var watch
 
     var body: some View {
         let m = app[.home]
@@ -193,51 +209,42 @@ private struct CubeTitle: View {
     }
 
     private func title(_ m: SectionModel) -> String {
-        let o = m.outcome, pending = app.pendingSize
+        let pending = app.pendingSize
         switch stage {
         case .start:
             return app.lookedWhen(.home)
-        // Of several sections together, so not by the name of the one that is called needless files.
-        case .scanning: return pending > 0 ? tr("\(Format.size(pending)) böşaydi") : tr("Tekşirilmoqda")
+        case .scanning: return pending > 0 ? tr("\(Format.size(pending)) keraksiz fayl") : tr("Tekşirilmoqda")
         case .found:
-            if pending > 0 { return tr("\(Format.size(pending)) böşaydi") }
+            if pending > 0 { return tr("\(Format.size(pending)) keraksiz fayl") }
             guard app.unlooked.isEmpty else { return tr("Tekşiruv yakunlanmagan") }
             // What only the person can judge is still there, so this is no moment to call it clean.
             return app.undecidedSize > 0 ? tr("\(Format.size(app.undecidedSize)) fayl aniqlandi") : tr("Keraksiz fayllar aniqlanmadi")
         case .cleaning, .erasing: return CubeWords.amount(m.meter, isErasing: stage == .erasing)
-        case .trash: return o.removed.isEmpty ? tr("Fayllar köçirilmadi") : tr("\(Format.size(o.trashed.reduce(0) { $0 + $1.item.size })) Savatga köçirildi")
-        case .asking: return tr("\(Format.size(m.phase == .done ? o.trashed.reduce(0) { $0 + $1.item.size } : app.waitingSize)) butunlay öçiriladi")
-        case .free: return CubeWords.free(o)
+        case .trash, .asking, .free: return CubeWords.result(m.outcome)
         }
     }
 
     @ViewBuilder private func under(_ m: SectionModel) -> some View {
-        if let lit, stage != .asking {
+        if let lit {
             Text(app.detail(lit))
         } else {
             switch stage {
             case .start:
                 // Said once, on the first page after the restart.
-                Text(app.updates.arrived.map { tr("Cubeam \($0) örnatildi") } ?? app.history.forecast.warning ?? " ")
+                Text(m.notice?.text ?? app.updates.arrived.map { tr("Cubeam \($0) örnatildi") } ?? app.history.forecast.warning ?? " ")
             case .scanning:
                 Text(m.progress.path.isEmpty ? " " : m.progress.path.replacingOccurrences(of: app.workspace.home.path, with: "~")).truncationMode(.middle)
             case .found:
                 if let notice = m.notice { Text(notice.text) }
                 else if app.pendingSize == 0, app.unlooked.isEmpty, app.undecidedSize > 0 { Text(tr("Öçiriladigan fayllarni tanlaş kerak")) }
+                // The line above the button says what the button does, so what waits in the Trash is told of here.
+                else if app.pendingSize > 0, !app.waiting.isEmpty { TrashLine(size: app.waitingSize) { app.trashSheet = .home } }
                 else {
                     CubeLooked(isLooking: app.isLooking(.home), at: app.lookedAt(.home), canAsk: app.pendingSize > 0) { app.scan(.home) }
                 }
             case .cleaning, .erasing:
                 if let meter = m.meter { Text(CubeWords.count(meter, isErasing: stage == .erasing)) }
-            case .trash, .free:
-                HStack(spacing: 10) {
-                    Text(m.notice?.text ?? (stage == .free ? CubeWords.room(m.outcome) : CubeWords.trash(m.outcome)))
-                    if !m.outcome.failures.isEmpty {
-                        Button(tr("\(m.outcome.failures.count) tasi öçirilmadi"), action: showFailures).buttonStyle(CubeLinkStyle())
-                    }
-                }
-            case .asking:
-                Text(tr("Fayllarni qayta tiklab bölmaydi"))
+            case .trash, .asking, .free: ResultLines(app: app, watch: watch, model: m).under(CubeWords.under(m.outcome), showFailures: showFailures)
             }
         }
     }
@@ -263,19 +270,24 @@ struct CubeButtons<Left: View, Main: View, Right: View>: View {
     static func room(_ window: CGFloat, besideNotes: Bool) -> CGFloat { window - 2 * (besideNotes ? 20 + 216 + 12 : 24) }
 }
 
-/// The one button, at most one more on each side of it, and a line above for what is on its way.
+/// The one button, and a line above it for what it will do or what is on its way.
 private struct CubeFoot: View {
     let stage: CubeStage
     let at: CubeLayout
     let isBesideNotes: Bool
-    let confirm: @MainActor @Sendable () -> Void
+    let look: () -> Void
+    let clean: @MainActor @Sendable () -> Void
     @Environment(AppModel.self) private var app
+    @Environment(Watch.self) private var watch
 
     var body: some View {
         let m = app[.home]
         ZStack {
-            line(m).frame(width: 420).position(x: at.middle, y: at.line)
-            CubeButtons(at: at, isBesideNotes: isBesideNotes) { left(m) } main: { main(m) } right: { right(m) }
+            line(m).frame(width: 640).position(x: at.middle, y: at.line)
+            CubeButtons(at: at, isBesideNotes: isBesideNotes) {
+                if stage == .start, app.lookedAt(.home) != nil { Button(tr("Oxirgi natija")) { app.showLastLook() } }
+            } main: { main(m) } right: { EmptyView() }
+            UndoKey(isOn: stage == .trash && !m.outcome.trashed.isEmpty) { app.putBack(.home) }
         }
         .disabled(m.isReturning)
     }
@@ -287,31 +299,16 @@ private struct CubeFoot: View {
             case .scanning: Button(tr("Töxtatiş")) { app.cancel(.home) }.keyboardShortcut(.cancelAction)
             case .found:
                 if app.pendingSize > 0 {
-                    // With ⌘: Return alone, pressed twice, would go through the question as well.
-                    Button(tr("Tozalaş"), action: confirm).keyboardShortcut(.return, modifiers: .command)
-                        .preference(key: CleanCommand.Key.self, value: CleanCommand(title: tr("Tozalaş"), id: Self.command, run: confirm))
+                    // With ⌘: Return alone must not take anything away.
+                    Button(tr("Tozalaş"), action: clean).keyboardShortcut(.return, modifiers: .command)
+                        .preference(key: CleanCommand.Key.self, value: CleanCommand(title: tr("Tozalaş"), id: Self.command, run: clean))
                 } else { Button(tr("Qayta tekşiriş")) { app.scan(.home) } }
             case .cleaning, .erasing: Button(tr("Töxtatiş")) { m.meter?.stop() }.keyboardShortcut(.cancelAction).disabled(m.meter.map { $0.wasStopped || $0.progress.isOver } ?? true)
-            // Without a key: what cannot be brought back is not to be pressed in passing.
-            case .trash: if m.outcome.trashed.isEmpty { Button(tr("Tayyor")) { app.finish(.home) }.keyboardShortcut(.defaultAction) } else { Button(tr("Joyni böşatiş")) { app.asksWaiting = true } }
-            case .asking: Button(tr("Butunlay öçiriş")) { erase(m) }
-            case .free: Button(tr("Tayyor")) { app.finish(.home) }.keyboardShortcut(.defaultAction)
+            case .trash, .asking, .free: Button(tr("Tayyor")) { app.finish(.home) }.keyboardShortcut(.defaultAction)
             }
         }
     }
     private static let command = UUID()
-
-    @ViewBuilder private func left(_ m: SectionModel) -> some View {
-        switch stage {
-        case .start: if app.lookedAt(.home) != nil { Button(tr("Oxirgi natija")) { app.showLastLook() } }
-        case .trash: if !m.outcome.trashed.isEmpty, !m.outcome.isOld { Button(tr("Qaytariş")) { app.putBack(.home) }.keyboardShortcut("z") }
-        case .asking: Button(tr("Bekor qiliş")) { app.asksWaiting = false }.keyboardShortcut(.cancelAction)
-        default: EmptyView()
-        }
-    }
-    @ViewBuilder private func right(_ m: SectionModel) -> some View {
-        if stage == .trash, !m.outcome.trashed.isEmpty { Button(tr("Tayyor")) { app.finish(.home) }.keyboardShortcut(.defaultAction) }
-    }
 
     @ViewBuilder private func line(_ m: SectionModel) -> some View {
         switch stage {
@@ -320,25 +317,11 @@ private struct CubeFoot: View {
                 CubeProgress(name: p.name, done: p.done)
             }
         case .scanning: if let survey = app.survey { CubeSurvey(survey: survey) }
+        case .found where app.pendingSize > 0: PlanLine(plan: app.homePlan, look: look)
         // What earlier clean-ups left still takes up room.
-        case .start, .found:
-            if !app.waiting.isEmpty {
-                HStack(spacing: 10) {
-                    Text(tr("Savatdagi \(Format.size(app.waitingSize)) hali öçirilmagan")).foregroundStyle(CubeInk.soft)
-                    Button(tr("Joyni böşatiş")) { app.asksWaiting = true }.buttonStyle(CubeLinkStyle())
-                }
-                .font(.ui(.body))
-                .lineLimit(1)
-                .fixedSize()
-            }
-        case .trash where m.outcome.removed.contains(where: { if case .worktree = $0.item.kind { true } else { false } }): WatchOffer()
-        default: EmptyView()
+        case .start, .found: if !app.waiting.isEmpty { TrashLine(size: app.waitingSize) { app.trashSheet = .home } }
+        case .trash, .asking, .free: ResultLines(app: app, watch: watch, model: m).line
         }
-    }
-
-    private func erase(_ m: SectionModel) {
-        app.asksWaiting = false
-        if m.phase == .done { app.eraseTrashed(.home) } else { app.eraseWaiting() }
     }
 }
 

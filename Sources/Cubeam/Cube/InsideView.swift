@@ -10,7 +10,8 @@ struct InsideView: View {
     let at: CubeLayout
     @Environment(AppModel.self) private var app
     @FocusState private var hasKeys: Bool
-    @State private var isConfirming = false
+    /// The sheet with what the button will take. `isAsking` when the button itself has brought it up.
+    @State private var plan: (isAsking: Bool, rows: [PlanSheet.Row])?
     @State private var isFreezing = false
     @State private var showsFailures = false
 
@@ -31,7 +32,7 @@ struct InsideView: View {
             InsideTitle(part: part, stage: stage, list: list, spot: list == nil ? touch.spot : nil) { showsFailures = true }
                 .frame(width: min(620, at.size.width - 360))
                 .position(x: at.middle, y: at.title)
-            InsideFoot(part: part, stage: stage, list: list, at: at) { if part == .ice { isFreezing = true } else { isConfirming = true } }
+            InsideFoot(part: part, stage: stage, list: list, at: at, look: { look(list) }) { press(list) }
             corners(stage, list)
         }
         .environment(\.isByTheCube, true)
@@ -54,14 +55,9 @@ struct InsideView: View {
         }
         .onAppear { hasKeys = true }
         .onChange(of: list) { if list == nil { hasKeys = true } }
-        .sheet(isPresented: $isConfirming) {
-            // The question stays about the list it was asked on.
-            let section = part.section ?? .junk
-            ConfirmSheet(section: section, parts: app.asked(part, in: list)) { parts in
-                isConfirming = false
-                app.clean(part, parts)
-            } cancel: { isConfirming = false }
-            .presentationBackground(.dialog)
+        .sheet(isPresented: Binding(get: { plan != nil }, set: { if !$0 { plan = nil } })) {
+            // It stays about the list it came up on.
+            PlanSheet(section: part.section ?? .junk, rows: plan?.rows ?? [], isAsking: plan?.isAsking ?? false) { items in plan = nil; app.clean(part, items) } cancel: { plan = nil }.presentationBackground(.dialog)
         }
         .sheet(isPresented: $isFreezing) {
             FreezeSheet(items: app.freezer.picked(in: list)) {
@@ -85,12 +81,20 @@ struct InsideView: View {
                 try? await Task.sleep(for: .seconds(2))
                 if let facts = app.insideFacts, let spot = app.names(part, facts).first(where: { $0.value.title == word })?.key { touch.name(.spot(spot), true) }
             }
-            guard env["CUBEAM_CONFIRM"] != nil, stage == .found, env["CUBEAM_WALK"]?.hasPrefix("home") != true else { return }
+            guard let word = env["CUBEAM_CONFIRM"], stage == .found, env["CUBEAM_WALK"]?.hasPrefix("home") != true else { return }
             try? await Task.sleep(for: .seconds(2))
-            if part == .ice { isFreezing = true } else { isConfirming = true }
+            if part == .ice { isFreezing = true } else { look(list, isAsking: word == "ask") }
         }
         #endif
     }
+
+    /// The one press. It asks only where the line above it could not say what it does.
+    private func press(_ list: InsideModel.List?) {
+        if part == .ice { return isFreezing = true }
+        let items = app.going(part, in: list).flatMap(\.items)
+        if app.asksFirst(items) { look(list, isAsking: true) } else { app.clean(part, items) }
+    }
+    private func look(_ list: InsideModel.List?, isAsking: Bool = false) { plan = (isAsking, app.planned(app.going(part, in: list))) }
 
     // MARK: Names
 
@@ -286,6 +290,7 @@ private struct InsideTitle: View {
     let spot: InsideFacts.Spot?
     let showFailures: () -> Void
     @Environment(AppModel.self) private var app
+    @Environment(Watch.self) private var watch
 
     var body: some View {
         let m = app.main(part)
@@ -318,9 +323,10 @@ private struct InsideTitle: View {
         case .erasing: return part == .ice ? tr("Muz tekşirilmoqda") : CubeWords.amount(m.meter, isErasing: true)
         case .trash:
             if part == .ice, o.removed.isEmpty { return f.fresh.isEmpty ? tr("Loyihalar muzlatilmadi") : tr("Muzlatiş yakunlanmadi") }
-            return o.removed.isEmpty ? tr("Fayllar köçirilmadi") : tr("\(Format.size(app.trashed(part).reduce(0) { $0 + $1.item.size })) Savatga köçirildi")
+            return part == .ice ? tr("\(Format.size(CleanPlan.sum(app.trashed(part).map(\.item)))) Savatga köçirildi") : CubeWords.result(o)
+        // Of the frozen projects only: everything else is asked about in its own sheet.
         case .asking: return tr("\(Format.size(app.trashed(part).reduce(0) { $0 + $1.item.size })) butunlay öçiriladi")
-        case .free: return part == .ice ? tr("\(o.removed.count) ta loyiha muzda") : CubeWords.free(o)
+        case .free: return part == .ice ? tr("\(o.removed.count) ta loyiha muzda") : CubeWords.result(o)
         }
     }
 
@@ -359,12 +365,13 @@ private struct InsideTitle: View {
                 if part == .ice { Text(stage == .erasing ? " " : app.freezer.isStopping ? tr("Töxtatilmoqda") : app.freezer.step.word).opacity(app.freezer.current == nil ? 0 : 1) }
                 else if let meter = m.meter { Text(CubeWords.count(meter, isErasing: stage == .erasing)) }
             case .trash, .free:
-                HStack(spacing: 10) {
-                    Text(m.notice?.text ?? ended(m.outcome))
-                    if !m.outcome.failures.isEmpty { Button(tr("\(m.outcome.failures.count) tasi öçirilmadi"), action: showFailures).buttonStyle(CubeLinkStyle()) }
-                }
-            case .asking:
-                Text(part == .ice ? tr("Loyihalar muzda saqlanadi, Savatdagi asli öçiriladi") : tr("Fayllarni qayta tiklab bölmaydi"))
+                if part == .ice {
+                    HStack(spacing: 10) {
+                        Text(m.notice?.text ?? ended(m.outcome))
+                        if !m.outcome.failures.isEmpty { Button(tr("\(m.outcome.failures.count) tasi öçirilmadi"), action: showFailures).buttonStyle(CubeLinkStyle()) }
+                    }
+                } else { ResultLines(app: app, watch: watch, model: m).under(ended(m.outcome), showFailures: showFailures) }
+            case .asking: Text(tr("Loyihalar muzda saqlanadi, Savatdagi asli öçiriladi"))
             }
         }
     }
@@ -407,7 +414,7 @@ private struct InsideTitle: View {
             if stage == .free, o.tellsHeld { return CubeWords.held(o.held) }
             return tr("\(o.removed.count) ta loyiha \(Format.size(o.bytes)) dan \(Format.size(pressed(o.removed))) ga siqildi")
         }
-        let how = stage == .free ? CubeWords.room(o) : CubeWords.trash(o)
+        let how = CubeWords.under(o)
         // Taking an app away is not cleaning.
         let apps = o.removed.filter { if case .application = $0.item.kind { true } else { false } }
         guard part == .apps, !apps.isEmpty else { return how }
@@ -428,22 +435,28 @@ extension FreezeProgress.Step {
 
 // MARK: The button
 
-/// The one button, at most one more on each side of it, and a line above for what is on its way.
+/// The one button, and a line above it for what it will do or what is on its way. Only the freezer still has one more beside it.
 private struct InsideFoot: View {
     let part: CubePart
     let stage: CubeStage
     let list: InsideModel.List?
     let at: CubeLayout
-    let confirm: @MainActor @Sendable () -> Void
+    let look: () -> Void
+    let clean: @MainActor @Sendable () -> Void
     @Environment(AppModel.self) private var app
+    @Environment(Watch.self) private var watch
     private static let command = UUID()
 
     var body: some View {
         let m = app.main(part)
         ZStack {
-            // The rows of a list pass behind the button, so there is no room for more words.
-            if list == nil { line(m).lineLimit(1).fixedSize(horizontal: stage != .cleaning && stage != .erasing, vertical: true).frame(width: 420).position(x: at.middle, y: at.line) }
+            Group {
+                // The rows of a list end above this line. In a list that opened by itself they do not: all of it goes to the Trash, and the button says so.
+                if let list { if saysPlan, list != .ice { planLine(list) } } else { line(m) }
+            }
+            .lineLimit(1).fixedSize(horizontal: stage != .cleaning && stage != .erasing, vertical: true).frame(width: 640).position(x: at.middle, y: at.line)
             CubeButtons(at: at) { left(m) } main: { main(m) } right: { right(m) }
+            UndoKey(isOn: part != .ice && stage == .trash && !m.outcome.trashed.isEmpty) { app.putBack(m.section) }
         }
         .disabled(m.isReturning)
     }
@@ -458,8 +471,9 @@ private struct InsideFoot: View {
                 if part == .ice { Button(tr("Töxtatiş")) { app.freezer.stop() }.keyboardShortcut(.cancelAction).disabled(stage == .erasing || app.freezer.isStopping || app.freezer.current == nil) }
                 else { Button(tr("Töxtatiş")) { m.meter?.stop() }.keyboardShortcut(.cancelAction).disabled(m.meter.map { $0.wasStopped || $0.progress.isOver } ?? true) }
             // Without a key: what cannot be brought back is not to be pressed in passing.
-            case .trash: if app.trashed(part).isEmpty { Button(tr("Tayyor")) { app.close(part) }.keyboardShortcut(.defaultAction) } else { Button(tr("Joyni böşatiş")) { app.inside.asks = true } }
-            case .asking: Button(tr("Butunlay öçiriş")) { app.inside.asks = false; if part == .ice { app.eraseOriginals() } else { app.eraseTrashed(m.section) } }
+            case .trash where part == .ice && !app.trashed(part).isEmpty: Button(tr("Joyni böşatiş")) { app.inside.asks = true }
+            case .trash: Button(tr("Tayyor")) { app.close(part) }.keyboardShortcut(.defaultAction)
+            case .asking: Button(tr("Butunlay öçiriş")) { app.inside.asks = false; app.eraseOriginals() }
             case .free: Button(tr("Tayyor")) { app.close(part) }.keyboardShortcut(.defaultAction)
             }
         }
@@ -475,17 +489,18 @@ private struct InsideFoot: View {
             // Under a page without a row there is nothing to press.
             if size == 0, part.opensAsList, app.inside.query.isEmpty, app.flat(part).isEmpty { EmptyView() }
             else if size > 0 || hasSome {
-                let isOff = size == 0 || part == .ice && (app.freezer.isBusy || need != nil), word = part == .ice ? tr("Muzlatiş") : isDirect ? tr("Öçiriş") : tr("Savatga")
-                // With ⌘: Return alone, pressed twice, would go through the question as well.
-                Button(list == nil || size == 0 ? word : word + " " + Format.size(size), action: confirm).keyboardShortcut(.return, modifiers: .command).disabled(isOff)
-                    .preference(key: CleanCommand.Key.self, value: isOff ? nil : CleanCommand(title: word, id: Self.command, run: confirm))
+                let isOff = size == 0 || part == .ice && (app.freezer.isBusy || need != nil), word = part == .ice ? tr("Muzlatiş") : saysPlan ? tr("Tozalaş") : tr("Savatga")
+                // With ⌘: Return alone must not take anything away.
+                Button(list == nil || size == 0 ? word : word + " " + Format.size(size), action: clean).keyboardShortcut(.return, modifiers: .command).disabled(isOff)
+                    .preference(key: CleanCommand.Key.self, value: isOff ? nil : CleanCommand(title: word, id: Self.command, run: clean))
             } else { Button(tr("Qayta tekşiriş")) { app.rescan(part) }.disabled(app.isLooking(m.section)) }
         }
     }
-    /// Nothing of it would ever lie in the Trash.
-    private var isDirect: Bool {
-        let all = app.going(part, in: list).flatMap(\.items)
-        return !all.isEmpty && all.allSatisfy(\.skipsTrash)
+    /// Sections of junk: some of it goes for good and some to the Trash, so the line above the button says how much of each.
+    private var saysPlan: Bool { part.saysPlan }
+    @ViewBuilder private func planLine(_ list: InsideModel.List?) -> some View {
+        let plan = CleanPlan(app.going(part, in: list).flatMap(\.items))
+        if plan != CleanPlan([]) { PlanLine(plan: plan, look: look) }
     }
     /// The frozen copy is written while the original is still there. nil when there is room enough for it.
     private var need: Int64? {
@@ -494,14 +509,10 @@ private struct InsideFoot: View {
     }
 
     @ViewBuilder private func left(_ m: SectionModel) -> some View {
-        switch stage {
-        case .trash: if part != .ice, !m.outcome.trashed.isEmpty, !m.outcome.isOld { Button(tr("Qaytariş")) { app.putBack(m.section) }.keyboardShortcut("z") }
-        case .asking: Button(tr("Bekor qiliş")) { app.inside.asks = false }.keyboardShortcut(.cancelAction)
-        default: EmptyView()
-        }
+        if stage == .asking { Button(tr("Bekor qiliş")) { app.inside.asks = false }.keyboardShortcut(.cancelAction) }
     }
     @ViewBuilder private func right(_ m: SectionModel) -> some View {
-        if stage == .trash, !app.trashed(part).isEmpty { Button(tr("Tayyor")) { app.close(part) }.keyboardShortcut(.defaultAction) }
+        if part == .ice, stage == .trash, !app.trashed(part).isEmpty { Button(tr("Tayyor")) { app.close(part) }.keyboardShortcut(.defaultAction) }
     }
 
     @ViewBuilder private func line(_ m: SectionModel) -> some View {
@@ -511,9 +522,8 @@ private struct InsideFoot: View {
             else if let p = m.meter?.progress { CubeProgress(name: p.name, done: p.done) }
         // How much there will be nobody knows beforehand, so the line only says that it goes on.
         case .scanning: ProgressLine(done: nil).frame(width: 300)
-        case .found: Group { hint(m) }.font(.ui(.body)).foregroundStyle(CubeInk.soft)
-        case .trash, .free:
-            if m.outcome.failures.isEmpty, m.outcome.removed.contains(where: { if case .worktree = $0.item.kind { true } else { false } }) { WatchOffer() } else { StayedLine(stayed: m.outcome.stayed) }
+        case .found: if saysPlan, app.goingSize(part, in: nil) > 0 { planLine(nil) } else { Group { hint(m) }.font(.ui(.body)).foregroundStyle(CubeInk.soft) }
+        case .trash, .free: if part != .ice { ResultLines(app: app, watch: watch, model: m).line }
         default: EmptyView()
         }
     }

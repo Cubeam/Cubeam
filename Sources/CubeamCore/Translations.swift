@@ -307,6 +307,10 @@ Done
 Не удалено: %1
 %1 not deleted
 
+%@ tasi öçirilmadi: %@
+Не удалено (%1): %2
+%1 not deleted: %2
+
 Yangi versiya örnatilmadi. Keyinroq qayta urinib köring
 Новая версия не установлена. Повторите попытку позже
 The new version was not installed. Please try again later
@@ -2779,9 +2783,13 @@ Keraksiz fayllar aniqlanadi
 Поиск лишних файлов
 Junk files are found
 
-Öçirilgan fayllar Savatga tuşadi
-Удалённые файлы попадают в Корзину
-Deleted files go to the Trash
+Vaqtinça fayllar butunlay öçiriladi
+Временные файлы удаляются навсегда
+Temporary files are deleted for good
+
+Qolgan fayllar Savatga köçiriladi
+Остальные файлы перемещаются в Корзину
+Other files are moved to the Trash
 
 Fayllar heç qayerga yuborilmaydi
 Файлы никуда не отправляются
@@ -3320,7 +3328,7 @@ Töxtatildi. %@ ta fayl Savatda qoldi
 Stopped. %1 {1:file|files} left in the Trash
 
 Böş joy %@ dan %@ ga yetdi
-Свободное место: было %1, стало %2
+Свободно %2, было %1
 Free space went from %1 to %2
 
 Jarayon davom etmoqda
@@ -6014,5 +6022,61 @@ Force stop
 Keyin yana işga tuşişi mumkin
 Может запуститься снова
 It may start again
+
+%@ tadan %@ tasi tanlangan
+Выбрано %2 из %1
+%2 of %1 selected
+
+Qölda tanlanadi
+Выбираются вручную
+Selected by hand
+
+%@ keraksiz
+%1 лишнего
+%1 of junk
+
+Butunlay öçirilgan fayllarni qayta tiklab bölmaydi
+Удалённые навсегда файлы восстановить нельзя
+Files deleted for good cannot be restored
+
+Öçirilgan fayllar kerak bölganda qayta yaratiladi
+Удалённые файлы создаются заново при необходимости
+Deleted files are created again when needed
+
+Butunlay öçiriladi
+Будет удалено навсегда
+Will be deleted for good
+
+Savatga köçiriladi
+Переместится в Корзину
+Will move to the Trash
+
+Butunlay öçirildi
+Удалено навсегда
+Deleted for good
+
+Kerak bölganda qayta yaratiladi yoki yuklanadi
+При необходимости создаётся или скачивается заново
+Created or downloaded again when needed
+
+Cubeamʼda tanlanadi
+Выбирается в Cubeam
+Selected in Cubeam
+
+Savatga köçirildi
+В Корзине
+Moved to the Trash
+
+Tekşirilmadi
+Проверка не выполнена
+Not checked
+
+Keyinroq qayta urinib köring
+Повторите попытку позже
+Please try again later
+
+Röyxat yangilandi
+Список обновлён
+The list has been updated
 """#
 }

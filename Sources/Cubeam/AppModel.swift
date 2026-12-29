@@ -93,13 +93,13 @@ struct Outcome: Equatable {
     var bytes: Int64 { removed.reduce(0) { $0 + $1.item.size } }
     /// Of those, what is really away and does not wait in the Trash.
     var cleared: Int64 { trashed.reduce(bytes) { $0 - $1.item.size } }
-    /// Of those, what lay in the Trash and gives its room back only when it is erased.
-    var moved: Int64 { removed.reduce(0) { $1.trashed == nil ? $0 : $0 + $1.item.size } }
+    /// Of those, what lay in the Trash and has been erased from it.
+    var moved: Int64 { removed.reduce(0) { $1.trashed != nil && gone.contains($1.item.id) ? $0 + $1.item.size : $0 } }
     /// macOS really counts more room, and about as much as was erased. A few megabytes more come and go by themselves.
     /// Whoever asked for room hears the measured figure itself, so there a part of it is worth telling too.
     var hasMadeRoom: Bool { room.map { $0.gained > 0 && $0.gained >= (isForGood ? cleared / 10 : moved / 2) } ?? false }
-    /// The caches are away, and what nothing makes anew still waits for its own question.
-    var isHalfway: Bool { isForGood && !trashed.isEmpty && trashed.count < removed.count }
+    /// How many the person has taken back out of the Trash since. They are not among the removed any more.
+    var back = 0
     /// What can still be taken back.
     var trashed: [Removed] { removed.filter { $0.trashed != nil && !gone.contains($0.item.id) } }
 }
@@ -718,20 +718,56 @@ final class AppModel {
     }
 
     @ObservationIgnored private var quickAt = BarStore().quickAt
-    /// What the panel was last told it may move.
+    /// What the panel was last told it may take, and what of that is not ticked.
     @ObservationIgnored var toldItems: [String]?
-    /// The panel may have cleaned meanwhile: what it took is no longer on the lists.
-    func noticePanel() {
-        guard let at = BarStore().quickAt, at != quickAt, !sections.values.contains(where: { $0.phase == .cleaning }) else { return }
-        quickAt = at
-        for (section, list) in sections where section != .search && !list.items.isEmpty {
+    @ObservationIgnored private var isTaking = false
+    /// The panel may have read the Mac, cleaned or set ticks meanwhile, and the lists here follow. False while that is under way: until then nothing new is written down for the panel.
+    @discardableResult func noticePanel() -> Bool {
+        guard !isTaking else { return false }
+        guard !sections.values.contains(where: { $0.phase == .cleaning }) else { return true }
+        guard let at = BarStore().quickAt, at != quickAt else { takeTicks(); return true }
+        isTaking = true
+        Task {
+            await takeFromPanel()
+            isTaking = false
+            leaveNote()
+        }
+        return false
+    }
+    private func takeFromPanel() async {
+        quickAt = BarStore().quickAt
+        let folder = looksFolder, version = Self.version
+        for section in parts {
+            guard let look = await Task.detached(priority: .userInitiated, operation: { LastLook.load(section.rawValue, version: version, in: folder) }).value else { continue }
+            let list = self[section]
+            guard look.at > list.readAt ?? .distantPast, ![.cleaning, .scanning].contains(list.phase), filling[section] == nil else { continue }
+            list.renew(look.items, apps: look.apps)
+            list.readAt = look.at
+            read.insert(section)
+            if list.phase == .intro { list.phase = .results }
+        }
+        for (section, list) in sections where section != .search && list.phase != .cleaning && !list.items.isEmpty {
             let gone = Set(list.items.lazy.filter { QuickClean.hasGone($0) }.map(\.id))
             guard !gone.isEmpty else { continue }
             list.drop(gone)
             keepLook(section)
         }
+        takeTicks()
         refreshSearch()
         map.isStale = true
+    }
+    /// A tick set or taken away in the panel stands here too. It is for all of one reason.
+    private func takeTicks() {
+        let store = BarStore()
+        guard var note = store.junk, let ticks = note.ticks, !ticks.isEmpty else { return }
+        for section in parts {
+            var on: [String] = [], off: [String] = []
+            for i in self[section].items { if let isOn = QuickList.key(i).flatMap({ ticks[$0] }) { if isOn { on.append(i.id) } else { off.append(i.id) } } }
+            if !off.isEmpty { self[section].tick(off, false) }
+            if !on.isEmpty { self[section].tick(on, true) }
+        }
+        note.ticks = nil
+        store.junk = note
     }
 
     // MARK: What waits in the Trash
@@ -740,7 +776,8 @@ final class AppModel {
     @ObservationIgnored private var ledger: [Removed] = []
     /// Those of them surely still there: they take up room until erased, and "Umumiy" says so.
     private(set) var waiting: [Removed] = []
-    var asksWaiting = false
+    /// Whose sheet about the Trash is open: the page of a result, or `.home` also for what earlier clean-ups have left.
+    var trashSheet: Section?
     var waitingSize: Int64 { waiting.reduce(0) { $0 + $1.item.size } }
 
     /// Written down at once: the app may be closed with a result page open.
@@ -753,17 +790,51 @@ final class AppModel {
         TrashLedger.save(ledger + open, to: TrashLedger.file(in: workspace, id: BarControl.mainID))
     }
 
-    /// Its own page on "Umumiy", with the progress and the result every erasing has.
-    func eraseWaiting() {
-        let model = self[.home], removed = waiting
+    /// Its own page on "Umumiy", with the progress and the result every erasing has. What was not chosen goes on waiting.
+    func eraseWaiting(_ chosen: Set<String>) {
+        let model = self[.home], removed = waiting.filter { chosen.contains($0.item.id) }
         guard [.intro, .results].contains(model.phase), !removed.isEmpty else { return }
-        let ids = Set(removed.map(\.item.id))
-        ledger.removeAll { ids.contains($0.item.id) }
-        waiting = []
+        ledger.removeAll { chosen.contains($0.item.id) }
+        waiting.removeAll { chosen.contains($0.item.id) }
         model.outcome = Outcome(removed: removed, isOld: true)
         model.notice = nil
         model.phase = .done
         eraseTrashed(.home)
+    }
+
+    /// Out of the Trash and back to their places. The lists of the day they went are gone, so they show at the next look.
+    func putBackWaiting(_ chosen: Set<String>) {
+        let model = self[.home], removed = waiting.filter { chosen.contains($0.item.id) }
+        guard [.intro, .results].contains(model.phase), !model.isReturning, !removed.isEmpty else { return }
+        beginWork()
+        model.isReturning = true
+        Task {
+            let failed = await giveBack(removed, isOld: true)
+            endWork()
+            model.isReturning = false
+            let back = Set(removed.map(\.item.id)).subtracting(failed.map(\.id))
+            ledger.removeAll { back.contains($0.item.id) }
+            if !back.isEmpty { map.isStale = true }
+            refresh()
+            await tell(failed.isEmpty ? "\(back.count) ta fayl joyiga qaytarildi" : Self.whyLost(failed), on: model, for: failed.isEmpty ? 6 : 20)
+        }
+    }
+    /// The last one first: a folder made anew for one of them must not stand in the way of another. Says which could not go back.
+    private func giveBack(_ removed: [Removed], isOld: Bool) async -> [(id: String, reason: SafetyError)] {
+        let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() }), workspace = workspace
+        return await Task.detached(priority: .userInitiated) {
+            // Among those that have waited for long are the panel's, and it may be erasing them at this moment.
+            let turn = isOld ? QuickClean.turn(in: workspace, id: BarControl.mainID) : nil
+            defer { turn?.end() }
+            return removed.reversed().compactMap { r in
+                do { try remover.putBack(r); return nil } catch { return (r.item.id, .of(error)) }
+            }
+        }.value
+    }
+    private func tell(_ word: Phrase, on model: SectionModel, for seconds: Double) async {
+        model.notice = word
+        try? await Task.sleep(for: .seconds(seconds))
+        if model.notice == word, [.intro, .results].contains(model.phase) { model.notice = nil }
     }
 
     /// Also asked every few seconds while somebody is giving the access, so that the note goes by itself.
@@ -885,7 +956,12 @@ final class AppModel {
             let began = ContinuousClock.now
             do {
                 if section == .home {
-                    try await fill(parts, reportingTo: model)
+                    // The panel may be reading the same at this moment, and then its lists will do.
+                    let asked = Date.now, turn = try await QuickClean.readingTurn(in: workspace, id: BarControl.mainID)
+                    defer { turn?.end() }
+                    if let at = BarStore().quickAt, at > asked { await takeFromPanel() }
+                    let left = parts.filter { self[$0].readAt ?? .distantPast < asked }
+                    if !left.isEmpty { try await fill(left, reportingTo: model) }
                 } else {
                     try await fill(section, reportingTo: model)
                 }
@@ -966,20 +1042,6 @@ final class AppModel {
         case .map, .history:
             try await readDisk(for: section, progress: report)
             return
-        case .agents:
-            async let traces = AgentScanner(workspace, runningApps: running).scan(progress: counter())
-            var worktrees: [CleanItem] = []
-            if let git {
-                let scanner = WorktreeScanner(workspace, git: git)
-                let repositories = try await scanner.repositories(progress: report)
-                Watch.remember(repositories)
-                worktrees = try await scanner.scan(repositories, known: FinishedStore().settledPulls, progress: report)
-            }
-            target.renew(worktrees + (try await traces))
-            if git == nil { target.notice = "Git örnatilmagan. Loyiha nusxalari tekşirilmadi" }
-        case .developer: target.renew(try await DeveloperScanner(workspace, runningApps: running).scan(progress: report))
-        case .junk: target.renew(try await JunkScanner(workspace, runningApps: running, ownBundleID: BarControl.mainID).scan(progress: report))
-        case .large: target.renew(try await LargeFileScanner(workspace).scan(progress: report))
         case .copies: target.renew(try await CopyScanner(workspace).scan(progress: report))
         case .freezer:
             let workspace = workspace
@@ -987,10 +1049,10 @@ final class AppModel {
             await Task.detached { Freezer(workspace).tidy() }.value
             freezer.reload(workspace)
             return
-        case .apps:
-            let apps = try await AppScanner(workspace, runningApps: running, ownBundleID: Bundle.main.bundleIdentifier, memory: OriginKeeper.file(in: workspace, id: BarControl.mainID),
-                                            fullAccess: workspace.trashOverride != nil || Self.hasFullAccess()).scan(progress: report)
-            target.renew(apps.flatMap { [$0.app] + $0.leftovers }, apps: apps)
+        case .agents, .developer, .junk, .large, .apps:
+            let look = try await Reading(workspace, git: git, running: running).look(at: section, progress: report, also: counter())
+            target.renew(look.items, apps: look.apps)
+            if section == .agents, git == nil { target.notice = "Git örnatilmagan. Loyiha nusxalari tekşirilmadi" }
         }
         read.insert(section)
         target.readAt = .now
@@ -1168,6 +1230,19 @@ final class AppModel {
         NSApp.windows.first { $0.isMiniaturized && $0.identifier?.rawValue.hasPrefix("main") == true }?.deminiaturize(nil)
         if url.host() == "history" { showHistory(); return }
         if url.host() == "trash" { showWaiting(); return }
+        if url.host() == "access" {
+            current = .home
+            UserDefaults.standard.removeObject(forKey: AccessNote.hidden)
+            return
+        }
+        // What the panel leaves to the window: the whole list of one section.
+        if let section = url.host().flatMap(QuickList.Place.init)?.section, parts.contains(section) {
+            noticePanel()
+            current = section
+            inside.show(.all)
+            if !hasLooked(section), self[section].phase == .intro { scan(section) }
+            return
+        }
         let section: Section? = switch url.host() { case "check": .home; case "map": .map; default: nil }
         guard let section else { return }
         current = section
@@ -1189,7 +1264,7 @@ final class AppModel {
     /// From the menu bar: the question about what lies in the Trash, on the page that has it.
     func showWaiting() {
         current = .home
-        asksWaiting = !waiting.isEmpty && [.intro, .results].contains(self[.home].phase)
+        trashSheet = !waiting.isEmpty && [.intro, .results].contains(self[.home].phase) ? .home : nil
     }
 
     /// ⌘R.
@@ -1213,6 +1288,15 @@ final class AppModel {
     private(set) var leaving: Set<String> = []
     private(set) var leavingSize: Int64 = 0
     @ObservationIgnored private var befores: [Section: Before] = [:]
+    /// What the one press on the home page would do. Its line is drawn far more often than a tick changes.
+    var homePlan: CleanPlan {
+        let key = parts.flatMap { [self[$0].stamp, self[$0].ticks] }
+        if let planKept, planKept.key == key { return planKept.plan }
+        let plan = CleanPlan(pending(.home))
+        planKept = (key, plan)
+        return plan
+    }
+    @ObservationIgnored private var planKept: (key: [Int], plan: CleanPlan)?
 
     /// Home cleans whatever is ticked in its rows: the safe things by themselves, the rest where the person ticked it.
     func pending(_ section: Section) -> [CleanItem] {
@@ -1238,11 +1322,15 @@ final class AppModel {
         clean(section, pending(section), again: false, forGood: true)
     }
 
-    /// Only these, whatever else is ticked there. Copies are cleaned from the page of large files, even when those have not been read.
-    func clean(_ section: Section, only items: [CleanItem]) {
-        guard [.results, .intro].contains(self[section].phase) else { return }
-        clean(section, items, again: false)
+    /// The one press of the home page and of a section: caches are erased, everything else goes to the Trash, and the line above the button has said how much of each.
+    /// `only` these, whatever else is ticked there. Copies are cleaned from the page of large files, even when those have not been read.
+    func cleanUp(_ section: Section, only items: [CleanItem]? = nil) {
+        guard self[section].phase == .results || items != nil && self[section].phase == .intro else { return }
+        let all = items ?? pending(section)
+        clean(section, all, again: false, forGood: CleanPlan(all).makesRoom)
     }
+    /// The only questions left before that press: somebody's open app would be closed, macOS will want a password, or something goes past the Trash that nothing brings back.
+    func asksFirst(_ items: [CleanItem]) -> Bool { CleanPlan(items).needsLook || !Closing.needed(for: items, running: openApps).isEmpty }
 
     private func clean(_ section: Section, _ asked: [CleanItem], again: Bool, forGood: Bool = false) {
         let model = self[section], items = CleanItem.inOrder(CleanItem.once(asked)), asking = items.filter(\.asksPassword)
@@ -1342,7 +1430,7 @@ final class AppModel {
             notes.end()
             // Stopped halfway, it waits in the Trash like after any other clean-up.
             guard forGood, !meter.wasStopped else { return }
-            if outcome.trashed.isEmpty { if !outcome.removed.isEmpty { watchRoom(section) } } else { eraseTrashed(section, atOnce: true) }
+            if outcome.trashed.contains(where: \.item.comesBack) { eraseTrashed(section, atOnce: true) } else if outcome.cleared > 0 { watchRoom(section) }
         }
     }
 
@@ -1368,23 +1456,15 @@ final class AppModel {
         let search: SearchModel.Remembered?, ticks: Set<String>
     }
 
-    /// "Qaytariş": everything of this clean-up that is still in the Trash goes back to where it was, and the lists look as before it.
-    func putBack(_ section: Section) {
-        let model = self[section], removed = model.outcome.trashed
+    /// "Qaytariş": what this clean-up has put in the Trash goes back to where it was, all of it or only what was `chosen`, and the lists look as if it had never gone.
+    func putBack(_ section: Section, _ chosen: Set<String>? = nil) {
+        let model = self[section], removed = model.outcome.trashed.filter { chosen?.contains($0.item.id) ?? true }
         guard model.phase == .done, !model.isErasing, !model.isReturning, !removed.isEmpty else { return }
-        let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
         beginWork()
         model.isReturning = true
-        let workspace = workspace, isOld = model.outcome.isOld
+        let isOld = model.outcome.isOld
         Task {
-            // The last one first: a folder made anew for one of them must not stand in the way of another.
-            let failed = await Task.detached(priority: .userInitiated) { () -> [(id: String, reason: SafetyError)] in
-                let turn = isOld ? QuickClean.turn(in: workspace, id: BarControl.mainID) : nil
-                defer { turn?.end() }
-                return removed.reversed().compactMap { r in
-                    do { try remover.putBack(r); return nil } catch { return (r.item.id, .of(error)) }
-                }
-            }.value
+            let failed = await giveBack(removed, isOld: isOld)
             endWork()
             model.isReturning = false
             let back = Set(removed.map(\.item.id)).subtracting(failed.map(\.id))
@@ -1392,25 +1472,36 @@ final class AppModel {
                 model.notice = Self.whyLost(failed)
                 return
             }
-            if let before = befores[section] {
-                let lost = before.gone.subtracting(back)
+            if var before = befores[section] {
+                before.gone.subtract(back)
+                let lost = before.gone
                 for (section, list) in before.lists {
                     let now = self[section]
                     // Read anew meanwhile, or somebody is cleaning there: what came back shows at the next look.
-                    if Set(now.items.map(\.id)) == list.left, [.intro, .results, .done].contains(now.phase) { now.takeBack(list.was, without: lost); keepLook(section) }
+                    guard Set(now.items.map(\.id)) == list.left, [.intro, .results, .done].contains(now.phase) else { continue }
+                    now.takeBack(list.was, without: lost)
+                    // The rest may come back later.
+                    before.lists[section]?.left = Set(now.items.map(\.id))
+                    keepLook(section)
                 }
                 if let was = before.search { search.remember(was, without: lost) }
                 self[.search].selection = before.ticks.subtracting(lost)
+                befores[section] = before
             }
             refreshSearch()
             map.isStale = true
+            // Some of it is erased or still lies in the Trash: the page goes on telling of that.
+            if model.outcome.cleared > 0 || model.outcome.trashed.count > back.count {
+                model.outcome.removed.removeAll { back.contains($0.item.id) }
+                model.outcome.back += back.count
+                model.notice = failed.isEmpty ? nil : Self.whyLost(failed)
+                refresh()
+                return
+            }
             letGo(of: model, keeping: back)
-            model.phase = .results
-            let said: Phrase = failed.isEmpty ? "\(back.count) ta fayl joyiga qaytarildi" : Self.whyLost(failed)
-            model.notice = said
+            model.phase = isOld && !hasLooked(section) ? .intro : .results
             refresh()
-            try? await Task.sleep(for: .seconds(failed.isEmpty ? 6 : 20))
-            if model.notice == said, model.phase == .results { model.notice = nil }
+            await tell(failed.isEmpty ? "\(back.count) ta fayl joyiga qaytarildi" : Self.whyLost(failed), on: model, for: failed.isEmpty ? 6 : 20)
         }
     }
     private static func whyLost(_ failed: [(id: String, reason: SafetyError)]) -> Phrase {
@@ -1447,10 +1538,10 @@ final class AppModel {
 
     static var uptime: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
-    /// Erases from the Trash only what this app just put there.
+    /// Erases from the Trash only what this app just put there, all of it or only what was `chosen`.
     /// `atOnce`: nobody was asked about the Trash itself, so only what comes back by itself goes.
-    func eraseTrashed(_ section: Section, atOnce: Bool = false) {
-        let model = self[section], removed = model.outcome.trashed.filter { !atOnce || $0.item.comesBack }, all = model.outcome.removed
+    func eraseTrashed(_ section: Section, _ chosen: Set<String>? = nil, atOnce: Bool = false) {
+        let model = self[section], removed = model.outcome.trashed.filter { (!atOnce || $0.item.comesBack) && chosen?.contains($0.item.id) ?? true }, all = model.outcome.removed
         guard !model.isErasing, !model.isReturning, !removed.isEmpty else { return }
         let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
         beginWork()

@@ -14,7 +14,7 @@ enum Measure {
         case .disk: self = .disk
         case .network: self = .network
         case .battery: self = .power
-        case .projects, .settings: return nil
+        case .projects, .settings, .junk: return nil
         }
     }
     var page: BarModel.Page { switch self { case .processor: .processor; case .memory: .memory; case .disk: .disk; case .network: .network; case .power: .battery } }

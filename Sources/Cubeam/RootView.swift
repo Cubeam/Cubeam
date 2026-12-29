@@ -137,7 +137,8 @@ struct AccessNote: View {
                 .lineLimit(1).minimumScaleFactor(0.85)
                 Spacer(minLength: 0)
             }
-            .padding(10)
+            // In the smallest window the line above the button comes near, and in Russian it is long: the note stays below it.
+            .padding(.horizontal, 10).padding(.vertical, 8)
             .padding(.trailing, 12)
             .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .contentShape(Rectangle())
@@ -157,6 +158,6 @@ struct AccessNote: View {
         }
         // Whoever comes back from the settings sees it go, without a restart when macOS allows that.
         .task(id: hasAsked) { if hasAsked { await model.waitForAccess() } }
-        .padding(.bottom, 14)
+        .padding(.bottom, 8)
     }
 }

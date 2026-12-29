@@ -77,8 +77,6 @@ private struct ConfirmClean: ViewModifier {
 struct ConfirmSheet: View {
     struct Part: Identifiable {
         let id: String, title: String, model: SectionModel, items: [CleanItem]
-        /// Other lists where some of these are ticked as well.
-        var twins: [String: [SectionModel]] = [:]
     }
     /// As they were when the question came up: what is unticked here stays in sight.
     @State private var parts: [Part]
@@ -96,16 +94,7 @@ struct ConfirmSheet: View {
     }
 
     @MainActor private static func order(_ items: [CleanItem]) -> [CleanItem] { items.sorted { ($0.skipsTrash ? 1 : 0, $0.verdict, $0.size) > ($1.skipsTrash ? 1 : 0, $1.verdict, $1.size) } }
-    @MainActor static func parts(_ section: Section, in app: AppModel) -> [Part] {
-        guard section == .home else { return parts(of: app[section].selected, in: app[section]) }
-        // A thing that is ticked in two lists goes once, so it is asked about once.
-        var lists: [String: [SectionModel]] = [:]
-        for s in app.parts { for i in app[s].selected { lists[i.id, default: []].append(app[s]) } }
-        return app.parts.map { s in
-            let own = app[s].selected.filter { lists[$0.id]?.first === app[s] }
-            return Part(id: s.rawValue, title: s.title, model: app[s], items: order(own), twins: lists.filter { $1.count > 1 }.mapValues { Array($0.dropFirst()) })
-        }.filter { !$0.items.isEmpty }
-    }
+    @MainActor static func parts(_ section: Section, in app: AppModel) -> [Part] { parts(of: app[section].selected, in: app[section]) }
     /// Things of one list, under the names of their groups.
     @MainActor static func parts(of items: [CleanItem], in model: SectionModel) -> [Part] {
         // An app comes with what it left.
@@ -118,10 +107,7 @@ struct ConfirmSheet: View {
     }
 
     private func isOn(_ item: CleanItem, _ part: Part) -> Bool { part.model.selection.contains(item.id) }
-    private func toggle(_ item: CleanItem, _ part: Part) {
-        part.model.toggle(item)
-        for m in part.twins[item.id] ?? [] where m.selection.contains(item.id) != isOn(item, part) { m.toggle(item) }
-    }
+    private func toggle(_ item: CleanItem, _ part: Part) { part.model.toggle(item) }
 
     var body: some View {
         let items = CleanItem.once(parts.flatMap { p in p.items.filter { isOn($0, p) } })

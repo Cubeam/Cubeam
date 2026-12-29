@@ -24,7 +24,8 @@ struct InsideList: View {
                     .offset(x: at.middle - (left + at.size.width - Self.right) / 2)
             }
             if list == .ice { IceShelf() } else {
-                Columns(part: part, sections: app.lists(part), groups: groups)
+                Columns(part: part, sections: app.lists(part))
+                EveryRow(groups: groups)
                 if groups.isEmpty { empty } else { rows(groups) }
             }
         }
@@ -41,19 +42,23 @@ struct InsideList: View {
     }
 
     private func rows(_ groups: [InsideGroup]) -> some View {
-        ScrollView {
+        // Of junk a line stands above the button, and nothing may show under it.
+        let line: CGFloat = part.saysPlan ? at.button - at.line + 16 : 0, first = groups.first(where: \.isByHand)?.id
+        return ScrollView {
             LazyVStack(spacing: 0) {
                 ForEach(groups) { g in
                     let isOpen = !app.inside.folded.contains(g.id)
+                    // Where nothing is safe all of it is picked by hand, and nobody has to be told where that begins.
+                    if g.id == first, groups.first?.isByHand == false { ByHand(says: groups.contains { $0.isByHand && !$0.quick.isEmpty }) }
                     if list == .all, part != .disk { GroupBar(group: g, isOpen: isOpen) }
                     if isOpen { InsideRows(group: g).padding(.leading, list == .all && part != .disk ? 20 : 0) }
                 }
             }
             // The last row can be brought above the button.
-            .padding(.bottom, 64)
+            .padding(.bottom, line > 0 ? line + 44 : 64)
         }
         .modifier(KeyWalk(rows: { stops(groups) }, press: press, look: { id in app.lists(part).contains { app[$0].look(id) } }, fold: { id, on in app.lists(part).forEach { app[$0].unfold(id, on) } }))
-        .mask(ListFade())
+        .mask(VStack(spacing: 0) { ListFade(foot: line > 0 ? 48 : 70); Color.clear.frame(height: line) })
         // Parted anew it starts at the top.
         .id(app.inside.way)
     }
@@ -99,13 +104,11 @@ private struct InsideRows: View {
 struct Columns: View {
     let part: CubePart
     let sections: [Section]
-    let groups: [InsideGroup]
     @Environment(AppModel.self) private var app
     var body: some View {
         let orders = sections.first.map(ListOrder.of) ?? []
         VStack(spacing: 6) {
             HStack(spacing: 13) {
-                if groups.contains(where: { !$0.quick.isEmpty }) { MasterTick(groups: groups) }
                 word(tr("Nomi"), .name)
                 Spacer()
                 if orders.contains(.date) { word(part == .ice ? tr("Işlatilgan") : tr("Oçilgan"), .date).frame(minWidth: 84, alignment: .trailing) }
@@ -140,15 +143,57 @@ struct Columns: View {
     }
 }
 
-/// Everything that is shown and has a reason to go.
-private struct MasterTick: View {
-    let groups: [InsideGroup]
+/// "Select all" in words, above the rows: all that is shown and surely safe, and nothing that only the person can judge. For a single thing its own tick is enough.
+struct EveryRow: View {
+    static let height: CGFloat = 46
+    private let groups: [InsideGroup]
+    init(groups: [InsideGroup]) { self.groups = groups.filter { !$0.isByHand && !$0.quick.isEmpty } }
     @Environment(AppModel.self) private var app
+    @Environment(\.colorScheme) private var scheme
+    @State private var hovering = false
     var body: some View {
         let all = groups.reduce(0) { $0 + $1.quick.count }, on = groups.reduce(0) { n, g in let ticks = app.ticks(g); return n + g.quick.count { ticks.contains($0) } }
-        Button { for g in groups where !g.quick.isEmpty { app.tick(g, on != all) } } label: { Tick(isOn: on > 0, isMixed: on > 0 && on < all).padding(4).contentShape(Rectangle()) }
-            .buttonStyle(.plain).padding(-4)
-            .accessibilityLabel(on == all ? tr("Belgini oliş") : tr("Hammasini tanlaş"))
+        if all > 1 {
+            HStack(spacing: 14) {
+                Button { for g in groups { app.tick(g, on != all) } } label: {
+                    HStack(spacing: 10) {
+                        Tick(isOn: on > 0, isMixed: on > 0 && on < all)
+                        Text(on == all ? tr("Belgini oliş") : tr("Hammasini tanlaş")).font(.ui(.body, .semibold)).foregroundStyle(CubeInk.strong)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: 32)
+                    .background(fill(hovering ? 0.28 : 0, 0.82), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .onHover { hovering = $0 }
+                Text(tr("\(all) tadan \(on) tasi tanlangan")).font(.ui(.body, digits: true)).foregroundStyle(CubeInk.soft).contentTransition(.numericText())
+                Spacer(minLength: 0)
+                Text(Format.size(groups.reduce(0) { $0 + $1.size })).font(.ui(.body, .semibold, digits: true)).foregroundStyle(CubeInk.strong)
+            }
+            .lineLimit(1)
+            .padding(.leading, 8).padding(.trailing, 20)
+            .frame(height: Self.height)
+            .background(fill(0.12, 0.5), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .padding(.top, 2).padding(.bottom, 8)
+            .animation(.snappy(duration: 0.2), value: on)
+        }
+    }
+    private func fill(_ dark: Double, _ light: Double) -> Color { scheme == .dark ? Color([0.549, 0.686, 1]).opacity(dark) : .white.opacity(dark == 0 ? 0 : light) }
+}
+
+/// Below it stands what "select all" does not touch.
+private struct ByHand: View {
+    /// Not where macOS or an open app holds all of it: there is nothing to pick.
+    let says: Bool
+    var body: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            Rectangle().fill(CubeInk.soft).opacity(0.18).frame(height: 1)
+            if says { Text(tr("Qölda tanlanadi")).font(.ui(.body)).foregroundStyle(CubeInk.soft) }
+        }
+        .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 

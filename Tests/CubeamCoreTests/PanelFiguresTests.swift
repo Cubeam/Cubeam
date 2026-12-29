@@ -150,18 +150,18 @@ import Testing
     @Test func movesPutsBackAndErases() async throws {
         let s = try Sandbox(), all = [try item(s, "bir"), try item(s, "ikki")], q = quick(s)
         q.leave(all, at: .now)
-        let moved = await q.move(EraseMeter(all, at: 0))
-        #expect(moved == .init(done: 600, total: 600, isOver: true, waits: 600) && !s.exists(all[0].url) && !s.exists(all[1].url))
+        let moved = await q.clean(all, EraseMeter(all, at: 0))
+        #expect(moved.done == 600 && moved.total == 600 && moved.isOver && moved.moved == 600 && moved.freed == 0 && moved.count == 2 && moved.waits == 600 && !s.exists(all[0].url) && !s.exists(all[1].url))
         #expect(q.items.isEmpty && q.waiting.count == 2 && QuickClean.waiting(in: s.workspace, id: "sinov").count == 2 && all.allSatisfy(QuickClean.hasGone))
         // Everything as it was, the list too.
         #expect(q.putBack().failed == 0 && s.exists(all[0].url) && s.exists(all[1].url) && q.waiting.isEmpty)
         #expect(Set(q.items.map(\.id)) == Set(all.map(\.id)))
-        _ = await q.move(EraseMeter(all, at: 0))
+        _ = await q.clean(all, EraseMeter(all, at: 0))
         let trashed = q.waiting.compactMap(\.trashed)
         #expect(await q.erase(EraseMeter(all, at: 0)).failed == 0 && trashed.count == 2 && trashed.allSatisfy { !s.exists($0) } && q.waiting.isEmpty)
     }
 
-    /// It is pressed without a look at the list, so nothing that needs a look, a password or an open app may be on it.
+    /// It is pressed with a look at the reasons only, so nothing that needs a look, a password or an open app may be on it.
     @Test func takesOnlyWhatIsSurelySafe() async throws {
         let s = try Sandbox(), safe = try item(s, "bir"), unsure = try item(s, "ikki", verdict: .review), own = try item(s, "uç", kind: .largeFile), app = try item(s, "tört", kind: .application(bundleID: "a.b"))
         let tool = CleanItem(url: safe.url, kind: .tool(.dockerBuildCache), name: "tool", group: "", size: 5, verdict: .safe)
@@ -169,7 +169,7 @@ import Testing
         let q = quick(s)
         q.leave([safe, unsure, own, app, tool], at: .now)
         #expect(q.items.map(\.id) == [safe.id])
-        _ = await q.move(EraseMeter([safe], at: 0))
+        _ = await q.clean([safe], EraseMeter([safe], at: 0))
         #expect(!s.exists(safe.url) && s.exists(unsure.url) && s.exists(own.url) && s.exists(app.url))
     }
 
@@ -177,9 +177,9 @@ import Testing
     @Test func saysAllThatWaitsAndNotOnlyTheLastPress() async throws {
         let s = try Sandbox(), first = try item(s, "bir"), second = try item(s, "ikki"), q = quick(s)
         q.leave([first], at: .now)
-        #expect(await q.move(EraseMeter([first], at: 0)).waits == 300)
+        #expect(await q.clean([first], EraseMeter([first], at: 0)).waits == 300)
         q.leave([second], at: .now)
-        let moved = await q.move(EraseMeter([second], at: 0))
+        let moved = await q.clean([second], EraseMeter([second], at: 0))
         #expect(moved.done == 300 && moved.waits == 600)
         // One of them stopped before it began: nothing failed, and all of it still waits.
         let meter = EraseMeter([first, second], at: 0)
@@ -195,15 +195,15 @@ import Testing
         q.leave([free, held], at: .now)
         try files.setAttributes([.immutable: true], ofItemAtPath: held.url.path)
         defer { try? files.setAttributes([.immutable: false], ofItemAtPath: held.url.path) }
-        let moved = await q.move(EraseMeter([free, held], at: 0))
+        let moved = await q.clean([free, held], EraseMeter([free, held], at: 0))
         #expect(moved.done == 300 && moved.failed == 1 && !moved.why.isEmpty && moved.isForbidden)
-        #expect(!s.exists(free.url) && s.exists(held.url) && q.items.map(\.id) == [held.id])
+        #expect(!s.exists(free.url) && s.exists(held.url) && q.items.map(\.id) == [held.id] && moved.name == held.fullName)
     }
 
     @Test func tellsWhenTheTrashWasEmptiedMeanwhile() async throws {
         let s = try Sandbox(), one = try item(s, "bir"), q = quick(s)
         q.leave([one], at: .now)
-        _ = await q.move(EraseMeter([one], at: 0))
+        _ = await q.clean([one], EraseMeter([one], at: 0))
         for u in q.waiting.compactMap(\.trashed) { try FileManager.default.removeItem(at: u) }
         #expect(q.putBack() == .init(done: 0, total: 0, isOver: true))
     }
@@ -223,7 +223,7 @@ import Testing
         let s = try Sandbox(), all = [try item(s, "bir"), try item(s, "ikki")], q = quick(s), meter = EraseMeter(all, at: 0)
         q.leave(all, at: .now)
         meter.stop()
-        #expect(await q.move(meter).done == 0)
+        #expect(await q.clean(all, meter).done == 0)
         #expect(q.items.count == 2 && q.waiting.isEmpty && s.exists(all[0].url))
     }
 
@@ -231,7 +231,7 @@ import Testing
         let s = try Sandbox(), one = try item(s, "bir")
         quick(s).leave([one], at: .now)
         #expect(quick(s, version: "2").items.isEmpty)
-        #expect(await quick(s, version: "2").move(EraseMeter([one], at: 0)) == .init(done: 0, total: 0, isOver: true) && s.exists(one.url))
+        #expect(await quick(s, version: "2").clean([one], EraseMeter([one], at: 0)) == .init(done: 0, total: 0, isOver: true) && s.exists(one.url))
         quick(s).leave([one], at: .now.addingTimeInterval(-15 * 86_400))
         #expect(quick(s).items.isEmpty)
     }
@@ -240,7 +240,7 @@ import Testing
     @Test func whatCannotComeBackStaysInTheTrash() async throws {
         let s = try Sandbox(), one = try item(s, "bir"), q = quick(s)
         q.leave([one], at: .now)
-        _ = await q.move(EraseMeter([one], at: 0))
+        _ = await q.clean([one], EraseMeter([one], at: 0))
         _ = try item(s, "bir")
         #expect(q.putBack().failed == 1 && q.waiting.count == 1 && q.items.isEmpty)
     }

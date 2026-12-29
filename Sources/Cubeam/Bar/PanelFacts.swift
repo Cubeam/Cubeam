@@ -51,7 +51,7 @@ extension BarModel {
 
     /// The most important thing now. The first that holds is said.
     func nextSay() -> PanelSay {
-        if isCleaning { return PanelSay(title: tr("Disk tozalanyapti"), page: .disk, isUrgent: true) }
+        if isCleaning { return PanelSay(title: tr("Disk tozalanyapti"), page: .junk, isUrgent: true) }
         if let f = unseen { return PanelSay(title: f.moment.culprit.map { tr("\(BarText.name($0)) Macʼni qotirdi") } ?? BarText.froze(f.length), page: .processor, at: f.moment.second, isUrgent: true) }
         if let o = outage { return PanelSay(title: BarText.cut(o, linkKind), page: .network, isUrgent: true) }
         guard let v = vitals, isWhole else { return PanelSay(title: said.title.isEmpty ? tr("Mac tinç işlayapti") : said.title, page: said.page, who: said.who) }

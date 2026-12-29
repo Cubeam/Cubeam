@@ -1,5 +1,14 @@
 # Tarix
 
+## Keyingi versiya
+- Tozalash bitta bosishda tugaydi: qayta yaratiladigan vaqtincha fayllar darhol butunlay oʻchadi, qolgani Savatga koʻchadi. Qancha butunlay, qancha Savatga ketishi tugma ustida bosishdan oldin yoziladi, "Köriş" roʻyxatini belgilari bilan ochadi. Oldin besh marta bosish kerak edi.
+- Savatdan oʻchirish alohida oynada: sabablari boʻyicha guruhlar, qoʻlda tanlangani birinchi turadi. Bir qismini qaytarib, qolganini oʻchirsa boʻladi.
+- Natija sahifasida bitta tugma qoldi: "Tayyor".
+- Roʻyxat ustida "Hammasini tanlaş" qatori, faqat bexatar narsalar uchun. Shubhalilari ostida "Qölda tanlanadi" bilan turadi. Oldin soʻz bosilganda baʼzi qatorlar oʻzi belgilanib qolardi.
+- Menyu qatoridagi panelda tekshirish ham, tozalash ham oʻzida: asosiy oyna ochilmaydi. Nima topilgani boʻlim va sabab boʻyicha belgilari bilan koʻrinadi, tozalangani va joy qancha boʻshagani ham shu yerda. Oldin koʻk tugma roʻyxatini koʻrsatmasdan tozalardi.
+- Panel va oyna Macʼni bir vaqtda oʻqimaydi, birining natijasi ikkinchisida ham chiqadi, belgilar ham.
+- Birinchi sahifadagi vaʼda aniq: "Vaqtinça fayllar butunlay öçiriladi. Qolgan fayllar Savatga köçiriladi".
+
 ## 0.24.0 (chiqarilmagan)
 - Ilova macOS uchun ham Cubeam: identifikatori `uz.cubeam.app`, paketdagi dasturlar `Cubeam` va `CubeamMenu`, havolasi `cubeam://`. Eskisi faqat koʻchirish uchun qoladi (`docs/architecture.md`, "Nomi").
 - Yangi nusxa birinchi ochilishida eskisining sozlamalari, disk tarixi, tarmoq hisobi, qaytariladigan loyiha nusxalari va yordamchi kalitini oʻzi olib oʻtadi, eski fon dasturlarini toʻxtatadi va kirishda ochilishni yangidan roʻyxatga oladi.

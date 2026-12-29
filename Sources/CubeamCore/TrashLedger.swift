@@ -18,6 +18,8 @@ public enum TrashLedger {
     private struct Line: Codable {
         struct Move: Codable { let from: String, to: String, mark: FileMark }
         let name: String, size: Int64, simulator: String?, moves: [Move]
+        /// Not in lists of versions up to 0.23.0.
+        var reason: String?, byHand: Bool?
     }
 
     private static func folder(in w: Workspace, id: String) -> URL { w.library.appending(path: "Application Support/\(id)") }
@@ -71,7 +73,7 @@ public enum TrashLedger {
             guard !new.isEmpty else { continue }
             var item = out[i].item
             item.size += r.item.size
-            out[i] = Removed(item: item, moves: out[i].moves + new)
+            out[i] = Removed(item: item, moves: out[i].moves + new, why: .init(reason: out[i].why.reason ?? r.why.reason, isByHand: out[i].why.isByHand || r.why.isByHand))
         }
         return out
     }
@@ -85,13 +87,13 @@ public enum TrashLedger {
         lines.map { line in
             let moves = line.moves.map { Removed.Move(from: URL(filePath: $0.from), to: URL(filePath: $0.to), mark: $0.mark) }
             let item = CleanItem(url: moves.first?.from ?? URL(filePath: "/"), kind: line.simulator.map { .simulator(id: $0) } ?? .junk, name: line.name, group: "", size: line.size, verdict: .review)
-            return Removed(item: item, moves: moves)
+            return Removed(item: item, moves: moves, why: .init(reason: line.reason.flatMap(Reason.init), isByHand: line.byHand ?? false))
         }.filter { holds($0) && !$0.isGone }
     }
     private static func line(_ r: Removed) -> Line? {
         guard holds(r) else { return nil }
         return Line(name: r.item.name, size: r.item.size, simulator: { if case .simulator(let id) = r.item.kind { id } else { nil } }(),
-                    moves: r.moves.compactMap { m in m.mark.map { .init(from: m.from.path, to: m.to.path, mark: $0) } })
+                    moves: r.moves.compactMap { m in m.mark.map { .init(from: m.from.path, to: m.to.path, mark: $0) } }, reason: r.why.reason?.rawValue, byHand: r.why.isByHand)
     }
 
     public static func save(_ removed: [Removed], to file: URL) {

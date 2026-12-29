@@ -18,7 +18,7 @@ struct WelcomeView: View {
                 Headline(text: tr("Diskni keraksiz\nfayllardan tozalaş"), size: min(46, geo.size.width * 0.041))
                 VStack(alignment: .leading, spacing: 20) {
                     promise("magnifyingglass", tr("Keraksiz fayllar aniqlanadi"), tr("Vaqtinça va bir xil fayllar, ilova qoldiqlari"))
-                    promise("trash", tr("Öçirilgan fayllar Savatga tuşadi"))
+                    promise("trash", tr("Vaqtinça fayllar butunlay öçiriladi"), tr("Qolgan fayllar Savatga köçiriladi"))
                     promise("lock", tr("Fayllar heç qayerga yuborilmaydi"))
                     access
                 }

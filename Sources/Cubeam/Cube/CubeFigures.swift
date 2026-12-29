@@ -57,29 +57,30 @@ extension AppModel {
     var cubeStage: CubeStage {
         let m = self[.home]
         switch m.phase {
-        case .intro: return asksWaiting ? .asking : .start
+        case .intro: return .start
         case .scanning: return .scanning
-        case .results: return asksWaiting ? .asking : .found
+        case .results: return .found
         case .cleaning: return .cleaning
         case .done:
             if m.isErasing { return .erasing }
             if m.outcome.erased || m.outcome.trashed.isEmpty && !m.outcome.removed.isEmpty { return .free }
-            return asksWaiting ? .asking : .trash
+            return .trash
         }
     }
     private static let notes = DispatchQueue(label: "notes", qos: .utility)
     /// What can go now, written down for the menu bar whenever a check or a cleaning has ended and when the person turns to something else.
     func leaveNote() {
         guard [.found, .trash, .free].contains(cubeStage), let at = lookedAt(.home) else { return }
-        noticePanel()
-        // The panel cleans with one press and shows no list, so it is told only of what is surely safe.
-        let all = CleanItem.once(parts.filter(isTold).flatMap { self[$0].selected }).filter { !leaving.contains($0.id) && QuickClean.fits($0) }
-        let note = JunkNote.of(all, at: at, home: workspace.home.path), store = BarStore(), workspace = workspace
-        let ids = all.map(\.id), isNew = store.junk != note || ids != toldItems
+        guard noticePanel() else { return }
+        // Everything found, with its ticks. What the panel does not take itself it names, and leads here.
+        let told = parts.filter(isTold), all = told.flatMap { self[$0].items }.filter { !leaving.contains($0.id) }
+        let on = Set(told.flatMap { self[$0].selected.map(\.id) }), own = CleanItem.once(all.filter(QuickClean.fits)), off = Set(own.lazy.filter { !on.contains($0.id) }.map(\.id))
+        let note = JunkNote.of(all, off: off, at: at, home: workspace.home.path, isPartial: asksForAccess), store = BarStore(), workspace = workspace
+        let ids = own.map { off.contains($0.id) ? "-" + $0.id : $0.id }, isNew = store.junk != note || ids != toldItems
         if store.junk != note { store.junk = note }
         toldItems = ids
         // An older version of the app may have left the list, and then the panel cannot use it.
-        Self.notes.async { let quick = QuickWords.quick(workspace); if isNew || !quick.hasList { quick.leave(all, at: at) } }
+        Self.notes.async { let quick = QuickWords.quick(workspace); if isNew || !quick.hasList { quick.leave(own, off: off, at: at) } }
     }
 
     /// The pieces that lead somewhere on this Mac.
