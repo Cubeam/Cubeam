@@ -13,6 +13,19 @@ public struct FileMark: Sendable, Equatable, Codable {
     }
 }
 
+/// One file as it is at this moment. Another one in its place, or one that was written to since, has another stamp. Whoever only reads it changes nothing.
+struct FileStamp: Sendable, Equatable, Codable {
+    let mark: FileMark, size: Int64, modified: Int64
+
+    init?(_ url: URL) {
+        var st = stat()
+        guard let mark = FileMark(url), lstat(url.path, &st) == 0 else { return nil }
+        self.mark = mark
+        size = st.st_size
+        modified = Int64(st.st_mtimespec.tv_sec) * 1_000_000_000 + Int64(st.st_mtimespec.tv_nsec)
+    }
+}
+
 /// What this app has put into the Trash and nobody has erased yet, remembered until the Trash is emptied, even after the app was closed.
 public enum TrashLedger {
     private struct Line: Codable {

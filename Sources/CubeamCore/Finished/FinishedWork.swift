@@ -17,7 +17,13 @@ public struct FinishedWork: Sendable, Equatable, Codable, Identifiable {
     /// A file or a folder that is nowhere else and too large to be laid aside in passing.
     public struct OnlyHere: Sendable, Equatable, Codable {
         public let path: String, size: Int64, isFolder: Bool
-        public init(path: String, size: Int64, isFolder: Bool = false) { self.path = path; self.size = size; self.isFolder = isFolder }
+        /// What was in it when it was found. Not in questions of older versions.
+        let stamp: String?
+        public init(path: String, size: Int64, isFolder: Bool = false) { self.init(path: path, size: size, isFolder: isFolder, stamp: nil) }
+        init(path: String, size: Int64, isFolder: Bool, stamp: String?) { self.path = path; self.size = size; self.isFolder = isFolder; self.stamp = stamp }
+
+        /// Named in the question, and nothing was written into it since. How much room it takes says nothing about that.
+        func isMeant(by asked: [OnlyHere]) -> Bool { stamp != nil && asked.contains { $0.path == path && $0.stamp == stamp } }
     }
 
     public var id: String { path }
@@ -267,7 +273,7 @@ public struct FinishedJudge: Sendable {
             if measure.nestedRepositories.count > 80 || measure.nestedRepositories.contains(where: { !isKeptElsewhere(URL(filePath: $0)) }) { return stays(.nested) }
             files = try OwnFiles.read(url, repository: repository, git: git, nested: measure.nestedRepositories.map { URL(filePath: $0) })
             w.small = files.small.count
-            w.onlyHere = files.onlyHere.map { .init(path: $0.path, size: $0.size, isFolder: $0.isFolder) }
+            w.onlyHere = files.onlyHere.map { .init(path: $0.path, size: $0.size, isFolder: $0.isFolder, stamp: $0.stamp) }
             w.size = measure.size
             return w
         } catch { return stays(.unreadable) }
