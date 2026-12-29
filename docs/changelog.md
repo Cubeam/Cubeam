@@ -4,6 +4,8 @@
 - "Yangilanişni tekşiriş" bosilganda yangi versiya boʻlmasa, "Eng yangi versiya örnatilgan" chiqadi va oʻzi yopilmaydi. Oldin javob bir soniyadan tez kelsa, sahifa xabarni koʻrsatmasdan yopilardi. Tekshirib boʻlmaganda sababi ham shunday yoʻqolardi.
 - Tugma ilova ochilgan zahoti bosilsa ham javob keladi. Oldin fondagi tekshiruv ketayotgan boʻlsa, "Yangi versiya qidirilmoqda" qotib qolardi.
 - Menyudagi "Yangi versiyani tekşiriş…" yopiq turgan bosh oynani ham ochadi.
+- Disk tarixida har bir kunning yigʻindisi oʻsha kuni disk haqiqatda qancha oʻzgarganiga teng. Oldin faqat hamma kunlarning jami toʻgʻri edi, kunlarga boʻlinishi 2 GB gacha adashardi: sanasi yoʻq katta oʻzgarish butunicha bitta kunga yozilardi. Yangi oʻqishlardan boshlab ishlaydi, eski kunlar oʻzgarmaydi.
+- Faqat boʻsh joydan bilingan oʻzgarish (masalan, ikki oʻqish orasida kelib ketgan fayl) alohida "Aniqlanmagan" qatorida turadi va macOS nomiga yozilmaydi.
 - Menyu qatoridagi panelda boʻsh joy qolmaydi, kartalar oʻzi moslashadi. Qurilma ulanmagan boʻlsa, zaryad yonida batareya qancha vaqtga yetishi va chip harorati turadi. Xotirada boʻshatadigan narsa boʻlmasa, eng koʻp xotira olgan ilova koʻrinadi. Loyihasi yoʻq odamda Internet kartasida uni ishlatayotgan ilovalar chiqadi. Batareyasiz Macʼda harorat va ventilyator. Uch qurilma ulangan panel oldingidek.
 
 ## 0.25.0 (2026-12-29)

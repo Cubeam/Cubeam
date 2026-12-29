@@ -184,7 +184,7 @@ public struct MacFacts: Sendable, Equatable {
             case .trash: (label, name) = ("Savat", "the Trash")
             case .temporary: (label, name) = ("Vaqtinça fayllar", "temporary files outside the home folder")
             case .swap: (label, name) = ("Xotiraga siğmagani", "memory swapped to the disk")
-            case .system, .shared, .small: (label, name) = ("macOS va boşqalar", "macOS and what cannot be read")
+            case .system, .shared, .small, .unknown: (label, name) = ("macOS va boşqalar", "macOS and what cannot be read")
             }
             let more = grown[o.owner] ?? 0
             rows.append(Row(id: "h\(n + 1)", topic: .holders, label: label, place: nil, size: o.size, used: nil, target: .nothing, says: [name + " holds \(Self.gb(o.size))", abs(more) >= 200_000_000 ? "\(more > 0 ? "+" : "−")\(Self.gb(abs(more))) in 7 days" : ""]))

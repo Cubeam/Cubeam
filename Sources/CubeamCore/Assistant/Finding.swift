@@ -243,7 +243,7 @@ public struct Finding: Sendable {
         case .day(let day, _, _) where s.diary.pages(last: 1, today: day).first?.isTraced == true: s.diary.pages(last: 1, today: day)
         default: s.diary.measured(last: 7, today: today)
         }
-        f.bars = DiskDiary.sums(pages).filter { $0.net >= 200_000_000 && $0.owner != .small }.sorted { $0.net > $1.net }.prefix(4).map { Bar(.owner($0.owner), .grown($0.net)) }
+        f.bars = DiskDiary.sums(pages).filter { $0.net >= 200_000_000 && ![.small, .unknown].contains($0.owner) }.sorted { $0.net > $1.net }.prefix(4).map { Bar(.owner($0.owner), .grown($0.net)) }
         f.act = .open("history")
         return f
     }
@@ -290,7 +290,7 @@ public struct Finding: Sendable {
             case .backups: ["iphone", "bekap", "backup"]
             case .worktrees: ["worktree"]
             case .system: ["macos", "tizim", "sistema"]
-            case .temporary, .swap, .shared, .small: []
+            case .temporary, .swap, .shared, .small, .unknown: []
             }
         }
         var best: (owner: DiskOwner, size: Int64, rank: Int)?
@@ -335,7 +335,7 @@ public struct Finding: Sendable {
     }
     /// Who took the most in the last week. While it goes on, whatever is opened today is full again soon.
     static func eater(_ s: Source, _ now: Date, atLeast least: Int64) -> Bar? {
-        let own: Set<DiskOwner> = [.system, .shared, .small, .swap, .trash]
+        let own: Set<DiskOwner> = [.system, .shared, .small, .unknown, .swap, .trash]
         return DiskDiary.sums(s.diary.measured(last: 7, today: DiskHistory.day(now))).filter { $0.net >= least && !own.contains($0.owner) }.max { $0.net < $1.net }.map { Bar(.owner($0.owner), .grown($0.net)) }
     }
     private static func idle(_ s: Source, _ now: Date) -> Finding {
