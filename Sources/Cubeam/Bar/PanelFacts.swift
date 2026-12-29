@@ -120,6 +120,9 @@ extension BarModel {
     /// Gigabytes held by apps nobody uses.
     var spareMemory: Double { PanelLive.gigabytes(idleApps.reduce(0) { $0 + $1.memory }) }
 
+    /// Who holds the most of it.
+    var heaviest: Program? { vitals?.programs.first { $0.id == heavy } }
+
     // MARK: Who is at work
 
     /// The programs of a page in the order they stood in when it was opened. Whoever did not close has a row in any case.
@@ -178,6 +181,11 @@ extension BarModel {
             let charge = g.isConnected ? g.charge : g.isFed ? [g.left, g.right].compactMap(\.self).min() : nil
             return PanelCharge(id: g.id, name: g.name, sign: DeviceSigns.of(g), charge: charge, isLow: g.isConnected && g.isLow, isFed: charge != nil && g.isFed) }
         return out
+    }
+    /// The row they stand in. Before the first look the Mac is taken for the most common one: a battery, and nothing or little joined to it.
+    var middle: [PanelPlan.Cell] {
+        guard let v = vitals else { return PanelPlan.middle(charges: 1, hasHeat: true, hasFan: false) }
+        return PanelPlan.middle(charges: charges.count, hasHeat: v.sensors.chip != nil, hasFan: !v.sensors.fans.isEmpty)
     }
     static func rank(_ g: Gadget) -> Int { [.headphones: 0, .mouse: 1, .trackpad: 2, .keyboard: 3, .phone: 4][g.kind] ?? 5 }
 
@@ -299,6 +307,7 @@ extension BarText {
         func n(_ b: Double) -> String { bits(b).number }
         return (["↓ " + n(s.down)] + (s.up.map { ["↑ " + n($0)] } ?? [])).joined(separator: " ") + " " + tr("Mbit/s")
     }
+    static func name(_ u: NetworkBook.User) -> String { u.isSystem ? tr("macOS özi") : u.tool.flatMap(Tool.init).map { $0 == .other ? u.name : name($0) } ?? u.name }
     static func name(_ k: LinkKind) -> String { switch k { case .none, .wifi: "Wi‑Fi"; case .iPhone: "iPhone"; case .hotspot: tr("Telefon"); case .cable: "LAN" } }
 
     /// Who is silent, why, and what can be done.
@@ -391,6 +400,11 @@ extension BarText {
     static func state(_ g: Gadget) -> String {
         let power = !g.isFed ? nil : (g.charge ?? [g.left, g.right].compactMap(\.self).min() ?? 0) >= 100 ? tr("Töla, tokda") : g.isCharging ? tr("Zaryadlanmoqda") : tr("Tokka ulangan")
         return g.isConnected ? power ?? "" : [tr("Ulanmagan"), power.map { $0.prefix(1).lowercased() + $0.dropFirst() }].compactMap(\.self).joined(separator: ", ")
+    }
+    /// The same beside its charge, where there is less room: the longest that fits is shown. A weak charger is told at the top.
+    static func left(_ b: BatteryState) -> [String] {
+        if b.isPluggedIn, !b.isCharging { return b.isUnderfed ? [] : [lasting(b)] }
+        return b.minutes.map { b.isCharging ? [tr("\(clock($0))da töladi"), clock($0)] : [clock($0)] } ?? []
     }
     /// How long the battery will do, or how it is filled.
     static func lasting(_ b: BatteryState) -> String {
