@@ -32,7 +32,13 @@ public struct Vault: Sendable {
         guard SecItemCopyMatching(q as CFDictionary, &found) == errSecSuccess, let d = found as? Data else { return nil }
         return String(data: d, encoding: .utf8)
     }
-    public func remove(_ p: AIProvider) { SecItemDelete(query(p) as CFDictionary) }
+    public func remove(_ p: AIProvider) {
+        guard SecItemDelete(query(p) as CFDictionary) == errSecInvalidOwnerEdit else { return }
+        // macOS goes by the path of the app that wrote it, and the app has been moved or renamed since (`MoveIn` does that too). This way it goes by the signature.
+        var q = query(p), found: CFTypeRef?
+        q[kSecReturnRef] = true
+        if SecItemCopyMatching(q as CFDictionary, &found) == errSecSuccess, let found { SecKeychainItemDelete(found as! SecKeychainItem) }
+    }
 }
 
 /// What the questions of each month cost, as far as the providers' price lists say. Only sums are kept.

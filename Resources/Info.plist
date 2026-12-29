@@ -2,12 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleIdentifier</key><string>uz.chinni.app</string>
+    <key>CFBundleIdentifier</key><string>uz.cubeam.app</string>
     <key>CFBundleName</key><string>Cubeam</string>
-    <!-- Hamma "Cubeam"ni koʻradi, u .lproj/InfoPlist.strings da. Bu yerda esa eski fayl nomi: farq qilsa, yangilangan Macʼda macOS "Chinni" deb koʻrsatadi. -->
-    <key>CFBundleDisplayName</key><string>Chinni</string>
+    <!-- Fayl nomi bilan bir xil boʻlsin: aks holda macOS .lproj/InfoPlist.strings dagi nomni koʻrsatmaydi. -->
+    <key>CFBundleDisplayName</key><string>Cubeam</string>
     <key>LSHasLocalizedDisplayName</key><true/>
-    <key>CFBundleExecutable</key><string>Chinni</string>
+    <key>CFBundleExecutable</key><string>Cubeam</string>
     <key>CFBundleIconFile</key><string>Cubeam</string>
     <key>CFBundleIconName</key><string>Cubeam</string>
     <key>CFBundlePackageType</key><string>APPL</string>
@@ -19,9 +19,9 @@
     <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>CFBundleURLTypes</key>
-    <array><dict><key>CFBundleURLName</key><string>uz.chinni.open</string><key>CFBundleURLSchemes</key><array><string>chinni</string></array></dict></array>
+    <array><dict><key>CFBundleURLName</key><string>uz.cubeam.open</string><key>CFBundleURLSchemes</key><array><string>cubeam</string></array></dict></array>
     <!-- Fikr boti manzili (bot/README.md). Boʻsh boʻlsa, ilovada fikr tugmasi koʻrinmaydi. -->
-    <key>CubeamFeedback</key><string>https://chinni-fikr.albatrosflyhigh.workers.dev</string>
+    <key>CubeamFeedback</key><string>https://cubeam-fikr.albatrosflyhigh.workers.dev</string>
     <key>CubeamShare</key><string>https://cubeam-hisob.albatrosflyhigh.workers.dev</string>
     <key>SUFeedURL</key><string>https://cubeam.app/appcast.xml</string>
     <key>SUPublicEDKey</key><string>RH9IjOZxXYpyDf+KR3ZTbB/ZZVHJgSreKCLa6U8M9ow=</string>

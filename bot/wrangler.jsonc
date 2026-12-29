@@ -1,4 +1,5 @@
 {
+  // The name is in the address that versions up to 0.23.0 write to, so it stays. Newer ones write to `door/`.
   "name": "chinni-fikr",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",

@@ -111,8 +111,8 @@ public struct Program: Sendable, Equatable, Identifiable {
         let b = bundle(of: p.path)
         if b.isEmpty { return p.name }
         let name = ((b as NSString).lastPathComponent as NSString).deletingPathExtension
-        // On a Mac that was updated the file still has the old name.
-        return name == "Chinni" ? "Cubeam" : name
+        // The file keeps its old name where the person may not change what lies in Applications.
+        return name == OldName.app ? "Cubeam" : name
     }
 
     static func gather(_ all: [Running], rate: [Running.ID: Double], power: [Running.ID: Double], roles: [pid_t: Workshop.Role] = [:]) -> [Program] {

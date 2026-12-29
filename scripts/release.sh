@@ -19,7 +19,7 @@ key=(--account chinni); [[ -n "${KEY_FILE:-}" ]] && key=(--ed-key-file "$KEY_FIL
 out="${RELEASE_DIR:-dist/release.noindex/$version}"
 rm -rf "$out"; mkdir -p "$out"
 VERSION="$version" OUT="$out" scripts/build-app.sh
-[[ "$(lipo -archs "$out/Cubeam.app/Contents/MacOS/Chinni")" == arm64 ]] || { echo "not built for Apple silicon"; exit 1; }
+[[ "$(lipo -archs "$out/Cubeam.app/Contents/MacOS/Cubeam")" == arm64 ]] || { echo "not built for Apple silicon"; exit 1; }
 [[ -n "$(plutil -extract SUPublicEDKey raw "$out/Cubeam.app/Contents/Info.plist")" ]] || { echo "SUPublicEDKey is empty: this build could never update"; exit 1; }
 # Test copies are signed locally and stay on this Mac.
 [[ -n "${KEY_FILE:-}" ]] || scripts/notarize.sh "$out/Cubeam.app"
@@ -71,9 +71,7 @@ if [[ "${2:-}" == "--publish" ]]; then
     [[ -s "$file" ]] && { print -r -- "## ${part#*:}"; sed '/./s/^/- /' "$file"; print; } >> "$page"
   done
   python3 scripts/people-only.py text "$page"
-  # Links to the newest version that people already have ask for the old name.
-  cp "$out/Cubeam.zip" "$out/Chinni.zip"
-  files=("$out/Cubeam.dmg" "$out/Cubeam.zip" "$out/Chinni.zip" "$out/appcast.xml")
+  files=("$out/Cubeam.dmg" "$out/Cubeam.zip" "$out/appcast.xml")
   gh release create "v$version" "${files[@]}" --repo "$repo" --target "$(git rev-parse HEAD)" --title "Cubeam $version" --notes-file "$page"
   # Copies since then ask cubeam.app for the list. It comes last: from now on they offer this version.
   list="repos/$repo/contents/appcast.xml"

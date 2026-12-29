@@ -544,7 +544,7 @@ extension Sandbox: @unchecked Sendable {
         #expect(s.exists(home.appending(path: "dokon/x.txt")) && s.exists(home.appending(path: "boshqa/x.txt")))
     }
 
-    /// Projects frozen while the app was called Chinni stay where they are and go on working; only a new person gets the new name.
+    /// Projects frozen under the old name of the app stay where they are and go on working; only a new person gets the new name.
     @Test func theFolderFromBeforeStaysInUse() async throws {
         let s = try Sandbox(), home = s.workspace.home, new = home.appending(path: "Cubeam Muzlatgich"), old = home.appending(path: "Chinni Muzlatgich")
         #expect(s.workspace.freezer == new && s.workspace.freezers.isEmpty)

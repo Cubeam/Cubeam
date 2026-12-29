@@ -293,10 +293,10 @@ public struct MacFacts: Sendable, Equatable {
 extension Program {
     /// An app with a window of its own that ⌘Q would close. Never a part of macOS, a developer's tool in the middle of its work, or Cubeam.
     public var canBeAskedToQuit: Bool { !isSystem && !holdsWork && bundle.hasSuffix(".app") && !isOwn }
-    /// This app, whatever its file is called: it was Chinni.app until 0.9.1, an update leaves it that name, and anybody may give it another.
+    /// This app, whatever its file is called: an update leaves it the name it had, and anybody may give it another.
     var isOwn: Bool {
         let name = (bundle as NSString).lastPathComponent
-        return name.hasPrefix("Cubeam") || name.hasPrefix("Chinni") || Bundle(path: bundle)?.bundleIdentifier?.hasPrefix("uz.chinni.app") == true
+        return name.hasPrefix("Cubeam") || name.hasPrefix(OldName.app) || Bundle(path: bundle)?.bundleIdentifier.map(OwnID.isOwn) == true
     }
 }
 

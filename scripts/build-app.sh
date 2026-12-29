@@ -1,17 +1,18 @@
 #!/bin/zsh
-# Builds dist/Cubeam.app, for Apple silicon only. The programs in it are still called Chinni: launchd, the menu bar and old copies know them by that name.
+# Builds dist/Cubeam.app, for Apple silicon only.
 # OUT=folder, INFO=plist and CONFIG=debug let the update test build throwaway copies.
 set -euo pipefail
 cd "${0:A:h}/.."
-VERSION="${VERSION:-0.23.0}"
+VERSION="${VERSION:-0.24.0}"
 flags=(-c "${CONFIG:-release}" --arch arm64)
 swift build "${flags[@]}" --product Cubeam
+swift build "${flags[@]}" --product MoveInHelper
 products="$(swift build "${flags[@]}" --show-bin-path)"
 
 app="${OUT:-dist}/Cubeam.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
-cp "$products/Cubeam" "$app/Contents/MacOS/Chinni"
+cp "$products/Cubeam" "$app/Contents/MacOS/Cubeam"
 cp -R Resources/Cubeam.icns Resources/Assets.car Resources/Music/*.m4a Resources/people.json Resources/{uz,ru,en}.lproj "$app/Contents/Resources/"
 cp .build/artifacts/sparkle/Sparkle/LICENSE "$app/Contents/Resources/Sparkle-LICENSE.txt"
 cp docs/licenses/homebrew-cask.txt "$app/Contents/Resources/homebrew-cask-LICENSE.txt"
@@ -25,14 +26,27 @@ sed "s/@ID@/$id/" Resources/watch.plist > "$app/Contents/Library/LaunchAgents/$i
 plutil -lint -s "$app/Contents/Library/LaunchAgents/$id.watch.plist"
 
 # The menu bar app: the same program in a small bundle of its own, so that it can stay when the main app is closed.
-menu="$app/Contents/Library/LoginItems/ChinniMenu.app"
+menu="$app/Contents/Library/LoginItems/CubeamMenu.app"
 mkdir -p "$menu/Contents/MacOS" "$menu/Contents/Resources"
-cp "$products/Cubeam" "$menu/Contents/MacOS/ChinniMenu"
+cp "$products/Cubeam" "$menu/Contents/MacOS/CubeamMenu"
 # What macOS says when the panel first connects a Bluetooth device.
 cp -R Resources/{uz,ru,en}.lproj "$menu/Contents/Resources/"
 sed -e "s/@ID@/$id/" -e "s/@VERSION@/$VERSION/" Resources/menu.plist > "$menu/Contents/Info.plist"
 if [[ "${CONFIG:-release}" == debug && -z "${CUBEAM_FRONT:-}" ]]; then plutil -replace LSBackgroundOnly -bool YES "$menu/Contents/Info.plist"; fi
 plutil -lint -s "$menu/Contents/Info.plist"
+
+# What still belongs to the identifier the app had up to 0.23.0 is taken over by a program that carries it (Sources/MoveInHelper).
+# macOS lets it unregister only what it holds itself, so it holds the old daily look and an empty menu bar app.
+before="uz.chinni.${id#uz.cubeam.}"
+movein="$app/Contents/Helpers/MoveIn.app"
+inner="$movein/Contents/Library/LoginItems/MoveIn.app"
+for part in "$movein:$before" "$inner:$before.menu"; do
+  mkdir -p "${part%%:*}/Contents/MacOS"
+  cp "$products/MoveInHelper" "${part%%:*}/Contents/MacOS/MoveIn"
+  sed -e "s/@ID@/${part#*:}/" -e "s/@VERSION@/$VERSION/" Resources/movein.plist > "${part%%:*}/Contents/Info.plist"
+done
+mkdir -p "$movein/Contents/Library/LaunchAgents"
+sed -e "s/@ID@/$before/" -e "s:MacOS/Cubeam:MacOS/MoveIn:" Resources/watch.plist > "$movein/Contents/Library/LaunchAgents/$before.watch.plist"
 
 # The app is not sandboxed, so Sparkle needs neither its XPC services nor its headers.
 sparkle="$app/Contents/Frameworks/Sparkle.framework"
@@ -55,6 +69,8 @@ sign=(codesign --force --sign "$identity")
 "${sign[@]}" "$sparkle/Versions/B/Autoupdate" "$sparkle/Versions/B/Updater.app"
 "${sign[@]}" "$sparkle"
 "${sign[@]}" "$menu"
+"${sign[@]}" "$inner"
+"${sign[@]}" "$movein"
 "${sign[@]}" "$app"
 codesign --verify --strict --deep "$app"
 du -sh "$app"

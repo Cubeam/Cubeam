@@ -7,12 +7,14 @@ Ilovadagi "Fikr" oynasidan kelgan xabarni muallifning Telegramiga olib boradi, j
 2. Terminalda `node bot/setup.mjs`. Kalitni soʻraydi (ekranda koʻrinmaydi), Telegramda START bosishni kutadi, Cloudflareʼga kirgizadi, hammasini joylab, sinov xabarini yuboradi.
 3. Oxirida chiqqan manzilni `Resources/Info.plist` dagi `CubeamFeedback` ga yozing.
 
+Ilova `cubeam-fikr` manziliga yozadi (`door/`): u kelganini shu botga uzatadi, oʻzida kalit yoʻq. Joylash: avval `bot/` da, keyin `bot/door/` da `npx wrangler@4 deploy`. `chinni-fikr` manzili oʻchirilmaydi: 0.23.0 gacha nusxalar oʻsha yerga yozadi.
+
 Telegramda koʻrinadigan nomi, tavsifi va rasmi: `profile.mjs` va `avatar.jpg`, ularni ham `setup.mjs` qoʻyadi.
 
 Kalit oʻgʻirlangan boʻlsa: BotFatherʼda `/revoke`, keyin yana `node bot/setup.mjs`.
 
 ## Ishlatish
-Odamning xabariga Telegramda oddiy javob yozilsa, bot uni oʻsha odamga yetkazadi. Hamma fikrlarni topish: `#chinni` deb qidirish.
+Odamning xabariga Telegramda oddiy javob yozilsa, bot uni oʻsha odamga yetkazadi. Hamma fikrlarni topish: `#cubeam` deb qidirish (0.23.0 gacha nusxalardan kelgani `#chinni`).
 
 Ilovadan qoʻshilgan rasm xabarga javob boʻlib, uning tagida keladi (koʻpi bilan 3 ta). Server uni saqlamaydi, bazaga faqat sonini yozadi.
 

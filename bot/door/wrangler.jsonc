@@ -1,0 +1,9 @@
+{
+  "name": "cubeam-fikr",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": false },
+  // That Worker has to be there before this one is sent up.
+  "services": [{ "binding": "BOT", "service": "chinni-fikr" }]
+}

@@ -1161,7 +1161,7 @@ final class AppModel {
         if [.intro, .results].contains(self[.agents].phase) { scan(.agents) }
     }
 
-    /// `chinni://check`, sent by the menu bar. Anyone can send such an address, so it only ever looks and never removes.
+    /// `cubeam://check`, sent by the menu bar. Anyone can send such an address, so it only ever looks and never removes.
     func follow(_ url: URL) {
         guard url.scheme == BarControl.scheme else { return }
         // Asked for from the menu bar, it has to be seen, also when it lies in the Dock.

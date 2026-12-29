@@ -1,7 +1,7 @@
 # Cubeam
 
 macOS uchun tozalash ilovasi (SwiftUI, Swift 6, SwiftPM, macOS 15+, faqat M chipli Mac: Intel va Windows haqida oʻylanmaydi, M1 asos). Interfeys oʻzbekcha, 2026-yil oktabrda qabul qilingan yangi alifboda: Ö Ğ Ş Ç, tutuq belgisi `ʼ`, "ng" oʻzgarmaydi. Fayl nomi, yoʻl, buyruq va `branch` kabi atamalar oʻz holicha. Ruscha va inglizcha tarjimasi bor: yangi matn `tr("…")` ichida va `Translations.swift` da uch tilda.
-Nomi hamma tilda "Cubeam" (2026-12-26 gacha "Çinni"), fayl `Cubeam.app`. Kod, papka, tur va `CUBEAM_` oʻzgaruvchilari ham shu nomda. Tayyor ilova ichida hali eskicha: bundle id `uz.chinni.app` va dasturlar `Chinni`, `ChinniMenu`; ular alohida ishda, sozlamalarni koʻchirish bilan birga almashadi (`docs/architecture.md`, "Nomi"). Repo 2026-12-29 dan `github.com/Cubeam/Cubeam`. Eski `AlbatrosPromotions/Cubeam` ochiq turadi, oʻchirilmaydi va u hisobda `chinni` nomli repo ochilmaydi: 0.21.0 gacha nusxalar yangilanishni oʻsha yerdan oladi, keyingilari `cubeam.app/appcast.xml` dan (`docs/architecture.md`, "Yangilanish").
+Nomi hamma joyda "Cubeam": ekranda, faylda (`Cubeam.app`), kodda, bundle id `uz.cubeam.app`. 0.23.0 gacha id boshqa edi: eski nom faqat koʻchirish uchun kerak joylarda turadi (`OldName`, `MoveInHelper`, bot; roʻyxati `docs/architecture.md`, "Nomi"), boshqa joyga yozilmaydi. Repo 2026-12-29 dan `github.com/Cubeam/Cubeam`. Eski `AlbatrosPromotions/Cubeam` ochiq turadi, oʻchirilmaydi va u hisobda na eski, na hozirgi nom bilan yangi repo ochilmaydi: 0.21.0 gacha nusxalar yangilanishni oʻsha yerdan oladi, keyingilari `cubeam.app/appcast.xml` dan (`docs/architecture.md`, "Yangilanish").
 Tanishlarga tekin tarqatiladi. Asosiy koʻrinishi nur sochadigan kub, rangi bitta: moviy.
 
 ## Buyruqlar
@@ -29,6 +29,7 @@ Tanishlarga tekin tarqatiladi. Asosiy koʻrinishi nur sochadigan kub, rangi bitt
 - `Sources/Cubeam`: oynalar. `Pieces.swift`: bir necha sahifada ishlatiladigan boʻlaklar. `ButtonRow.swift`: yonma-yon tugmalar, har doim teng oʻlchamda
 - `Sources/Cubeam/Cube`: butun oyna bitta nurli kub atrofida. `CubePage`, `CubeRoom` qaysi sahifa va kub qayerda; `CubeFigures` raqamlar, `CubeBody` harakat, `CubeRenderer` chizish, `CubeHome` bosh sahifa; `Inside*` boʻlim ichi (sabablar `CubeamCore/Reasons.swift` da); `FlatListView` Ilovalar va Katta fayllar, ular darhol roʻyxat boʻlib ochiladi (`CubeamCore/FlatList.swift`); `DaysBody` disk tarixi ustunlari; `CubeWork` tozalash bosqichlari; `CubeTurn`, `CubeDawn` (`CubeamCore`) kubning burilishi va yorugʻligi. Kub ustidagi matnga `CubeInk`
 - `Sources/Cubeam/Fonts.swift`: yozuv oʻlchamlari va kulranglar. Matnga `.font(.ui(.body))`, sarlavha va katta raqamga `.display(.large)` (`.font` ichida emas), kulrang matnga `.soft` (`.secondary` emas), bosiladigan soʻzga `.buttonStyle(.words)`; `.system` faqat SF Symbol uchun
+- `Sources/Cubeam/MoveIn.swift`, `CubeamCore/OldHome.swift`, `Sources/MoveInHelper`: 0.23.0 va undan eski nusxaning sozlama, yozuv va kalitini olib oʻtish
 - `Sources/CubeamCore/Language.swift`, `Translations.swift`: tillar. `Sources/Cubeam/LanguageChoice.swift`: qaysi tilda ochilishi
 - `Sources/Cubeam/Welcome.swift`, `SettingsView.swift`, `KeyWalk.swift`: birinchi ochilish, sozlamalar oynasi, klaviatura bilan yurish
 - `Sources/CubeamCore/SmartSearch.swift`: gapni tushunish va qidirish. `Sources/Cubeam/Search.swift`: qidiruv oynasi

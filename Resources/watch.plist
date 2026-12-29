@@ -4,8 +4,8 @@
 <plist version="1.0">
 <dict>
     <key>Label</key><string>@ID@.watch</string>
-    <key>BundleProgram</key><string>Contents/MacOS/Chinni</string>
-    <key>ProgramArguments</key><array><string>Chinni</string><string>--watch</string></array>
+    <key>BundleProgram</key><string>Contents/MacOS/Cubeam</string>
+    <key>ProgramArguments</key><array><string>Cubeam</string><string>--watch</string></array>
     <key>AssociatedBundleIdentifiers</key><string>@ID@</string>
     <!-- Two chances a day, because the Mac may be off at one of them. The second does nothing if the first ran. -->
     <key>StartCalendarInterval</key>

@@ -27,7 +27,7 @@ public enum InstallWindow {
     public static func advice(id: String, version: String, origin: URL, isOnImage: Bool, applications: [URL]) -> Advice? {
         guard isOnImage else { return nil }
         for folder in applications {
-            for name in ["Cubeam.app", "Chinni.app"] {
+            for name in ["Cubeam.app", OldName.app + ".app"] {
                 let app = folder.appending(path: name)
                 guard let data = try? Data(contentsOf: app.appending(path: "Contents/Info.plist")),
                       let info = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],

@@ -6,7 +6,7 @@
 import { ABOUT, UPDATES } from "./profile.mjs";
 
 const MOST = 2600; // the app's own limit and the lines it adds
-const FIRST_LINE = /^#chinni [^\n#·]{1,40}$/;
+const FIRST_LINE = /^#(?:cubeam|chinni) [^\n#·]{1,40}$/; // versions up to 0.23.0 write the second one
 const PERSON = / · #u(\d{1,16})$/;
 const PICTURES = 3;
 const PICTURE_BYTES = 1_500_000; // the app makes them no bigger

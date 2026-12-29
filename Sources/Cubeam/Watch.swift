@@ -43,7 +43,9 @@ final class Watch: NSObject {
         guard !Store.wanted.isEmpty else { active = []; return }
         Task {
             await Self.registerIfMoved()
-            let allowed = await Self.mayNotify()
+            // Switched on, but never asked: macOS keeps the answer for the old identifier (`MoveIn`).
+            var allowed = await Self.mayNotify()
+            if !allowed, await Self.isUnasked() { allowed = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])) == true }
             guard !Store.wanted.isEmpty else { return }
             problem = !allowed ? .notifications : Self.service.status == .enabled ? nil : .background
             active = problem == nil ? Store.wanted : []
@@ -105,6 +107,8 @@ final class Watch: NSObject {
         let s = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
         return s == .authorized || s == .provisional
     }
+
+    nonisolated private static func isUnasked() async -> Bool { await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .notDetermined }
 
     nonisolated static func remember(_ repositories: [URL]) { Store.repositories = repositories.map(\.path) }
 

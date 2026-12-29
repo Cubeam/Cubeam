@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 @Suite struct InstallWindowTests {
-    private func folder(_ name: String, _ app: String? = nil, id: String = "uz.chinni.app", version: String = "1.0.0", in root: URL) throws -> URL {
+    private func folder(_ name: String, _ app: String? = nil, id: String = "uz.cubeam.app", version: String = "1.0.0", in root: URL) throws -> URL {
         let f = root.appending(path: name)
         guard let app else { try FileManager.default.createDirectory(at: f, withIntermediateDirectories: true); return f }
         let inside = f.appending(path: app + "/Contents")
@@ -18,7 +18,7 @@ import Testing
         defer { try? FileManager.default.removeItem(at: root) }
         let window = URL(filePath: "/Volumes/Cubeam")
         func advice(_ isOnImage: Bool, _ applications: [URL]) -> InstallWindow.Advice? {
-            InstallWindow.advice(id: "uz.chinni.app", version: "0.11.3", origin: window.appending(path: "Cubeam.app"), isOnImage: isOnImage, applications: applications)
+            InstallWindow.advice(id: "uz.cubeam.app", version: "0.11.3", origin: window.appending(path: "Cubeam.app"), isOnImage: isOnImage, applications: applications)
         }
         let empty = try folder("Empty", in: root), stranger = try folder("Stranger", "Cubeam.app", id: "com.example.other", version: "2.0.0", in: root)
         let older = try folder("Older", "Chinni.app", version: "0.9.1", in: root)

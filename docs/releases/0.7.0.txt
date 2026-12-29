@@ -3,4 +3,4 @@ Disk tarixi: diskni nima va qaçon töldirgani, şu suratda qaçon tölişi kör
 Muzlatgiç: eski loyihalarni öçirmasdan siqib qöyadi va bir bosişda qaytaradi
 AI agentlar: Claude Code, Cursor, Codex va boşqalardan qolgan fayllar bir joyda
 AI yordamçi (yangi, sinov bosqiçida): muammoni oddiy gap bilan ayting, u reja tuzadi. Claude, OpenAI yoki Gemini kalitingiz kerak
-Töliq disk ruxsati işlamasa, nima qilişni Çinni özi aytadi
+Töliq disk ruxsati işlamasa, nima qilişni Cubeam özi aytadi
