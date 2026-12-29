@@ -145,6 +145,8 @@ private struct ListSheet<Words: View, Rows: View, Buttons: View>: View {
 private struct SheetGroup: View {
     let title: String, figure: String
     var note: String?
+    /// Its things are dealt with in Finder and not here.
+    var opensTrash = false
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -152,13 +154,20 @@ private struct SheetGroup: View {
                 Spacer(minLength: 0)
                 Text(figure).font(.ui(.body, .semibold, digits: true)).contentTransition(.numericText())
             }
-            if let note { Text(note).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1) }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            if note != nil || opensTrash {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    if let note { Text(note).foregroundStyle(.soft).lineLimit(1) }
+                    Spacer(minLength: 0)
+                    if opensTrash { Button(tr("Savatni oçiş")) { BarControl.openTrash() }.buttonStyle(.words) }
+                }
+                .font(.ui(.note))
+            }
         }
         .padding(.horizontal, 16).padding(.top, 11).padding(.bottom, 7)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { Rectangle().fill(.heading) }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -286,14 +295,18 @@ private extension Section {
 struct TrashSheet: View {
     let section: Section
     let removed: [Removed], gone: [CleanItem]
+    /// What only Finder erases has no tick, for neither button does anything to it.
+    let closed: [Removed]
     private let groups: [TrashGroup]
     @State private var chosen: Set<String>
     @Environment(AppModel.self) private var app
 
     init(section: Section, removed: [Removed], gone: [CleanItem]) {
         (self.section, self.removed, self.gone) = (section, removed, gone)
-        groups = TrashGroup.make(removed)
-        _chosen = State(initialValue: Set(removed.map(\.item.id)))
+        closed = removed.filter(\.isForFinder)
+        let ids = Set(closed.map(\.item.id)), free = removed.filter { !ids.contains($0.item.id) }
+        groups = TrashGroup.make(free)
+        _chosen = State(initialValue: Set(free.map(\.item.id)))
     }
 
     var body: some View {
@@ -302,7 +315,9 @@ struct TrashSheet: View {
 
     private var waiting: some View {
         let byHand = removed.count { $0.why.isByHand && chosen.contains($0.item.id) }
-        return ListSheet(title: Self.title(removed, chosen), stops: { groups.flatMap(\.all).map { KeyRow($0.item.id) } }, press: toggle, close: close) {
+        // Nothing to choose: told as a whole.
+        let title = Self.title(removed, groups.isEmpty ? Set(removed.map(\.item.id)) : chosen)
+        return ListSheet(title: title, stops: { groups.flatMap(\.all).map { KeyRow($0.item.id) } }, press: toggle, close: close) {
             Text(tr("Butunlay öçirilgan fayllarni qayta tiklab bölmaydi"))
             if byHand > 0 {
                 HStack(spacing: 7) {
@@ -319,11 +334,17 @@ struct TrashSheet: View {
                     }
                 } header: { SheetGroup(title: g.reason?.title.text ?? (g.isOfApps ? Section.apps.title : tr("Qolgani")), figure: Self.figure(g.all, chosen), note: g.reason?.why.text) }
             }
+            if !closed.isEmpty { closedGroup }
             if !gone.isEmpty { goneGroup(tr("Butunlay öçirildi"), gone, note: tr("Kerak bölganda qayta yaratiladi yoki yuklanadi")) }
         } buttons: {
-            Button(tr("Qaytariş")) { app.putBackFromSheet(section, chosen) }.buttonStyle(QuietButtonStyle()).disabled(chosen.isEmpty)
-            // Without a key: what cannot be brought back is not to be pressed in passing.
-            Button(tr("Butunlay öçiriş")) { app.eraseFromSheet(section, chosen) }.buttonStyle(GlazeButtonStyle()).disabled(chosen.isEmpty)
+            if groups.isEmpty {
+                Button(tr("Yopiş"), action: close).buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
+                Button(tr("Savatni oçiş")) { BarControl.openTrash() }.buttonStyle(GlazeButtonStyle())
+            } else {
+                Button(tr("Qaytariş")) { app.putBackFromSheet(section, chosen) }.buttonStyle(QuietButtonStyle()).disabled(chosen.isEmpty)
+                // Without a key: what cannot be brought back is not to be pressed in passing.
+                Button(tr("Butunlay öçiriş")) { app.eraseFromSheet(section, chosen) }.buttonStyle(GlazeButtonStyle()).disabled(chosen.isEmpty)
+            }
         }
         .animation(.snappy(duration: 0.2), value: chosen.count)
         // The list has the keys. Escape comes up to here when no row is marked.
@@ -357,6 +378,15 @@ struct TrashSheet: View {
         SwiftUI.Section {
             ForEach(SheetRow.order(items)) { SheetRow(item: $0, about: app.place($0)) }
         } header: { SheetGroup(title: title, figure: Format.size(CleanPlan.sum(items)), note: note) }
+    }
+    private var closedGroup: some View {
+        let items = closed.map(\.item), lost = Set(closed.filter(\.hasNoPlace).map(\.item.id))
+        return SwiftUI.Section {
+            ForEach(SheetRow.order(items)) { SheetRow(item: $0, about: lost.contains($0.id) ? "" : app.place($0)) }
+        } header: {
+            // With nothing else in the sheet its own button leads there.
+            SheetGroup(title: tr("Finderʼda öçiriş kerak"), figure: Format.size(CleanPlan.sum(items)), note: tr("macOS paroli söralişi mumkin"), opensTrash: !groups.isEmpty)
+        }
     }
     private func close() { app.trashSheet = nil }
 }

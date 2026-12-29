@@ -70,6 +70,17 @@ import Testing
         #expect(TrashSheet.figure(all, [one.item.id]) == Format.size(1_000_000_000) && TrashSheet.figure([two], [one.item.id]) == tr("qoladi"))
     }
 
+    /// What only Finder can erase is told of and not offered. A folder of macOS stands here for a closed one, and is only looked at.
+    @Test func whatIsForFinderHasNoTick() async throws {
+        let mac = try PretendMac(), there = URL(filePath: "/usr/libexec"), one = try await mac.trashed("bir", 1_000_000_000)
+        let box = Removed(item: CleanItem(url: there, kind: .junk, name: "Katta, Kichik", group: "", size: 2_000_000_000, verdict: .review), moves: [.init(from: there, to: there)])
+        let model = try start(mac, earlier: [box, one])
+        model.showWaiting()
+        #expect(names(model, .home) == ["Katta, Kichik", "bir"] && model.waitingSize == 3_000_000_000)
+        let sheet = TrashSheet(section: .home, removed: model.inTrash(.home), gone: [])
+        #expect(sheet.closed.map(\.item.name) == ["Katta, Kichik"] && box.isForFinder && box.needsFinder && !one.isForFinder)
+    }
+
     /// Cubeam cannot go while something is under way, and says what it is.
     @Test func removalSaysWhatItWaitsFor() throws {
         let mac = try PretendMac(), model = try start(mac)

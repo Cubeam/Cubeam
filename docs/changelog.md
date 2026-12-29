@@ -18,6 +18,8 @@
 - "Cubeamʼni Macʼdan öçiriş" boshqa tozalash ketayotganda sababini aytadi: "Tozalaş tugaşi kutilmoqda". Kutish davomida ham shu yoziladi, tugamasa keyinroq urinish kerakligi chiqadi. Oldin tugma jim oʻchiq turar, sahifa 20 soniyagacha hech narsa demasdi.
 - Savat oynasining sarlavhasi va guruhlari belgilangan fayllar hajmini koʻrsatadi. Oldin belgi olinsa ham jami hajm turardi.
 - Paneldagi Savatning "Böşatiş" tugmasi tozalash natijasi ochiq turganda ham Savat oynasini ochadi. Oldin faqat bosh sahifa chiqardi.
+- Chala qolib, keyingi ochilishda Savatga oʻtgan himoyalangan ilovalar ham Savat oynasida hajmi bilan turadi, oldingi versiya oʻtkazganlari ham. Oldin bosh sahifada ikki daqiqa aytilardi, keyin Cubeam ularni unutardi.
+- Faqat Mac paroli bilan oʻchadigan narsa Savat oynasida alohida turadi: "Finderʼda öçiriş kerak", yonida "Savatni oçiş". Oldin belgilangan boʻlib chiqar, oʻchmagani keyin aytilardi.
 
 ## 0.25.1 (2026-12-29)
 - "Yangilanişni tekşiriş" bosilganda yangi versiya boʻlmasa, "Eng yangi versiya örnatilgan" chiqadi va oʻzi yopilmaydi. Oldin javob bir soniyadan tez kelsa, sahifa xabarni koʻrsatmasdan yopilardi. Tekshirib boʻlmaganda sababi ham shunday yoʻqolardi.
