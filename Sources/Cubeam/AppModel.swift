@@ -100,6 +100,8 @@ struct Outcome: Equatable {
     var hasMadeRoom: Bool { room.map { $0.gained > 0 && $0.gained >= (isForGood ? cleared / 10 : moved / 2) } ?? false }
     /// The caches are away, and what nothing makes anew still waits for its own question.
     var isHalfway: Bool { isForGood && !trashed.isEmpty && trashed.count < removed.count }
+    /// Of what is really away, what programs make anew.
+    var growsBack: Int64 { removed.reduce(0) { ($1.trashed == nil || gone.contains($1.item.id)) && [.caches, .logs, .scratch].contains(Reason.of($1.item)) ? $0 + $1.item.size : $0 } }
     /// What can still be taken back.
     var trashed: [Removed] { removed.filter { $0.trashed != nil && !gone.contains($0.item.id) } }
 }

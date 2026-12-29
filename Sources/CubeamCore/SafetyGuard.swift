@@ -136,6 +136,8 @@ public struct SafetyGuard: Sendable {
             else { throw SafetyError.outsideAllowedArea }
         case .largeFile:
             guard Self.isInside(url, home) else { throw SafetyError.outsideAllowedArea }
+            // The one thing in Library that is the person's own and stands in this list: a whole copy of their phone.
+            if PhoneBackups.isOne(url, in: workspace) { return }
             let relative = url.path.dropFirst(home.path.count + 1).split(separator: "/")
             guard relative.first != "Library", !relative.contains(where: { $0.hasPrefix(".") })
             else { throw SafetyError.protectedPlace }

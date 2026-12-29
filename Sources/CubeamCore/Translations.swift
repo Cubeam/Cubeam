@@ -2784,7 +2784,7 @@ Fayllar avval Savatga köçadi
 Files go to the Trash first
 
 Savatsiz öçadigani tasdiqlaşda aytiladi
-Если что-то удаляется минуя Корзину, об этом сказано в подтверждении
+Удаление мимо Корзины указано в подтверждении
 The confirmation says when something skips the Trash
 
 Fayllar mazmuni heç qayerga yuborilmaydi
@@ -2862,6 +2862,26 @@ Files from earlier clean-ups
 Savatda turibdi
 Лежат в Корзине
 In the Trash
+
+Telefonni tiklaşda kerak böladi
+Нужны для восстановления телефона
+Needed to restore the phone
+
+%@ nusxasi, %@
+Копия %1, %2
+%1 backup, %2
+
+%@ nusxasi, %@. Eng yangisi
+Копия %1, %2. Самая новая
+%1 backup, %2. The latest one
+
+Vaqtinça fayllar keyinroq yana yiğiladi
+Временные файлы со временем накопятся снова
+Temporary files build up again over time
+
+Şundan %@ vaqtinça fayl, ular keyinroq yana yiğiladi
+Из них %1 временных файлов, они накопятся снова
+Of this, %1 is temporary files, which build up again over time
 
 Yuborilgan anonim maʼlumot
 Отправленные анонимные данные

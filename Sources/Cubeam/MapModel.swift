@@ -109,6 +109,7 @@ final class MapModel {
         let p = path + "/"
         let match: Section? = if AgentScanner.covers(path, home: h) { .agents }
             else if p.hasPrefix(h + "/Library/Caches/") || p.hasPrefix(h + "/Library/Logs/") { .junk }
+            else if p.hasPrefix(h + "/Library/Application Support/MobileSync/") { .large }
             else if p.hasPrefix(h + "/Library/Developer/") { .developer }
             else if p.hasPrefix("/Applications/") || p.hasPrefix(h + "/Applications/") { .apps }
             else if Workspace.freezerNames.contains(where: { p.hasPrefix("\(h)/\($0)/") }) { .freezer }

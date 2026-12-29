@@ -512,8 +512,7 @@ private struct InsideFoot: View {
         // How much there will be nobody knows beforehand, so the line only says that it goes on.
         case .scanning: ProgressLine(done: nil).frame(width: 300)
         case .found: Group { hint(m) }.font(.ui(.body)).foregroundStyle(CubeInk.soft)
-        case .trash, .free:
-            if m.outcome.failures.isEmpty, m.outcome.removed.contains(where: { if case .worktree = $0.item.kind { true } else { false } }) { WatchOffer() } else { StayedLine(stayed: m.outcome.stayed) }
+        case .trash, .free: AfterLine(outcome: m.outcome, isFree: stage == .free)
         default: EmptyView()
         }
     }

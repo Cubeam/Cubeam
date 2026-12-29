@@ -66,6 +66,7 @@ extension Reason {
         case .recordings: .record
         case .copies: .copies
         case .installers: .tray
+        case .phones: .tray
         case .month, .idleProjects: .month
         }
     }
