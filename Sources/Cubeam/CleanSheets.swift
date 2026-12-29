@@ -216,10 +216,11 @@ struct PlanSheet: View {
         _rows = State(initialValue: rows)
     }
 
-    private func isOn(_ r: Row) -> Bool { r.lists.first?.selection.contains(r.id) ?? false }
+    private func isOn(_ r: Row) -> Bool { r.lists.first?.isGoing(r.item) ?? false }
+    /// An app is spared as a whole, like in its own list.
     private func toggle(_ r: Row) {
-        let on = !isOn(r)
-        for m in r.lists where m.selection.contains(r.id) != on { m.toggle(r.item) }
+        let on = !isOn(r), here = Set(rows.map(\.id))
+        for m in r.lists where m.selection.contains(r.id) != on { m.press(r.id, among: here) }
     }
 
     var body: some View {
@@ -250,12 +251,17 @@ struct PlanSheet: View {
         if section == .apps, let one = gone.first { return gone.count == 1 ? tr("\(one.name) Savatga köçiriladi") : tr("\(gone.count) ta ilova Savatga köçiriladi") }
         return section.isOfList ? tr("\(size) Savatga köçiriladi") : tr("\(size) keraksiz fayl")
     }
+    private func about(_ r: Row) -> String {
+        // The app was spared here, so this stays with it, and a press on it does nothing.
+        let waits = r.lists.first.map { !$0.isFree(r.item) } ?? false
+        return [waits ? tr("faqat ilova bilan") : r.why, app.place(r.item)].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
     @ViewBuilder private func group(_ title: String, _ items: [CleanItem], _ rows: [String: Row], note: String?) -> some View {
         if !items.isEmpty {
             let on = items.filter { rows[$0.id].map(isOn) ?? false }
             SwiftUI.Section {
                 ForEach(items.sorted { ($0.size, $1.id) > ($1.size, $0.id) }) { i in
-                    if let r = rows[i.id] { SheetRow(item: i, about: r.why.isEmpty ? app.place(i) : r.why + ", " + app.place(i), isOn: isOn(r)) { toggle(r) } }
+                    if let r = rows[i.id] { SheetRow(item: i, about: about(r), isOn: isOn(r)) { toggle(r) } }
                 }
             } header: { SheetGroup(title: title, figure: on.isEmpty ? tr("qoladi") : Format.size(CleanPlan.sum(on)), note: note) }
         }

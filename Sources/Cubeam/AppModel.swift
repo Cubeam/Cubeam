@@ -260,8 +260,10 @@ final class SectionModel: Identifiable {
         if next != selection { selection = next }
     }
     /// The row the arrow keys are at.
-    func press(_ id: String) {
-        if let app = apps.first(where: { $0.id == id }) { toggle(app) } else if let item = items.first(where: { $0.id == id }) { toggle(item) }
+    func press(_ id: String) { press(id, among: nil) }
+    /// `among`: the rows of a sheet that shows only some of the list.
+    func press(_ id: String, among: Set<String>?) {
+        if let app = apps.first(where: { $0.id == id }) { toggle(app, among: among) } else if let item = items.first(where: { $0.id == id }) { toggle(item) }
     }
     @ObservationIgnored var task: Task<Void, Never>?
 
@@ -329,7 +331,7 @@ final class SectionModel: Identifiable {
         var piles = piles
         for i in piles.indices {
             (piles[i].ticked, piles[i].tickedSize) = (0, 0)
-            for item in piles[i].items where selection.contains(item.id) { piles[i].ticked += 1; piles[i].tickedSize += item.size }
+            for item in Ticks.going(piles[i].items, selection, with: apps) { piles[i].ticked += 1; piles[i].tickedSize += item.size }
         }
         if piles != self.piles { self.piles = piles }
     }
@@ -416,12 +418,10 @@ final class SectionModel: Identifiable {
         return items.reduce(0) { $1.parentID.map(ids.contains) == true ? $0 : $0 + $1.size }
     }
 
-    var selected: [CleanItem] { items.filter { selection.contains($0.id) && isFree($0) } }
-    /// The sign-ins, settings and parts of an app are ticked only while the app itself is: one that stays needs them.
-    func isFree(_ item: CleanItem) -> Bool {
-        guard let id = item.goesOnlyWith else { return true }
-        return apps.contains { $0.bundleID.lowercased() == id && selection.contains($0.app.id) }
-    }
+    var selected: [CleanItem] { Ticks.going(items, selection, with: apps) }
+    func isFree(_ item: CleanItem) -> Bool { Ticks.isFree(item, selection, with: apps) }
+    /// Ticked, and it would really go.
+    func isGoing(_ item: CleanItem) -> Bool { selection.contains(item.id) && isFree(item) }
 
     func toggle(_ item: CleanItem) {
         guard item.verdict != .blocked, isFree(item) else { return }
@@ -437,10 +437,9 @@ final class SectionModel: Identifiable {
         selection = next
         ticked?(self)
     }
-    func toggle(_ app: InstalledApp) {
+    func toggle(_ app: InstalledApp, among: Set<String>? = nil) {
         guard app.app.verdict != .blocked else { return }
-        // The memory of an app that is gone waits for a tick of its own, unless it is all there is.
-        if selection.contains(app.app.id) { selection.subtract([app.app.id] + app.leftovers.map(\.id)) } else { selection.formUnion([app.app.id] + app.parts.map(\.id)) }
+        selection = Ticks.turned(app, in: selection, among: among)
         ticked?(self)
     }
     /// The group tick never touches a row that needs a look of its own.
@@ -491,7 +490,7 @@ final class SectionModel: Identifiable {
         if !lost.isEmpty { drop(lost) }
     }
     private func recount() {
-        selectedSize = items.reduce(0) { selection.contains($1.id) ? $0 + $1.size : $0 }
+        selectedSize = selected.reduce(0) { $0 + $1.size }
         if !piles.isEmpty { count() }
     }
 }

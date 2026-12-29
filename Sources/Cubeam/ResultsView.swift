@@ -106,8 +106,9 @@ struct ConfirmSheet: View {
             .sorted { $0.items.reduce(0) { $0 + $1.size } > $1.items.reduce(0) { $0 + $1.size } }
     }
 
-    private func isOn(_ item: CleanItem, _ part: Part) -> Bool { part.model.selection.contains(item.id) }
-    private func toggle(_ item: CleanItem, _ part: Part) { part.model.toggle(item) }
+    private func isOn(_ item: CleanItem, _ part: Part) -> Bool { part.model.isGoing(item) }
+    /// An app is spared as a whole, like in its own list.
+    private func toggle(_ item: CleanItem, _ part: Part) { part.model.press(item.id, among: Set(parts.flatMap { $0.items.map(\.id) })) }
 
     var body: some View {
         let items = CleanItem.once(parts.flatMap { p in p.items.filter { isOn($0, p) } })
