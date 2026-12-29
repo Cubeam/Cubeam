@@ -1,5 +1,10 @@
 # Tarix
 
+## Keyingi versiya
+- Cubeam oʻzini Macʼdan oʻchira oladi: Sozlamalar, "Umumiy", "Cubeamʼni Macʼdan öçiriş". Oyna nima oʻchishini va nima qolishini oldindan aytadi, muzlatilgan loyihalar qoladi. Oldin ilova Savatga tashlansa, sozlamalari, disk tarixi va kaliti Macʼda qolardi.
+- Birinchi ochilishda menyu qatoridagi panel haqida aytiladi va shu yerning oʻzida oʻchirib qoʻysa boʻladi. Oldin panel ogohlantirishsiz paydo boʻlardi.
+- Birinchi ochilishdagi vaʼdalar aniq: "Fayllar avval Savatga köçadi", Savatsiz oʻchadigani tasdiqlashda aytiladi, "Fayllar mazmuni heç qayerga yuborilmaydi", AI ulansa unga nom, hajm va sanalar boradi.
+
 ## 0.24.0 (chiqarilmagan)
 - Ilova macOS uchun ham Cubeam: identifikatori `uz.cubeam.app`, paketdagi dasturlar `Cubeam` va `CubeamMenu`, havolasi `cubeam://`. Eskisi faqat koʻchirish uchun qoladi (`docs/architecture.md`, "Nomi").
 - Yangi nusxa birinchi ochilishida eskisining sozlamalari, disk tarixi, tarmoq hisobi, qaytariladigan loyiha nusxalari va yordamchi kalitini oʻzi olib oʻtadi, eski fon dasturlarini toʻxtatadi va kirishda ochilishni yangidan roʻyxatga oladi.

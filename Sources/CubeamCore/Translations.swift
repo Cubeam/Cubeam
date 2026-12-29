@@ -2779,13 +2779,97 @@ Keraksiz fayllar aniqlanadi
 Поиск лишних файлов
 Junk files are found
 
-Öçirilgan fayllar Savatga tuşadi
-Удалённые файлы попадают в Корзину
-Deleted files go to the Trash
+Fayllar avval Savatga köçadi
+Файлы сначала попадают в Корзину
+Files go to the Trash first
 
-Fayllar heç qayerga yuborilmaydi
-Файлы никуда не отправляются
-Files are never sent anywhere
+Savatsiz öçadigani tasdiqlaşda aytiladi
+Если что-то удаляется минуя Корзину, об этом сказано в подтверждении
+The confirmation says when something skips the Trash
+
+Fayllar mazmuni heç qayerga yuborilmaydi
+Содержимое файлов никуда не отправляется
+What is in your files is never sent anywhere
+
+AI ulansa, unga nom, hajm va sanalar boradi
+Если подключить ИИ, он получает имена, размеры и даты
+If you connect an AI, it gets names, sizes and dates
+
+Menyu qatoridagi panel
+Панель в строке меню
+Panel in the menu bar
+
+Mac holatini körsatadi, oyna yopilsa ham qoladi
+Показывает состояние Mac и остаётся, когда окно закрыто
+Shows how the Mac is doing, also when the window is closed
+
+Cubeamʼni Macʼdan öçiriş
+Удалить Cubeam с Mac
+Uninstall Cubeam
+
+Öçiriş…
+Удалить…
+Uninstall…
+
+Dastur yopiladi va Savatga köçadi. Savat böşatilgaç, Macʼda Cubeam fayllari qolmaydi.
+Программа закроется и переместится в Корзину. После её очистки файлов Cubeam на Mac не останется.
+The app closes and moves to the Trash. Once the Trash is emptied, no Cubeam files are left on the Mac.
+
+Öçiriladi
+Будет удалено
+Goes away
+
+Sozlamalar va yiğilgan maʼlumot
+Настройки и собранные данные
+Settings and collected data
+
+Disk tarixi, tarmoqlar, röyxatlar
+История диска, сети, списки
+Disk history, networks, lists
+
+Yordamçi kaliti
+Ключ помощника
+Assistant key
+
+Darhol öçadi: %@
+Удаляется сразу: %1
+Deleted at once: %1
+
+Worktreeʼlarni qaytariş
+Возврат worktree
+Bringing back worktrees
+
+Cubeam öçirgan %@ ta worktreeʼni qaytarib bölmay qoladi
+Удалённые Cubeam worktree вернуть будет нельзя: %1
+%1 {1:worktree|worktrees} removed by Cubeam can no longer be brought back
+
+Qoladi
+Останется
+Stays
+
+%@ ta muzlatilgan loyiha
+%1 {1:замороженный проект|замороженных проекта|замороженных проектов}
+%1 frozen {1:project|projects}
+
+“%@” papkasida. Cubeamʼsiz ham oçiladi
+В папке «%1». Открываются и без Cubeam
+In the “%1” folder. They open without Cubeam too
+
+Avval tozalangan fayllar
+Файлы от прошлых очисток
+Files from earlier clean-ups
+
+Savatda turibdi
+Лежат в Корзине
+In the Trash
+
+Yuborilgan anonim maʼlumot
+Отправленные анонимные данные
+Anonymous data already sent
+
+Serverda, ismsiz
+На сервере, без имени
+On the server, without a name
 
 Ruxsat beriş
 Разрешить

@@ -578,6 +578,22 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Mac oʻchirilayotgan yoki hisobdan chiqilayotgan boʻlsa (`kAEQuitReason`), savolsiz `stopWork()`: hozirgi narsa tugatiladi, keyin javob beriladi.
 - Toʻxtatish hech qachon `Task.cancel()` bilan qilinmaydi: `try? await Task.sleep` lar darhol qaytib, bosh oqim boʻsh aylanadi. `meter.wasStopped` keyingi narsadan oldin koʻriladi.
 
+## Cubeam oʻzini oʻchirishi (`CubeamCore/OwnTraces.swift`, `Sources/Cubeam/SelfRemoval.swift`)
+Sozlamalar, "Umumiy", oxirgi qator. "Ilovalar" roʻyxatida Cubeamʼning oʻzi yoʻq: ochiq turgan ilova oʻz izini toʻliq ololmaydi.
+Tartibi muhim:
+1. Panel yopiladi, kirishda ochilish va kunlik qarash bekor qilinadi (`BarControl.leave`, `Watch.leave`): macOS buni faqat ilova joyida turganda bajaradi. Tanlov yozuvi qoladi, shuning uchun toʻxtasa `show` va `comeBack` hammasini tiklaydi.
+2. Fondagi oʻz dasturlari kutiladi (`waitForOthers`, 20 soniya). Faqat `--diary` ga toʻxtash aytiladi, tozalash oxiriga yetadi. Tugamasa, hech narsa oʻchmaydi. Yarimda qolgan worktree joyiga qaytariladi: keyin uni hech kim bilmaydi.
+3. Shu dasturning ikkinchi nusxasi `--leave` bilan ochiladi va "ready" deydi. Keyin ilova Savatga oʻtadi, joyi administratorniki boʻlsa parol soʻraladi. Oʻtmasa, ikkinchi nusxa toʻxtatiladi va sabab oynada yoziladi.
+4. Kalit Keychainʼdan, ruxsatlar `tccutil` bilan olinadi. `tccutil` faqat macOS taniydigan ilovani qabul qiladi: Savatga oʻtgan zahoti hali taniydi, keyin yoʻq (2026-12-29 da oʻlchangan).
+5. Ilova yopilgach, ikkinchi nusxa maʼlumotni Savatga koʻchiradi va sozlamalarni `cfprefsd` xotirasidan oladi, 2 soniya oraliq bilan uch marta: macOS baʼzisini dastur yopilgandan keyin yozadi. Ilova joyida turgan boʻlsa, u hech narsaga tegmaydi.
+
+- Yordamchi kaliti va ruxsatlar ham ikkala id dan olinadi: imzosi oddiy nusxa eski kalitni olib oʻta olmagan boʻlishi mumkin.
+- Qaysi joylar ketishi bitta roʻyxatda: `OwnTraces.places`, faqat aniq nom boʻyicha. `SafetyGuard.check(own:of:)` shundan boshqasini, havolani va boshqa ilovani rad etadi. Yangi joyga yoziladigan boʻlsa, shu roʻyxatga qoʻshiladi.
+- `uz.cubeam.app` va `uz.chinni.app` bitta ilovaniki. Eski id li nusxa Ilovalarda alohida turgan boʻlsa, uning maʼlumotiga tegilmaydi. `uz.chinni.app` papkasi ilovaga oʻxshab `.app` bilan tugaydi: avval roʻyxat, keyin ilova tekshiriladi.
+- Qoladi: muzlatilgan loyihalar (boʻsh muzlatgich papkasi ketadi), oldin Savatga oʻtganlar, serverdagi anonim maʼlumot. Oyna har birini oldindan aytadi.
+- Bu "fayl qolmaydi" degani. macOS oʻz jurnallarida ilova nomini saqlab turishi mumkin, shuning uchun "iz qolmaydi" deb yozilmaydi.
+- Sinash (DEBUG, faqat oʻz id li sinov nusxasida): `CUBEAM_LEAVE=/savat Cubeam.app/Contents/MacOS/<dastur> --leave-now`. Oyna ochilmaydi, `/savat` Savat oʻrnida boʻladi. Kirishda ochilishni va toʻliq disk ruxsatini bekor qilish sinov nusxasida koʻrilmagan: ular foydalanuvchi ekraniga xabar chiqaradi.
+
 ## Ilova menyusi (`Sources/Cubeam/MenuWords.swift`)
 - macOS oʻzi qoʻshadigan menyularni (Tahrir, Yashirish, Chiqish, oyna oʻlchamlari) Mac tilida beradi, oʻzbekchasi esa umuman yoʻq. `MenuWords` ularni Cubeam tiliga oʻgiradi: `action` boʻyicha yoki AppKitʼning oʻz soʻzi (`MenuCommands`) boʻyicha topadi. macOS yangi band qoʻshsa yoki nomini almashtirsa, qayta yuradi.
 - "Xizmatlar" ichidagi bandlar boshqa dasturlarniki, ularga tegilmaydi. Cubeam haqidagi oyna va fayl tanlash oynasi ham macOSʼniki.
