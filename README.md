@@ -61,7 +61,7 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/qidiruv-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/qidiruv-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/qidiruv-tun.webp">
-    <img src="docs/img/qidiruv.webp" width="100%" alt="Nimani qidiramiz? “1 GB dan katta eski videolar” deb oddiy gap bilan yozasiz, kub topib beradi. AI yordamçi reja tuzadi: sinov bosqiçida, öz Claude, OpenAI yoki Gemini kalitingiz bilan işlaydi.">
+    <img src="docs/img/qidiruv.webp" width="100%" alt="Nimani qidiramiz? “1 GB dan katta eski videolar” deb oddiy gap bilan yozasiz, kub topib beradi. Yordamçi köp savolga kalitsiz javob beradi, murakkabi uçun öz Claude, OpenAI yoki Gemini kalitingizni ulaysiz.">
   </picture>
 </a>
 
@@ -70,7 +70,7 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/menyu-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/menyu-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/menyu-tun.webp">
-    <img src="docs/img/menyu.webp" width="100%" alt="Mac nega sekinlaşdi? Menyu qatoridagi panel sababini bir gap bilan aytadi: Xcode Macʼni 20 soniya oldin qotirgan. Protsessor, xotira, disk, batareya va internet bitta kubda.">
+    <img src="docs/img/menyu.webp" width="100%" alt="Mac nega sekinlaşdi? Menyu qatoridagi panel sababini bir gap bilan aytadi: Xcode Macʼni qotirdi. Pastda protsessor, xotira, disk, qurilmalar quvvati, internet va loyihalar.">
   </picture>
 </a>
 
@@ -99,10 +99,10 @@ Bu bölimlar faqat kerak bölgan Macʼda çiqadi.
 ### Heç narsa özi öçmaydi
 
 - **Şubhalisi belgilanmaydi.** Içida saqlanmagan iş yoki noyob fayl bölsa, yonida sababi yoziladi. Tanlov sizga qoladi.
-- **Hammasi avval Savatga köçadi.** Tozalaşni yarmida töxtatsa ham böladi, “Qaytariş” tugmasi esa hammasini joyiga qöyadi.
-- **Butunlay öçiriş alohida söraladi.** Şunda ham faqat Cubeam köçirgan narsalar öçadi.
-- **Fayllaringiz Macʼda qoladi.** Qidiruvga yozganingiz ham. AI yordamçini öz kalitingiz bilan yoqsangiz, unga faqat papka va ilova nomlari, hajmi va sanasi boradi, röyxatni yuborişdan oldin körasiz.
-- **Internetga qaçon çiqadi?** Yangi versiyani GitHubʼdan tekşirganda. Menyu panelida Internet bölimini oçsangiz, taşqi IP ipify.org dan söraladi, tezlikni ölçaşni esa özingiz bosasiz. Fikr yozsangiz, u bizga Telegram orqali keladi. Rozi bölsangiz, kuniga bir marta anonim maʼlumot ham yuboriladi. Batafsil: [Maxfiylik siyosati](https://cubeam.app/privacy/).
+- **Fayllar avval Savatga köçadi.** Fikringizdan qaytsangiz, “Qaytariş” tugmasi ularni joyiga qöyadi. Savatdan öçiriş alohida söraladi va faqat Cubeam köçirgan narsalar öçadi.
+- **Darhol öçadigani oldindan aytiladi.** Yordamçidan “50 GB joy kerak” deb sörasangiz, qayta yaratiladigan vaqtinça fayllar bitta tasdiqdan keyin butunlay öçadi. Docker qoldiqlari va simulyator tizimi ham Savatga tuşmaydi. Sozlamada yoqilsa, işi GitHubʼga yetgan loyiha nusxalari ham öçadi, ular 30 kun içida qaytariladi.
+- **Fayllaringiz Macʼda qoladi.** Qidiruvga yozganingiz ham. Yordamçi köp savolga Macʼning özida javob beradi. Öz AI kalitingizni ulasangiz, unga faqat papka va ilovalarning nomi, hajmi, sanasi va holati boradi, röyxatni yuborişdan oldin körasiz.
+- **Internetga qaçon çiqadi?** Yangi versiyani cubeam.app dan tekşirganda va menyu paneli oçiq payt aloqani tekşirganda. Panelda Internet bölimini oçsangiz, taşqi IP ipify.org dan söraladi, tezlikni ölçaşni esa özingiz bosasiz. Fikr yozsangiz, u bizga Telegram orqali keladi. Rozi bölsangiz, kuniga bir marta anonim maʼlumot ham yuboriladi. Batafsil: [Maxfiylik siyosati](https://cubeam.app/privacy/).
 
 ### Örnatiş
 
