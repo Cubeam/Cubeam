@@ -94,12 +94,20 @@ struct CardRow: View {
 private extension AnyTransition {
     /// A card has gone before anything moves over its place, and one that comes waits until its place is free.
     static func card(_ isCalm: Bool) -> AnyTransition {
-        isCalm ? .identity : .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.2).delay(0.3)), removal: .opacity.animation(.easeOut(duration: 0.1)))
+        isCalm ? .identity : .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.2).delay(0.36)), removal: .opacity.animation(.easeOut(duration: 0.1)))
     }
 }
-/// The right half of a card that has a whole row to itself.
-private extension View {
-    func inSecondHalf(_ y: CGFloat, height: CGFloat, _ isCalm: Bool) -> some View { frame(width: 176, height: height, alignment: .top).at(186, y).transition(.card(isCalm)) }
+/// The right half of a card that has a whole row to itself. It is there in a small card too, out of sight, so that it also fades when the card becomes small.
+private struct SecondHalf<Content: View>: View {
+    let isShown: Bool, y: CGFloat, height: CGFloat
+    @ViewBuilder let content: () -> Content
+    @Environment(\.accessibilityReduceMotion) private var isCalm
+    var body: some View {
+        let fade: Animation? = isCalm ? nil : isShown ? .easeOut(duration: 0.2).delay(0.36) : .easeOut(duration: 0.1)
+        content().frame(width: 178, height: height, alignment: .top)
+            .animation(fade) { $0.opacity(isShown ? 1 : 0) }
+            .at(184, y).accessibilityHidden(!isShown)
+    }
 }
 
 // MARK: Head and foot
@@ -234,7 +242,7 @@ private struct WhoLine<Icon: View>: View {
         HStack(spacing: 0) {
             icon().frame(width: 20, height: 20).padding(.trailing, 8)
             Text(name).font(.panelText).minimumScaleFactor(0.8).truncationMode(.tail)
-            Spacer(minLength: 6)
+            Spacer(minLength: 4)
             Figure(value, number).font(.panelStrong)
         }
         .paint(.text).lineLimit(1).frame(height: 20).accessibilityElement(children: .combine)
@@ -337,7 +345,6 @@ private struct CellShape: View, @preconcurrency Animatable {
 struct DiskBlock: View {
     let width: CGFloat
     @Environment(BarModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var isCalm
     private var long: CGFloat { width - 28 }
     var body: some View {
         PanelBlock(page: .disk, width: width, height: 152) {
@@ -363,8 +370,8 @@ struct DiskBlock: View {
                 } else { button(tr("Tekşiriş"), isQuiet: true) { model.look() } }
             }
             .foot(152)
-            if width == PanelPlan.whole, !stage.isWork, let o = model.largest {
-                WhoLine(name: HistoryText.name(o.owner), value: Format.size(o.size), number: Double(o.size)) { OwnerSign(owner: o.owner) }.inSecondHalf(114, height: 20, isCalm)
+            SecondHalf(isShown: width == PanelPlan.whole && !stage.isWork, y: 114, height: 20) {
+                if let o = model.largest { WhoLine(name: HistoryText.name(o.owner), value: Format.size(o.size), number: Double(o.size)) { OwnerSign(owner: o.owner) } }
             }
         }
     }
@@ -524,7 +531,6 @@ struct Bolt: View {
 struct NetBlock: View {
     let isWide: Bool
     @Environment(BarModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var isCalm
     var body: some View {
         PanelBlock(page: .network, width: isWide ? 376 : 184, height: 138) {
             HStack(spacing: 6) {
@@ -534,7 +540,7 @@ struct NetBlock: View {
             .paint(.soft).frame(width: 156, height: 18, alignment: .leading).at(14, 12)
             if let o = model.outage { broken(o) } else {
                 flowing
-                if isWide { NetUsers().inSecondHalf(11, height: 109, isCalm) }
+                SecondHalf(isShown: isWide, y: 11, height: 109) { NetUsers() }
             }
         }
     }
@@ -569,7 +575,7 @@ struct NetBlock: View {
             Button(tr("Qayta ulaş")) { model.rejoinNow() }.buttonStyle(PanelButton(isQuiet: true)).place("rejoin", corner: 11, gap: 1) { model.rejoinNow() }.foot(138)
         } else { Text(f.tip).font(.panelText).paint(.soft).line(32).at(14, 94) }
         // The words about the provider say it already.
-        if isWide, o == .link || o == .router { Text(BarText.since(cut: model.outageSince)).font(.panelText).paint(.soft).minimumScaleFactor(0.8).line(32).frame(width: 176, alignment: .trailing).at(186, 94) }
+        if isWide, o == .link || o == .router { Text(BarText.since(cut: model.outageSince)).font(.panelText).paint(.soft).minimumScaleFactor(0.8).line(32).frame(width: 178, alignment: .trailing).at(184, 94) }
     }
 }
 
@@ -661,21 +667,19 @@ struct ChainPicture: View {
 struct ProjectsBlock: View {
     let isWide: Bool
     @Environment(BarModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var isCalm
     var body: some View {
         let all = model.projects, sessions = all.reduce(0) { $0 + $1.sessions }, servers = all.reduce(0) { $0 + $1.servers.count }
         PanelBlock(page: .projects, width: isWide ? 376 : 184, height: 138) {
             Caption(tr("Loyihalar")).at(14, 12)
             // The upper right corner of a wide block belongs to the projects.
             if model.background.news > 0 { Corner(tr("\(model.background.news) ta xato")).environment(\.blockWidth, 184) }
-            if isWide {
+            SecondHalf(isShown: isWide, y: 11, height: 109) {
                 VStack(spacing: 24.5) {
                     ForEach(all.prefix(3)) { p in
                         let size = PanelLive.gigabytes(p.memory)
                         WhoLine(name: p.name, value: "\(BarText.tenths(size)) \(BarText.gb)", number: size) { Sign(name: p.isShared ? "square.stack" : "folder", box: 20, size: 14).paint(.soft) }
                     }
                 }
-                .inSecondHalf(11, height: 109, isCalm)
             }
             Text(all.isEmpty ? model.isWhole ? BarText.no : BarText.none : tr("\(all.count) ta")).font(.panelFigure(22)).tracking(-0.2).paint(.text).frame(height: 30).at(14, 30)
             VStack(alignment: .leading, spacing: 8) {

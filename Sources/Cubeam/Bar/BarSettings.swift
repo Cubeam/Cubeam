@@ -73,9 +73,9 @@ private struct CardTile: View {
             HStack(spacing: 5) {
                 Sign(name: BarText.symbol(card), box: 18).paint(.soft)
                 Text(BarText.name(card)).font(.panelSmall).paint(isOn ? .text : .soft).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading)
-                if isLocked { Sign(name: "lock", box: 12, size: 11).paint(.soft) } else if isOn { Sign(name: "checkmark", box: 12, size: 11.5, weight: .semibold).paint(.mark) }
+                if isLocked { Sign(name: "lock", box: 11, size: 11).paint(.soft) } else if isOn { Sign(name: "checkmark", box: 11, size: 11.5, weight: .semibold).paint(.mark) }
             }
-            .lineLimit(1).padding(.leading, 9).padding(.trailing, 10).frame(maxWidth: .infinity).frame(height: 34)
+            .lineLimit(1).padding(.leading, 9).padding(.trailing, 9.5).frame(maxWidth: .infinity).frame(height: 34)
             .background(isOn ? Ink.chosen : hovering ? .over : .cell, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).contentShape(Rectangle())
         }
         .buttonStyle(.plain).allowsHitTesting(!isLocked).pointed($hovering).place("card-\(card.rawValue)", corner: 11, gap: 1, run: isLocked ? nil : { model.turn(card) })
