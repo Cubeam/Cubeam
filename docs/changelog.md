@@ -7,6 +7,7 @@
 - RunCat Neo, OpenRefine, Tabula, Snes9x kabi sakkizta ilovaning fayllari ilova Macʼda turganda ham "ketgan ilovaning qoldigʻi" boʻlib chiqishi mumkin edi: ichki nomining oxiri macOS qoʻshadigan belgilarga oʻxshaydi.
 - Cubeam oʻrnatilishidan oldin oʻchirilgan ilovalar qoldigʻi koʻproq taniladi: bilgan ilovalari 3 623 tadan 4 328 taga yetdi. VS Code, Word, Excel, Zoom, Teams va Google Drive oldin roʻyxatda yoʻq edi.
 - Telegram oʻchirilsa, boshqa dastur boʻlgan Telegram Desktopʼning papkasi unga yozilmaydi.
+- Disk tarixi himoyalangan papkalarni (Savat, Mail, iCloud Drive) tashlab ketmaydi: macOS band boʻlib javob bermasa, papka oʻqish oxirida yana soʻraladi. Oldin bunday papka oʻsha kuni oʻqilmay qolardi. Baribir ochilmasa, farqi "Aniqlanmagan" qatoriga yoziladi, macOS nomiga emas.
 
 ## 0.25.1 (2026-12-29)
 - "Yangilanişni tekşiriş" bosilganda yangi versiya boʻlmasa, "Eng yangi versiya örnatilgan" chiqadi va oʻzi yopilmaydi. Oldin javob bir soniyadan tez kelsa, sahifa xabarni koʻrsatmasdan yopilardi. Tekshirib boʻlmaganda sababi ham shunday yoʻqolardi.

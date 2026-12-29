@@ -41,7 +41,7 @@ public struct DiskDiary: Codable, Sendable, Equatable {
     /// How much everyone held at the last reading, the largest first.
     public var owners: [(owner: DiskOwner, size: Int64)] {
         guard let latest else { return [] }
-        return latest.sizes(comparedWith: latest).map { (owner: $0.key, size: $0.value) }.sorted { ($0.size, $1.owner.word) > ($1.size, $0.owner.word) }
+        return latest.sizes().map { (owner: $0.key, size: $0.value) }.sorted { ($0.size, $1.owner.word) > ($1.size, $0.owner.word) }
     }
 
     /// Every day that had something, oldest first.
@@ -82,8 +82,8 @@ public struct DiskDiary: Codable, Sendable, Equatable {
         Dictionary(grouping: arrivals, by: \.day).map { day, all in Page(day: day, changes: merged(all.map { Change($0.owner, $0.bytes, place: $0.place) }), isTraced: true) }
     }
 
-    /// Those that move all the time.
-    private static let steady: Set<DiskOwner> = [.system, .shared, .swap]
+    /// Those that move all the time, or without anybody knowing when.
+    private static let steady: Set<DiskOwner> = [.system, .shared, .swap, .unknown]
 
     private static func compare(_ a: DiskReading, _ b: DiskReading, _ arrivals: [Arrival], _ levels: DiskHistory) -> [Page] {
         let first = DiskHistory.day(a.at), last = DiskHistory.day(b.at)

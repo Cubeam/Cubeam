@@ -16,7 +16,7 @@ public enum DiskOwner: Hashable, Sendable {
     case system
     /// Many small changes together.
     case small
-    /// Seen only in the free space of a day, as what came and went between two readings is. Nothing tells whose it was.
+    /// Seen only in the free space, as what came and went between two readings is, or what lies in a folder that did not open. Nothing tells whose it was.
     case unknown
 }
 

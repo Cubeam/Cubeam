@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import CubeamCore
 
@@ -189,6 +190,73 @@ private let gb: Int64 = 1_000_000_000
         _ = try await keeper.keep(r.reading, arrivals: r.arrivals, levels: DiskHistory())
         #expect(!keeper.hasPart && keeper.load().lastRead == r.reading.at)
         #expect(DiaryRule.rest(after: 0) == 6 * 3600 && DiaryRule.rest(after: 1) < 1800 && DiaryRule.rest(after: 9) == 6 * 3600)
+    }
+
+    // MARK: Folders macOS gives no answer about
+
+    /// Stands for a macOS too busy to answer about some folders the first so many times it is asked.
+    private final class Busy: Sendable {
+        private let asked = Mutex<[String: Int]>([:])
+        let names: Set<String>, times: Int
+        init(_ names: Set<String>, times: Int) { self.names = names; self.times = times }
+        var count: Int { asked.withLock { $0.values.reduce(0, +) } }
+        func list(_ path: String, _ device: dev_t, _ buffer: UnsafeMutableRawPointer, _ capacity: Int, _ arrivals: Bool, _ each: (BulkMeasure.Entry) -> Void) -> BulkMeasure.Listing {
+            let name = (path as NSString).lastPathComponent
+            if names.contains(name), asked.withLock({ $0[name, default: 0] += 1; return $0[name]! }) <= times { return .unanswered }
+            return BulkMeasure.ask(path, device, buffer, capacity, arrivals: arrivals, each: each)
+        }
+    }
+    private func read(_ s: Sandbox, _ busy: Busy, used: Int64 = gb) throws -> DiskReading {
+        var scanner = DiskMapScanner(s.workspace, fullAccess: true)
+        scanner.list = { busy.list($0, $1, $2, $3, $4, $5) }
+        return try whole(scanner.readOn(s.root.appending(path: "busy.part"), for: DiskDiary(), disk: DiskSpace(total: 1000 * gb, free: 1000 * gb - used), seconds: 60)).reading
+    }
+
+    @Test func aFolderWithoutAnAnswerIsAskedAboutAgain() throws {
+        let s = try manyFolders()
+        try s.file("Movies/film.mov", bytes: 5_000_000)
+        let plain = try read(s, Busy([], times: 0)), busy = Busy(["Movies", "p3"], times: 1), again = try read(s, busy)
+        #expect(busy.count == 4)
+        #expect(again.roots == plain.roots && again.closed == plain.closed && again.partial == nil)
+        #expect(again.roots["~/Movies"]?.size ?? 0 >= 5_000_000)
+    }
+
+    @Test func whatStaysWithoutAnAnswerIsNotPutDownToMacOS() throws {
+        let s = try manyFolders()
+        try s.file("Movies/film.mov", bytes: 60_000_000)
+        try s.file("Downloads/toplam/a.bin", bytes: 40_000_000)
+        try s.file("Downloads/b.bin", bytes: 30_000_000)
+        var before = try read(s, Busy(["Movies", "toplam"], times: 9)), after = try read(s, Busy([], times: 0), used: 2 * gb)
+        #expect(before.closed == ["~/Movies"] && before.partial == ["~/Movies", "~/Downloads"] && after.partial == nil)
+        // The answer survives the disk.
+        #expect(try PropertyListDecoder().decode(DiskReading.self, from: PropertyListEncoder().encode(before)) == before)
+        (before.at, after.at) = (noon(1000), noon(1001))
+        // Neither the folder nor what it is a part of has grown, and nobody knows whose the gigabyte is.
+        var d = DiskDiary()
+        d.note(before, arrivals: [])
+        d.note(after, arrivals: [])
+        #expect(d.pages.map(\.changes) == [[.init(.unknown, gb)]])
+        // With every folder open on both days it is macOS again.
+        var next = after
+        (next.at, next.free) = (noon(1002), after.free - gb)
+        d.note(next, arrivals: [])
+        #expect(d.pages.last?.changes == [.init(.system, gb)])
+    }
+
+    /// Each question without an answer costs five seconds.
+    @Test func aMacThatNeverAnswersIsNotAskedForLong() throws {
+        let s = try Sandbox(), names = (0..<8).map { "jim\($0)" }
+        for n in names { try s.file("\(n)/a.bin", bytes: 1_200_000) }
+        let busy = Busy(Set(names), times: 99), r = try read(s, busy)
+        #expect(busy.count == names.count + Census.silence)
+        #expect(r.partial?.isEmpty == false)
+    }
+
+    @Test func aRefusalIsNotASilence() throws {
+        let s = try Sandbox(), shut = try s.file("Shut/x.bin", bytes: 1_000_000).deletingLastPathComponent()
+        chmod(shut.path, 0)
+        defer { chmod(shut.path, 0o755) }
+        #expect(try read(s, Busy([], times: 0)).partial == nil)
     }
 
     // MARK: Comparing two readings

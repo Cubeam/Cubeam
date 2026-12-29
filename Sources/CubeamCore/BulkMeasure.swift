@@ -91,7 +91,19 @@ final class BulkMeasure: Sendable {
         var shared: Int64 = 0, clone: UInt64 = 0
     }
 
-    /// Everything directly inside one folder, except what belongs to another volume. False when the folder cannot be opened.
+    enum Listing: Sendable { case whole, closed, unanswered }
+    /// macOS asks a program of its own about every protected folder. When that one is busy it gives up after five seconds, and the folder stays closed
+    /// although it is allowed. A refusal comes at once.
+    static let patience = 2.0
+
+    /// The same as `list`, and whether a folder that did not open was refused or only got no answer.
+    static func ask(_ path: String, _ device: dev_t, _ buffer: UnsafeMutableRawPointer, _ capacity: Int, arrivals: Bool, each: (Entry) -> Void) -> Listing {
+        let clock = ProcessInfo.processInfo, began = clock.systemUptime
+        if list(path, device, buffer, capacity, arrivals: arrivals, each: each) { return .whole }
+        return clock.systemUptime - began >= patience ? .unanswered : .closed
+    }
+
+    /// Everything directly inside one folder, except what belongs to another volume. False when the folder cannot be opened, or not read to its end.
     static func list(_ path: String, _ device: dev_t, _ buffer: UnsafeMutableRawPointer, _ capacity: Int, arrivals: Bool = false, each: (Entry) -> Void) -> Bool {
         let fd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
         guard fd >= 0 else { return false }
@@ -107,7 +119,7 @@ final class BulkMeasure: Sendable {
 
         while true {
             let count = getattrlistbulk(fd, &list, buffer, capacity, UInt64(FSOPT_ATTR_CMN_EXTENDED))
-            guard count > 0 else { return true }
+            guard count > 0 else { return count == 0 }
             var entry = UnsafeRawPointer(buffer)
             for _ in 0..<count {
                 let length = Int(entry.loadUnaligned(as: UInt32.self))

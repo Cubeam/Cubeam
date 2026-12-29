@@ -27,6 +27,8 @@ struct CensusPart: Codable {
     /// A million folders: each kind of fact lies in one piece.
     var names, parents, sizes, marks: Data
     var pending, closed, links, clones, fresh: Data
+    /// Not in the parts of 0.25 and before.
+    var unanswered: Data?
 
     static func load(_ file: URL) -> CensusPart? {
         // Some dozens of megabytes pass through here, on a thread that lets go of nothing by itself.
@@ -61,18 +63,19 @@ extension Census {
                               marks: Data(plain: s.folders.map { UInt8(($0.isRepository ? 1 : 0) | ($0.isHidden ? 2 : 0)) }),
                               pending: Data(plain: s.pending.map(\.index)), closed: Data(plain: s.closed), links: Data(plain: Array(s.links)),
                               clones: Data(plain: s.clones.map { KeptClone(id: $0, inode: $1.inode, bytes: $1.bytes, folder: $1.folder, day: $1.day, isCopy: $1.isCopy ? 1 : 0) }),
-                              fresh: Data(plain: s.fresh))
+                              fresh: Data(plain: s.fresh), unanswered: Data(plain: s.unanswered))
         }
     }
 
     /// nil when the file makes no sense. Then the reading begins anew.
-    convenience init?(_ part: CensusPart, skipping: Set<String>, meter: ProgressMeter) {
+    convenience init?(_ part: CensusPart, skipping: Set<String>, meter: ProgressMeter, list: @escaping Lister = Census.lister) {
         let names = part.names.split(separator: 0, omittingEmptySubsequences: false).dropLast(), parents = [Int32](plain: part.parents), sizes = [Int64](plain: part.sizes), marks = [UInt8](plain: part.marks)
         let pending = [Int32](plain: part.pending), closed = [Int32](plain: part.closed), clones = [KeptClone](plain: part.clones), fresh = [Fresh](plain: part.fresh)
+        let unanswered = [Int32](plain: part.unanswered ?? Data())
         guard !parents.isEmpty, names.count == parents.count, sizes.count == parents.count, marks.count == parents.count,
               parents.enumerated().allSatisfy({ $1 >= -1 && $1 < $0 }) else { return nil }
         let all = 0..<Int32(parents.count)
-        guard pending.allSatisfy(all.contains), closed.allSatisfy(all.contains), clones.allSatisfy({ all.contains($0.folder) }), fresh.allSatisfy({ all.contains($0.folder) }) else { return nil }
+        guard pending.allSatisfy(all.contains), closed.allSatisfy(all.contains), unanswered.allSatisfy(all.contains), clones.allSatisfy({ all.contains($0.folder) }), fresh.allSatisfy({ all.contains($0.folder) }) else { return nil }
 
         var s = State()
         s.folders.reserveCapacity(parents.count)
@@ -91,10 +94,11 @@ extension Census {
             if let device = devices[top] { s.pending.append(Job(index: i, path: s.path(Int(i)), device: device)) }
         }
         s.closed = closed
+        s.unanswered = unanswered
         s.links = Set([UInt64](plain: part.links))
         s.clones = Dictionary(clones.map { ($0.id, Clone(inode: $0.inode, bytes: $0.bytes, folder: $0.folder, day: $0.day, isCopy: $0.isCopy != 0)) }, uniquingKeysWith: { $1 })
         s.fresh = fresh
-        self.init(skipping: skipping, days: DayFinder(since: part.head.since, now: part.head.began), meter: meter, keepsFiles: false, began: part.head.began, state: s)
+        self.init(skipping: skipping, days: DayFinder(since: part.head.since, now: part.head.began), meter: meter, keepsFiles: false, began: part.head.began, list: list, state: s)
     }
 }
 
