@@ -4,37 +4,40 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
   <channel>
     <title>Cubeam</title>
     <item>
-      <title>0.22.0</title>
-      <pubDate>Mon, 28 Dec 2026 22:41:00 +0000</pubDate>
-      <sparkle:version>0.22.0</sparkle:version>
-      <sparkle:shortVersionString>0.22.0</sparkle:shortVersionString>
+      <title>0.23.0</title>
+      <pubDate>Tue, 29 Dec 2026 05:29:21 +0000</pubDate>
+      <sparkle:version>0.23.0</sparkle:version>
+      <sparkle:shortVersionString>0.23.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
       <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-      <description sparkle:format="plain-text"><![CDATA[Fikrga rasm qöşsa böladi 📸 Bobur suratga tuşdi
-Çala iş papkasi himoyada 🛟 Bobur yana qutqardi
-Yangilaniş boş oynaning özida
-Steam va Claude tölaroq öçadi
-Chrome haqiqiy hajmda körinadi
-Uzilgan tozalaş unutilmaydi
-Öçmasa, asl sababi aytiladi]]></description>
-      <notes-ru><![CDATA[К отзыву можно добавить фото 📸 Бобур попал в кадр
-Начатая работа под защитой 🛟 Бобур снова спас
-Обновление прямо в главном окне
-Steam и Claude удаляются полнее
-Chrome показан в настоящем размере
-Прерванная очистка не забывается
-Не удалилось — видна настоящая причина]]></notes-ru>
-      <notes-en><![CDATA[Add pictures to feedback 📸 Bobur got in the shot
-Unfinished work is protected 🛟 Bobur saves it again
-Updates open in the main window
-Steam and Claude are removed more fully
-Chrome shows its real size
-An interrupted clean-up is remembered
-If removal fails, you see the real reason]]></notes-en>
-      <enclosure url="https://github.com/Cubeam/Cubeam/releases/download/v0.22.0/Cubeam.zip" type="application/octet-stream" sparkle:edSignature="9sWfBXAdIxNNwa6DZu6DLEPFA0umdi8b3gyJH2VxFcRRBwTPSKkfdOfgB1YywRX7bGR3hr0UloUfYIBy3KqJAQ==" length="26398922"></enclosure>
+      <description sparkle:format="plain-text"><![CDATA[Papkaning töliq yöli körinadi 🧭 Bobur endi adaşmaydi
+Röyxat teskari ham tartiblanadi 👆 Bobur ikki marta bosdi
+Diskda bölak hajmi yirik körinadi 🔍 Bobur yaqindan qaradi
+Brauzerdagidek surib qaytiladi ⚡ Bobur allaqaçon uyda
+AI kaliti uçun havola bor 🔑 Bobur eşikni oçdi
+Finder bilan farq izohlanadi 🧮 Bobur sanab çiqdi
+Çala loyiha nusxasi özi belgilanmaydi
+Fikrga kub ravonligi ham qöşiladi, ixtiyoriy]]></description>
+      <notes-ru><![CDATA[Виден полный путь к папке 🧭 Бобур теперь не заблудится
+Список можно перевернуть 👆 Бобур жмёт два раза
+Размер части диска виден крупно 🔍 Бобур смотрит поближе
+Назад жестом, как в браузере ⚡ Бобур уже дома
+Есть ссылка на ключ для ИИ 🔑 Бобур открывает дверь
+Разница с Finder объяснена 🧮 Бобур всё считает
+Незаконченная копия проекта сама не отмечается
+К отзыву добавляется плавность куба, по желанию]]></notes-ru>
+      <notes-en><![CDATA[Folders show their full path 🧭 Bobur won't get lost now
+Lists can be sorted in reverse 👆 Bobur clicked twice
+Point at a disk piece for its size 🔍 Bobur took a closer look
+Swipe back, like in a browser ⚡ Bobur is home already
+A link to get an AI key 🔑 Bobur opened the door
+The Finder difference is explained 🧮 Bobur did the maths
+Unfinished project copies are not ticked by default
+Feedback can include how smoothly the cube moves]]></notes-en>
+      <enclosure url="https://github.com/Cubeam/Cubeam/releases/download/v0.23.0/Cubeam.zip" type="application/octet-stream" sparkle:edSignature="Zo4RqmXiVWygDz6wNwKqp6gBY30qnSMqEtU08ne3uOsyj6CBjHzRmWOuURb1KNZbeFRkjxjlwUXHsG9Igr9XBg==" length="26439827"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: Pjckgz4Ja/4i7LYL1trreIJTlO7Z4PWyA+dTu3nNmsqzy/rs1mzfMmNZCDBn6g+Bp12bfEuC2WigLeqSBdmqAg==
-length: 2253
+edSignature: +DrwzvAlqSM/ayFALJdfcFZF33egPRS5qhtRnSXrumJxEV1gAGGcAFC6VUCyLzJLZN/n3C49/y7eM1MecoMbDg==
+length: 2836
 -->
