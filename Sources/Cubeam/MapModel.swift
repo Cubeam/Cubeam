@@ -131,10 +131,10 @@ final class MapModel {
     nonisolated static let worth: Int64 = 100_000_000
     func know(_ all: [(section: Section, items: [CleanItem])]) {
         let items = all.flatMap { $0.items }, sure = SpareRoom(items)
-        let now = all.map { Find(section: $0.section, room: SpareRoom($0.items), byHand: SpareRoom($0.items, .review).without(sure)) }
+        let now = all.map { Find(section: $0.section, room: SpareRoom($0.items), byHand: SpareRoom($0.items, byHand: true).without(sure)) }
         guard now != finds else { return }
         finds = now
-        (spare, byHand) = (sure, SpareRoom(items, .review).without(sure))
+        (spare, byHand) = (sure, SpareRoom(items, byHand: true).without(sure))
         // Some of what is shown there may be gone now.
         if isSpare { showSpare(isByHand: isByHand) }
     }

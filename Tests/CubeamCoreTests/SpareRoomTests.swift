@@ -4,8 +4,8 @@ import Testing
 
 /// What the disk map promises to free has to be there, once, and nowhere else.
 @Suite struct SpareRoomTests {
-    private func item(_ path: String, _ size: Int64, _ verdict: Verdict = .safe, _ kind: CleanItem.Kind = .junk) -> CleanItem {
-        CleanItem(url: URL(filePath: path), kind: kind, name: path, group: "", size: size, verdict: verdict)
+    private func item(_ path: String, _ size: Int64, _ verdict: Verdict = .safe, _ kind: CleanItem.Kind = .junk, ticked: Bool? = nil) -> CleanItem {
+        CleanItem(url: URL(filePath: path), kind: kind, name: path, group: "", size: size, verdict: verdict, preselected: ticked ?? (verdict == .safe))
     }
 
     @Test func aFolderKnowsWhatLiesInIt() {
@@ -31,10 +31,15 @@ import Testing
     /// What waits for the person stands beside what surely goes, and nothing is in both.
     @Test func whatWaitsIsCountedApart() {
         let all = [item("/p/copy", 10, .review), item("/p/copy/build", 4), item("/p/old", 7, .review), item("/q", 5), item("/q/in", 2, .review), item("/r", 9, .blocked)]
-        let sure = SpareRoom(all), left = SpareRoom(all, .review).without(sure)
+        let sure = SpareRoom(all), left = SpareRoom(all, byHand: true).without(sure)
         #expect(sure.total == 9 && left.total == 13, "of the copy only what is not counted already, and nothing of a folder that goes as a whole")
         #expect(left.size(in: "/p", of: 99) == 13 && left.size(in: "/p/copy", of: 10) == 6 && left.size(in: "/q", of: 5) == 0 && left.size(in: "/r", of: 9) == 0)
         #expect(left.without(.none) == left && left.without(left) == .none)
+    }
+    /// Safe and still not ticked by itself: the home page does not count it, and here it waits for the person too.
+    @Test func onlyWhatIsTickedIsSure() {
+        let all = [item("/p/done", 8, ticked: false), item("/p/old", 5), item("/p/open", 3, .review)]
+        #expect(SpareRoom(all).total == 5 && SpareRoom(all, byHand: true).total == 11)
     }
     @Test func noMoreThanThereIs() { #expect(SpareRoom([item("/a/b", 90)]).size(in: "/a", of: 40) == 40) }
 

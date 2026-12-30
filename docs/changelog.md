@@ -4,6 +4,11 @@
 - Keraksiz fayllar koʻp boʻlsa, tozalash ancha tez ketadi. Oldin har papkadan oldin Macʼdagi hamma ochiq fayl qayta sanalardi: sinov nusxasida 965 ta papka 100 soniya olardi, endi 1 252 tasi 3,7 soniya.
 - Disk sekin ishlayotganda tozalash paytida oyna toʻxtab-toʻxtab qolmaydi: Savatga oʻtganlar roʻyxati endi fonda yoziladi.
 - Finderʼda qulflangan fayl Savatga koʻchmasa, sababi aytiladi: "Qulflangan. Finderʼda qulfini oçiş kerak". Oldin "macOS ruxsat bermadi" deyilardi, vaholanki ruxsat bunga yordam bermaydi.
+- Disk sahifasi keraksiz fayllar hali izlanmaganini aytadi: "Keraksiz fayllarni izlaş" tugmasi chiqadi, bosilsa, hajmlar shu sahifaning oʻzida koʻrinadi. Oldin har yangilanishdan keyin u joy birinchi tekshiruvgacha sababsiz boʻsh turardi.
+- Bosh sahifadagi va Disk sahifasidagi boʻshaydigan joy bir xil sanaladi: faqat oldindan belgilanadigan narsalar. Ishi tugagan, lekin yaqinda ishlatilgan loyiha nusxasi "qölda tanlanadi" ga oʻtdi. Oldin Disk sahifasi uni ham qoʻshib, bir oz koʻproq aytardi. Nima oldindan belgilanishi oʻzgarmadi.
+- Disk sahifasining roʻyxatida nomi bir xil ikki narsa koʻp joyda yotsa, qayerda ekani yoziladi: "Vaqtinça fayllar", "Application Support". Oldin ikkalasida "2 ta joyda" kabi yozuv turardi.
+
+## 0.27.0 (2026-12-31)
 - Disk oʻlchanayotganda ham, qayta tekshirilganda ham orbita koʻrinadi: har papkaning kubi hajmi sanalgani sari oʻsadi, tugaganda soni qopqogʻiga yoziladi, oʻngdagi roʻyxat ham shu paytda toʻladi. Toʻliq disk ruxsati boʻlsa, chiziq diskning qancha qismi oʻqilganini koʻrsatadi. Oldin oʻlchash tugaguncha faqat bitta kub turardi.
 - Disk oʻlchashning oxirida xarita tezroq chiqadi va sahifa qotib turmaydi: "Yakunlanmoqda" yoziladi, nur va chiziq tirik turadi. Kublar bir joydan boshqasiga sakramaydi.
 - Disk sahifasida "Töxtatiş" oʻlchashni rostdan toʻxtatadi va oldingi xaritani oʻz holicha qaytaradi. Oldin oʻlchash fonda oxirigacha davom etardi.
