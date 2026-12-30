@@ -102,12 +102,16 @@ public struct DiskMapScanner: Sendable {
     public func read(since: Date, disk: DiskSpace, isQuiet: Bool = false, rising: (@Sendable (Rising) -> Void)? = nil, progress: @escaping ProgressHandler) async throws -> (map: DiskMap, reading: DiskReading, arrivals: [Arrival]) {
         let owners = DiskOwners(workspace), follower = rising.map { Follower(names: DiskNames(owners), tell: $0) }
         let census = begin(DayFinder(since: since, now: .now), ProgressMeter(progress), follower: follower), swap = swap, beyond = isLive ? Kernel.otherVolumes(beside: workspace.home.path) : nil
+        // Read with the rest: afterwards the page would have to wait for it.
+        if beyond != nil { for path in Self.own { census.addOwn(path) } }
         try census.run(helpers: isQuiet ? 0 : Readers.most - 1)
         census.tellAll()
         let read = census.reading(owners, places: looked, disk: disk, swap: swap)
-        // Much of these is closed to everybody, always. In the journal it would hide the folders that should have opened.
-        let own = beyond == nil ? 0 : try Unread.$now.withValue(nil) { try Self.own.reduce(0) { try $0 + TreeWalker.measure(URL(filePath: $1)).size } }
-        return (census.map(owners, disk: disk, beyond: beyond.map { Beyond(swap: swap, macOS: max(0, $0 - swap) + own) }), read.reading, read.arrivals)
+        try Task.checkCancellation()
+        let map = census.map(owners, disk: disk, beyond: beyond.map { Beyond(swap: swap, macOS: max(0, $0 - swap) + census.own) })
+        // Whoever has stopped it by now keeps the map that was there.
+        try Task.checkCancellation()
+        return (map, read.reading, read.arrivals)
     }
 
     private func walk(progress: @escaping ProgressHandler) throws -> Census {
@@ -212,6 +216,8 @@ final class Census: Sendable {
         /// While somebody follows: the thing on the disk this folder belongs to, or the step whose folders are things themselves.
         var top: Int32 = -1
         var step: Follower.Step?
+        /// Only its size is wanted: it is no folder of the map, nor of the history.
+        var isOwn = false
     }
     typealias Lister = @Sendable (String, dev_t, UnsafeMutableRawPointer, Int, Bool, (BulkMeasure.Entry) -> Void) -> BulkMeasure.Listing
     static let lister: Lister = { BulkMeasure.ask($0, $1, $2, $3, arrivals: $4, each: $5) }
@@ -232,6 +238,8 @@ final class Census: Sendable {
         var silent = 0
         var fresh: [Fresh] = []
         var cancelled = false
+        /// What macOS keeps for itself, and its files with several names.
+        var own: Int64 = 0, ownLinks = Set<UInt64>()
         /// How far each thing on the disk has come. Empty while nobody follows.
         var rise = Rise()
 
@@ -304,6 +312,32 @@ final class Census: Sendable {
         }
     }
 
+    /// macOS's own folder, read after all others and only added up. Much of these is closed to everybody, always: nobody is told, or in the journal it would hide the folders that should have opened.
+    func addOwn(_ path: String) {
+        var st = stat()
+        guard lstat(path, &st) == 0, (st.st_mode & S_IFMT) == S_IFDIR else { return }
+        state.withLock { $0.pending.insert(Job(index: -1, path: path, device: st.st_dev, isOwn: true), at: 0) }
+    }
+    var own: Int64 { state.withLock { $0.own } }
+    private func readOwn(_ job: Job, _ buffer: UnsafeMutableRawPointer, _ capacity: Int) {
+        var names: [String] = [], linked: [(UInt64, Int64)] = [], size: Int64 = 0, files = 0
+        _ = list(job.path, job.device, buffer, capacity, false) { e in
+            if e.type == VDIR.rawValue { return names.append(e.name) }
+            files += 1
+            if e.links > 1 { linked.append((e.inode, e.bytes)) } else { size += e.bytes }
+        }
+        let told: Rise.Told? = state.withLock { s in
+            s.active -= 1
+            for (inode, bytes) in linked where s.ownLinks.insert(inode).inserted { size += bytes }
+            s.own += size
+            for name in names { s.pending.append(Job(index: -1, path: job.path + "/" + name, device: job.device, isOwn: true)) }
+            guard follower != nil else { return nil }
+            s.rise.pass(files + names.count)
+            return s.rise.isDue() ? s.rise.told(job.path) : nil
+        }
+        if let told { follower?.tell(told.rising) }
+    }
+
     /// True when nothing is left to read. `hasTime` is asked before every folder, and works only without helpers.
     @discardableResult func run(helpers count: Int, while hasTime: (() -> Bool)? = nil) throws -> Bool {
         Readers.sit()
@@ -338,6 +372,7 @@ final class Census: Sendable {
     }
 
     private func read(_ job: Job, _ buffer: UnsafeMutableRawPointer, _ capacity: Int) {
+        if job.isOwn { return readOwn(job, buffer, capacity) }
         var names: [String] = [], big: [Big] = [], linked: [(UInt64, Int64)] = [], cloned: [(UInt64, Clone)] = []
         var files: Int32 = 0, size: Int64 = 0, fresh: [Int: Int64] = [:], isRepository = false
         let until = Int(began.timeIntervalSince1970) + 1
@@ -413,6 +448,25 @@ final class Census: Sendable {
         state.withLock { s in Self.tree(&s, owners, disk: disk, beyond: beyond) }
     }
 
+    /// Which of the folders that can be seen Finder shows as one file, and which lie in such a one and are no part of the map. Most names tell it. macOS is asked about the others, by several threads at once:
+    /// one after the other these questions took two seconds of a large disk, while the page stood and waited.
+    private static func onePieces(_ s: State, _ total: [Int64], _ least: Int64) -> (whole: [Bool], inner: [Bool]) {
+        var whole = [Bool](repeating: false, count: s.folders.count), inner = whole, asked: [(folder: Int, url: URL)] = []
+        for i in s.folders.indices where total[i] >= least && s.folders[i].parent >= 0 {
+            let up = Int(s.folders[i].parent)
+            if whole[up] || inner[up] { inner[i] = true; continue }
+            if let known = LargeFileScanner.isOneFile(named: s.folders[i].name) { whole[i] = known } else { asked.append((i, URL(filePath: s.path(i)))) }
+        }
+        let list = asked, parts = 32
+        let found = Mutex<[Int]>([])
+        DispatchQueue.concurrentPerform(iterations: parts) { n in
+            let own = stride(from: n, to: list.count, by: parts).filter { LargeFileScanner.isOneFile(list[$0].url) }.map { list[$0].folder }
+            if !own.isEmpty { found.withLock { $0 += own } }
+        }
+        for i in found.withLock({ $0 }) { whole[i] = true }
+        return (whole, inner)
+    }
+
     private static func tree(_ s: inout State, _ owners: DiskOwners, disk: DiskSpace?, beyond: Beyond?) -> DiskMap {
         let home = owners.home
         // A folder always comes after its parent, so one pass backwards adds everything up.
@@ -434,10 +488,11 @@ final class Census: Sendable {
             defer { next += 1 }
             return DiskNode(id: next, kind: kind, name: name, path: path, size: size, count: count, children: children)
         }
+        let (whole, inner) = onePieces(s, total, least)
         var built = [DiskNode?](repeating: nil, count: s.folders.count)
-        for i in s.folders.indices.reversed() where total[i] >= least {
+        for i in s.folders.indices.reversed() where total[i] >= least && !inner[i] {
             let f = s.folders[i], here = s.path(i), name = (f.name as NSString).lastPathComponent
-            if f.parent >= 0, LargeFileScanner.isOneFile(URL(filePath: here)) {
+            if whole[i] {
                 built[i] = make(.file, name, here, total[i], files[i])
                 continue
             }
@@ -476,18 +531,18 @@ final class Census: Sendable {
         }
 
         var top = places.compactMap { built[$0] }.sorted { $0.size > $1.size }
-        var whole = read
+        var all = read
         if let disk {
             // Purgeable space and APFS clones can make the sum differ either way; never draw a negative slice.
             let rest = max(0, disk.used - read)
-            whole = read + rest + disk.free
+            all = read + rest + disk.free
             let shared = min(rest, s.shared)
             if shared >= least { top.append(make(.shared, "", "", shared, s.clones.count)) }
             let system = shared >= least ? rest - shared : rest
             if system > 0 { top.append(make(.system, "", "", system, 0, beyond.map { parts(of: system, $0) } ?? [])) }
             if disk.free > 0 { top.append(make(.free, "", "", disk.free)) }
         }
-        let root = DiskNode(id: 0, kind: .disk, size: whole, count: places.reduce(0) { $0 + files[$1] }, children: top)
+        let root = DiskNode(id: 0, kind: .disk, size: all, count: places.reduce(0) { $0 + files[$1] }, children: top)
         return DiskMap(root: root, closed: s.closed.count, names: DiskNames(owners))
     }
 

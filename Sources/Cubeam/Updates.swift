@@ -427,6 +427,8 @@ struct ProgressLine: View {
     let done: Double?
     /// It is told so often that it goes evenly by itself. Moved on top of that it was empty for a moment while the window was pulled larger.
     var isEven = false
+    /// What is done grows no more for a moment and the work goes on: a light runs along it, and its length stays what it is.
+    var isFinishing = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -435,7 +437,7 @@ struct ProgressLine: View {
             Capsule().fill(.primary.opacity(0.10))
                 .overlay(alignment: .leading) {
                     if let done {
-                        Capsule().fill(Palette.mark(scheme)).frame(width: geo.size.width * done)
+                        Capsule().fill(Palette.mark(scheme)).overlay { if isFinishing, !still { gleam(geo.size.width * done) } }.clipShape(Capsule()).frame(width: geo.size.width * done)
                             .animation(isEven ? nil : .easeOut(duration: 0.25), value: done)
                     } else {
                         TimelineView(.animation(paused: still)) { t in
@@ -450,5 +452,12 @@ struct ProgressLine: View {
         .frame(height: 5)
         .accessibilityElement()
         .accessibilityLabel(done.map { tr("\(Int($0 * 100)) foiz") } ?? tr("Kuting"))
+    }
+    private func gleam(_ wide: CGFloat) -> some View {
+        TimelineView(.animation(minimumInterval: 1 / 30)) { t in
+            let x = (t.date.timeIntervalSinceReferenceDate / 1.6).truncatingRemainder(dividingBy: 1), own: CGFloat = 70
+            LinearGradient(colors: [.white.opacity(0), .white.opacity(scheme == .dark ? 0.55 : 0.28), .white.opacity(0)], startPoint: .leading, endPoint: .trailing)
+                .frame(width: own).offset(x: (wide + own) * x - (wide + own) / 2)
+        }
     }
 }

@@ -47,6 +47,9 @@ import Testing
         let last = try #require(heard.last), final = map.names.things(in: map.names.disk(map)).filter { [.folder, .file].contains($0.kind) }
         func key(_ t: DiskThing) -> Set<String> { Set(t.paths) }
         #expect(heard.count > 3 && last.items.allSatisfy(\.isDone))
+        // "All is counted" is said at the end, never taken back, and then no size changes any more.
+        #expect(last.isCounted && !heard[0].isCounted)
+        for r in heard where r.isCounted { #expect(r.sum == last.sum && r.items.map(\.thing.size) == last.items.map(\.thing.size)) }
         // On a disk of less than 5 GB the map shows smaller things too. Nobody has such a disk.
         #expect(Set(last.items.map { key($0.thing) }) == Set(final.filter { $0.size >= Rising.least }.map(key)))
         for r in heard {
@@ -83,6 +86,88 @@ import Testing
         let with = try await read(s).map
         let without = try await DiskMapScanner(s.workspace, fullAccess: true).read(since: .now.addingTimeInterval(-86400), disk: DiskSpace(total: 900_000_000, free: 100_000_000)) { _ in }.map
         #expect(text(with.root) == text(without.root) && with.closed == without.closed)
+    }
+
+    /// Where the name alone tells whether a folder is one file, macOS says the same, whatever the folder is called.
+    @Test func theNameAloneTellsWhatIsNoBundle() throws {
+        let s = try Sandbox(), m = s.fm, home = s.workspace.home
+        let names = ["Movies", ".git", ".app", "..a", "a.", "a..", "Tool.app", "TOOL.APP", "x.photoslibrary", "node.js", "v1.2.3", "a.b c", "a b.rtfd", "one.two.bundle", "plug.kext", "x.xcdatamodeld", "Ş.Ö", "app", ".hidden.app", "com.apple.TCC", "x.appex", "x.prefPane", "x.workflow", "-.-", "a:b.pages"]
+        for name in names {
+            let at = home.appending(path: name, directoryHint: .isDirectory)
+            try m.createDirectory(at: at, withIntermediateDirectories: true)
+            if let told = LargeFileScanner.isOneFile(named: name) { #expect(told == LargeFileScanner.isOneFile(URL(filePath: at.path)), "\(name)") }
+        }
+        #expect(LargeFileScanner.isOneFile(named: "Tool.app") == true && LargeFileScanner.isOneFile(named: ".app") == false && LargeFileScanner.isOneFile(named: "Movies") == false && LargeFileScanner.isOneFile(named: "x.appex") == nil)
+    }
+
+    /// The map as it was made until now, folder by folder and with a question about each of them, and the one of today: the same things in the same order.
+    @Test func theMapIsTheOneItWas() async throws {
+        let s = try Sandbox(), home = s.workspace.home.path
+        try fill(s)
+        for name in ["a.b/c.d/e", "One.bundle/In.app/x", "Two.app/Contents/Frameworks/Q.framework/y", "Plug.kext/Contents/Inner.bundle/z", "Set.xcdatamodeld/One.xcdatamodel/w", "node.js/lib.so/v", "Same 1.d/t", "Same 2.d/t", ".hidden.app/deep/u", "Fly.rtfd/m"] {
+            for i in 0..<3 { try s.file("Mixed/\(name) \(i)/x.bin", bytes: 1_200_000 + i * 8192) }
+        }
+        let map = try await read(s).map
+        /// Straight from the disk: nothing but the rule itself.
+        func check(_ n: DiskNode) throws {
+            guard !n.path.isEmpty, n.kind != .home else { return try n.children.forEach(check) }
+            var isFolder: ObjCBool = false
+            #expect(s.fm.fileExists(atPath: n.path, isDirectory: &isFolder))
+            let isPiece = !isFolder.boolValue || LargeFileScanner.isOneFile(URL(filePath: n.path))
+            #expect(n.kind == (isPiece ? .file : .folder) && (!isPiece || n.children.isEmpty), "\(n.path.dropFirst(home.count))")
+            if isFolder.boolValue { #expect(n.size <= (try TreeWalker.measure(URL(filePath: n.path)).size) + 6_000_000) }
+            let sizes = n.children.filter { $0.kind != .small }.map(\.size)
+            #expect(sizes == sizes.sorted(by: >))
+            if !n.children.isEmpty { #expect(n.children.reduce(0) { $0 + $1.size } <= n.size) }
+            try n.children.forEach(check)
+        }
+        try check(map.root)
+        func all(_ n: DiskNode) -> [DiskNode] { [n] + n.children.flatMap(all) }
+        let nodes = all(map.root)
+        #expect(Set(nodes.map(\.id)).count == nodes.count && nodes.contains { $0.name == "One.bundle" && $0.kind == .file } && nodes.contains { $0.name == "e 0" } && !nodes.contains { $0.name.hasPrefix("In.app") })
+    }
+
+    /// macOS's own folders are read together with the others: they weigh what they did when they were measured by themselves, and nothing else changes by it.
+    @Test(arguments: [0, 3]) func whatIsOnlyAddedUpChangesNothingElse(_ helpers: Int) throws {
+        let s = try Sandbox(), root = s.root.appending(path: "own")
+        try fill(s)
+        let one = try s.file("db/a/one.bin", bytes: 700_000, in: root)
+        for i in 0..<40 { try s.file("db/\(i)/x/y.bin", bytes: 9_000 + i * 4096, in: root) }
+        try s.fm.linkItem(at: one, to: root.appending(path: "db/same.bin"))
+        try s.fm.copyItem(at: one, to: root.appending(path: "db/clone.bin"))
+        try s.file("db/shut/z.bin", bytes: 90_000, in: root)
+        let shut = root.appending(path: "db/shut")
+        try s.fm.setAttributes([.posixPermissions: 0], ofItemAtPath: shut.path)
+        defer { try? s.fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: shut.path) }
+        let owners = DiskOwners(s.workspace), heard = Heard()
+        func census(_ hasOwn: Bool) throws -> Census {
+            let c = Census(skipping: [], days: nil, meter: ProgressMeter { _ in }, follower: Follower(names: DiskNames(owners), tell: { heard.add($0) }))
+            c.add(s.workspace.home)
+            if hasOwn { c.addOwn(root.path); c.addOwn("/nowhere/at/all") }
+            try c.run(helpers: helpers)
+            c.tellAll()
+            return c
+        }
+        func text(_ n: DiskNode) -> String { "\(n.kind) \(n.path) \(n.size) \(n.count) [" + n.children.map(text).sorted().joined(separator: ",") + "]" }
+        let alone = try TreeWalker.measure(root).size
+        let without = try census(false), seen = heard.all.withLock { $0.last?.entries ?? 0 }, with = try census(true)
+        #expect(without.own == 0 && with.own == alone && with.own > 700_000)
+        let a = without.map(owners, disk: nil), b = with.map(owners, disk: nil)
+        #expect(text(a.root) == text(b.root) && a.closed == b.closed && b.closed == 0)
+        #expect(heard.all.withLock { $0.last?.entries ?? 0 } > seen + 80)
+    }
+
+    /// Stopped after the last folder, before the map is there: nothing comes of it.
+    @Test func itCanBeStoppedAtTheVeryEnd() async throws {
+        let s = try Sandbox()
+        try fill(s)
+        let scanner = DiskMapScanner(s.workspace, fullAccess: true), task = Mutex<Task<DiskMap, any Error>?>(nil)
+        let began = Task { try await scanner.read(since: .now, disk: DiskSpace(total: 900_000_000, free: 100_000_000), rising: { r in
+            // The last thing that is told has no folder in it.
+            if r.path.isEmpty { while task.withLock({ $0 }) == nil { usleep(200) }; task.withLock { $0?.cancel() } }
+        }) { _ in }.map }
+        task.withLock { $0 = began }
+        await #expect(throws: CancellationError.self) { _ = try await began.value }
     }
 
     @Test func theVolumeTellsHowMuchItHolds() throws {

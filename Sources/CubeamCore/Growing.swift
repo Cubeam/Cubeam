@@ -14,6 +14,17 @@ public struct Growing: Sendable {
         /// The small ones, together in one cube.
         case rest
     }
+    /// How a cube looks on its way in or out, in parts of what it will be: how large, how far from the middle, how far behind its place on the orbit, how much of its name.
+    public struct Look: Sendable {
+        public var edge, radius, turn, name: Double
+        static let whole = Look(edge: 1, radius: 1, turn: 0, name: 1)
+        /// From the middle out, along a bend.
+        static func coming(_ e: Double) -> Look {
+            func unit(_ x: Double) -> Double { min(1, max(0, x)) }
+            let k = unit((e - 0.25) / 0.75)
+            return Look(edge: k * k * (3 - 2 * k), radius: 1 - pow(1 - e, 3), turn: (e - 1) * 0.8, name: unit((e - 0.6) / 0.35))
+        }
+    }
     public struct Cube: Sendable, Identifiable {
         public let id: Key
         public internal(set) var size: Double, isDone: Bool
@@ -23,7 +34,24 @@ public struct Growing: Sendable {
         public internal(set) var ink = 0.0, lit = 0.0
         public internal(set) var edge: Double, angle = 0.0, radius = 0.0
         /// It gives its place to a larger one.
-        public internal(set) var leaves = false
+        public private(set) var leaves = false
+        /// Where it was when it changed its mind the last time. From there it goes on, or it would jump.
+        private var turned: (come: Double, look: Look)?
+        mutating func leave(_ now: Bool) {
+            guard now != leaves else { return }
+            (turned, leaves) = ((come, look), now)
+        }
+        public var look: Look {
+            guard let was = turned else { return .coming(come) }
+            let a = was.look
+            if leaves {
+                // It begins slowly and grows small nearly where it stands. Off to the middle at full speed it was seen to jump: the page draws only 30 pictures a second until something goes.
+                let part = was.come > 0 ? min(1, come / was.come) : 0, k = part * part * (3 - 2 * part)
+                return Look(edge: a.edge * k, radius: a.radius * (0.8 + 0.2 * k), turn: a.turn, name: a.name * k * k * k)
+            }
+            let k = was.come < 1 ? min(1, max(0, (come - was.come) / (1 - was.come))) : 1, b = Look.whole
+            return Look(edge: a.edge + (b.edge - a.edge) * k, radius: a.radius + (b.radius - a.radius) * k, turn: a.turn * (1 - k), name: a.name + (b.name - a.name) * k)
+        }
         var isBusy: Bool, isHome = false, turn = 0.0, slide = 0.0, wide: Double, high: Double
     }
 
@@ -61,11 +89,12 @@ public struct Growing: Sendable {
         var want = big.map { (key: Key.thing($0.id), size: $0.size, isDone: $0.isDone, isBusy: !$0.isDone, home: home(of: $0)) }
         if rest.count > 1, fits(sum, edge(sum) * unit), !(isStill && isBusy && !shown.contains(.rest)) { want.append((.rest, sum, false, isBusy, homes[OrbitHomes.rest])) }
         let wanted = Set(want.map(\.key))
-        for i in cubes.indices where !wanted.contains(cubes[i].id) { cubes[i].leaves = true }
+        for i in cubes.indices where !wanted.contains(cubes[i].id) { cubes[i].leave(true) }
         for w in want {
             let n = name(w.key, rest.count), wide = n.wide / unit + 0.05, high = n.high / unit
             if let i = cubes.firstIndex(where: { $0.id == w.key }) {
-                (cubes[i].size, cubes[i].isDone, cubes[i].isBusy, cubes[i].leaves, cubes[i].wide, cubes[i].high) = (w.size, w.isDone, w.isBusy, false, wide, high)
+                (cubes[i].size, cubes[i].isDone, cubes[i].isBusy, cubes[i].wide, cubes[i].high) = (w.size, w.isDone, w.isBusy, wide, high)
+                cubes[i].leave(false)
                 continue
             }
             var c = Cube(id: w.key, size: w.size, isDone: w.isDone, edge: edge(w.size), isBusy: w.isBusy, wide: wide, high: high)

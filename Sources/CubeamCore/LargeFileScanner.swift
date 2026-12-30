@@ -20,6 +20,12 @@ public struct LargeFileScanner: Sendable {
 
     /// True for anything Finder shows as a single file, libraries included.
     static func isOneFile(_ url: URL) -> Bool { hiddenBundles.contains(url.pathExtension.lowercased()) || isBundle(url) }
+    /// What the name alone tells of that. nil: macOS has to be asked, and that takes a fifth of a thousandth of a second.
+    static func isOneFile(named name: String) -> Bool? {
+        guard let dot = name.utf8.lastIndex(of: UInt8(ascii: ".")), dot != name.utf8.startIndex else { return false }
+        let ext = name[name.utf8.index(after: dot)...].lowercased()
+        return bundles.contains(ext) || hiddenBundles.contains(ext) ? true : nil
+    }
 
     /// A part of an SDK or of a library, which this list never offers.
     public static func isPart(_ url: URL, home: URL) -> Bool { ToolParts.holds(url, home: home) }
