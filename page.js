@@ -178,8 +178,8 @@ for (const demo of $$('.demo:not(#ice)')) {
       for (const o of orbits) { const old = $$('img', o); o.prepend(next.cloneNode()); old.forEach(i => i.classList.add('old')); setTimeout(() => old.forEach(i => i.remove()), still.matches ? 0 : 400); }
     }, () => { if (src === latest) latest = ''; });
   };
-  // Fokus yoʻqolmaydi: ochiladigan qator boʻlmasa, orqaga qaytaradigan nomga oʻtadi.
-  const go = change => { change(); show(); ($('.opens', rows) || $('button', crumbs)).focus({ preventScroll: true }); };
+  // Roʻyxatdagi fokus yoʻqolmaydi: ochiladigan qator boʻlmasa, orqaga qaytaradigan nomga oʻtadi.
+  const go = change => { const inside = box.contains(document.activeElement); change(); show(); if (inside) ($('.opens', rows) || $('button', crumbs)).focus({ preventScroll: true }); };
   const open = node => go(() => path.push(node)), back = i => go(() => { path.length = i + 1; });
   const row = (node, whole) => {
     const opens = canOpen(node), r = make(opens ? 'button' : 'div', { className: `folder${opens ? ' opens' : ''}` }, make('i', {}), make('span', { textContent: node.name }), make('small', { textContent: part(node.size, whole.size) }), make('em', { textContent: said(node.size) }));
