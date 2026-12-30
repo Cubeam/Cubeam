@@ -44,7 +44,7 @@ struct CubeRoom: View {
                 // Asked here once more: a page that opened in the very moment the window came was now and then not passed on.
                 let at = CubeLayout(geo.size), page = app.page
                 ZStack {
-                    CubeView(facts: page == .update ? app.cube.telling : app.cube, inside: app.insideFacts, days: app.days, map: app.orbits, news: page == .update ? app.updates.news : nil, hover: hover, look: AppPictures.Look.shared.count, isLoose: app.isAtCube && [.start, .found, .free].contains(app.cubeStage) && app.working == 0, hand: hand, touch: touch, press: press)
+                    CubeView(facts: page == .update ? app.cube.telling : app.cube, inside: app.insideFacts, days: app.days, map: app.orbits, rising: app.rising, news: page == .update ? app.updates.news : nil, hover: hover, look: AppPictures.Look.shared.count, isLoose: app.isAtCube && [.start, .found, .free].contains(app.cubeStage) && app.working == 0, hand: hand, touch: touch, press: press)
                         .accessibilityHidden(true)
                         .onContinuousHover { phase in
                             if case .active(let p) = phase, app.page != .update { touch.point(hand.point(at: p).flatMap(known)) } else { touch.point(hand.point(at: nil)) }

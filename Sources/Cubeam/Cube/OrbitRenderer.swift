@@ -80,7 +80,7 @@ import simd
             if c.radius > 0.4, rings.count < 12 {
                 trail = rings.count
                 rings.append([c.radius, c.angle + Float(s.plane.turn), half(c), c.trail])
-                own.append([c.isShut ? 0 : 1, c.heat, c.edge, 0])
+                own.append([c.isShut ? 0 : c.wake, c.heat, c.edge, 0])
                 stops.append(c.stop)
             }
             add(c, isCore: false, eye, isDark, now, &all)
@@ -116,25 +116,25 @@ import simd
         }
         var mark: SIMD4<Float> = [-1, 0, 0, 0]
         if !c.number.isEmpty, c.ink > 0.01, parts.contains(.numbers), let page = digits.page(c.number, now: now) {
-            mark = [-2 - Float(page.at), c.ink, c.isShut && c.blue <= 0 ? 0 : 1 + c.blue, page.em]
+            mark = [-2 - Float(page.at), c.ink, c.isShut && c.blue <= 0 ? 0 : c.blue > 0 ? 1 + c.blue : c.wake, page.em]
         }
-        guard !c.isShut, e >= 0.07 else {
+        guard !c.isShut, e >= 0.07, c.wake > 0.02 else {
             all.boxes.append(CubeBox(place: root, half: [e / 2, e / 2, e / 2, r], ink: ink, more: [0, 0, 0, c.heat * 0.10], mark: mark, cut: cut))
             return
         }
-        let seam = max(0.10 * e, 1.7 / eye.unit), gap = seam + c.open * e, high = (e - seam) / 2, glow = (isDark ? 0.55 : 0.95) + 0.45 * c.heat + 0.5 * c.open, deep = (gap + high) / 2
+        let seam = max(0.10 * e, 1.7 / eye.unit) * c.wake, gap = seam + c.open * e, high = (e - seam) / 2, glow = ((isDark ? 0.55 : 0.95) + 0.45 * c.heat + 0.5 * c.open) * c.wake, deep = (gap + high) / 2
         all.boxes.append(CubeBox(place: at(0, deep, 0), half: [e / 2, high / 2, e / 2, r], ink: ink, more: [8, glow, 1 / e, c.heat * 0.10], mark: mark, cut: cut))
         if c.holdsMany {
             // One lid over four small cubes.
-            let g = max(1.5 / eye.unit, 0.055 * e), side = (e - g) / 4
+            let g = max(1.5 / eye.unit, 0.055 * e) * c.wake, side = (e - g) / 4
             for x: Float in [-1, 1] { for z: Float in [-1, 1] {
                 all.boxes.append(CubeBox(place: at(x * (side + g / 2), -deep, z * (side + g / 2)), half: [side, high / 2, side, min(0.02, r)], ink: SIMD4(shell, 0), more: [4, glow, -1 / e, 0], cut: cut))
             } }
-            for size in [SIMD3(e * 0.97, high * 0.92, g), SIMD3(g, high * 0.92, e * 0.97)] { all.lamps.append(CubeLamp(place: at(0, -gap / 2 - high * 0.96, 0), size: SIMD4(size, 0), at: [0, 0, 0, high], act: [0.7, 0, 0, 0])) }
+            for size in [SIMD3(e * 0.97, high * 0.92, g), SIMD3(g, high * 0.92, e * 0.97)] { all.lamps.append(CubeLamp(place: at(0, -gap / 2 - high * 0.96, 0), size: SIMD4(size, 0), at: [0, 0, 0, high], act: [0.7 * c.wake, 0, 0, 0])) }
         } else {
             all.boxes.append(CubeBox(place: at(0, -deep, 0), half: [e / 2, high / 2, e / 2, r], ink: ink, more: [4, glow, -1 / e, 0], cut: cut))
         }
-        all.lamps.append(CubeLamp(place: at(0, -gap / 2, 0), size: [e * 0.93, gap, e * 0.93, 0], at: [0, 0, 0, gap], act: [(isDark ? 0.62 : 0.95) + 0.3 * c.heat + 0.15 * c.open, 0, 0, 0]))
+        all.lamps.append(CubeLamp(place: at(0, -gap / 2, 0), size: [e * 0.93, gap, e * 0.93, 0], at: [0, 0, 0, gap], act: [((isDark ? 0.62 : 0.95) + 0.3 * c.heat + 0.15 * c.open) * c.wake, 0, 0, 0]))
     }
 
     // MARK: One picture

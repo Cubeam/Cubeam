@@ -198,7 +198,7 @@ extension AppModel {
         var f = InsideFacts(from: p)
         let stage = stage(p)
         // Once the disk is read, the folders stand around their own and the piece is gone.
-        if p == .disk { return stage == .found && !map.isEmpty ? nil : f }
+        if p == .disk { return stage == .found && !map.isEmpty || isRising ? nil : f }
         let shelves = shelves(p), hasLeft = shelves.contains { $0.size > 0 }
         if p == .ice { f.hasIce = !freezer.inside.isEmpty && stage != .cleaning }
         guard stage != .start, stage != .scanning else { f.hasIce = false; return f }

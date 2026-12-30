@@ -36,6 +36,8 @@ extension MapModel {
         f.things = all.enumerated().map { i, t in
             let way = self.way(on: t)
             var one = OrbitFacts.Thing(id: t.id, size: t.size, number: language.number(t.size, inUnitOf: focus.size), opens: t.canOpen || way != nil, isRest: t.kind == .small, gain: gain(t))
+            one.places = t.places.map(\.path).filter { !$0.isEmpty }
+            if one.places.isEmpty { one.places = [OrbitMemory.key(t.kind)] }
             if i < top { (one.name, one.more) = (MapText.name(t), under(t, way)); one.wide = OrbitWords.half(one.name, one.more) }
             return one
         }
@@ -66,6 +68,14 @@ extension AppModel {
         f.hover = map.picked?.id
         return f
     }
+
+    /// The same while the disk is read and the folders only come.
+    var rising: OrbitRising? {
+        guard isRising else { return nil }
+        return map.rising(language)
+    }
+    /// The disk is read, for the first time or anew. A map that was there waits, and comes back when it is stopped.
+    var isRising: Bool { openPart == .disk && stage(.disk) == .scanning && inside.list == nil && map.rise != nil }
 
     /// The sections that hold what nobody needs. Whole apps, large files and frozen projects are the person's own, so they are never promised.
     func countSpare() { map.know([Section.junk, .agents, .developer].map { ($0, self[$0].items) }) }

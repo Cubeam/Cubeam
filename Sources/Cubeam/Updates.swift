@@ -425,6 +425,8 @@ struct UpdateNote: View {
 /// The same thin line as the disk meter. Without a value it shimmers.
 struct ProgressLine: View {
     let done: Double?
+    /// It is told so often that it goes evenly by itself. Moved on top of that it was empty for a moment while the window was pulled larger.
+    var isEven = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -434,7 +436,7 @@ struct ProgressLine: View {
                 .overlay(alignment: .leading) {
                     if let done {
                         Capsule().fill(Palette.mark(scheme)).frame(width: geo.size.width * done)
-                            .animation(.easeOut(duration: 0.25), value: done)
+                            .animation(isEven ? nil : .easeOut(duration: 0.25), value: done)
                     } else {
                         TimelineView(.animation(paused: still)) { t in
                             let x = still ? 0.5 : (sin(t.date.timeIntervalSinceReferenceDate * 2.4) + 1) / 2

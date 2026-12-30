@@ -642,7 +642,16 @@ import SwiftUI
             (section, [CleanItem(url: URL(filePath: "/Users/home/" + path), kind: .junk, name: path, group: "", size: Int64(gb * 1e9), verdict: .safe)])
         }
     }
-    /// `map:demo` shows a made-up disk, `map:file` the one that `CUBEAM_DISK=<file>` tells of, `map:results` reads the real or pretend one. `CUBEAM_OPEN=Projects/dokon` walks into folders, and `+` into the cube of the small ones.
+    /// Two seconds at 1120x740, one on the way, two at 980x660, one back.
+    private static func pull() async {
+        guard let window = NSApp.windows.first(where: { $0.styleMask.contains(.titled) && $0.contentView != nil }) else { return }
+        for i in 0..<100_000 {
+            let t = Double(i % 360) / 60, k = t < 2 ? 0 : t < 3 ? t - 2 : t < 5 ? 1 : 6 - t
+            window.setContentSize(NSSize(width: 1120 - 140 * k, height: 740 - 80 * k))
+            try? await Task.sleep(for: .milliseconds(16))
+        }
+    }
+    /// `map:demo` shows a made-up disk, `map:file` the one that `CUBEAM_DISK=<file>` tells of, `map:results` reads the real or pretend one, `map:stop` stops on the way, `map:again` reads twice, the second time from the folder of `CUBEAM_OPEN`, and with `CUBEAM_HALT=1` stops on the way. `CUBEAM_PULL=1` pulls the window smaller and larger all the while. `CUBEAM_OPEN=Projects/dokon` walks into folders, and `+` into the cube of the small ones.
     /// `CUBEAM_SPARE=1` says on the made-up disk what can be freed, `CUBEAM_SPARE=show` opens that.
     private static func driveMap(_ model: AppModel, step: String, _ env: [String: String]) async {
         let told = step == "file" ? env["CUBEAM_DISK"].flatMap { MapDemo.read(URL(filePath: $0)) } : nil
@@ -651,9 +660,23 @@ import SwiftUI
             model.map.show(map)
             model[.map].phase = .results
         } else {
+            if env["CUBEAM_PULL"] != nil { Task { await pull() } }
             model.scan(.map)
             guard step != "scan" else { return }
+            // Stopped after six seconds, and begun once more three seconds later.
+            if step == "stop" { try? await Task.sleep(for: .seconds(6)); model.cancel(.map); try? await Task.sleep(for: .seconds(3)); model.scan(.map); return }
             while model[.map].phase == .scanning { try? await Task.sleep(for: .milliseconds(50)) }
+            // Read anew with the map on the screen.
+            if step == "again" {
+                for name in (env["CUBEAM_OPEN"] ?? "").split(separator: "/") {
+                    try? await Task.sleep(for: .seconds(1.6))
+                    if let next = model.map.things.first(where: { MapText.name($0) == name }) { model.map.press(next) }
+                }
+                try? await Task.sleep(for: .seconds(4))
+                model.scan(.map)
+                if env["CUBEAM_HALT"] != nil { try? await Task.sleep(for: .seconds(6)); model.cancel(.map) }
+                return
+            }
         }
         if step == "demo" || env["CUBEAM_TIMES"] != nil { model.disk = DiskSpace(total: 994_000_000_000, free: 78_000_000_000) }
         if let free = told?.root.children.first(where: { $0.kind == .free })?.size { model.disk = DiskSpace(total: 994_000_000_000, free: free) }

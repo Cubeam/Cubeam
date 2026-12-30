@@ -82,6 +82,9 @@ extension DiskSpace {
     /// The free room as Finder tells it: together with what macOS could still give back by itself, its snapshots and files that are in iCloud too. nil when macOS does not say.
     /// It adds that up anew each time, which takes some hundredths of a second, so it is not for the figures that are read every other second.
     public static func inFinder(at url: URL) -> Int64? {
+        #if DEBUG
+        if PretendDisk.now != nil { return nil }
+        #endif
         // Made anew: a URL remembers what it was told before.
         let all = (try? URL(filePath: url.path).resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage
         return all.flatMap { $0 > 0 ? $0 : nil }

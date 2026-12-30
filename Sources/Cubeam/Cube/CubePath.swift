@@ -20,7 +20,7 @@ extension AppModel {
         case .history:
             all.append(step(Section.map.title) { self.current = .map; if let disk = self.map.path.first { self.map.go(to: disk) } })
             all.append(step(tr("Tarix")) {})
-        case .part(.disk) where !map.isEmpty:
+        case .part(.disk) where !map.isEmpty && !isRising:
             for thing in map.path {
                 all.append(step(thing.kind == .disk ? Section.map.title : MapText.name(thing)) { self.inside.show(nil); self.map.go(to: thing) })
             }

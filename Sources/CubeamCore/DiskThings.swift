@@ -149,12 +149,25 @@ public struct DiskNames: Sendable {
         let spot = around.map { spot(of: node, in: $0) } ?? start(node)
         if spot.part.owner == .temporary, Self.isStep(node), !node.canOpen { return found.add(small: node) }
         if node.canOpen, isPassed(node, spot) { for child in node.children { take(child, in: spot, &found) }; return }
-        let owner = spot.part.owner, begins = spot.inside?.isEmpty == true
-        // Two libraries of photos are two things, two folders of Telegram are one. Apps stay apart too, whatever they are called.
-        let isShared = begins && node.kind == .folder && around.map { if case .folder = $0.part.zone { false } else if case .apps = $0.part.zone { false } else { true } } ?? (owner == .temporary)
+        let owner = spot.part.owner, begins = spot.inside?.isEmpty == true, isShared = isShared(node, spot, in: around)
         // What a program has put aside in several places is one thing as well.
         let passed = owner == .temporary && !begins && node.kind == .folder ? passer(node) : nil
         found.add(piece(node, spot, whole: false), key: isShared ? owner : passed)
+    }
+
+    /// Two libraries of photos are two things, two folders of Telegram are one. Apps stay apart too, whatever they are called.
+    private func isShared(_ node: DiskNode, _ spot: Spot, in around: Spot?) -> Bool {
+        spot.inside?.isEmpty == true && node.kind == .folder && around.map { if case .folder = $0.part.zone { false } else if case .apps = $0.part.zone { false } else { true } } ?? (spot.part.owner == .temporary)
+    }
+
+    // MARK: While the disk is read
+
+    /// What a folder on the way from the disk down will be, as far as its name and its place tell: what lies in it nobody knows yet.
+    enum Early { case step(Spot), thing(DiskThing, key: DiskOwner?) }
+    /// `around` is nil right on the disk.
+    func early(_ node: DiskNode, in around: Spot?) -> Early {
+        let spot = around.map { spot(of: node, in: $0) } ?? start(node)
+        return node.kind != .file && isPassed(node, spot) ? .step(spot) : .thing(piece(node, spot, whole: false), key: isShared(node, spot, in: around) ? spot.part.owner : nil)
     }
 
     /// Where a way begins: right on the disk, or in what macOS keeps apart.
