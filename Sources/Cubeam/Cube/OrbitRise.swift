@@ -10,7 +10,7 @@ struct OrbitRising: Equatable {
 
     static func == (a: Self, b: Self) -> Bool {
         a.now.entries == b.now.entries && a.now.sum == b.now.sum && a.now.items.count == b.now.items.count && a.now.items.count(where: \.isDone) == b.now.items.count(where: \.isDone)
-            && a.whole == b.whole && a.language == b.language
+            && a.now.isCounted == b.now.isCounted && a.whole == b.whole && a.language == b.language
     }
 }
 
@@ -28,6 +28,9 @@ extension MapModel {
     private var items: [Int: Rising.Item] = [:], widths: [String: Double] = [:]
     /// Seconds since it began, and since the last folder was read.
     private var age = 0.0, waited = 0.0
+    /// All folders are counted and the map is not there yet: the light of the middle swells and sinks, 0...1 of the way to its full strength. How far that has come up, and its time.
+    private var calm = 0.0, breath = 0.0
+    private var swell: Double { calm * (1 - cos(breath * 2 * .pi / 2.8)) / 2 }
     /// It leaves, and how much of it is gone.
     var isGoing = false
     private(set) var gone = 0.0
@@ -119,6 +122,11 @@ extension MapModel {
         if isGoing { gone = isStill ? 1 : min(1, gone + dt / 0.32); return .quick }
         if away < 1 { away = min(1, away + dt / 0.6); return .quick }
         if isAsked { waited += dt }
+        if !isStill, end == nil {
+            let isCounted = facts.now.isCounted
+            calm += ((isCounted ? 1 : 0) - calm) * (1 - exp(-dt * 3))
+            if isCounted { breath += dt }
+        }
         if let found, waited > (isStill || found === old?.level ? 0.1 : 0.5) {
             if isStill { landed = found; return .quick }
             if end == nil { begin(found) }
@@ -172,14 +180,14 @@ extension MapModel {
         }
         guard let end else {
             for c in growing.cubes {
-                let e = c.come
-                var one = OrbitCube(angle: Float(c.angle - (c.leaves ? 0 : (1 - e) * 0.8)), radius: Float(c.radius * (c.leaves ? 0.4 + 0.6 * e : out(e))), edge: Float(c.edge * (c.leaves ? e : soft(unit((e - 0.25) / 0.75)))), isShut: true, heat: Float(0.5 * c.lit), ray: Float(ray(c)))
+                let look = c.look
+                var one = OrbitCube(angle: Float(c.angle + look.turn), radius: Float(c.radius * look.radius), edge: Float(c.edge * look.edge), isShut: true, heat: Float(0.5 * c.lit), ray: Float(ray(c)))
                 if c.ink > 0.01, c.id != .rest { (one.number, one.ink) = (number(Int64(c.size)), Float(c.ink)) } else { one.ink = 0 }
                 let id = if case .thing(let id) = c.id { id } else { OrbitFacts.group }
-                all.append(Shown(id: id, cube: one, wide: half(c.id), hasMore: c.id != .rest && c.lit > 0.02, alpha: c.leaves ? e * e * e : unit((e - 0.6) / 0.35), more: c.lit))
+                all.append(Shown(id: id, cube: one, wide: half(c.id), hasMore: c.id != .rest && c.lit > 0.02, alpha: look.name, more: c.lit))
             }
             let k = isStill ? 1 : out(unit(age / 0.7))
-            return (growing.core * k, 0.72 * k, .zero, all)
+            return (growing.core * k, (0.72 + 0.28 * swell) * k, .zero, all)
         }
         let l = end.level, glide = soft(unit(t / 0.62)), wake = soft(unit((t - 0.52) / 0.48)), most = max(l.group.gain, l.facts.things.map(\.gain).max() ?? 0)
         for (i, s) in l.orbits.seats.enumerated() {
@@ -189,8 +197,9 @@ extension MapModel {
             one.wake = Float(wake)
             var alpha = 1.0
             if let c = end.from[s.index] {
-                let edge = c.edge * c.come
-                (one.angle, one.radius, one.edge) = (Float(c.angle + remainder(angle - c.angle, 2 * .pi) * glide), Float(c.radius + (s.radius - c.radius) * glide), Float(edge + (s.edge - edge) * glide))
+                let (from, radius, edge) = (c.angle + c.look.turn, c.radius * c.look.radius, c.edge * c.look.edge)
+                (one.angle, one.radius, one.edge) = (Float(from + remainder(angle - from, 2 * .pi) * glide), Float(radius + (s.radius - radius) * glide), Float(edge + (s.edge - edge) * glide))
+                alpha = c.look.name + (1 - c.look.name) * glide
                 (one.ray, one.heat, one.ink) = (Float(ray(c) + (aim - ray(c)) * wake), Float(0.5 * c.lit * (1 - glide)), Float(c.ink + (1 - c.ink) * glide))
             } else {
                 // Only now it can be told: what macOS takes, what copies share, and what was too small until now.
@@ -205,11 +214,11 @@ extension MapModel {
             all.append(Shown(id: thing.id, cube: one, wide: s.index.map { l.facts.things[$0].wide } ?? l.groupWide, hasMore: has, alpha: alpha, more: wake))
         }
         for c in end.lost where glide < 0.98 {
-            var one = OrbitCube(angle: Float(c.angle), radius: Float(c.radius * (1 - glide)), edge: Float(c.edge * c.come * (1 - glide)), isShut: true, ray: 0.05)
+            var one = OrbitCube(angle: Float(c.angle + c.look.turn), radius: Float(c.radius * c.look.radius * (1 - glide)), edge: Float(c.edge * c.look.edge * (1 - glide)), isShut: true, ray: 0.05)
             one.ink = 0
-            all.append(Shown(id: Self.gone(c.id), cube: one, wide: half(c.id), hasMore: false, alpha: unit(1 - glide * 3) * c.come, more: 0))
+            all.append(Shown(id: Self.gone(c.id), cube: one, wide: half(c.id), hasMore: false, alpha: unit(1 - glide * 3) * c.look.name, more: 0))
         }
-        return (growing.core + (l.orbits.core - growing.core) * glide, 0.72 + 0.28 * wake, [0.6 + 4.6 * wake, wake > 0 && wake < 1 ? 0.4 * pow(1 - wake, 1.2) : 0], all)
+        return (growing.core + (l.orbits.core - growing.core) * glide, 0.72 + 0.28 * (swell + (1 - swell) * wake), [0.6 + 4.6 * wake, wake > 0 && wake < 1 ? 0.4 * pow(1 - wake, 1.2) : 0], all)
     }
 
     func scene(_ eye: OrbitEye, _ plane: Orbits.Plane, _ frame: OrbitFrame) -> (scene: OrbitScene, eye: OrbitEye, names: [OrbitBody.Name]) {

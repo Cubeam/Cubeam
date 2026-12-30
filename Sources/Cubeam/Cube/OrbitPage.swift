@@ -133,12 +133,12 @@ private struct OrbitCounting: View {
         ZStack {
             VStack(spacing: 5) {
                 CubeFigure(title)
-                Text(path.isEmpty ? app.map.risen.sum == 0 ? tr("Boşlanmoqda") : " " : path.replacingOccurrences(of: app.workspace.home.path, with: "~"))
+                Text(path.isEmpty ? app.map.risen.sum == 0 ? tr("Boşlanmoqda") : tr("Yakunlanmoqda") : path.replacingOccurrences(of: app.workspace.home.path, with: "~"))
                     .font(.ui(.body)).foregroundStyle(CubeInk.soft).lineLimit(1).truncationMode(.middle).frame(maxWidth: 460).frame(height: 20)
             }
             .contentTransition(.identity)
             .frame(width: wide).position(x: middle, y: at.title)
-            ProgressLine(done: app.map.riseShare, isEven: true).frame(width: 300).position(x: middle, y: at.button - 35)
+            ProgressLine(done: app.map.riseShare, isEven: true, isFinishing: app.map.risen.isCounted).frame(width: 300).position(x: middle, y: at.button - 35)
             Button(tr("Töxtatiş")) { app.cancel(.map) }.buttonStyle(CubeButtonStyle()).keyboardShortcut(.cancelAction).position(x: middle, y: at.button)
         }
         // Said when it begins and then twice a minute: the figure changes ten times a second.

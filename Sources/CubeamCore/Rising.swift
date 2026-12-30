@@ -31,7 +31,9 @@ public struct Rising: Sendable {
     /// The folder that was read last.
     public var path: String
 
-    public init(items: [Item] = [], sum: Int64 = 0, entries: Int = 0, path: String = "") { (self.items, self.sum, self.entries, self.path) = (items, sum, entries, path) }
+    /// Every folder a cube could be made of is read. What is left is macOS's own part and the map itself.
+    public var isCounted: Bool
+    public init(items: [Item] = [], sum: Int64 = 0, entries: Int = 0, path: String = "", isCounted: Bool = false) { (self.items, self.sum, self.entries, self.path, self.isCounted) = (items, sum, entries, path, isCounted) }
 
     /// Smaller things have no line of their own on the map either.
     static let least: Int64 = 1_000_000
@@ -129,6 +131,9 @@ struct Rise {
         if !steps.isEmpty { pending[from...] = ArraySlice(pending[from...].filter { $0.step == nil } + steps) }
     }
 
+    /// Seen, and part of no thing.
+    mutating func pass(_ n: Int) { entries += n }
+
     func told(_ path: String) -> Told {
         var items: [(places: [Int], key: DiskOwner?)] = [], known: [DiskOwner: Int] = [:]
         for (i, t) in tops.enumerated() {
@@ -146,6 +151,6 @@ struct Rise {
             return .init(thing: DiskThing(places: nodes, name: thing.name, size: nodes.reduce(0) { $0 + $1.size }, count: 0, isWhole: true, about: nil, spots: all.map { tops[$0].thing.spots[0] }),
                          isDone: one.places.allSatisfy { tops[$0].waiting == 0 } && (one.key == nil || steps == 0), id: one.places[0] + 1)
         }
-        return Told(rising: Rising(items: out.sorted { ($0.thing.size, $1.id) > ($1.thing.size, $0.id) }, sum: tops.reduce(loose) { $0 + $1.bytes }, entries: entries, path: path))
+        return Told(rising: Rising(items: out.sorted { ($0.thing.size, $1.id) > ($1.thing.size, $0.id) }, sum: tops.reduce(loose) { $0 + $1.bytes }, entries: entries, path: path, isCounted: steps == 0 && !tops.isEmpty && tops.allSatisfy { $0.waiting == 0 }))
     }
 }

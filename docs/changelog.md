@@ -2,6 +2,7 @@
 
 ## Keyingi versiya
 - Disk oʻlchanayotganda ham, qayta tekshirilganda ham orbita koʻrinadi: har papkaning kubi hajmi sanalgani sari oʻsadi, tugaganda soni qopqogʻiga yoziladi, oʻngdagi roʻyxat ham shu paytda toʻladi. Toʻliq disk ruxsati boʻlsa, chiziq diskning qancha qismi oʻqilganini koʻrsatadi. Oldin oʻlchash tugaguncha faqat bitta kub turardi.
+- Disk oʻlchashning oxirida xarita tezroq chiqadi va sahifa qotib turmaydi: "Yakunlanmoqda" yoziladi, nur va chiziq tirik turadi. Kublar bir joydan boshqasiga sakramaydi.
 - Disk sahifasida "Töxtatiş" oʻlchashni rostdan toʻxtatadi va oldingi xaritani oʻz holicha qaytaradi. Oldin oʻlchash fonda oxirigacha davom etardi.
 - Diskning birinchi sahifasida kublar oʻrnini eslab qoladi: keyingi safar har papka oʻz joyida turadi.
 - VoiceOver bilan ishlatish osonlashdi. Paneldagi tugma avval oʻz nomi va raqamini, keyin izohini aytadi: oldin izoh nomning oʻrniga chiqardi. Taqvimdagi kun, katakcha va yoqib-oʻchirgich ham nomi, holati bilan eshitiladi va bosiladi. Tekshirish yoki tozalash tugaganda natijasi oʻzi aytiladi, ↑↓ bilan yurilganda qaysi qatorga kelgani ham.
