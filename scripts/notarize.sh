@@ -10,7 +10,8 @@ app="${1:?app}"
 if [[ "$app" == *.dmg ]]; then
   # spctl refuses an image that is signed but not checked, so without that entry it stays unsigned. The app in it is signed and checked.
   xcrun notarytool history --keychain-profile cubeam > /dev/null 2>&1 || { echo "$app is not signed: the keychain has no notarytool entry \"cubeam\""; exit 3; }
-  codesign --force --sign "${CUBEAM_SIGN_IDENTITY:-Developer ID Application}" --timestamp "$app"
+  identity="${CUBEAM_SIGN_IDENTITY:-$("${0:A:h}/identity.sh")}"
+  codesign --force --sign "${identity:-Developer ID Application}" --timestamp "$app"
   xcrun notarytool submit "$app" --keychain-profile cubeam --wait --timeout 15m
   xcrun stapler staple -q "$app"
   spctl -a -vv -t open --context context:primary-signature "$app" 2>&1 | head -2
@@ -30,6 +31,10 @@ tidy() {
   rm -rf "$work"
 }
 trap tidy EXIT
+# Xcode may sign again on its way to Apple. By hash it takes the certificate the app already has, not another of the same name.
+codesign -d --extract-certificates="$work/chain" "$app" 2> /dev/null
+certificate="$(openssl x509 -inform der -in "$work/chain0" -noout -fingerprint -sha1 | sed 's/.*=//; s/://g')"
+[[ "$certificate" =~ '^[0-9A-F]{40}$' ]] || { echo "cannot read the certificate of $app"; exit 1; }
 archive="$work/Cubeam.xcarchive"
 mkdir -p "$archive/Products/Applications"
 ditto "$app" "$archive/Products/Applications/Cubeam.app"
@@ -60,7 +65,7 @@ cat > "$work/options.plist" <<XML
   <key>destination</key><string>upload</string>
   <key>teamID</key><string>$team</string>
   <key>signingStyle</key><string>manual</string>
-  <key>signingCertificate</key><string>Developer ID Application</string>
+  <key>signingCertificate</key><string>$certificate</string>
 </dict></plist>
 XML
 xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$work/options.plist" -exportPath "$work/sent" > "$work/log" 2>&1 \
