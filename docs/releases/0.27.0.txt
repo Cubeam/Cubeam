@@ -1,0 +1,7 @@
+Disk ölçanayotganda har papkaning kubi ösib boradi
+Disk sahifasida qölda tanlanadigan hajm ham körinadi
+Ilovaning vaqtinça fayli uning qatoriga olib boradi
+“Töxtatiş” bosilsa, oldingi disk xaritasi qaytadi
+Disk bashorati faktdan boşlanadi: neça kunda neça GB
+VoiceOver tugma va qatorning nomi, holatini aytadi
+Tab bilan yurilganda tugma ramka bilan körinadi
