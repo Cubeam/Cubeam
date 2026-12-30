@@ -456,7 +456,7 @@ struct ProgressLine: View {
     private func gleam(_ wide: CGFloat) -> some View {
         TimelineView(.animation(minimumInterval: 1 / 30)) { t in
             let x = (t.date.timeIntervalSinceReferenceDate / 1.6).truncatingRemainder(dividingBy: 1), own: CGFloat = 70
-            LinearGradient(colors: [.white.opacity(0), .white.opacity(0.55), .white.opacity(0)], startPoint: .leading, endPoint: .trailing)
+            LinearGradient(colors: [.white.opacity(0), .white.opacity(scheme == .dark ? 0.55 : 0.28), .white.opacity(0)], startPoint: .leading, endPoint: .trailing)
                 .frame(width: own).offset(x: (wide + own) * x - (wide + own) / 2)
         }
     }
