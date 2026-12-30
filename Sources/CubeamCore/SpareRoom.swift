@@ -1,6 +1,6 @@
 import Foundation
 
-/// How much room can come free in a folder: only what a section has found there and holds surely needless. Nothing is counted twice.
+/// How much room can come free in a folder: only what a section has found there and ticks by itself. Nothing is counted twice.
 public struct SpareRoom: Equatable, Sendable {
     /// Each with a slash at its end, so that whatever lies in a folder follows it in the order.
     private let paths: [String]
@@ -19,9 +19,10 @@ public struct SpareRoom: Equatable, Sendable {
         }
         (self.paths, self.sums) = (paths, sums)
     }
-    /// What waits for the person's own word is no promise: that is asked for by itself, with `.review`. What has no place of its own cannot be shown in any.
-    public init(_ items: [CleanItem], _ verdict: Verdict = .safe) {
-        self.init(items.filter { $0.verdict == verdict && !$0.skipsTrash }.flatMap { i -> [(path: String, size: Int64)] in
+    /// What the home page ticks by itself, so that both pages tell one number. All that waits for the person's own tick is no promise and is asked for apart, `byHand`:
+    /// a finished copy of a project that was in use lately is safe to remove and still not ticked. What has no place of its own cannot be shown in any.
+    public init(_ items: [CleanItem], byHand: Bool = false) {
+        self.init(items.filter { !$0.skipsTrash && (byHand ? $0.verdict != .blocked && !$0.preselected : $0.preselected) }.flatMap { i -> [(path: String, size: Int64)] in
             switch i.kind {
             case .pieces(let p): p.parts.map { ($0.path, $0.size) }
             case .trace(let t): t.parts.map { ($0.path, $0.size) }

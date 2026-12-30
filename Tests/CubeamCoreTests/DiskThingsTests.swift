@@ -188,6 +188,17 @@ private let gb: Int64 = 1_000_000_000
         #expect(map.names.twins([]).isEmpty && map.names.twins([home]).isEmpty)
     }
 
+    /// Out of their folders two things of one program stand side by side, each of several places.
+    @Test func looseTwinsSayWhereMostOfThemLies() throws {
+        let m = Maker(), one = m.tree("/private/tmp", [("claude-501/a", 6), ("claude-502/b", 2), ("own/c", 20)])
+        let home = m.tree("/Users/a", [("Library/Application Support/Claude/x", 5), ("Library/Caches/Claude/y", 3), ("Library/Fonts/x", 40)])
+        let map = DiskMap(root: m.node("", 0, [home, m.node("", 0, [one], kind: .system)], kind: .disk), closed: 0, names: DiskNames(home: "/Users/a", installed: [:]))
+        let found: [(String, Int64)] = [("/private/tmp/claude-501/a", 6), ("/private/tmp/claude-502/b", 2), ("/Users/a/Library/Application Support/Claude/x", 5), ("/Users/a/Library/Caches/Claude/y", 3)]
+        let loose = map.names.loose(in: map.names.disk(map), SpareRoom(found.map { ($0.0, $0.1 * gb / 10) })), twins = map.names.twins(loose)
+        #expect(names(loose) == ["Claude", "Claude"] && loose.allSatisfy { $0.places.count == 2 })
+        #expect(loose.compactMap { twins[$0.id]?.text(in: .uz) } == ["Vaqtinça fayllar", "Application Support"])
+    }
+
     /// The scan hands its own knowledge of the apps on.
     @Test func afterARealScan() async throws {
         let s = try Sandbox()

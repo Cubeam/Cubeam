@@ -21,7 +21,7 @@ import Testing
         map.show(DiskMap(root: node("", 45 * Self.gb, [home, system], kind: .disk), closed: 0, names: DiskNames(home: "/Users/a", installed: ["org.blender": "Blender"], places: ["org.blender": "/Applications/Blender.app"])))
         return map
     }
-    private func item(_ path: String, _ size: Int64, _ verdict: Verdict) -> CleanItem { CleanItem(url: URL(filePath: path), kind: .junk, name: path, group: "", size: size, verdict: verdict) }
+    private func item(_ path: String, _ size: Int64, _ verdict: Verdict) -> CleanItem { CleanItem(url: URL(filePath: path), kind: .junk, name: path, group: "", size: size, verdict: verdict, preselected: verdict == .safe) }
     /// The things among the passing files.
     private func passing(_ map: MapModel) throws -> [DiskThing] {
         let names = try #require(map.map?.names), system = try #require(map.path.first.flatMap { names.things(in: $0).first { $0.kind == .system } })
@@ -54,4 +54,22 @@ import Testing
         #expect(map.keeper(of: blender, among: []) == nil)
         #expect(try map.keeper(of: #require(all.first { $0.paths == [Self.chats] }), among: nil) == nil)
     }
+
+    #if DEBUG
+    /// After every update the lists of the last look are gone, and an empty place above the disk would say that nothing can go.
+    @Test func offersToLookWhereNobodyHas() throws {
+        let mac = try PretendMac()
+        setenv("CUBEAM_SANDBOX", mac.root.path, 1)
+        defer { unsetenv("CUBEAM_SANDBOX") }
+        let app = AppModel()
+        try #require(app.workspace.trashOverride != nil)
+        #expect(app.asksToLook)
+        app.map.know([(.junk, [item("/Users/a/x", 2 * Self.gb, .safe)])])
+        #expect(!app.asksToLook, "what is known is told, even before all is read")
+        app.map.know([])
+        #expect(app.asksToLook)
+        for s in [Cubeam.Section.junk, .agents, .developer] { app[s].readAt = .now }
+        #expect(!app.asksToLook, "all was read, and there is nothing")
+    }
+    #endif
 }

@@ -641,7 +641,7 @@ import SwiftUI
         let sure: [(Section, String, Double)] = [(.developer, home + "Library/Developer/Xcode/DerivedData", 24), (.junk, home + "Library/Caches/Google/Chrome", 2.2), (.agents, home + "Projects/dokon/worktrees", 34), (.developer, home + "Projects/dokon/node_modules", 2.1)]
         let left: [(Section, String, Double)] = [(.agents, chats + "2", 1.9), (.agents, chats + "3", 1.4), (.developer, home + "Library/Developer/CoreSimulator/Devices", 21)]
         func found(_ all: [(Section, String, Double)], _ verdict: Verdict) -> [(section: Section, items: [CleanItem])] {
-            all.map { section, path, gb in (section, [CleanItem(url: URL(filePath: path), kind: .junk, name: path, group: "", size: Int64(gb * 1e9), verdict: verdict)]) }
+            all.map { section, path, gb in (section, [CleanItem(url: URL(filePath: path), kind: .junk, name: path, group: "", size: Int64(gb * 1e9), verdict: verdict, preselected: verdict == .safe)]) }
         }
         return byHand ? found(sure + [(.agents, chats + "6", 0.5)], .safe) + found(left, .review) : found(sure, .safe)
     }

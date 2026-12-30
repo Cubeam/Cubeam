@@ -101,7 +101,7 @@ import Testing
 }
 
 /// A home folder that goes with the test.
-private final class PretendMac {
+final class PretendMac {
     let root = FileManager.default.temporaryDirectory.appending(path: "cubeam-savat-\(UUID().uuidString)").resolvingSymlinksInPath()
     var workspace: Workspace { .sandbox(root) }
     init() throws { try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true) }
