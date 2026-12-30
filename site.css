@@ -145,7 +145,8 @@ html:not(.live) .does { display: block; } html:not(.live) .steps { margin: 0 aut
 .folder { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto 10px; align-items: center; gap: 14px; width: 100%; height: 48px; padding: 0 12px; border: 0; border-radius: 14px; background: none; text-align: left; font-size: 16px; animation: chip .3s var(--ease) backwards; }
 /* Qavat: qancha katta boʻlsa, shuncha qalin. */
 .folder i { width: var(--side); height: var(--side); justify-self: center; border-radius: 22%; background: #1c4fd6; }
-.dark-room .folder i { background: #4d86ff; }
+.folder.free i { background: none; box-shadow: inset 0 0 0 1.5px #1c4fd6; }
+.dark-room .folder i { background: #4d86ff; } .dark-room .folder.free i { background: none; box-shadow: inset 0 0 0 1.5px #4d86ff; }
 .folder span { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .folder small { color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; }
 .folder em { font-weight: 500; min-width: 68px; text-align: right; font-variant-numeric: tabular-nums; }

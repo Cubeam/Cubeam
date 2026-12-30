@@ -164,7 +164,7 @@ for (const demo of $$('.demo:not(#ice)')) {
   const box = $('#folders'), rows = $('[data-rows]', box), crumbs = $('[data-crumbs]', box), path = [sample()];
   const orbits = [$('.pin .cube', $('#map').closest('.does')), $('#map > .cube')].map(at => at.appendChild(make('div', { className: 'orbit' })));
   /** Ochiladigan kublar rasmning qayerida: oʻrtasi va eni, foizda. Ilova joyni nomlarning uzunligiga qarab tanlaydi, shuning uchun har tilda oʻzicha. */
-  const SPOTS = { uz: { library: [79, 64, 14], macos: [17, 31, 10] }, ru: { library: [79, 74, 14], macos: [80, 34, 10] }, en: { library: [36, 77, 14], macos: [86, 29, 10] } }[lang], MIDDLE = [50, 32, 21];
+  const SPOTS = { uz: { library: [73.7, 67.5, 14], macos: [80.8, 35.3, 10] }, ru: { library: [71.7, 69, 14], macos: [13.4, 66, 10] }, en: { library: [16.4, 61, 14], macos: [62.5, 66.7, 10] } }[lang], MIDDLE = [50, 32, 21];
   const orbit = key => picture(`orbit/${lang === 'uz' ? '' : `${lang}/`}${key}-${root.classList.contains('dark-room') ? 'dark' : 'light'}.avif`);
   let isNear = false, latest = '';
   // Yangi rasm yuklanib boʻlgach eskisining oʻrnini oladi, orada boʻsh joy koʻrinmaydi.
@@ -182,7 +182,7 @@ for (const demo of $$('.demo:not(#ice)')) {
   const go = change => { const inside = box.contains(document.activeElement); change(); show(); if (inside) ($('.opens', rows) || $('button', crumbs)).focus({ preventScroll: true }); };
   const open = node => go(() => path.push(node)), back = i => go(() => { path.length = i + 1; });
   const row = (node, whole) => {
-    const opens = canOpen(node), r = make(opens ? 'button' : 'div', { className: `folder${opens ? ' opens' : ''}` }, make('i', {}), make('span', { textContent: node.name }), make('small', { textContent: part(node.size, whole.size) }), make('em', { textContent: said(node.size) }));
+    const opens = canOpen(node), r = make(opens ? 'button' : 'div', { className: `folder${opens ? ' opens' : ''}${node.isFree ? ' free' : ''}` }, make('i', {}), make('span', { textContent: node.name }), make('small', { textContent: part(node.size, whole.size) }), make('em', { textContent: said(node.size) }));
     r.firstChild.style.setProperty('--side', `${Math.max(6, Math.round(20 * Math.sqrt(node.size / whole.children[0].size)))}px`);
     if (opens) { r.type = 'button'; r.addEventListener('click', () => open(node)); }
     return r;

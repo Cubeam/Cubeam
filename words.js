@@ -84,6 +84,7 @@ const WORDS = {
   "iOS simulyatori": ["Симулятор iOS", "iOS simulator"],
   "Himoyalangan qism": ["Защищённая часть", "Protected part"],
   "Xotiraga siğmagani": ["Файл подкачки", "Didn’t fit in memory"],
+  "Böş joy": ["Свободно", "Free space"],
   "Loyiha nusxalari": ["Копии проектов", "Project copies"],
   "~/Projects/dokon/.claude/worktrees": ["~/Projects/shop/.claude/worktrees", "~/Projects/shop/.claude/worktrees"],
   "Fotolar": ["Фото", "Photos"],
