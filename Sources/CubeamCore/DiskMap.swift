@@ -99,7 +99,8 @@ public struct DiskMapScanner: Sendable {
         let census = begin(DayFinder(since: since, now: .now), ProgressMeter(progress)), swap = swap, beyond = isLive ? Kernel.otherVolumes(beside: workspace.home.path) : nil
         try census.run(helpers: isQuiet ? 0 : Readers.most - 1)
         let owners = DiskOwners(workspace), read = census.reading(owners, places: looked, disk: disk, swap: swap)
-        let own = beyond == nil ? 0 : try Self.own.reduce(0) { try $0 + TreeWalker.measure(URL(filePath: $1)).size }
+        // Much of these is closed to everybody, always. In the journal it would hide the folders that should have opened.
+        let own = beyond == nil ? 0 : try Unread.$now.withValue(nil) { try Self.own.reduce(0) { try $0 + TreeWalker.measure(URL(filePath: $1)).size } }
         return (census.map(owners, disk: disk, beyond: beyond.map { Beyond(swap: swap, macOS: max(0, $0 - swap) + own) }), read.reading, read.arrivals)
     }
 
