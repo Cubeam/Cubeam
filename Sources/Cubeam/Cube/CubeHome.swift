@@ -34,7 +34,7 @@ struct CubeHome: View {
         .animation(.easeInOut(duration: 0.3), value: stage)
         .opacity(touch.isAlone ? 0 : 1)
         .allowsHitTesting(!touch.isAlone)
-        .accessibilityHidden(touch.isAlone)
+        .accessibilityHidden(true, isEnabled: touch.isAlone)
         .animation(.easeOut(duration: 0.3), value: touch.isAlone)
         .showsFocus()
         .focusable()
@@ -247,7 +247,7 @@ private struct CubeTitle: View {
             case .start:
                 // Said once, on the first page after the restart.
                 let line = m.notice?.text ?? app.updates.arrived.map { tr("Cubeam \($0) örnatildi") } ?? (app.history.forecast.isNear ? String(HistoryText.story(app.history.forecast).dropLast()) : nil)
-                Text(line ?? " ").accessibilityHidden(line == nil)
+                Text(line ?? " ").accessibilityHidden(true, isEnabled: line == nil)
             case .scanning:
                 Text(m.progress.path.isEmpty ? " " : m.progress.path.replacingOccurrences(of: app.workspace.home.path, with: "~")).truncationMode(.middle)
             case .found:

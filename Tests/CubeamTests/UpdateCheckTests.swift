@@ -5,6 +5,13 @@ import Testing
 /// "Yangilanişni tekşiriş" has to end in words on the page, however quick or slow the answer is.
 @MainActor @Suite struct UpdateCheckTests {
     /// Both sides of the time a look stays on the page (`Updates.glance`).
+    #if DEBUG
+    /// A copy to try things with may only ask this Mac. One that asked the real server was replaced by the real Cubeam.
+    @Test(arguments: [("https://cubeam.app/appcast.xml", false), ("http://127.0.0.1:9/appcast.xml", true), ("http://localhost:8000/a.xml", true), ("https://localhost.cubeam.app/a.xml", false), ("", false)])
+    func aTrialCopyAsksNobody(_ feed: String, _ may: Bool) { #expect(Updates.mayAsk(feed) == may) }
+    @Test func aCopyWithoutAFeedAsksNobody() { #expect(!Updates.mayAsk(nil)) }
+    #endif
+
     @Test(arguments: [0.02, 1.3]) func saysThatNothingIsNew(_ seconds: Double) async {
         let updates = Updates(), sparkle = PretendSparkle(updates, .nothingNew, after: seconds)
         updates.check()

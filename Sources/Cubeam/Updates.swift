@@ -88,6 +88,9 @@ final class Updates: NSObject {
     func start(isNew: Bool = false) {
         // A bare debug binary, or a build made without the public key, has nothing to update from.
         guard updater == nil, let key = Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String, !key.isEmpty else { return }
+        #if DEBUG
+        guard Self.mayAsk(Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String) else { return }
+        #endif
         let d = UserDefaults.standard
         if d.string(forKey: Self.last) != Self.current {
             if !isNew { arrived = Self.current; Journal.came(Self.current, after: d.string(forKey: Self.last)) }
@@ -230,6 +233,9 @@ final class Updates: NSObject {
     }
 
     #if DEBUG
+    /// A test build that found a version on our server became the real app, id and all, and took over the person's menu bar. So it asks only a server of the test's own, on this Mac.
+    static func mayAsk(_ feed: String?) -> Bool { feed.flatMap(URL.init(string:))?.host().map { ["localhost", "127.0.0.1"].contains($0) } ?? false }
+
     @ObservationIgnored private var isPretending = false
     /// What the next pretended download meets.
     @ObservationIgnored private var losesInternet = false
@@ -450,8 +456,8 @@ struct ProgressLine: View {
                 .clipShape(Capsule())
         }
         .frame(height: 5)
-        .accessibilityElement()
-        .accessibilityLabel(done.map { tr("\(Int($0 * 100)) foiz") } ?? tr("Kuting"))
+        // One of macOS, which has a role and tells its share by itself.
+        .accessibilityRepresentation { if let done { ProgressView(value: min(1, max(0, done))) } else { ProgressView().accessibilityLabel(tr("Kuting")) } }
     }
     private func gleam(_ wide: CGFloat) -> some View {
         TimelineView(.animation(minimumInterval: 1 / 30)) { t in

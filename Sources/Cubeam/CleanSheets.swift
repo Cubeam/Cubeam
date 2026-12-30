@@ -197,8 +197,7 @@ private struct SheetRow: View {
         .onHover { hovering = $0 }
         .onTapGesture { toggle?() }
         .oneRow(item.id)
-        .accessibilityAddTraits(toggle == nil ? [] : isOn ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction { toggle?() }
+        .tickRow(isOn, enabled: toggle != nil) { toggle?() }
     }
     /// The largest first.
     nonisolated static func order(_ items: [CleanItem]) -> [CleanItem] { items.sorted { ($0.size, $1.id) > ($1.size, $0.id) } }

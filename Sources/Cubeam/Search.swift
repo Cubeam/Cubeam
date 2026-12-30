@@ -308,7 +308,7 @@ private struct SearchExample: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Text(text).font(.ui(.body, .medium)).lineLimit(1)
-                Image(systemName: "arrow.right").font(.system(size: 10, weight: .semibold))
+                Image(systemName: "arrow.right").font(.system(size: 10, weight: .semibold)).accessibilityHidden(true)
                     .opacity(hovering ? 1 : 0).offset(x: hovering ? 0 : -5)
             }
             .frame(height: 32)

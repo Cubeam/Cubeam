@@ -132,7 +132,7 @@ private struct ConnectView: View {
             .padding(.top, 10)
             Step(number: 2, title: tr("Kalitni kiritiş")).padding(.top, 24)
             HStack(spacing: 10) {
-                Image(systemName: "key").font(.system(size: 13, weight: .medium)).foregroundStyle(focused ? AnyShapeStyle(CubeInk.mark) : AnyShapeStyle(.soft)).frame(width: 26)
+                Image(systemName: "key").font(.system(size: 13, weight: .medium)).accessibilityHidden(true).foregroundStyle(focused ? AnyShapeStyle(CubeInk.mark) : AnyShapeStyle(.soft)).frame(width: 26)
                 SecureField(tr("API kalit"), text: $a.pasted, prompt: .noPrompt)
                     .textFieldStyle(.plain).hint(tr("API kalit"), isShown: a.pasted.isEmpty).font(.ui(.lead)).focused($focused)
                     .disabled(a.isChecking)
@@ -504,7 +504,7 @@ private struct StandingYes: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(a.goesUnasked ? .isSelected : [])
+        .tickBox(tr("Keyingi savollarni tasdiqsiz yuboriş"), isOn: a.goesUnasked) { a.goesUnasked.toggle() }
     }
 }
 
@@ -526,7 +526,7 @@ private struct TopicHeader: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(on > 0 ? .isSelected : [])
+        .tickRow(on == 0 ? false : on == rows.count ? true : nil) { app.assistant.toggle(rows) }
     }
     static func title(_ t: MacFacts.Topic) -> String {
         switch t {
@@ -569,8 +569,7 @@ private struct FactRow: View {
         .onHover { hovering = $0 }
         .onTapGesture { app.assistant.toggle([row]) }
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction { app.assistant.toggle([row]) }
+        .tickRow(on) { app.assistant.toggle([row]) }
     }
 }
 

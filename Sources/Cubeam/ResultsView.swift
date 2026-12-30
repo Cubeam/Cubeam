@@ -193,8 +193,7 @@ struct ConfirmSheet: View {
         .contentShape(Rectangle())
         .onTapGesture { toggle(item, part) }
         .oneRow(item.id)
-        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction { toggle(item, part) }
+        .tickRow(on) { toggle(item, part) }
     }
 
     private func title(_ items: [CleanItem], _ size: String, _ direct: Int, _ anew: [CleanItem], _ isAll: Bool) -> String {
@@ -404,8 +403,7 @@ struct ItemRow: View {
             if item.canBeSeen { Button(tr("Oçmasdan köriş")) { model.shown = item.url } }
             if !item.skipsTrash { Button(tr("Finderʼda körsatiş")) { RevealButton.show(item.url) } }
         }
-        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction { model.toggle(item) }
+        .tickRow(on, enabled: item.verdict != .blocked) { model.toggle(item) }
     }
 }
 
@@ -521,8 +519,7 @@ struct AppRow: View {
                 Button(tr("Finderʼda körsatiş")) { RevealButton.show(app.app.url) }
                 if hasMore { Button(UnfoldButton.name(open)) { model.unfold(app.id, !open) } }
             }
-            .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-            .accessibilityAction { model.toggle(app) }
+            .tickRow(on) { model.toggle(app) }
             if open {
                 ForEach(app.leftovers) { LeftoverRow(model: model, item: $0) }
                 StayingRows(app: app)
@@ -555,8 +552,7 @@ struct LeftoverRow: View {
         .onTapGesture { model.toggle(item) }
         .contextMenu { RowMenu(model: model, item: item) }
         .oneRow(item.id)
-        .accessibilityAddTraits(!canTick ? [] : on ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction { model.toggle(item) }
+        .tickRow(on, enabled: canTick) { model.toggle(item) }
     }
 }
 

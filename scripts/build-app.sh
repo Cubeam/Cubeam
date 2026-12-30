@@ -21,6 +21,8 @@ sed "s/@VERSION@/$VERSION/" "${INFO:-Resources/Info.plist}" > "$app/Contents/Inf
 if [[ "${CONFIG:-release}" == debug && -z "${CUBEAM_FRONT:-}" ]]; then plutil -replace LSBackgroundOnly -bool YES "$app/Contents/Info.plist"; fi
 # The daily look at the disk. launchd learns of it only when the person turns it on.
 id="$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")"
+# Only Cubeam itself asks our server for a new version: a test copy that did became the real app, id and all, and took over the menu bar. Without the key it never asks. The update test has a server of its own.
+if [[ "$id" != uz.cubeam.app && "$(plutil -extract SUFeedURL raw "$app/Contents/Info.plist")" == https://cubeam.app/* ]]; then plutil -replace SUPublicEDKey -string "" "$app/Contents/Info.plist"; fi
 mkdir -p "$app/Contents/Library/LaunchAgents"
 sed "s/@ID@/$id/" Resources/watch.plist > "$app/Contents/Library/LaunchAgents/$id.watch.plist"
 plutil -lint -s "$app/Contents/Library/LaunchAgents/$id.watch.plist"

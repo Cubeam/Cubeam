@@ -99,6 +99,8 @@ private struct Row<End: View>: View {
     var note = ""
     /// How much brighter its tile is than usual, up to 1.
     var glow = 0.0
+    /// The switch at its end has the same name: read twice, it would be two stops for one thing.
+    var isNamed = false
     @ViewBuilder let end: End
     var body: some View {
         HStack(spacing: 12) {
@@ -106,7 +108,7 @@ private struct Row<End: View>: View {
                 .brightness(glow * 0.3)
                 .animation(.easeOut(duration: 0.15), value: glow)
             VStack(alignment: .leading, spacing: 0) {
-                Text(title).font(.ui(.body, .medium)).lineLimit(1)
+                Text(title).font(.ui(.body, .medium)).lineLimit(1).accessibilityHidden(true, isEnabled: isNamed)
                 if !note.isEmpty { Text(note).font(.ui(.note)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true) }
             }
             Spacer(minLength: note.isEmpty ? 8 : 0)
@@ -124,7 +126,7 @@ private struct SwitchRow: View {
     @Binding var isOn: Bool
     var help = ""
     var body: some View {
-        Row(symbol: symbol, title: title, isOn: isOn, help: help) { Toggle(title, isOn: $isOn).labelsHidden().accessibilityHint(help) }
+        Row(symbol: symbol, title: title, isOn: isOn, help: help, isNamed: true) { Toggle(title, isOn: $isOn).labelsHidden() }
     }
 }
 
@@ -133,7 +135,7 @@ private struct Given: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.mark(scheme))
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.mark(scheme)).accessibilityHidden(true)
             Text(text)
         }
         .font(.ui(.body, .medium))
@@ -177,7 +179,7 @@ private struct General: View {
             LookPicker(chosen: app.look) { app.wear($0) }.padding(12)
             Row(symbol: "globe", title: tr("Til")) { Capsules(items: Language.allCases, chosen: app.language, title: \.name) { app.speak($0) } }
             VStack(spacing: 0) {
-                Row(symbol: music.isOn ? "speaker.wave.2" : "speaker.slash", title: tr("Tozalaş musiqasi"), isOn: music.isOn) {
+                Row(symbol: music.isOn ? "speaker.wave.2" : "speaker.slash", title: tr("Tozalaş musiqasi"), isOn: music.isOn, isNamed: true) {
                     Slider(value: $music.level, in: 0.2...1).controlSize(.small).frame(width: 130).disabled(!music.isOn && !music.isListening).accessibilityLabel(tr("Musiqa balandligi"))
                     Toggle(tr("Tozalaş musiqasi"), isOn: $music.isOn).labelsHidden()
                 }
@@ -202,7 +204,7 @@ private struct General: View {
                 .opacity(app.showsDeveloper ? 1 : 0.4)
             }
             Row(symbol: Section.history.symbol, title: tr("Disk tarixi"), isOn: !isOff,
-                help: tr("Disk hajmi kuniga bir marta ölçanadi. Maʼlumot faqat şu Macʼda saqlanadi")) {
+                help: tr("Disk hajmi kuniga bir marta ölçanadi. Maʼlumot faqat şu Macʼda saqlanadi"), isNamed: true) {
                 HStack(alignment: .bottom, spacing: 3) {
                     ForEach([8, 5, 12, 7, 16, 10, 22], id: \.self) { Capsule().fill(isOff ? AnyShapeStyle(.primary.opacity(0.15)) : AnyShapeStyle(Palette.mark(scheme).opacity(0.75))).frame(width: 5, height: $0) }
                 }
@@ -210,7 +212,7 @@ private struct General: View {
                 .accessibilityHidden(true)
                 Toggle(tr("Disk tarixi"), isOn: Binding(get: { !isOff }, set: { isOff = !$0 })).labelsHidden()
             }
-            Row(symbol: "list.bullet.rectangle", title: tr("Işlar jurnali"), help: tr("Bajarilgan işlar va xatolar. 90 kun şu Macʼda saqlanadi.")) { Button(tr("Körsatiş…")) { showsJournal = true } }
+            Row(symbol: "list.bullet.rectangle", title: tr("Işlar jurnali"), help: tr("Bajarilgan işlar va xatolar. 90 kun şu Macʼda saqlanadi.")) { Button(tr("Körsatiş…")) { showsJournal = true }.accessibilityLabel(tr("Işlar jurnali") + ", " + tr("Körsatiş…")) }
                 .sheet(isPresented: $showsJournal) { JournalSheet { showsJournal = false }.font(.ui(.body)).presentationBackground(.dialog) }
         }
         Card {
@@ -223,7 +225,7 @@ private struct General: View {
             if Sharing.address != nil {
                 VStack(spacing: 0) {
                     Row(symbol: "chart.bar", title: tr("Anonim maʼlumot yuboriş"), isOn: shares, help: tr("Öçirilsa, yangi maʼlumot yuborilmaydi. Avval yuborilgani saqlanib qoladi")) {
-                        Button(tr("Körsatiş…")) { sharing = .data }
+                        Button(tr("Körsatiş…")) { sharing = .data }.accessibilityLabel(tr("Anonim maʼlumot yuboriş") + ", " + tr("Körsatiş…"))
                         // Whoever turns it on reads first what it means.
                         Toggle(tr("Anonim maʼlumot yuboriş"), isOn: Binding(get: { shares }, set: { on in if on { sharing = .question } else { Sharing.answer(false, in: app.workspace) } })).labelsHidden()
                     }
@@ -252,7 +254,7 @@ private struct RemovalRow: View {
     private var wait: SelfRemoval.Wait? { isGoing ? step : SelfRemoval.wait(app) }
     var body: some View {
         Row(symbol: "trash", title: tr("Cubeamʼni Macʼdan öçiriş"), isOn: false, note: isGoing ? "" : wait?.words ?? "") {
-            Button(tr("Öçiriş…"), action: look).disabled(!SelfRemoval.isPossible || isLooking || app.working > 0 || updates.stage.isHolding)
+            Button(tr("Öçiriş…"), action: look).accessibilityLabel(tr("Cubeamʼni Macʼdan öçiriş")).disabled(!SelfRemoval.isPossible || isLooking || app.working > 0 || updates.stage.isHolding)
         }
         .sheet(isPresented: Binding(get: { traces != nil }, set: { if !$0 { traces = nil } })) {
             if let traces {
@@ -585,7 +587,7 @@ private struct Worktrees: View {
                 .opacity(finished.isOn && finished.asks && knows ? 1 : 0.4)
             }
             Row(symbol: "clock.arrow.circlepath", title: tr("Öçirilganlar"), isOn: !finished.gone.isEmpty, note: finished.gone.isEmpty ? tr("Hali heç narsa öçmagan") : tr("\(finished.gone.count) ta, 30 kun içida qaytarsa böladi")) {
-                if !finished.gone.isEmpty { Button(tr("Körsatiş…")) { showsGone = true } }
+                if !finished.gone.isEmpty { Button(tr("Körsatiş…")) { showsGone = true }.accessibilityLabel(tr("Öçirilganlar") + ", " + tr("Körsatiş…")) }
             }
         }
         .animation(.snappy(duration: 0.25), value: finished.always)
@@ -606,7 +608,7 @@ private struct Worktrees: View {
     private func mode(_ isOn: Binding<Bool>, _ title: String, _ note: String, isPossible: Bool = true, @ViewBuilder more: () -> some View) -> some View {
         HStack(alignment: .top, spacing: 17) {
             Button { isOn.wrappedValue.toggle() } label: { SquareTick(isOn: isOn.wrappedValue) }.buttonStyle(.plain)
-                .accessibilityLabel(title).accessibilityHint(note).accessibilityAddTraits(isOn.wrappedValue ? .isSelected : [])
+                .tickBox(title, isOn: isOn.wrappedValue) { isOn.wrappedValue.toggle() }.accessibilityHint(note)
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title).font(.ui(.body, .medium))
@@ -668,7 +670,7 @@ private struct Keys: View {
                 Row(symbol: isOn ? "key.fill" : "key", title: p.name, isOn: isOn, help: tr("Murakkab savollar uçun Claude, OpenAI yoki Gemini kaliti kerak"), note: isOn ? "" : ProviderRow.short(p)) {
                     if isOn {
                         Given(text: tr("Ulangan"))
-                        Button { parting = p } label: { Image(systemName: "trash") }.help(tr("Kalitni öçiriş…")).accessibilityLabel(tr("Kalitni öçiriş…"))
+                        Button { parting = p } label: { Image(systemName: "trash") }.help(tr("Kalitni öçiriş…")).accessibilityLabel("\(p.name), \(tr("Kalitni öçiriş…"))").accessibilityHint(Text(verbatim: ""))
                     } else {
                         // Whoever has no key yet cannot connect anything.
                         Button { NSWorkspace.shared.open(p.keysPage) } label: {
@@ -680,14 +682,15 @@ private struct Keys: View {
                             app.assistant.addKey()
                             openWindow(id: "main")
                         }
+                        .accessibilityLabel("\(p.name), \(tr("Ulaş"))")
                     }
                 }
             }
         }
         .modifier(PartingKey(provider: $parting))
         Grid(alignment: .leading, horizontalSpacing: 7, verticalSpacing: 5) {
-            GridRow { Image(systemName: "creditcard").gridColumnAlignment(.center); Text(tr("Kalit uçun haq provayderning özida tölanadi")) }
-            GridRow { Image(systemName: "lock"); Text(tr("Kalitlar faqat şu Macʼda saqlanadi")) }
+            GridRow { Image(systemName: "creditcard").accessibilityHidden(true).gridColumnAlignment(.center); Text(tr("Kalit uçun haq provayderning özida tölanadi")) }
+            GridRow { Image(systemName: "lock").accessibilityHidden(true); Text(tr("Kalitlar faqat şu Macʼda saqlanadi")) }
         }
         .font(.ui(.note)).foregroundStyle(.soft)
     }
@@ -719,6 +722,6 @@ struct SettingsButton: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .help(tr("Sozlamalar"))
-        .accessibilityLabel(tr("Sozlamalar"))
+        .accessibilityLabel(tr("Sozlamalar")).accessibilityHint(Text(verbatim: ""))
     }
 }
