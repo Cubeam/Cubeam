@@ -196,7 +196,7 @@ private struct SheetRow: View {
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
         .onTapGesture { toggle?() }
-        .accessibilityElement(children: .combine)
+        .oneRow(item.id)
         .accessibilityAddTraits(toggle == nil ? [] : isOn ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { toggle?() }
     }

@@ -325,7 +325,7 @@ private struct GoneRow: View {
         .modifier(RowBackground(hovering: hovering, id: Self.id))
         .onHover { hovering = $0 }
         .onTapGesture { model.toggle(apps) }
-        .accessibilityElement(children: .combine)
+        .oneRow(Self.id)
         .accessibilityAddTraits(on == apps.count ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { model.toggle(apps) }
         .padding(.top, 2)
@@ -354,7 +354,7 @@ private struct GoneLine: View {
             .contentShape(Rectangle())
             .onTapGesture { model.toggle(app) }
             .contextMenu { RowMenu(model: model, item: app.app) }
-            .accessibilityElement(children: .combine)
+            .oneRow(app.id)
             .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
             .accessibilityAction { model.toggle(app) }
             if isOpen {

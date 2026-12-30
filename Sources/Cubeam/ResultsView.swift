@@ -192,7 +192,7 @@ struct ConfirmSheet: View {
         .padding(.horizontal, 6)
         .contentShape(Rectangle())
         .onTapGesture { toggle(item, part) }
-        .accessibilityElement(children: .combine)
+        .oneRow(item.id)
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { toggle(item, part) }
     }
@@ -397,7 +397,7 @@ struct ItemRow: View {
         .onHover { hovering = $0 }
         .onTapGesture { model.toggle(item) }
         .contextMenu { RowMenu(model: model, item: item) }
-        .accessibilityElement(children: .combine)
+        .oneRow(item.id)
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { model.toggle(item) }
     }
@@ -511,7 +511,7 @@ struct AppRow: View {
                     Button(open ? tr("Qoldiqlarni yaşiriş") : tr("Qoldiqlarni körsatiş")) { model.unfold(app.id, !open) }
                 }
             }
-            .accessibilityElement(children: .combine)
+            .oneRow(app.id)
             .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
             .accessibilityAction { model.toggle(app) }
             if open {
@@ -545,7 +545,7 @@ struct LeftoverRow: View {
         .contentShape(Rectangle())
         .onTapGesture { model.toggle(item) }
         .contextMenu { RowMenu(model: model, item: item) }
-        .accessibilityElement(children: .combine)
+        .oneRow(item.id)
         .accessibilityAddTraits(!canTick ? [] : on ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { model.toggle(item) }
     }

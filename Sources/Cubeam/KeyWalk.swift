@@ -40,6 +40,7 @@ struct KeyWalk: ViewModifier {
         ScrollViewReader { proxy in
             content
                 .environment(\.keyRow, hasKeys ? at : nil)
+                .showsFocus()
                 .focusable(!isAtRest)
                 .focusEffectDisabled()
                 .focused($hasKeys)
@@ -55,7 +56,7 @@ struct KeyWalk: ViewModifier {
                 }
                 .onKeyPress(keys: [.space, .return], phases: .down) { key in
                     guard let at, rows().contains(where: { $0.id == at }) else { return .ignored }
-                    if key.key != .space || !look(at) { press(at) }
+                    if key.key != .space || !look(at) { press(at); tell(at) }
                     return .handled
                 }
         }
@@ -65,7 +66,11 @@ struct KeyWalk: ViewModifier {
             at = rows().first?.id
             hasKeys = true
         }
+        .onChange(of: at) { tell(at) }
     }
+
+    /// The frame around the row is only drawn. A row far down is there only when the list has come to it.
+    private func tell(_ row: String?) { Spoken.tell(row, after: .milliseconds(250)) { at == row && hasKeys } }
 
     private func turn(_ open: Bool) -> KeyPress.Result {
         guard let at else { return .ignored }
@@ -98,6 +103,11 @@ struct KeyWalk: ViewModifier {
             if i == 0 { proxy.scrollTo(rows[0].place, anchor: .bottom) } else { proxy.scrollTo(rows[min(rows.count - 1, max(0, i + step))].place) }
         }
     }
+}
+
+extension View {
+    /// All of a row is one thing for VoiceOver, and by `id` the keys find its words.
+    func oneRow(_ id: String) -> some View { accessibilityElement(children: .combine).accessibilityIdentifier(id) }
 }
 
 /// The frame around the row the keys are at.

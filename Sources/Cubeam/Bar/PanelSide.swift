@@ -111,10 +111,10 @@ struct ProcessorPage: View {
         let fans = model.live.fans, isTurning = fans.contains { $0 > 0 }
         HStack(spacing: 6) {
             if let t = model.vitals?.sensors.chip {
-                box("thermometer.medium", tr("Harorat"), isLow: model.isHot) { Text(BarText.degrees(t)) }.frame(maxWidth: fans.isEmpty ? .infinity : 84)
+                box("thermometer.medium", tr("Harorat"), said: BarText.degrees(t), isLow: model.isHot) { Text(BarText.degrees(t)) }.frame(maxWidth: fans.isEmpty ? .infinity : 84)
             }
             if !fans.isEmpty {
-                box("fan", tr("Ventilyator")) {
+                box("fan", tr("Ventilyator"), said: isTurning ? fans.map(BarText.turns).joined(separator: ", ") + " " + tr("ayl/daq") : tr("Jim")) {
                     if isTurning {
                         HStack(spacing: 4) {
                             HStack(spacing: 0) { ForEach(Array(fans.enumerated()), id: \.offset) { i, f in if i > 0 { Text("·").fixedSize().padding(.horizontal, 3.5) }; Figure(BarText.turns(f), f) } }
@@ -129,9 +129,10 @@ struct ProcessorPage: View {
     private func own(_ v: Double) -> some View {
         PanelRow(id: "macos", name: tr("macOS özi"), value: "\(Int(v.rounded()))%", number: v) { ProgramPlate(symbol: "gearshape", isSystem: true, size: 20) }
     }
-    private func box(_ sign: String, _ name: String, isLow: Bool = false, @ViewBuilder _ value: () -> some View) -> some View {
+    private func box(_ sign: String, _ name: String, said: String, isLow: Bool = false, @ViewBuilder _ value: () -> some View) -> some View {
         HStack(spacing: 7) { Sign(name: sign, box: 20, size: 14).paint(isLow ? .lowText : .soft); value().font(.panelStrong).paint(isLow ? .lowText : .text).lineLimit(1).minimumScaleFactor(0.8) }
-            .frame(maxWidth: .infinity).frame(height: 34).background(Ink.cell, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).hint(name)
+            .frame(maxWidth: .infinity).frame(height: 34).background(Ink.cell, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .accessibilityElement(children: .ignore).hint(name, isName: true).accessibilityValue(said)
     }
 }
 /// Every core as a small column; the saving ones stand first and a little apart.
@@ -169,7 +170,6 @@ struct PastLine: View {
         .contentShape(Rectangle())
         .pointed { at in model.point(at.flatMap { second($0.x) }) }
         .gesture(SpatialTapGesture().onEnded { tap in tap.location.x > 274 ? model.hold(nil) : model.hold(second(tap.location.x, isMeant: true)) })
-        .place(BarModel.line, corner: 12) { model.hold(model.pin == nil ? second(140) : nil) }
         .onChange(of: model.steps) { old, new in
             let each = isHour ? 25.0 : 5.0, from = model.pin ?? second(270)
             guard let from, model.cursor == BarModel.line else { return }
@@ -177,6 +177,7 @@ struct PastLine: View {
         }
         .accessibilityElement(children: .ignore).accessibilityLabel(tr("Protsessor")).accessibilityValue(model.who)
         .accessibilityAdjustableAction { model.move(by: $0 == .increment ? 1 : -1) }
+        .place(BarModel.line, corner: 12) { model.hold(model.pin == nil ? second(140) : nil) }
     }
     /// A freeze close by is what was meant.
     private func second(_ x: CGFloat, isMeant: Bool = false) -> Second? {
@@ -260,7 +261,7 @@ struct MemoryPage: View {
         PanelFact(name: "Swap", value: "\(BarText.tenths(model.live.swap)) \(BarText.gb)", number: model.live.swap) {
             Text(model.isMemoryShort ? tr("Faol") : tr("Tinç")).font(model.isMemoryShort ? .panelStrong : .panelText).paint(model.isMemoryShort ? .lowText : .soft)
         }
-        .hint(tr("Diskka köçirilgan xotira"))
+        .accessibilityElement(children: .combine).hint(tr("Diskka köçirilgan xotira"))
         if let r = model.relieved, !r.apps.isEmpty {
             PanelFact(name: tr("Bekor ilovalar"), value: tr("Yopildi")) { WordButton(title: tr("Qayta oçiş"), id: "reopen") { model.bringBack() } }
         } else if model.spareMemory > 0.05 {
@@ -383,6 +384,10 @@ struct WeekLine: View {
             }
             .font(.panelText).paint(.soft).minimumScaleFactor(0.8).line()
         }
+        // One day at a time, as the pointer goes over them.
+        .accessibilityElement(children: .ignore).accessibilityLabel(tr("Böş joy"))
+        .accessibilityValue(all.isEmpty ? "" : all[chosen].day == today ? tr("Bugun, \(Format.size(all[chosen].free)) böş") : tr("\(BarText.weekday(all[chosen].day)), \(Format.size(all[chosen].free)) böş"))
+        .accessibilityAdjustableAction { way in if !all.isEmpty { model.day = all[min(all.count - 1, max(0, chosen + (way == .increment ? 1 : -1)))].day } }
     }
 }
 /// Who a part of the disk belongs to.
@@ -414,7 +419,7 @@ struct DevicesPage: View {
                 let parts = parts(g)
                 head(DeviceSigns.of(g), g.kind == .headphones || g.kind == .phone || g.kind == .other ? g.name : BarText.short(g), BarText.state(g), charge: g.isConnected && parts.isEmpty ? g.charge : nil, isLow: g.isLow, isFed: g.isFed) {
                     if g.canJoin {
-                        PanelSwitch(isOn: g.isConnected, isBusy: model.joining.contains(g.id), title: g.isConnected ? tr("\(g.name)ʼni uziş") : tr("\(g.name)ʼni ulaş"), id: "join-\(g.id)") { model.join(g) }
+                        PanelSwitch(isOn: g.isConnected, isBusy: model.joining.contains(g.id), title: g.isConnected ? tr("\(g.name)ʼni uziş") : tr("\(g.name)ʼni ulaş"), id: "join-\(g.id)", name: g.name) { model.join(g) }
                     }
                 }
                 if !parts.isEmpty {
@@ -431,7 +436,8 @@ struct DevicesPage: View {
                                 .frame(height: 26)
                                 Gauge(share: Double(p.charge) / 100, isLow: p.isLow, isFed: p.isFed)
                             }
-                            .hint("\(p.name) \(p.charge)%" + (p.isFed ? ", " + tr("tokda") : ""))
+                            .accessibilityElement(children: .ignore)
+                            .hint("\(p.name) \(p.charge)%" + (p.isFed ? ", " + tr("tokda") : ""), isName: true)
                         }
                     }
                     .padding(.top, 6).padding(.bottom, 8)

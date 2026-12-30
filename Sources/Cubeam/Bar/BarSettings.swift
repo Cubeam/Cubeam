@@ -79,7 +79,7 @@ private struct CardTile: View {
             .background(isOn ? Ink.chosen : hovering ? .over : .cell, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).contentShape(Rectangle())
         }
         .buttonStyle(.plain).allowsHitTesting(!isLocked).pointed($hovering).place("card-\(card.rawValue)", corner: 11, gap: 1, run: isLocked ? nil : { model.turn(card) })
-        .accessibilityElement(children: .ignore).accessibilityLabel(BarText.name(card)).accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+        .accessibilityLabel(BarText.name(card)).accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 /// As in the menu bar, with the figure of this moment.
@@ -102,7 +102,7 @@ private struct BesideBox: View {
             .background(isOn ? Ink.chosen : hovering ? .over : .cell, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).contentShape(Rectangle())
         }
         .buttonStyle(.plain).pointed($hovering).place("beside-\(beside.rawValue)", corner: 11, gap: 1, run: run)
-        .accessibilityElement(children: .ignore).accessibilityLabel(BarText.title(beside)).accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+        .accessibilityLabel(BarText.title(beside)).accessibilityAddTraits(isOn ? .isSelected : [])
     }
     @ViewBuilder private var value: some View {
         switch beside {

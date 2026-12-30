@@ -131,7 +131,7 @@ private struct CopyLine: View {
             if !stays, set.canSwap { Button(tr("Şu nusxani saqlaş")) { withAnimation(.snappy(duration: 0.28)) { model.keep(item, in: set) } } }
         }
         .help(item.url.path)
-        .accessibilityElement(children: .combine)
+        .oneRow(item.id)
         .accessibilityAddTraits(stays ? [] : on ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { model.toggle(item) }
         .accessibilityAction(named: tr("Şu nusxani saqlaş")) { if !stays, set.canSwap { model.keep(item, in: set) } }

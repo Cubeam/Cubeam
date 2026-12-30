@@ -61,6 +61,8 @@ private struct Place: ViewModifier {
             .onChange(of: run == nil) { _, isOff in if isOff { model.places[id] = nil } }
             .onDisappear { model.places[id] = nil }
             .onChange(of: model.pressed) { if model.cursor == id { run?() } }
+            // By it `Spoken` finds the words of the place the arrow keys have come to.
+            .accessibilityIdentifier(id)
             .id(id)
     }
 }

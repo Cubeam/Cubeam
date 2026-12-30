@@ -138,7 +138,7 @@ private struct JunkRow: View {
                 PanelTick(state: state).padding(5).contentShape(Rectangle())
             }
             .buttonStyle(.plain).padding(.leading, -5).padding(.trailing, 5)
-            .accessibilityLabel(title).accessibilityAddTraits(.isToggle).accessibilityValue(state == .on ? "1" : state == .some ? "0.5" : "0")
+            .tickBox(fold == nil ? "\(title), \(size)" : title, isOn: state == .some ? nil : state == .on, press: tick)
             .place("tick-\(id)", corner: 7, run: tick)
             if let fold {
                 Button(action: fold) {
@@ -150,11 +150,11 @@ private struct JunkRow: View {
                     }
                     .frame(maxHeight: .infinity).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).accessibilityLabel("\(title), \(size)").place("fold-\(id)", corner: 7, run: fold)
+                .buttonStyle(.plain).accessibilityLabel("\(title), \(size)").accessibilityValue(isOpen ? tr("oçiq") : tr("yopiq")).place("fold-\(id)", corner: 7, run: fold)
             } else {
-                Text(title).font(.panelText).paint(.soft)
+                Text(title).font(.panelText).paint(.soft).accessibilityHidden(true)
                 Spacer(minLength: 8)
-                Text(size).font(.panelText).paint(.soft).fixedSize()
+                Text(size).font(.panelText).paint(.soft).fixedSize().accessibilityHidden(true)
             }
         }
         .padding(.leading, fold == nil ? 28 : 0).line(fold == nil ? 30 : 36)

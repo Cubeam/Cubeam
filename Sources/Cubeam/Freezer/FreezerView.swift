@@ -32,7 +32,7 @@ struct ProjectRow: View {
         .modifier(RowBackground(hovering: hovering, id: item.id))
         .onHover { hovering = $0 }
         .onTapGesture { app.freezer.toggle(item) }
-        .accessibilityElement(children: .combine)
+        .oneRow(item.id)
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { app.freezer.toggle(item) }
     }

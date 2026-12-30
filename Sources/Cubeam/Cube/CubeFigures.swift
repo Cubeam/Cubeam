@@ -23,7 +23,10 @@ extension CubePart {
 }
 
 /// What goes on in "Umumiy", which is the cube itself.
-enum CubeStage: Equatable { case start, scanning, found, cleaning, trash, asking, erasing, free }
+enum CubeStage: Equatable {
+    case start, scanning, found, cleaning, trash, asking, erasing, free
+    var isWork: Bool { [.scanning, .cleaning, .erasing].contains(self) }
+}
 
 /// What the cube and the names beside it say of one list. There may be thousands of rows, and a page that opens asks several times,
 /// so it is counted once, and again only when a row or a tick has changed.
