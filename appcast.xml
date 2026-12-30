@@ -4,37 +4,40 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
   <channel>
     <title>Cubeam</title>
     <item>
-      <title>0.25.1</title>
-      <pubDate>Tue, 29 Dec 2026 13:29:29 +0000</pubDate>
-      <sparkle:version>0.25.1</sparkle:version>
-      <sparkle:shortVersionString>0.25.1</sparkle:shortVersionString>
+      <title>0.26.0</title>
+      <pubDate>Wed, 30 Dec 2026 01:14:00 +0000</pubDate>
+      <sparkle:version>0.26.0</sparkle:version>
+      <sparkle:shortVersionString>0.26.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
       <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-      <description sparkle:format="plain-text"><![CDATA[Yangi versiya bölmasa, şu ham aytiladi
-Disk tarixida har kunning hisobi aniqroq
-Himoyalangan ilova Savatga oxirigaça yetadi
-Belgisi olingan ilovaning heç narsasiga tegilmaydi
-Faqat röyxatda körsatilgani tozalanadi
-AI agent işlayotgan dastur “Oçiq qolgan”ga tuşmaydi
-Tasdiqlaş va Savat oynalari klaviatura bilan yuradi]]></description>
-      <notes-ru><![CDATA[Если новой версии нет, об этом тоже сказано
-История диска точнее считает каждый день
-Защищённое приложение доходит до Корзины целиком
-Если снять отметку, приложение остаётся целым
-Очищается только то, что показано в списке
-Программа с AI-агентом не попадает в «Осталось открытым»
-Окна подтверждения и Корзины работают с клавиатуры]]></notes-ru>
-      <notes-en><![CDATA[Cubeam now says so when there is no new version
-Disk history counts each day more exactly
-A protected app makes it all the way to the Trash
-Untick an app and nothing of it is touched
-Only what the list shows is cleaned
-A program running an AI agent is not listed as “Left open”
-The confirmation and Trash windows work from the keyboard]]></notes-en>
-      <enclosure url="https://github.com/Cubeam/Cubeam/releases/download/v0.25.1/Cubeam.zip" type="application/octet-stream" sparkle:edSignature="2IdHyjjGrgYQ0mZUwx117+n6ayOwBLnmtAjEQk+YRVj8XE52UwB4VBKWSw0r4RiImc7uyKT6UJ65m3IMbYKpCQ==" length="28195074"></enclosure>
+      <description sparkle:format="plain-text"><![CDATA[Yangi “Disk orbitasi”: har papka alohida kub
+“macOS va boşqalar” ham oçiladi, içi körinadi
+Panel kartalarini özingiz tanlaysiz 🧩 Bobur joyini topdi
+Kubdagi ilovalar öz rangida, bosilsa röyxatdan topiladi
+Bajarilgan işlar “Işlar jurnali”ga yozib boriladi
+Ikki ilovaning umumiy papkasi bittasi bilan öçib ketmaydi
+Disk tarixidan Savat va Mail tuşib qolmaydi
+Loyiha nusxasi savoldan keyin özgarsa, qayta söraladi]]></description>
+      <notes-ru><![CDATA[Новая «Орбита диска»: каждая папка стала кубом
+«macOS и прочее» тоже открывается, видно, что внутри
+Карточки панели выбираете вы 🧩 Бобур наводит порядок
+Приложения на кубе в своих цветах, нажатие ведёт к списку
+Всё сделанное записывается в «Журнал действий»
+Общая папка двух приложений не уходит вместе с одним
+Корзина и Почта больше не выпадают из истории диска
+Если копия проекта изменилась, вопрос задаётся снова]]></notes-ru>
+      <notes-en><![CDATA[New Disk orbit: every folder is a cube of its own
+“macOS and the rest” opens too, so you see what is inside
+Choose the cards in the panel 🧩 Bobur found them a place
+Apps on the cube keep their colours and lead to their row
+What was done is kept in the Activity journal
+A folder two apps share no longer goes with one of them
+Disk history no longer misses the Trash and Mail
+A project copy that changed after the question is asked about again]]></notes-en>
+      <enclosure url="https://github.com/Cubeam/Cubeam/releases/download/v0.26.0/Cubeam.zip" type="application/octet-stream" sparkle:edSignature="y6jKwQVMITLkta8neeDdkU2umle9MIOwczDT9nuMD1UM0HGDsnIjCyx5iMF5lPgb5LqcFZc0lL7oWz3EwHM4Bw==" length="29453437"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: XoWlYJqZtdsG5f2qGJ95Zwk2t0SRdzb/J0U8NPY3VmiDwbzHH9w87vFev29hNTSKsgbCLbNtd81MEYxXTZVlAQ==
-length: 2505
+edSignature: Y5qNsbAAg+cm/ChFZH96Xkua9/ZOK9bmTlVf4eGypiTGn1WQM8oUhNfO7HJSWOOig9+zYsNxpM8WqVgQUpAkCQ==
+length: 2873
 -->
