@@ -488,57 +488,25 @@ Yana %@ kerak
 Нужно ещё %1
 %1 more needed
 
-Uy papkasi
-Домашняя папка
-Home folder
-
-Sayohat 2025
-Отпуск 2025
-Trip 2025
-
-Töy
-Свадьба
-Wedding
-
-Darslar
-Уроки
-Lessons
-
-dokon
-shop
-shop
-
-taqvim
-calendar
-calendar
-
-oyin
-game
-game
-
-sayt
-site
-site
-
-Oila
-Семья
-Family
-
-Skanerlar
-Сканы
-Scans
-
-Ekran rasmlari
-Снимки экрана
-Screenshots
-
 macOS va boşqalar
 macOS и прочее
 macOS and the rest
 
-Böş joy
-Свободно
-Free space
+Mail
+Почта
+Mail
+
+iOS simulyatori
+Симулятор iOS
+iOS simulator
+
+Himoyalangan qism
+Защищённая часть
+Protected part
+
+Xotiraga siğmagani
+Файл подкачки
+Didn’t fit in memory
 
 Öz
 
@@ -652,9 +620,9 @@ Ilova va uning qoldiqlari
 Программа и её остатки
 The app and its leftovers
 
-Kubning har qavati diskdagi bitta narsa: qança qalin bölsa, şunça köp joy olgan. Oq qavat hali böş. Bosib, içiga kiring.
-Каждый слой куба — что-то одно на диске: чем он толще, тем больше оно занимает. Белый слой пока свободен. Нажмите, чтобы заглянуть внутрь.
-Each layer of the cube is one thing on the disk: the thicker it is, the more room it takes. The white layer is still free. Press one to look inside.
+Har bir papka alohida kub: ustida hajmi, ostida qança joy böşaşi. Bosilsa, içi oçiladi.
+Каждая папка — отдельный куб: сверху размер, снизу сколько можно освободить. Нажмите, и он откроется.
+Every folder is a cube of its own: its size on top, what it can free underneath. Press one to look inside.
 
 Har ustun bitta kun: qança baland bölsa, şunça köp joy olingan. Pastga osilgani böşagan joy.
 Каждый столбик — один день: чем он выше, тем больше места занято. Вниз свисает то, что освободилось.

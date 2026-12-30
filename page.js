@@ -120,7 +120,7 @@ if (stage && touch) {
 // MARK: Boʻlimlar. Keng ekranda bitta kub yopilib-ochilib turadi, telefonda har birining oʻzi bor
 
 for (const e of $$('[data-sign] svg')) e.innerHTML = `<path d="${SIGNS[e.parentNode.dataset.sign]}"/>`;
-const FROM = { junk: 'junk', large: 'large', apps: 'apps', map: 'disk', agents: 'agents', developer: 'developer', freezer: 'ice' };
+const FROM = { junk: 'junk', large: 'large', apps: 'apps', agents: 'agents', developer: 'developer', freezer: 'ice' };
 /** Boʻlimda kub nimani koʻrsatadi: ichi (`inside`) va butun kubning oʻzi (`whole`). */
 const scenes = {}, current = new Map(), seen = new Set();
 const pinOf = step => cubeIn($(`#${step}`).closest('.does')), smallOf = step => cubeIn($(`#${step}`));
@@ -158,34 +158,58 @@ for (const demo of $$('.demo:not(#ice)')) {
   Object.assign(demo, { hover, press: i => { if (parts[i]) flip(parts[i]); } });
 }
 
-// MARK: Disk xaritasi: papka kubning bir qavati, ikkalasidan ham ichiga kirsa boʻladi
+// MARK: Disk orbitasi: rasmi ilovaning oʻzidan, namuna disk bilan. Papka roʻyxatdan ham, rasmdagi kubidan ham ochiladi
 
-const map = (() => {
-  const box = $('#folders'), rows = $('[data-rows]', box), crumbs = $('[data-crumbs]', box), LONGEST = 7, path = [sample()];
-  let all = [];
-  const hover = id => { light('map', id); for (const r of rows.children) r.classList.toggle('lit', r.dataset.id === String(id)); };
-  const open = node => { path.push(node); show(true); rows.firstChild.focus({ preventScroll: true }); };
+{
+  const box = $('#folders'), rows = $('[data-rows]', box), crumbs = $('[data-crumbs]', box), path = [sample()];
+  const orbits = [$('.pin .cube', $('#map').closest('.does')), $('#map > .cube')].map(at => at.appendChild(make('div', { className: 'orbit' })));
+  /** Ochiladigan kublar rasmning qayerida: oʻrtasi va eni, foizda. Ilova joyni nomlarning uzunligiga qarab tanlaydi, shuning uchun har tilda oʻzicha. */
+  const SPOTS = { uz: { library: [79, 64, 14], macos: [17, 31, 10] }, ru: { library: [79, 74, 14], macos: [80, 34, 10] }, en: { library: [36, 77, 14], macos: [86, 29, 10] } }[lang], MIDDLE = [50, 32, 21];
+  const orbit = key => picture(`orbit/${lang === 'uz' ? '' : `${lang}/`}${key}-${root.classList.contains('dark-room') ? 'dark' : 'light'}.avif`);
+  let isNear = false, latest = '';
+  // Yangi rasm yuklanib boʻlgach eskisining oʻrnini oladi, orada boʻsh joy koʻrinmaydi.
+  const draw = () => {
+    const src = orbit(path.at(-1).key);
+    if (!isNear || src === latest) return;
+    latest = src;
+    const next = make('img', { src, alt: '' });
+    next.decode().then(() => {
+      if (src !== latest) return;
+      for (const o of orbits) { const old = $$('img', o); o.prepend(next.cloneNode()); old.forEach(i => i.classList.add('old')); setTimeout(() => old.forEach(i => i.remove()), still.matches ? 0 : 400); }
+    }, () => { if (src === latest) latest = ''; });
+  };
+  // Fokus yoʻqolmaydi: ochiladigan qator boʻlmasa, orqaga qaytaradigan nomga oʻtadi.
+  const go = change => { change(); show(); ($('.opens', rows) || $('button', crumbs)).focus({ preventScroll: true }); };
+  const open = node => go(() => path.push(node)), back = i => go(() => { path.length = i + 1; });
   const row = (node, whole) => {
-    const opens = canOpen(node), r = make(opens ? 'button' : 'div', { className: `folder${opens ? ' opens' : ''}${node.kind === 'free' ? ' free' : ''}` }, make('i', {}), make('span', { textContent: node.name }), make('small', { textContent: part(node.size, whole) }), make('em', { textContent: said(node.size) }));
-    r.dataset.id = node.id; r.firstChild.style.setProperty('--h', `${Math.max(3, Math.round(18 * Math.sqrt(node.size / whole)))}px`);
+    const opens = canOpen(node), r = make(opens ? 'button' : 'div', { className: `folder${opens ? ' opens' : ''}` }, make('i', {}), make('span', { textContent: node.name }), make('small', { textContent: part(node.size, whole.size) }), make('em', { textContent: said(node.size) }));
+    r.firstChild.style.setProperty('--side', `${Math.max(6, Math.round(20 * Math.sqrt(node.size / whole.children[0].size)))}px`);
     if (opens) { r.type = 'button'; r.addEventListener('click', () => open(node)); }
-    r.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') hover(node.id); });
-    r.addEventListener('pointerleave', () => hover(null));
     return r;
   };
-  const show = deeper => {
-    const focus = path.at(-1), list = [...focus.children].sort((a, b) => (b.kind === 'free') - (a.kind === 'free') || b.size - a.size), some = list.length > LONGEST ? list.slice(0, LONGEST - 1) : list, rest = list.slice(some.length);
-    all = rest.length ? [...some, { id: -1, name: tr('Yana %@ ta', rest.length), children: [], size: rest.reduce((n, c) => n + c.size, 0) }] : some;
-    rows.replaceChildren(...all.map(n => row(n, focus.size)));
-    [...rows.children].forEach((r, i) => { r.style.animationDelay = `${i * 0.025}s`; });
-    crumbs.replaceChildren(...path.map((n, i) => { const b = make('button', { type: 'button', textContent: n.name, disabled: i === path.length - 1 }); b.addEventListener('click', () => { path.length = i + 1; show(false); rows.firstChild.focus({ preventScroll: true }); }); return b; }));
-    // Qavatlar roʻyxat tartibida, tepadan pastga.
-    scenes.map = { inside: { from: 'disk', parts: [], key: focus.id, layers: [...all].reverse().map(n => ({ id: n.id, share: n.size / focus.size, free: n.kind === 'free' })) } };
-    refresh('map', deeper);
+  const spot = ([x, y, wide], act, r) => {
+    const s = make('span', { className: 'spot' });
+    Object.assign(s.style, { left: `${x}%`, top: `${y}%`, width: `${wide}%` });
+    s.addEventListener('click', act);
+    if (r) { s.addEventListener('pointerenter', () => r.classList.add('lit')); s.addEventListener('pointerleave', () => r.classList.remove('lit')); }
+    return s;
   };
+  function show() {
+    const focus = path.at(-1), all = focus.children;
+    rows.replaceChildren(...all.map(n => row(n, focus)));
+    [...rows.children].forEach((r, i) => { r.style.animationDelay = `${i * 0.025}s`; });
+    crumbs.replaceChildren(...path.map((n, i) => { const b = make('button', { type: 'button', textContent: n.name, disabled: i === path.length - 1 }); b.addEventListener('click', () => back(i)); return b; }));
+    for (const o of orbits) {
+      $$('.spot', o).forEach(s => s.remove());
+      all.forEach((n, i) => { if (canOpen(n)) o.append(spot(SPOTS[n.key], () => open(n), rows.children[i])); });
+      if (path.length > 1) o.append(spot(MIDDLE, () => back(path.length - 2)));
+    }
+    draw();
+  }
+  themed.push(draw);
+  once($('#map'), 0, () => { isNear = true; draw(); for (const n of path[0].children) if (n.key) new Image().src = orbit(n.key); }, '100% 0px');
   show();
-  return { hover, press: id => { const n = all.find(n => n.id === id); if (n && canOpen(n)) open(n); } };
-})();
+}
 
 // MARK: Muzlatgich: loyiha muz ustuniga oʻtadi va qaytadi
 
@@ -279,15 +303,16 @@ const map = (() => {
 
 // Sahifa siljiganda kub oʻsha boʻlimga oʻtadi.
 if (stage) {
-  const near = new IntersectionObserver(list => { for (const e of list) if (e.isIntersecting) { const step = e.target.id, pin = pinOf(step); if (current.get(pin) !== step) { current.set(pin, step); put(pin, step); } } }, { rootMargin: '-50% 0px -50% 0px' });
+  const near = new IntersectionObserver(list => { for (const e of list) if (e.isIntersecting) { const step = e.target.id, pin = pinOf(step); if (current.get(pin) !== step) { current.set(pin, step); put(pin, step); pin.canvas.parentNode.classList.toggle('orbiting', step === 'map'); } } }, { rootMargin: '-50% 0px -50% 0px' });
   for (const a of $$('article[data-step]')) {
-    const step = a.id, act = step === 'map' ? map : step === 'freezer' ? $('#ice') : $('.demo', a);
+    const step = a.id, act = step === 'freezer' ? $('#ice') : $('.demo', a);
     near.observe(a);
     if (!current.has(pinOf(step))) { current.set(pinOf(step), step); once(a.closest('.does'), 0, () => put(pinOf(step), current.get(pinOf(step))), '-30% 0px'); }
+    if (!smallOf(step)) continue;
     once($('.cube', a), 0.5, () => { seen.add(step); put(smallOf(step), step); });
     if (act) watch(smallOf(step), act.hover, act.press);
   }
-  const acts = { map, freezer: $('#ice') }, now = c => { const step = current.get(c); return acts[step] ?? $('.demo', $(`#${step}`)); };
+  const acts = { freezer: $('#ice') }, now = c => { const step = current.get(c); return acts[step] ?? $('.demo', $(`#${step}`)); };
   for (const pin of $$('.pin').map(cubeIn)) watch(pin, s => now(pin)?.hover?.(s), s => now(pin)?.press?.(s));
 }
 
