@@ -22,6 +22,8 @@ struct CubeView: NSViewRepresentable {
     let days: DaysFacts?
     /// Instead of the cube, the folders of the disk around their own.
     let map: OrbitFacts?
+    /// The same folders while they are still counted.
+    let rising: OrbitRising?
     /// The page of a new version: the cube acts out what is written there.
     let news: CubeNews?
     let hover: CubeHit?
@@ -51,7 +53,7 @@ struct CubeView: NSViewRepresentable {
     func updateNSView(_ view: CubeCanvas, context: Context) {
         view.press = press
         view.touch = touch
-        view.show(facts, inside: inside, days: days, map: map, news: news, hover: hover, isDark: scheme == .dark, isStill: reduceMotion || Self.isTriedStill)
+        view.show(facts, inside: inside, days: days, map: map, rising: rising, news: news, hover: hover, isDark: scheme == .dark, isStill: reduceMotion || Self.isTriedStill)
         view.paint(look: look)
         view.isCalm = isLoose
         view.isLoose = isLoose && !reduceMotion
@@ -276,7 +278,7 @@ final class CubeCanvas: CubeSurface {
     static var isFree: Bool { shared?.body.dawn.isBusy != true && shared?.dawn == nil }
     #endif
     private var hasShown = false
-    private var days: DaysFacts?, map: OrbitFacts?
+    private var days: DaysFacts?, map: OrbitFacts?, rising: OrbitRising?
     /// The words of the map go with its cubes.
     private lazy var names = OrbitNames(over: metal)
 
@@ -453,18 +455,19 @@ final class CubeCanvas: CubeSurface {
         tellNames()
     }
 
-    func show(_ facts: CubeFacts, inside open: InsideFacts?, days: DaysFacts?, map: OrbitFacts?, news: CubeNews?, hover: CubeHit?, isDark: Bool, isStill: Bool) {
+    func show(_ facts: CubeFacts, inside open: InsideFacts?, days: DaysFacts?, map: OrbitFacts?, rising: OrbitRising?, news: CubeNews?, hover: CubeHit?, isDark: Bool, isStill: Bool) {
         guard let r = renderer else { return }
         let body = r.body, inside = r.inside
         let part = hover?.piece
         let spot: InsideFacts.Spot? = if case .spot(let s) = hover { s } else { nil }
         let app: Int? = if case .app(let path) = hover { facts.apps.first { $0.value.path == path }?.key } else { nil }
-        guard !hasShown || body.facts != facts || inside.facts != open || self.days != days || self.map != map || body.news !== news || body.hover != part || body.pointed != app || inside.hover != spot || r.isDark != isDark || body.isStill != isStill else { return }
+        guard !hasShown || body.facts != facts || inside.facts != open || self.days != days || self.map != map || self.rising != rising || body.news !== news || body.hover != part || body.pointed != app || inside.hover != spot || r.isDark != isDark || body.isStill != isStill else { return }
         body.facts = facts
         self.days = days
         self.map = map
+        self.rising = rising
         r.map?.body.isStill = isStill
-        if map != nil || part == .disk { r.furnishMap { [weak self] in self?.wake() } }
+        if map != nil || rising != nil || part == .disk { r.furnishMap { [weak self] in self?.wake() } }
         r.map?.digits.isReady = { [weak self] in self?.wake() }
         if body.news !== news {
             body.news = news
@@ -492,13 +495,14 @@ final class CubeCanvas: CubeSurface {
         guard let r = renderer else { return }
         // One after the other: the days come where the cube has gone, and it comes back when they have.
         let hasMap = r.map?.body.isShown == true, isAway = r.body.gone == 1 && r.inside.shown == nil
-        r.body.facts.isGone = days != nil || map != nil || (r.days.isShown || hasMap) && !snap
+        r.body.facts.isGone = days != nil || map != nil || rising != nil || (r.days.isShown || hasMap) && !snap
         r.body.step(dt, snap: snap)
         r.days.facts = isAway && !hasMap ? days : nil
         if let m = r.map {
             m.body.frame = OrbitFrame(bounds.size)
             var now = isAway && !r.days.isShown ? map : nil
             if case .thing(let id) = r.inside.hover { now?.hover = id }
+            m.body.rising = isAway && !r.days.isShown ? rising : nil
             m.body.facts = now
             roam = m.body.step(Double(dt), snap: snap)
         }
@@ -507,7 +511,7 @@ final class CubeCanvas: CubeSurface {
         r.inside.size = bounds.size
         r.inside.step(dt, home: .init(p: [p.x, p.y, p.z], q: r.body.pose, size: 0.5), snap: snap)
         if snap, r.body.gone == 1, r.days.facts == nil { r.days.facts = days; r.days.step(dt, snap: true) }
-        if snap, r.body.gone == 1, let m = r.map, m.body.facts == nil { m.body.facts = map; roam = m.body.step(Double(dt), snap: true) }
+        if snap, r.body.gone == 1, let m = r.map, m.body.facts == nil, map != nil || rising != nil { m.body.rising = rising; m.body.facts = map; roam = m.body.step(Double(dt), snap: true) }
     }
 
     func point(at p: CGPoint?) -> CubeHit? {

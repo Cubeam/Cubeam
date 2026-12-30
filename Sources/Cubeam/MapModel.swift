@@ -1,6 +1,7 @@
 import CubeamCore
 import Observation
 import SwiftUI
+import Synchronization
 
 /// Everything the map says, in one place.
 enum MapText {
@@ -85,6 +86,22 @@ extension DiskThing {
     @MainActor func reveal() { NSWorkspace.shared.activateFileViewerSelecting(places.prefix(3).compactMap(\.url)) }
 }
 
+/// Brings what the reading threads tell to the page. Only the newest: a busy page does not get a pile of old ones.
+private final class RiseLetters: Sendable {
+    private let newest = Mutex<(now: Rising?, seen: Int)>((nil, -1))
+    private let tell: @MainActor @Sendable (RiseLetters, Rising) -> Void
+    init(_ tell: @escaping @MainActor @Sendable (RiseLetters, Rising) -> Void) { self.tell = tell }
+    func put(_ r: Rising) {
+        let isFirst = newest.withLock { n in
+            guard r.entries >= n.seen else { return false }
+            defer { (n.now, n.seen) = (r, r.entries) }
+            return n.now == nil
+        }
+        guard isFirst else { return }
+        DispatchQueue.main.async { MainActor.assumeIsolated { if let r = self.newest.withLock({ n in defer { n.now = nil }; return n.now }) { self.tell(self, r) } } }
+    }
+}
+
 @MainActor @Observable
 final class MapModel {
     private(set) var map: DiskMap?
@@ -149,6 +166,26 @@ final class MapModel {
     var room: Int64? { free ?? path.first.flatMap { disk in map?.names.things(in: disk).first { $0.kind == .free }?.size } }
     var focus: DiskThing? { path.last }
     var isAtTop: Bool { path.count < 2 }
+
+    // MARK: While the disk is read
+
+    /// What is counted by now. nil while nobody reads it, or an older map is there.
+    private(set) var rise: Rising? { didSet { if let rise { risen = rise } } }
+    /// The last of it stays for the page while it goes away.
+    private(set) var risen = Rising()
+    /// All there is on the disk.
+    private(set) var whole: Int64 = 0
+    @ObservationIgnored private var letters: RiseLetters?
+    /// How many files and folders there are, so that a share of them is no guess.
+    @ObservationIgnored private var entries: Int?
+    /// How much of the disk is read. nil when nobody can tell.
+    var riseShare: Double? { entries.map { min(1, Double(risen.entries) / Double(max(1, $0))) } }
+    func follow(whole: Int64, entries: Int?) -> @Sendable (Rising) -> Void {
+        let own = RiseLetters { [weak self] letters, now in if let self, self.letters === letters { rise = now } }
+        (letters, rise, self.whole, self.entries) = (own, Rising(), whole, entries)
+        return { own.put($0) }
+    }
+    func stopFollowing() { (letters, rise) = (nil, nil) }
 
     /// How often the disk was read.
     private(set) var reading = 0

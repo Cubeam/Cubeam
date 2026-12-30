@@ -16,6 +16,8 @@ import simd
                 t.alignmentMode = .center
                 t.contentsScale = scale
                 t.allowsFontSubpixelQuantization = false
+                // It draws itself later, and would let the old words fade into the new ones: a size that is being counted could not be read.
+                t.actions = ["contents": NSNull()]
                 box.addSublayer(t)
             }
             name.truncationMode = .middle
@@ -68,6 +70,8 @@ import simd
                     dress(label, words, n.wide, isLit, isDark, scale, isUp)
                     (label.says, label.wide, label.isLit) = (said, n.wide, isLit)
                 }
+                if label.box.opacity != Float(n.alpha) { label.box.opacity = Float(n.alpha) }
+                if label.more.opacity != Float(n.moreAlpha) { label.more.opacity = Float(n.moreAlpha) }
                 label.box.position = CGPoint(x: n.at.x, y: isUp ? n.at.y : high - n.at.y - label.box.bounds.height)
             }
         }

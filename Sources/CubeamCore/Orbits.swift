@@ -171,7 +171,7 @@ public struct Orbits: Equatable, Sendable {
     }
 
     /// Chances that always fall the same way.
-    private struct Chance {
+    struct Chance {
         var seed: UInt32
         mutating func next() -> Double {
             seed &+= 0x6D2B79F5

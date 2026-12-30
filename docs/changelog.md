@@ -1,6 +1,9 @@
 # Tarix
 
 ## Keyingi versiya
+- Disk birinchi marta oʻlchanayotganda ham orbita koʻrinadi: har papkaning kubi hajmi sanalgani sari oʻsadi, tugaganda soni qopqogʻiga yoziladi, oʻngdagi roʻyxat ham shu paytda toʻladi. Toʻliq disk ruxsati boʻlsa, chiziq diskning qancha qismi oʻqilganini koʻrsatadi. Oldin oʻlchash tugaguncha faqat bitta kub turardi.
+- Disk sahifasida "Töxtatiş" oʻlchashni rostdan toʻxtatadi. Oldin u fonda oxirigacha davom etardi.
+- Diskning birinchi sahifasida kublar oʻrnini eslab qoladi: keyingi safar har papka oʻz joyida turadi.
 - VoiceOver bilan ishlatish osonlashdi. Paneldagi tugma avval oʻz nomi va raqamini, keyin izohini aytadi: oldin izoh nomning oʻrniga chiqardi. Taqvimdagi kun, katakcha va yoqib-oʻchirgich ham nomi, holati bilan eshitiladi va bosiladi. Tekshirish yoki tozalash tugaganda natijasi oʻzi aytiladi, ↑↓ bilan yurilganda qaysi qatorga kelgani ham.
 - Klaviaturaning Tab tugmasi bilan yurilganda kub sahifalarida ham qaysi tugmada turgani ramka bilan koʻrinadi. Oldin faqat boshqa oynalarda koʻrinardi.
 - Roʻyxat qatorini VoiceOver qisqa aytadi: nomi, izohi, hajmi va belgilangani. Oldin har qatorda "Finderʼda körsatiş" ham oʻqilardi, endi u qatorning amali. Qidiruv va savol maydonlarining nomi bor, "Hammasini tanlaş" va guruh belgisi haqiqiy katakcha.

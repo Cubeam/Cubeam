@@ -3791,6 +3791,10 @@ Checking %1 {1:section|sections}
 Измерено %1
 %1 measured
 
+ölçanmoqda
+измеряется
+measuring
+
 Fayllar qolmadi
 Файлов не осталось
 No files left

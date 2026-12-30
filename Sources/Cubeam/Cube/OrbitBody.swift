@@ -16,6 +16,8 @@ struct OrbitFacts: Equatable {
         var isRest = false
         /// What stands under it, in a second line too, and half of that in points. How much of it can be freed.
         var name = "", more = "", wide = 40.0, gain: Int64 = 0
+        /// Under these its place on the page is kept.
+        var places: [String] = []
     }
     /// Under this number the small ones stand together in one cube, which it leads into. And the number of the cube in the middle, which leads up.
     static let group = -1, middle = -3
@@ -62,17 +64,28 @@ struct OrbitFrame: Equatable {
 /// How the map stands at this moment. A folder that is entered comes to the middle and becomes the sun of its own; on the way back it returns to its orbit.
 @MainActor final class OrbitBody {
     /// A folder with all of its places. It keeps how far they have travelled, so whoever comes back finds them where they were.
-    private final class Level {
+    @MainActor final class Level {
         let facts: OrbitFacts, step: Double, orbits: Orbits
         var age = 0.0, heat: [Double]
         /// What is written in each lid. Nothing where nobody could read it: then the list says it.
         let numbers: [String]
-        init(_ f: OrbitFacts, _ step: Double) {
+        /// Where everybody stands. `from`: where a thing stood until now, by its place in the list or nil for the small ones; then it moves no further than it has to.
+        nonisolated static func orbits(_ f: OrbitFacts, _ step: Double, from: ((Int?) -> (angle: Double, radius: Double)?)? = nil) -> Orbits {
+            func name(_ i: Int?, _ rest: Range<Int>) -> Orbits.Name {
+                let hasMore: Bool = if let i { !f.things[i].more.isEmpty } else { f.things[rest].contains { $0.gain > 0 } }
+                return .init(wide: i.map { f.things[$0].wide } ?? (f.gathered.indices.contains(rest.lowerBound) ? f.gathered[rest.lowerBound] : 40), high: OrbitBody.high(hasMore))
+            }
+            let own = Orbits.Name(wide: f.wide, high: OrbitBody.high(true))
+            let found = Orbits(f.things.map { Double($0.size) }, whole: Double(f.size), unit: step, own: own, fits: { OrbitDigits.fits(f.things[$0].number, edge: $1) }, name: name)
+            guard let from else { return found }
+            return found.settled(unit: step, own: own, name: { name($0, found.gathered ?? 0..<0) }, from: from)
+        }
+        /// `made`: they were found before.
+        init(_ f: OrbitFacts, _ step: Double, made: Orbits? = nil) {
             (facts, self.step) = (f, step)
-            func hasMore(_ i: Int?, _ rest: Range<Int>) -> Bool { i.map { !f.things[$0].more.isEmpty } ?? f.things[rest].contains { $0.gain > 0 } }
-            orbits = Orbits(f.things.map { Double($0.size) }, whole: Double(f.size), unit: step, own: .init(wide: f.wide, high: OrbitBody.high(true)),
-                            fits: { OrbitDigits.fits(f.things[$0].number, edge: $1) },
-                            name: { i, rest in .init(wide: i.map { f.things[$0].wide } ?? (f.gathered.indices.contains(rest.lowerBound) ? f.gathered[rest.lowerBound] : 40), high: OrbitBody.high(hasMore(i, rest))) })
+            let homes = f.way.count == 1 && made == nil ? OrbitMemory.shared.homes(step) : [:]
+            orbits = made ?? (homes.isEmpty ? Self.orbits(f, step) : Self.orbits(f, step) { OrbitMemory.home($0, f, homes) })
+            if f.way.count == 1 { OrbitMemory.shared.keep(orbits, f, step) }
             heat = orbits.seats.map { _ in 0 }
             var rest: Int64 = 0, spare: Int64 = 0
             for t in orbits.gathered.map({ f.things[$0] }) ?? [] { rest += t.size; spare += t.gain }
@@ -81,6 +94,13 @@ struct OrbitFrame: Equatable {
             numbers = orbits.seats.map { s in let text = s.index.map { f.things[$0].number } ?? few.number; return OrbitDigits.size(text, edge: s.edge * step) >= 9 ? text : "" }
         }
         let group: OrbitFacts.Thing
+        /// Half of the words under the cube of the small ones.
+        var groupWide: Double { orbits.gathered.flatMap { facts.gathered.indices.contains($0.lowerBound) ? facts.gathered[$0.lowerBound] : nil } ?? 40 }
+        func words(_ id: Int?) -> (name: String, more: String) {
+            guard let id else { return (facts.name, facts.more) }
+            if id == OrbitFacts.group { return (MapText.more(orbits.gathered?.count ?? 0), group.more) }
+            return facts.things.first { $0.id == id }.map { ($0.name, $0.more) } ?? ("", "")
+        }
         func thing(_ s: Orbits.Seat) -> OrbitFacts.Thing { s.index.map { facts.things[$0] } ?? group }
         /// Which cube a thing of the list is in: its own, or that of the small ones.
         func holder(_ id: Int?) -> Int? {
@@ -90,18 +110,21 @@ struct OrbitFrame: Equatable {
     }
 
     /// The words under a cube, and where: the middle of their upper edge.
-    struct Name: Equatable { let id: Int?, at: CGPoint, wide: Double, hasMore: Bool }
+    struct Name: Equatable { let id: Int?, at: CGPoint, wide: Double, hasMore: Bool; var alpha = 1.0, moreAlpha = 1.0 }
     enum Hit: Equatable { case thing(Int), middle }
 
     /// nil lets them go.
     var facts: OrbitFacts? { didSet { if facts != oldValue { take(oldValue) } } }
+    /// While the disk is read the first time. What stands there then goes over into the finished map.
+    var rising: OrbitRising? { didSet { if rising != oldValue { rise() } } }
+    var work: OrbitRise?
     var frame = OrbitFrame(CGSize(width: 1120, height: 740)) { didSet { if frame != oldValue { fit() } } }
     /// Where the pointer is, -1...1 from the middle of the scene.
     var pointer = SIMD2<Double>()
     /// Somebody wants less motion.
     var isStill = false
 
-    private var here: Level?, kept: [[Int]: Level] = [:]
+    private(set) var here: Level?, kept: [[Int]: Level] = [:]
     /// The folder above that is left or come back to, and the cube in it the way leads through.
     private var above: Level?, through: Int?
     /// 0 above, 1 here, and which way it goes.
@@ -115,11 +138,11 @@ struct OrbitFrame: Equatable {
     /// Half of the words under a cube, in points: a name, and in a second line what can be freed or where.
     nonisolated static func high(_ hasMore: Bool) -> Double { hasMore ? 18 : 10 }
 
-    var isShown: Bool { here != nil }
+    var isShown: Bool { here != nil || work != nil }
     /// The cube that is lit: the one under the pointer, or the one that holds what is pointed at in the list.
     var lit: Int? { facts?.hover == OrbitFacts.middle ? OrbitFacts.middle : here?.holder(facts?.hover) }
     /// One folder is on its way to the middle or back. Nothing can be pressed in its first part.
-    var isBusy: Bool { way != 0 || facts == nil || before != nil }
+    var isBusy: Bool { way != 0 || facts == nil || before != nil || work != nil }
 
     // MARK: Which folder
 
@@ -132,8 +155,20 @@ struct OrbitFrame: Equatable {
         kept[f.way] = made
         return made
     }
+    private func rise() {
+        guard let rising else { return }
+        if work?.isGoing != false { work = OrbitRise(rising, step: frame.step, isStill: isStill) }
+        work?.take(rising)
+    }
+    /// The page is finished: the cubes of the reading stand where those of the map do.
+    func land(_ level: Level) {
+        (kept, here, above, through, t, way, isFirst, gone, before, moved, age, work) = ([level.facts.way: level], level, nil, nil, 1, 0, false, 0, nil, 1, 99, nil)
+        if let facts { move(to: self.level(facts)) }
+    }
     private func take(_ old: OrbitFacts?) {
         guard let facts else { return }
+        if let work, !work.isGoing { return work.finish(facts.level) }
+        work = nil
         guard let was = here, old != nil || gone < 1 else {
             // It comes for the first time: from above, and the folders out of the light of the middle.
             (kept, gone) = ([:], 0)
@@ -184,16 +219,18 @@ struct OrbitFrame: Equatable {
         (above, through, way, t, isFirst, before, moved) = (nil, nil, 0, 1, false, nil, 1)
     }
     private func fit() {
+        work?.fit(frame.step)
         guard let old = here else { return }
         if way != 0 { settle() }
         if let facts { move(to: level(facts)) } else { here = Level(old.facts, frame.step) }
     }
-    func forget() { (here, kept, above, through, t, way, gone, isFirst, before, moved) = (nil, [:], nil, nil, 1, 0, 0, false, nil, 1) }
+    func forget() { work = nil; (here, kept, above, through, t, way, gone, isFirst, before, moved) = (nil, [:], nil, nil, 1, 0, 0, false, nil, 1) }
 
     // MARK: Moving
 
     enum Motion { case still, slow, quick }
     @discardableResult func step(_ dt: Double, snap: Bool = false) -> Motion {
+        if let work { return step(work, dt, snap: snap) }
         guard here != nil else { return .still }
         if snap { settle(); if facts == nil { forget(); return .still } }
         func near(_ rate: Double) -> Double { snap ? 1 : 1 - exp(-dt * rate) }
@@ -235,15 +272,34 @@ struct OrbitFrame: Equatable {
 
     // MARK: How it stands
 
-    private struct Seen { var id: Int, cube: OrbitCube }
+    struct Seen { var id: Int, cube: OrbitCube }
     private func soft(_ x: Double) -> Double { x * x * (3 - 2 * x) }
     private func out(_ x: Double) -> Double { 1 - pow(1 - x, 3) }
     private func unit(_ x: Double) -> Double { min(1, max(0, x)) }
+
+    /// What leans towards the pointer.
+    private func lean(_ dt: Double) -> Bool {
+        let aim = isStill ? .zero : pointer
+        guard simd_reduce_max(simd_abs(look - aim)) > 0.002 else { return false }
+        look += (aim - look) * (1 - exp(-dt * 5))
+        return true
+    }
+    private func step(_ work: OrbitRise, _ dt: Double, snap: Bool) -> Motion {
+        // Neither read nor finished: it was stopped, or somebody has left the page.
+        work.isGoing = rising == nil && facts == nil
+        if snap, work.isGoing { forget(); return .still }
+        let leans = lean(dt), motion = work.step(dt)
+        if work.isGoing, work.gone >= 1 { forget(); return .quick }
+        if let level = work.landed { land(level); return .quick }
+        return leans ? .quick : motion
+    }
 
     private var plane: Orbits.Plane {
         let fall = isFirst ? 1 - soft(unit((t - 0.42) / 0.58)) : 0
         return Orbits.Plane(turn: -look.x * 0.10 - 0.5 * fall, rise: look.y * 0.05 + 0.55 * fall)
     }
+    /// Where something can be freed the light of the middle goes there.
+    static func ray(_ thing: OrbitFacts.Thing, _ most: Int64) -> Double { most > 0 ? thing.gain > 0 ? 0.30 + 0.38 * Double(thing.gain) / Double(most) : 0.07 : thing.opens ? 0.40 : 0.14 }
     private func pose(_ eye: OrbitEye, _ plane: Orbits.Plane) -> (core: OrbitCube, cubes: [Seen], star: Double, wave: SIMD2<Double>)? {
         guard let c = here else { return nil }
         let a = above == nil ? 1 : soft(unit(t / 0.46)), b = unit((t - 0.46) / 0.54), away = soft(gone), isEarly = above != nil && t < 0.46
@@ -253,8 +309,7 @@ struct OrbitFrame: Equatable {
         func cube(_ l: Level, _ i: Int, _ angle: Double, _ radius: Double, _ edge: Double) -> OrbitCube {
             let thing = l.thing(l.orbits.seats[i]), most = max(l.group.gain, l.facts.things.map(\.gain).max() ?? 0), heat = l.heat[i]
             var one = OrbitCube(at: eye.place(angle, radius, plane), flat: SIMD2<Float>(plane.flat(angle, radius)), angle: Float(angle), radius: Float(radius), edge: Float(edge), isShut: !thing.opens, holdsMany: thing.id == OrbitFacts.group, isRest: thing.isRest, heat: Float(heat), open: Float(0.17 * heat), number: l.numbers[i])
-            // Where something can be freed the light goes there.
-            one.ray = most > 0 ? thing.gain > 0 ? 0.30 + 0.38 * Float(Double(thing.gain) / Double(most)) : 0.07 : thing.opens ? 0.40 : 0.14
+            one.ray = Float(Self.ray(thing, most))
             return one
         }
         if let p = above, t < 0.56 {
@@ -308,6 +363,7 @@ struct OrbitFrame: Equatable {
     /// The whole picture of this moment and the names in it. While folders change places there are none.
     func scene() -> (scene: OrbitScene, eye: OrbitEye, names: [Name])? {
         let eye = frame.eye, plane = plane
+        if let work { return work.scene(eye, plane, frame) }
         guard let p = pose(eye, plane), let here else { return nil }
         var names: [Name] = []
         if !isBusy {
@@ -318,8 +374,8 @@ struct OrbitFrame: Equatable {
             }
             add(nil, .zero, here.orbits.core, here.facts.wide, !here.facts.more.isEmpty)
             for s in p.cubes {
-                let i = here.facts.things.firstIndex { $0.id == s.id }, from = here.orbits.gathered?.lowerBound ?? 0
-                add(s.id, s.cube.at, Double(s.cube.edge), i.map { here.facts.things[$0].wide } ?? (here.facts.gathered.indices.contains(from) ? here.facts.gathered[from] : 40), !(i.map { here.facts.things[$0].more } ?? here.group.more).isEmpty)
+                let i = here.facts.things.firstIndex { $0.id == s.id }
+                add(s.id, s.cube.at, Double(s.cube.edge), i.map { here.facts.things[$0].wide } ?? here.groupWide, !(i.map { here.facts.things[$0].more } ?? here.group.more).isEmpty)
             }
         }
         let under = names.map { n in let h = Self.high(n.hasMore); return CGRect(x: n.at.x - n.wide, y: n.at.y - 8, width: 2 * n.wide, height: 2 * h + 8) }
@@ -329,14 +385,11 @@ struct OrbitFrame: Equatable {
     /// The small ones that stand in one cube, for its name.
     var gathered: (from: Int, count: Int, gain: Int64)? { here.flatMap { l in l.orbits.gathered.map { ($0.lowerBound, $0.count, l.group.gain) } } }
     /// All that is written in the lids now or in a moment.
-    var numbers: [String] { [above, here].flatMap { $0.map { [$0.facts.number] + $0.numbers } ?? [] } }
+    var numbers: [String] { (work?.numbers ?? []) + [above, here].flatMap { $0.map { [$0.facts.number] + $0.numbers } ?? [] } }
     /// What is written under a cube: its name, and what can be freed or where. nil is the middle.
     func words(_ id: Int?) -> (name: String, more: String) {
-        guard let here else { return ("", "") }
-        guard let id else { return (here.facts.name, here.facts.more) }
-        if id == OrbitFacts.group { return (MapText.more(here.orbits.gathered?.count ?? 0), here.group.more) }
-        guard let t = here.facts.things.first(where: { $0.id == id }) else { return ("", "") }
-        return (t.name, t.more)
+        if let work { return work.words(id) }
+        return here?.words(id) ?? ("", "")
     }
 
     /// What is seen at a point of the window: a cube, or the words under it.

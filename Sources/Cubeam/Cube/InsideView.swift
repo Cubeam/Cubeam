@@ -108,7 +108,7 @@ struct InsideView: View {
     private func look(_ list: InsideModel.List?, isAsking: Bool = false) { plan = (isAsking, app.planned(app.going(part, in: list))) }
 
     /// The folders of the disk stand around their own, and have words and a list of their own.
-    private func hasMap(_ stage: CubeStage, _ list: InsideModel.List?) -> Bool { part == .disk && stage == .found && list == nil && !app.map.isEmpty }
+    private func hasMap(_ stage: CubeStage, _ list: InsideModel.List?) -> Bool { part == .disk && list == nil && (stage == .found && !app.map.isEmpty || stage == .scanning && app.isRising) }
 
     // MARK: Names
 

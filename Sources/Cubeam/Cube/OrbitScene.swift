@@ -9,6 +9,8 @@ struct OrbitCube {
     var edge: Float
     /// Nothing more to see in it: it is of one piece. Or it holds the small ones together.
     var isShut = false, holdsMany = false
+    /// How far the light in its seam has come up: none while the disk is still read and nobody can enter it.
+    var wake: Float = 1
     /// What no folder is named for is a little darker.
     var isRest = false
     /// 1 for the one in the middle.

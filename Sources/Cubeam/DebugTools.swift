@@ -642,7 +642,7 @@ import SwiftUI
             (section, [CleanItem(url: URL(filePath: "/Users/home/" + path), kind: .junk, name: path, group: "", size: Int64(gb * 1e9), verdict: .safe)])
         }
     }
-    /// `map:demo` shows a made-up disk, `map:file` the one that `CUBEAM_DISK=<file>` tells of, `map:results` reads the real or pretend one. `CUBEAM_OPEN=Projects/dokon` walks into folders, and `+` into the cube of the small ones.
+    /// `map:demo` shows a made-up disk, `map:file` the one that `CUBEAM_DISK=<file>` tells of, `map:results` reads the real or pretend one, `map:stop` stops on the way, `map:again` reads twice. `CUBEAM_OPEN=Projects/dokon` walks into folders, and `+` into the cube of the small ones.
     /// `CUBEAM_SPARE=1` says on the made-up disk what can be freed, `CUBEAM_SPARE=show` opens that.
     private static func driveMap(_ model: AppModel, step: String, _ env: [String: String]) async {
         let told = step == "file" ? env["CUBEAM_DISK"].flatMap { MapDemo.read(URL(filePath: $0)) } : nil
@@ -653,7 +653,11 @@ import SwiftUI
         } else {
             model.scan(.map)
             guard step != "scan" else { return }
+            // Stopped after six seconds, and begun once more three seconds later.
+            if step == "stop" { try? await Task.sleep(for: .seconds(6)); model.cancel(.map); try? await Task.sleep(for: .seconds(3)); model.scan(.map); return }
             while model[.map].phase == .scanning { try? await Task.sleep(for: .milliseconds(50)) }
+            // Read anew with the map on the screen.
+            if step == "again" { try? await Task.sleep(for: .seconds(4)); model.scan(.map); return }
         }
         if step == "demo" || env["CUBEAM_TIMES"] != nil { model.disk = DiskSpace(total: 994_000_000_000, free: 78_000_000_000) }
         if let free = told?.root.children.first(where: { $0.kind == .free })?.size { model.disk = DiskSpace(total: 994_000_000_000, free: free) }

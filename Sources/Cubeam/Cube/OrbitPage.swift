@@ -9,20 +9,23 @@ struct OrbitPage: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        let frame = OrbitFrame(at.size), left = at.size.width - frame.list
+        let frame = OrbitFrame(at.size), left = at.size.width - frame.list, isRising = app.isRising
         ZStack {
-            title.frame(width: left - 40).position(x: frame.middle.x, y: at.title)
+            if isRising {
+                OrbitCounting(at: at, middle: frame.middle.x, wide: left - 40).transition(.after)
+            } else { title.frame(width: left - 40).position(x: frame.middle.x, y: at.title).transition(.after) }
             foot.font(.ui(at.isSmall ? .note : .body)).foregroundStyle(CubeInk.soft).multilineTextAlignment(.center)
                 .frame(width: left - 48, height: frame.foot + 14, alignment: .bottom).position(x: frame.middle.x, y: at.size.height - (at.isSmall ? 12 : 20) - (frame.foot + 14) / 2)
             VStack(spacing: 0) {
                 heads
-                OrbitLists(touch: touch, keyed: keyed)
+                ZStack { if isRising { OrbitCounted().transition(.after) } else { OrbitLists(touch: touch, keyed: keyed).transition(.after) } }
                 if let picked = app.map.picked { OrbitPicked(thing: picked).transition(.opacity) }
             }
             .frame(width: frame.list - 14, height: at.size.height - 44)
             .position(x: left + (frame.list - 14) / 2, y: 44 + (at.size.height - 44) / 2)
         }
         .animation(.easeInOut(duration: 0.3), value: app.map.path.map(\.id))
+        .animation(.easeInOut(duration: 0.3), value: isRising)
         .animation(.snappy(duration: 0.25), value: app.map.picked?.id)
         .onChange(of: [Section.junk, .agents, .developer].map { app[$0].stamp }, initial: true) { app.countSpare() }
     }
@@ -88,8 +91,8 @@ struct OrbitPage: View {
             } else {
                 Columns(part: .disk, sections: [.map])
                     .overlay(alignment: .top) {
-                        Button { touch.isFinding = true; hasField = true } label: { Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .medium)).foregroundStyle(CubeInk.soft).frame(width: 30, height: 20).contentShape(Rectangle()) }
-                            .buttonStyle(.plain).keyboardShortcut("f", modifiers: .command).help(tr("Qidiruv")).accessibilityLabel(tr("Qidiruv"))
+                        if !app.isRising { Button { touch.isFinding = true; hasField = true } label: { Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .medium)).foregroundStyle(CubeInk.soft).frame(width: 30, height: 20).contentShape(Rectangle()) }
+                            .buttonStyle(.plain).keyboardShortcut("f", modifiers: .command).help(tr("Qidiruv")).accessibilityLabel(tr("Qidiruv")) }
                     }
             }
         }
@@ -105,6 +108,90 @@ struct OrbitPage: View {
     }
     /// `InsideView` takes the keys back, and its Esc ends in here too.
     private func stopFinding() { touch.isFinding = false }
+}
+
+private extension AnyTransition {
+    /// One goes, and then the other comes: two texts in one place cannot be read.
+    static var after: AnyTransition { .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.22).delay(0.16)), removal: .opacity.animation(.easeIn(duration: 0.14))) }
+}
+
+/// Above and below the cubes while the disk is read: how much is counted, where, and the button that stops it.
+private struct OrbitCounting: View {
+    let at: CubeLayout
+    let middle: CGFloat, wide: CGFloat
+    @Environment(AppModel.self) private var app
+
+    private var title: String { app.map.risen.sum == 0 ? tr("Tekşirilmoqda") : tr("\(Format.size(app.map.risen.sum)) ölçandi") }
+    var body: some View {
+        let path = app.map.risen.path
+        ZStack {
+            VStack(spacing: 5) {
+                CubeFigure(title)
+                Text(path.isEmpty ? tr("Boşlanmoqda") : path.replacingOccurrences(of: app.workspace.home.path, with: "~"))
+                    .font(.ui(.body)).foregroundStyle(CubeInk.soft).lineLimit(1).truncationMode(.middle).frame(maxWidth: 460).frame(height: 20)
+            }
+            .contentTransition(.identity)
+            .frame(width: wide).position(x: middle, y: at.title)
+            ProgressLine(done: app.map.riseShare).frame(width: 300).position(x: middle, y: at.button - 35)
+            Button(tr("Töxtatiş")) { app.cancel(.map) }.buttonStyle(CubeButtonStyle()).keyboardShortcut(.cancelAction).position(x: middle, y: at.button)
+        }
+        // Said when it begins and then twice a minute: the figure changes ten times a second.
+        .task {
+            Spoken.say(tr("Tekşirilmoqda"))
+            while (try? await Task.sleep(for: .seconds(30))) != nil { Spoken.say(title) }
+        }
+    }
+}
+
+/// What is counted by now. A row stands where its size puts it, and says when its folder is done.
+private struct OrbitCounted: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var isStill
+
+    var body: some View {
+        let all = app.map.risen.items.filter { $0.thing.size >= 10_000_000 }, rows = app[.map].order.sorted(all) { ($0.thing.size, nil, MapText.name($0.thing)) }, most = Double(max(1, all.first?.thing.size ?? 1))
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                ForEach(rows) { r in row(r, most).transition(.opacity) }
+            }
+            .padding(.top, 4)
+            .padding(.bottom, 64)
+            .animation(isStill ? nil : .snappy(duration: 0.35), value: rows.map(\.id))
+        }
+        .scrollIndicators(.never)
+        .mask(ListFade())
+    }
+
+    private func row(_ r: Rising.Item, _ most: Double) -> some View {
+        let t = r.thing, share = MapText.share(Double(t.size) / Double(max(1, app.map.whole))), lies = MapText.placed("", t, home: app.workspace.home.path).trimmingPrefix(", ")
+        let line = r.isDone ? share + (lies.isEmpty ? "" : ", " + lies) : tr("ölçanmoqda")
+        return HStack(spacing: 11) {
+            Image(systemName: t.kind == .file ? "doc" : "folder").font(.system(size: 14, weight: .medium)).foregroundStyle(CubeInk.mark).frame(width: 20)
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 8) {
+                    Text(MapText.name(t)).font(.ui(.body, .medium)).foregroundStyle(CubeInk.strong).lineLimit(1).truncationMode(.middle)
+                    Spacer(minLength: 0)
+                    Text(Format.size(t.size)).font(.ui(.body, .medium, digits: true)).foregroundStyle(CubeInk.strong).fixedSize()
+                }
+                Text(line).font(.ui(.note, digits: true)).foregroundStyle(r.isDone ? CubeInk.soft : CubeInk.mark).lineLimit(1).truncationMode(.middle)
+            }
+            // Where the arrow will stand once there is a way in.
+            Color.clear.frame(width: 6, height: 1)
+        }
+        .padding(.horizontal, 12)
+        .padding(.bottom, 5)
+        .frame(height: 52)
+        .overlay(alignment: .bottomLeading) {
+            GeometryReader { geo in Capsule().fill(CubeInk.soft).opacity(0.35).frame(width: max(3, geo.size.width * Double(t.size) / most)) }
+                .frame(height: 3).padding(.leading, 43).padding(.trailing, 33).padding(.bottom, 3)
+        }
+        // It moves as one, and a new figure stands there at once: the old one would shine through it.
+        .contentTransition(.identity)
+        .geometryGroup()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(MapText.name(t))
+        .accessibilityValue(Format.size(t.size) + ", " + line)
+    }
 }
 
 /// The lists of all folders on the way, and only the open one is to be seen. Whoever goes up finds the one above still there:

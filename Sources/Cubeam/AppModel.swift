@@ -988,12 +988,14 @@ final class AppModel {
                 // Long enough for the eye to follow the plate even when there is little to read.
                 try await Task.sleep(until: began + .seconds(1.6))
                 model.phase = .results
+                if section == .map { map.stopFollowing() }
             } catch is CancellationError {
                 // Whoever cancelled already chose the next phase.
             } catch {
                 Journal.problem(.reading, error, ["section \(section.rawValue)"])
                 model.notice = .plain(error.localizedDescription)
                 model.phase = hasLooked(section) ? .results : .intro
+                if section == .map { map.stopFollowing() }
             }
         }
     }
@@ -1143,9 +1145,20 @@ final class AppModel {
             return
         }
         let workspace = workspace, since = history.diary.since()
+        var rising: (@Sendable (Rising) -> Void)?
+        if section == .map {
+            OrbitMemory.shared.open(workspace, id: BarControl.mainID)
+            // Without full access some folders stay closed, and nobody knows how far the line would come.
+            let entries = Self.hasFullAccess() ? Rising.entries(beside: workspace.home.path) : nil
+            // Reading it anew looks as it always did.
+            if map.isEmpty { rising = map.follow(whole: disk.total, entries: entries) }
+        }
+        let rises = rising
         let found = try await Journal.reading(section.rawValue) {
             let unread = Unread.now
-            return try await Task.detached(priority: isQuiet ? .utility : .userInitiated) { try await Unread.$now.withValue(unread) { try await scanner.read(since: since, disk: disk, isQuiet: isQuiet, progress: progress) } }.value
+            let walk = Task.detached(priority: isQuiet ? .utility : .userInitiated) { try await Unread.$now.withValue(unread) { try await scanner.read(since: since, disk: disk, isQuiet: isQuiet, rising: rises, progress: progress) } }
+            // A detached task does not hear by itself that it is stopped: it would read on to the end of the disk.
+            return try await withTaskCancellationHandler { try await walk.value } onCancel: { walk.cancel() }
         } sum: { _ in nil }
         if section == .map { map.show(found.map) }
         lookAtRoom()
@@ -1315,6 +1328,7 @@ final class AppModel {
         let model = self[section]
         model.task?.cancel()
         if section == .search { return }
+        if section == .map { map.stopFollowing() }
         // What was found before stays, and of "Umumiy" the parts that were read by now.
         model.phase = (section == .map ? map.isEmpty : section == .history ? history.isEmpty : section == .freezer ? freezer.isEmpty : !hasLooked(section)) ? .intro : .results
     }

@@ -225,6 +225,9 @@ public struct DiskSpace: Sendable, Equatable {
     public init(total: Int64, free: Int64) { self.total = total; self.free = free }
 
     public static func current(at url: URL) -> DiskSpace? {
+        #if DEBUG
+        if let p = PretendDisk.now { return p.space }
+        #endif
         guard let a = try? FileManager.default.attributesOfFileSystem(forPath: url.path),
               let total = a[.systemSize] as? Int64, let free = a[.systemFreeSize] as? Int64 else { return nil }
         return DiskSpace(total: total, free: free)

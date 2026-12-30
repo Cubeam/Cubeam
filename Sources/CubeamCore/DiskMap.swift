@@ -75,6 +75,9 @@ public struct DiskMapScanner: Sendable {
     public init(_ workspace: Workspace, fullAccess: Bool) {
         self.workspace = workspace
         self.fullAccess = fullAccess
+        #if DEBUG
+        if let p = PretendDisk.now { list = p.lister }
+        #endif
     }
 
     var places: [URL] {
@@ -95,10 +98,13 @@ public struct DiskMapScanner: Sendable {
 
     /// The same walk also tells whose each part is and what has appeared since that moment.
     /// `isQuiet` works with one thread, for when nobody is waiting.
-    public func read(since: Date, disk: DiskSpace, isQuiet: Bool = false, progress: @escaping ProgressHandler) async throws -> (map: DiskMap, reading: DiskReading, arrivals: [Arrival]) {
-        let census = begin(DayFinder(since: since, now: .now), ProgressMeter(progress)), swap = swap, beyond = isLive ? Kernel.otherVolumes(beside: workspace.home.path) : nil
+    /// `rising` hears about ten times a second how much of each folder has been counted by then.
+    public func read(since: Date, disk: DiskSpace, isQuiet: Bool = false, rising: (@Sendable (Rising) -> Void)? = nil, progress: @escaping ProgressHandler) async throws -> (map: DiskMap, reading: DiskReading, arrivals: [Arrival]) {
+        let owners = DiskOwners(workspace), follower = rising.map { Follower(names: DiskNames(owners), tell: $0) }
+        let census = begin(DayFinder(since: since, now: .now), ProgressMeter(progress), follower: follower), swap = swap, beyond = isLive ? Kernel.otherVolumes(beside: workspace.home.path) : nil
         try census.run(helpers: isQuiet ? 0 : Readers.most - 1)
-        let owners = DiskOwners(workspace), read = census.reading(owners, places: looked, disk: disk, swap: swap)
+        census.tellAll()
+        let read = census.reading(owners, places: looked, disk: disk, swap: swap)
         // Much of these is closed to everybody, always. In the journal it would hide the folders that should have opened.
         let own = beyond == nil ? 0 : try Unread.$now.withValue(nil) { try Self.own.reduce(0) { try $0 + TreeWalker.measure(URL(filePath: $1)).size } }
         return (census.map(owners, disk: disk, beyond: beyond.map { Beyond(swap: swap, macOS: max(0, $0 - swap) + own) }), read.reading, read.arrivals)
@@ -120,8 +126,8 @@ public struct DiskMapScanner: Sendable {
         return Set((places.map(\.path) + unseen).map { DiskOwners.short($0, home: home) })
     }
 
-    private func begin(_ days: DayFinder?, _ meter: ProgressMeter, keepsFiles: Bool = true) -> Census {
-        let census = Census(skipping: guarded, days: days, meter: meter, keepsFiles: keepsFiles, list: list)
+    private func begin(_ days: DayFinder?, _ meter: ProgressMeter, keepsFiles: Bool = true, follower: Follower? = nil) -> Census {
+        let census = Census(skipping: guarded, days: days, meter: meter, keepsFiles: keepsFiles, follower: follower, list: list)
         for place in places { census.add(place) }
         if days != nil { for path in unseen { census.add(URL(filePath: path), isHidden: true) } }
         return census
@@ -203,6 +209,9 @@ final class Census: Sendable {
         var device: dev_t
         /// macOS gave no answer about it the first time.
         var isSecond = false
+        /// While somebody follows: the thing on the disk this folder belongs to, or the step whose folders are things themselves.
+        var top: Int32 = -1
+        var step: Follower.Step?
     }
     typealias Lister = @Sendable (String, dev_t, UnsafeMutableRawPointer, Int, Bool, (BulkMeasure.Entry) -> Void) -> BulkMeasure.Listing
     static let lister: Lister = { BulkMeasure.ask($0, $1, $2, $3, arrivals: $4, each: $5) }
@@ -223,6 +232,8 @@ final class Census: Sendable {
         var silent = 0
         var fresh: [Fresh] = []
         var cancelled = false
+        /// How far each thing on the disk has come. Empty while nobody follows.
+        var rise = Rise()
 
         func path(_ i: Int) -> String {
             var names: [String] = [], at = i
@@ -263,11 +274,13 @@ final class Census: Sendable {
     private let meter: ProgressMeter
     /// Big files are remembered one by one, for the map.
     private let keepsFiles: Bool
+    private let follower: Follower?
     /// Smaller files are counted but not remembered one by one.
     private static let bigFile: Int64 = 256_000
 
-    init(skipping: Set<String>, days: DayFinder?, meter: ProgressMeter, keepsFiles: Bool = true, began: Date = .now, list: @escaping Lister = Census.lister, state: State = State()) {
+    init(skipping: Set<String>, days: DayFinder?, meter: ProgressMeter, keepsFiles: Bool = true, began: Date = .now, follower: Follower? = nil, list: @escaping Lister = Census.lister, state: State = State()) {
         self.list = list
+        self.follower = follower
         self.skipping = skipping
         self.days = days
         self.meter = meter
@@ -282,7 +295,11 @@ final class Census: Sendable {
         var st = stat()
         guard lstat(url.path, &st) == 0, (st.st_mode & S_IFMT) == S_IFDIR else { return }
         state.withLock { s in
-            s.pending.append(Job(index: Int32(s.folders.count), path: url.path, device: st.st_dev))
+            var job = Job(index: Int32(s.folders.count), path: url.path, device: st.st_dev)
+            if let follower {
+                // What no cube is made of is read last, or for a while there would be nothing to see.
+                if isHidden { s.pending.insert(job, at: 0) } else { s.rise.begin(&job, follower); s.pending.append(job) }
+            } else { s.pending.append(job) }
             s.folders.append(Folder(name: url.path, parent: -1, isHidden: isHidden))
         }
     }
@@ -342,7 +359,9 @@ final class Census: Sendable {
         var st = stat()
         let isGone = !opened && lstat(job.path, &st) != 0 && errno == ENOENT, isCopy = !cloned.isEmpty && DiskOwners.isCopy(job.path)
         if !opened, !isGone, !skipping.contains(job.path) { unread?.note(job.path, listing == .unanswered ? Unread.silence : number) }
-        state.withLock { s in
+        // Whose the folders in it are is found out before anybody has to wait for it.
+        let inside = job.step.flatMap { step in follower.map { $0.look(into: step, at: job.path, folders: names, big: big) } }
+        let told: Rise.Told? = state.withLock { s in
             s.active -= 1
             if !opened, !isGone { s.closed.append(job.index) }
             if listing == .unanswered, !isGone { s.unanswered.append(job.index) }
@@ -360,21 +379,30 @@ final class Census: Sendable {
             s.folders[me].size = size
             s.folders[me].isRepository = isRepository
             s.big += big
-            let base = job.path == "/" ? "" : job.path
+            let base = job.path == "/" ? "" : job.path, from = s.pending.count
             for (i, name) in names.enumerated() {
                 s.folders.append(Folder(name: name, parent: job.index))
-                s.pending.append(Job(index: first + Int32(i), path: base + "/" + name, device: job.device))
+                s.pending.append(Job(index: first + Int32(i), path: base + "/" + name, device: job.device, top: job.top))
             }
+            guard follower != nil else { return nil }
+            s.rise.add(job, inside, bytes: size, files: Int(files), to: &s.pending, from: from)
+            return s.rise.isDue() ? s.rise.told(job.path) : nil
         }
+        if let told { follower?.tell(told.rising) }
         meter.note(path: job.path, bytes: size)
     }
+
+    /// Once more when all is read, for whoever follows.
+    func tellAll() { if let follower { follower.tell(state.withLock { $0.rise.told("") }.rising) } }
 
     /// The folder is read last, when macOS may have time for an answer.
     private func putOff(_ job: Job) -> Bool {
         state.withLock { s in
             guard s.silent < Self.silence else { return false }
             s.active -= 1
-            s.pending.insert(Job(index: job.index, path: job.path, device: job.device, isSecond: true), at: 0)
+            var again = job
+            again.isSecond = true
+            s.pending.insert(again, at: 0)
             return true
         }
     }
