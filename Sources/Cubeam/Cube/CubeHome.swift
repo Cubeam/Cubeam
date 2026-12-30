@@ -20,13 +20,15 @@ struct CubeHome: View {
                 .opacity(touch.isAway ? 0 : 1)
                 .allowsHitTesting(!touch.isAway)
                 .animation(.easeOut(duration: 0.25), value: touch.isAway)
-            CubeTitle(stage: stage, lit: touch.piece, showFailures: { showsFailures = true })
-                .frame(width: min(620, at.size.width - 360))
-                .position(x: at.middle, y: at.title)
-                // Before the names, which stand around the cube.
-                .accessibilitySortPriority(1)
+            InTurn(1) {
+                CubeTitle(stage: stage, lit: touch.piece, showFailures: { showsFailures = true })
+                    .frame(width: min(620, at.size.width - 360))
+                    .position(x: at.middle, y: at.title)
+            }
+            // Before the names, which stand around the cube.
+            .accessibilitySortPriority(1)
             Group {
-                CubeFoot(stage: stage, at: at, isBesideNotes: updates.isWaiting || app.asksForAccess && !noteIsHidden, look: { plan = (false, app.planned()) }, clean: clean)
+                InTurn(2) { CubeFoot(stage: stage, at: at, isBesideNotes: updates.isWaiting || app.asksForAccess && !noteIsHidden, look: { plan = (false, app.planned()) }, clean: clean) }
                 corners
             }
             .environment(\.isByTheCube, true)
@@ -92,9 +94,11 @@ struct CubeHome: View {
             Color.clear
                 .frame(width: 0, height: 0)
                 .overlay(alignment: side.alignment) {
-                    CubeName(part: p, figure: app.figure(p), one: p == .apps ? touch.app.flatMap(app.pointed(at:)) : nil, isLit: lit == p, isKeyed: touch.key == .piece(p) && hasKeys, onBlue: p == .disk && facts.full >= 0.4) { app.open(p) }
-                        .fixedSize()
-                        .onHover { touch.name(.piece(p), $0) }
+                    InTurn(3 + (app.cubeMenu.firstIndex(of: p) ?? 0) / 2) {
+                        CubeName(part: p, figure: app.figure(p), one: p == .apps ? touch.app.flatMap(app.pointed(at:)) : nil, isLit: lit == p, isKeyed: touch.key == .piece(p) && hasKeys, onBlue: p == .disk && facts.full >= 0.4) { app.open(p) }
+                            .fixedSize()
+                            .onHover { touch.name(.piece(p), $0) }
+                    }
                 }
                 .position(x: spot.x + side.shift.width, y: spot.y + side.shift.height)
                 .animation(.spring(duration: 0.6), value: spot)
@@ -104,13 +108,13 @@ struct CubeHome: View {
     private var corners: some View {
         VStack(spacing: 0) {
             HStack(spacing: 6) {
-                CubeWord(title: tr("Qidiruv"), keys: "⌘F") { go(.search); app.search.focus += 1 }
+                InTurn(7) { CubeWord(title: tr("Qidiruv"), keys: "⌘F") { go(.search); app.search.focus += 1 } }
                 Spacer()
-                CubeWord(title: tr("Yordamçi"), keys: "⌘K") { go(.assistant); app.assistant.focus += 1 }
-                if FeedbackModel.address != nil { FeedbackButton() }
-                LanguageMenu()
-                MusicButton()
-                SettingsButton()
+                InTurn(7) { CubeWord(title: tr("Yordamçi"), keys: "⌘K") { go(.assistant); app.assistant.focus += 1 } }
+                InTurn(8) { if FeedbackModel.address != nil { FeedbackButton() } }
+                InTurn(9) { LanguageMenu() }
+                InTurn(10) { MusicButton() }
+                InTurn(10) { SettingsButton() }
             }
             // Beside the three buttons of the window, and level with them.
             .padding(.leading, 72)

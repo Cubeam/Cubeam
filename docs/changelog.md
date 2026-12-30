@@ -1,6 +1,8 @@
 # Tarix
 
 ## Keyingi versiya
+- Boʻlimga kirganda va bosh sahifaga qaytganda kub kamroq toʻxtab qoladi: yangi sahifa bir zumda emas, hali koʻrinmay turganida boʻlak-boʻlak yasaladi. Koʻrinishi va tezligi oʻzgarmadi.
+- Ilovalarni tekshirish kamroq xotira oladi. Oldin oʻqilgan narsalarning vaqtincha maʼlumoti tekshiruv oxirigacha ushlab turilardi va dastur bir necha yuz megabaytga oʻsib ketardi. Topiladigan narsalar oʻzgarmadi.
 - Disk sahifasi keraksiz fayllar hali izlanmaganini aytadi: "Keraksiz fayllarni izlaş" tugmasi chiqadi, bosilsa, hajmlar shu sahifaning oʻzida koʻrinadi. Oldin har yangilanishdan keyin u joy birinchi tekshiruvgacha sababsiz boʻsh turardi.
 - Bosh sahifadagi va Disk sahifasidagi boʻshaydigan joy bir xil sanaladi: faqat oldindan belgilanadigan narsalar. Ishi tugagan, lekin yaqinda ishlatilgan loyiha nusxasi "qölda tanlanadi" ga oʻtdi. Oldin Disk sahifasi uni ham qoʻshib, bir oz koʻproq aytardi. Nima oldindan belgilanishi oʻzgarmadi.
 - Disk sahifasining roʻyxatida nomi bir xil ikki narsa koʻp joyda yotsa, qayerda ekani yoziladi: "Vaqtinça fayllar", "Application Support". Oldin ikkalasida "2 ta joyda" kabi yozuv turardi.

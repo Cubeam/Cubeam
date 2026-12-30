@@ -10,6 +10,7 @@ import SwiftUI
         let args = CommandLine.arguments
         if args.contains("--copies") { countCopies() }
         if args.contains("--agents") { countAgents() }
+        if let i = args.firstIndex(of: "--apps"), args.count > i + 1 { countApps(URL(filePath: args[i + 1])) }
         if let i = args.firstIndex(where: { $0 == "--muzlat" || $0 == "--erit" }), args.count > i + 1 { freeze(args[i + 1], back: args[i] == "--erit") }
         if let i = args.firstIndex(of: "--history") { args.count > i + 1 ? carryOn(URL(filePath: args[i + 1]), seconds: args.count > i + 2 ? Double(args[i + 2]) ?? 60 : 60) : readHistory() }
         if let i = args.firstIndex(of: "--glyphs"), args.count > i + 1 { BarDebug.drawGlyphs(to: URL(filePath: args[i + 1])); exit(0) }
@@ -331,6 +332,25 @@ import SwiftUI
         dispatchMain()
     }
 
+    /// Reads the apps of the real Mac twice, all anew and then only what changed, and tells the time and the memory it held. Nothing is moved, and what it learns goes to `file`, never to the place the app keeps it in.
+    private static func countApps(_ file: URL) -> Never {
+        @Sendable nonisolated func held() -> (now: UInt64, most: UInt64) {
+            var r = rusage_info_v4()
+            _ = withUnsafeMutablePointer(to: &r) { $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(getpid(), RUSAGE_INFO_V4, $0) } }
+            return (r.ri_phys_footprint / 1_000_000, r.ri_lifetime_max_phys_footprint / 1_000_000)
+        }
+        Task.detached {
+            guard !FileManager.default.fileExists(atPath: file.path) else { print("\(file.path) is there already"); exit(1) }
+            for round in ["anew", "again"] {
+                let began = Date(), apps = (try? await AppScanner(.live, runningApps: AppModel.runningApps(), memory: file, fullAccess: AppModel.hasFullAccess()).scan { _ in }) ?? []
+                let took = -began.timeIntervalSinceNow, rows = apps.map { "\($0.id) \($0.isGone) \($0.leftovers.map(\.id).sorted())" }.sorted(), now = held()
+                print("\(round): \(apps.count) apps, \(apps.reduce(0) { $0 + $1.leftovers.count }) rows, print \(rows.joined().utf8.reduce(into: UInt64(5381)) { $0 = $0 &* 33 &+ UInt64($1) }), \(String(format: "%.1f", took)) s, \(now.now) MB now, \(now.most) MB at most"); fflush(stdout)
+            }
+            exit(0)
+        }
+        dispatchMain()
+    }
+
     /// Reads what agents left in the real home folder and prints the rows. Nothing is moved.
     private static func countAgents() -> Never {
         Task.detached {
@@ -499,6 +519,7 @@ import SwiftUI
         // `CUBEAM_HAND=dawn` presses the version in the settings.
         // `CUBEAM_HAND=apps` points at the apps on the cube and presses them.
         // `CUBEAM_HAND=swipe` pushes the page away with two fingers, and scrolls in ways that are no swipe.
+        // `CUBEAM_HAND=power` goes through what the window does, for a meter outside.
         // In a task of its own: that of the window ends when the window is closed.
         if let hand = env["CUBEAM_HAND"] {
             await Task {
@@ -506,6 +527,8 @@ import SwiftUI
                 case "dawn": await CubeDebug.tryDawn(model)
                 case "swipe": await CubeDebug.trySwipe(model)
                 case "apps": await CubeDebug.tryApps(model)
+                case "power": await PowerDebug.run(model)
+                case "steps": await PowerDebug.steps(model)
                 default: await CubeDebug.tryHand(model)
                 }
             }.value

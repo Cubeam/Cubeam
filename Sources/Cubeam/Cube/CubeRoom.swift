@@ -35,6 +35,8 @@ struct CubeRoom: View {
     @Environment(AppModel.self) private var app
     @State private var hand = CubeHand()
     @State private var touch = CubeTouch()
+    /// The first page is there with the window. Those after it come while the cube moves.
+    @State private var isFirst = true
 
     var body: some View {
         // What is moved or erased is counted by the work itself, so the screen asks it a few times a second.
@@ -60,6 +62,7 @@ struct CubeRoom: View {
                         case .assistant: AssistantView(model: app[.assistant], at: at)
                         }
                     }
+                    .modifier(ComesInTurn(isAtOnce: isFirst))
                     .id("\(page)\(app.language)")
                     .transition(app.listed == nil ? .words : .list)
                 }
@@ -69,6 +72,7 @@ struct CubeRoom: View {
         .background { SwipeBack { if ![.home, .welcome, .update].contains(app.page) { app.goBack() } }.accessibilityHidden(true) }
         .modifier(FollowedByMusic())
         .onChange(of: page) {
+            isFirst = false
             touch.forget()
             app.inside.asks = false
             // A sheet about the Trash belongs to its own page.
@@ -98,6 +102,38 @@ struct CubeRoom: View {
         case .spot(let s): app.open(s)
         }
     }
+}
+
+extension EnvironmentValues {
+    /// How many parts of the page are made already.
+    @Entry var madeParts = Int.max
+}
+
+/// Makes a page in several steps while its words cannot be seen yet. All of them in one step would hold the cube still for four or five pictures, just after the press.
+private struct ComesInTurn: ViewModifier {
+    @State private var made: Int
+    init(isAtOnce: Bool) { _made = State(initialValue: isAtOnce ? .max : 0) }
+    func body(content: Content) -> some View {
+        content.environment(\.madeParts, made).task {
+            // One for each picture, and long over when the first word is seen.
+            while made < InTurn<EmptyView>.last {
+                try? await Task.sleep(for: .milliseconds(16))
+                if Task.isCancelled { return }
+                made += 1
+            }
+            made = .max
+        }
+    }
+}
+
+/// A part of a page that is made in its turn: the lower the sooner. What stands beside it in a row or a column moves when it comes, and all that is over before anything of the page is seen.
+struct InTurn<Content: View>: View {
+    static var last: Int { 12 }
+    let turn: Int
+    @ViewBuilder let content: Content
+    @Environment(\.madeParts) private var made
+    init(_ turn: Int, @ViewBuilder content: () -> Content) { self.turn = turn; self.content = content() }
+    var body: some View { if made >= min(turn, Self.last) { content } }
 }
 
 private struct Faint: ViewModifier {

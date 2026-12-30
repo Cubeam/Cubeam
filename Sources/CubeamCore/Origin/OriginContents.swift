@@ -155,10 +155,11 @@ public struct OriginContents: Sendable {
             for (n, isFolder) in inside.sorted(by: { $0.name < $1.name }) {
                 let p = path + "/" + n
                 let own = given != nil && given != .profile ? nil : isEngine ? Self.engineReason(n) : isGecko ? InnerData.geckoReason(n) : nil
-                if isFolder { pieces += folder(p, own ?? purpose(of: p, given), level + 1, isClosed); continue }
+                // Whatever macOS lends for one of them is given back with it, or a profile of a browser alone holds hundreds of megabytes until its end.
+                if isFolder { pieces += autoreleasepool { folder(p, own ?? purpose(of: p, given), level + 1, isClosed) }; continue }
                 // The engine leaves an empty file beside a database that is gone by now: its name says whose it is.
                 if own != nil, stats[n]!.st_mode & S_IFMT == S_IFREG, stats[n]!.st_size == 0 { pieces.append(Piece(path: p, kind: own == .profile ? .inner : .renewable, reason: own!, bytes: 0, files: 1)); continue }
-                if let x = file(p, stats[n]!, own ?? given, isClosed, isInDatabase: isDatabase) { pieces.append(x) } else { bare += Int64(stats[n]!.st_blocks) * 512; bareCount += 1 }
+                if let x = autoreleasepool(invoking: { file(p, stats[n]!, own ?? given, isClosed, isInDatabase: isDatabase) }) { pieces.append(x) } else { bare += Int64(stats[n]!.st_blocks) * 512; bareCount += 1 }
             }
             // A project somebody can go on with. While something of it stays, all of it does: without its libraries, its lock file and its empty files it would not build.
             if given == nil, InnerData.hasManifest(names), pieces.contains(where: { $0.kind == .work || $0.kind == .unknown }) {
@@ -302,7 +303,7 @@ public struct OriginContents: Sendable {
         }
         static func size(_ path: String) -> (bytes: Int64, files: Int) {
             var bytes: Int64 = 0, files = 0, queue = [path], st = stat()
-            while let f = queue.popLast() { for n in (try? FileManager.default.contentsOfDirectory(atPath: f)) ?? [] { guard lstat(f + "/" + n, &st) == 0 else { continue }; if st.st_mode & S_IFMT == S_IFDIR { queue.append(f + "/" + n) } else { bytes += Int64(st.st_blocks) * 512; files += 1 } } }
+            while let f = queue.popLast() { autoreleasepool { for n in (try? FileManager.default.contentsOfDirectory(atPath: f)) ?? [] { guard lstat(f + "/" + n, &st) == 0 else { continue }; if st.st_mode & S_IFMT == S_IFDIR { queue.append(f + "/" + n) } else { bytes += Int64(st.st_blocks) * 512; files += 1 } } } }
             return (bytes, files)
         }
     }

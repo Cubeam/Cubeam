@@ -122,6 +122,7 @@ extension TreeWalker {
 }
 
 /// Runs blocking work over `items` a few at a time, keeping input order.
+/// What macOS lends for one of them is given back with it: the threads that do this have no end of their own, and it would pile up over all of them.
 func concurrentMap<T: Sendable, R: Sendable>(_ items: [T], limit: Int = 4, priority: TaskPriority = .utility,
                                             _ work: @escaping @Sendable (T) throws -> R) async throws -> [R] {
     try await withThrowingTaskGroup(of: (Int, R).self) { group in
@@ -131,7 +132,7 @@ func concurrentMap<T: Sendable, R: Sendable>(_ items: [T], limit: Int = 4, prior
             guard next < items.count else { return }
             let i = next, item = items[i]
             next += 1
-            group.addTask(priority: priority) { try Task.checkCancellation(); return (i, try work(item)) }
+            group.addTask(priority: priority) { try Task.checkCancellation(); return (i, try autoreleasepool { try work(item) }) }
         }
         for _ in 0..<limit { add() }
         while let (i, r) = try await group.next() { out[i] = r; add() }

@@ -81,17 +81,17 @@ struct FlatListView: View {
         let line: CGFloat = [.cleaning, .erasing].contains(stage) ? foot - at.line + 26 : 0
         ZStack {
             // One word alone is no choice.
-            if choices.count > 1 {
+            if choices.count > 1 { InTurn(4) {
                 Capsules(items: choices, chosen: only, title: { $0?.title.text ?? tr("Hammasi") }) { word in
                     withAnimation(.easeOut(duration: 0.2)) { app.inside.only = word }
                 }
                 .fixedSize()
                 .position(x: at.middle, y: words + 14)
-            }
+            } }
             VStack(spacing: 0) {
                 // A search that finds nothing keeps the heads, or they would come and go with every letter.
-                if !all.isEmpty || !app.inside.query.isEmpty { Columns(part: part, sections: app.lists(part)) }
-                EveryRow(groups: every(all, only))
+                if !all.isEmpty || !app.inside.query.isEmpty { InTurn(4) { Columns(part: part, sections: app.lists(part)) } }
+                InTurn(5) { EveryRow(groups: every(all, only)) }
                 rows(all, only)
                     .id(Top(only: only, order: app.main(part).order))
                     .mask(VStack(spacing: 0) { ListFade(); Color.clear.frame(height: line) })
