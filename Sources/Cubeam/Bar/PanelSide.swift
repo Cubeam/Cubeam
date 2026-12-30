@@ -132,7 +132,7 @@ struct ProcessorPage: View {
     private func box(_ sign: String, _ name: String, said: String, isLow: Bool = false, @ViewBuilder _ value: () -> some View) -> some View {
         HStack(spacing: 7) { Sign(name: sign, box: 20, size: 14).paint(isLow ? .lowText : .soft); value().font(.panelStrong).paint(isLow ? .lowText : .text).lineLimit(1).minimumScaleFactor(0.8) }
             .frame(maxWidth: .infinity).frame(height: 34).background(Ink.cell, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-            .accessibilityElement(children: .ignore).hint(name, isName: true).accessibilityValue(said)
+            .accessibilityElement(children: .ignore).hint(name, isName: true).accessibilityLabel(name + ", " + said)
     }
 }
 /// Every core as a small column; the saving ones stand first and a little apart.

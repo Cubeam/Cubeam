@@ -116,9 +116,9 @@ private struct CopyLine: View {
             Spacer(minLength: 8)
             if !stays, set.canSwap {
                 Button(tr("Şu nusxani saqlaş")) { withAnimation(.snappy(duration: 0.28)) { model.keep(item, in: set) } }
-                    .buttonStyle(.words).font(.ui(.note)).fixedSize()
+                    .buttonStyle(.words).font(.ui(.note)).fixedSize().accessibilityHidden(true)
             }
-            RevealButton(url: item.url)
+            RevealButton(url: item.url).accessibilityHidden(true)
             Text(stays ? tr("saqlanadi") : Format.ago(item.lastUsed) ?? "")
                 .font(.ui(.note, stays ? .medium : .regular)).foregroundStyle(.soft).fixedSize().frame(minWidth: 92, alignment: .trailing)
         }
@@ -130,11 +130,14 @@ private struct CopyLine: View {
             RowMenu(model: model, item: item)
             if !stays, set.canSwap { Button(tr("Şu nusxani saqlaş")) { withAnimation(.snappy(duration: 0.28)) { model.keep(item, in: set) } } }
         }
+        .oneRow(item.id) {
+            if !stays, set.canSwap { Button(tr("Şu nusxani saqlaş")) { model.keep(item, in: set) } }
+            Button(tr("Finderʼda körsatiş")) { RevealButton.show(item.url) }
+        }
+        // After the row is one: before it, each piece would say the path again.
         .help(item.url.path)
-        .oneRow(item.id)
         .accessibilityAddTraits(stays ? [] : on ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { model.toggle(item) }
-        .accessibilityAction(named: tr("Şu nusxani saqlaş")) { if !stays, set.canSwap { model.keep(item, in: set) } }
     }
 
     /// The name is said again only where it differs.

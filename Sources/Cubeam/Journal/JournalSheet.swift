@@ -103,7 +103,7 @@ struct JournalList: View {
 
     private var field: some View {
         HStack(spacing: 7) {
-            Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .medium)).foregroundStyle(.soft)
+            Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .medium)).foregroundStyle(.soft).accessibilityHidden(true)
             TextField(tr("Qidiruv"), text: $query, prompt: .noPrompt).textFieldStyle(.plain).font(.ui(.body)).hint(tr("Qidiruv"), isShown: query.isEmpty)
         }
         .padding(.horizontal, 12)

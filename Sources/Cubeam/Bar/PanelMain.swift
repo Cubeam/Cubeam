@@ -581,7 +581,7 @@ struct NetBlock: View {
         }
         .frame(height: 30).accessibilityHidden(true).at(14, 30)
         if model.book.now != nil {
-            HStack(spacing: 0) { Figure(BarText.sum(live.spent), live.spent); Text(" " + tr("\(BarText.gb) sarflandi")) }.font(.panelText).paint(.soft).fixedSize().line().accessibilityElement(children: .combine).at(14, 60)
+            HStack(spacing: 0) { Figure(BarText.sum(live.spent), live.spent); Text(" " + tr("\(BarText.gb) sarflandi")) }.font(.panelText).paint(.soft).fixedSize().line().accessibilityElement(children: .ignore).accessibilityLabel(BarText.sum(live.spent) + " " + tr("\(BarText.gb) sarflandi")).at(14, 60)
         }
         SpeedButton().foot(138)
     }

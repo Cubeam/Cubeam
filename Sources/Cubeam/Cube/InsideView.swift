@@ -271,7 +271,7 @@ private struct FindField: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         HStack(spacing: 7) {
-            Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .medium)).foregroundStyle(CubeInk.soft)
+            Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .medium)).foregroundStyle(CubeInk.soft).accessibilityHidden(true)
             TextField(tr("Qidiruv"), text: $text, prompt: .noPrompt).textFieldStyle(.plain).font(.ui(.body)).hint(tr("Qidiruv"), isShown: text.isEmpty).focused($isOn)
                 .onKeyPress(.escape) {
                     guard !text.isEmpty else { return .ignored }
@@ -351,7 +351,9 @@ private struct InsideTitle: View {
     @ViewBuilder private func under(_ m: SectionModel) -> some View {
         if let list { if part.opensAsList, app.flat(part).near > 0 || app.lists(part).allSatisfy({ app[$0].missed == nil }) { FlatLine(part: part) } else { Text(about(list)) } } else if let spot, stage == .found, let word = app.detail(spot, of: part) { Text(word).truncationMode(.middle) } else {
             switch stage {
-            case .start: Text(app.isLooking(m.section) ? tr("Tekşirilmoqda") : m.notice?.text ?? " ")
+            case .start:
+                let line = app.isLooking(m.section) ? tr("Tekşirilmoqda") : m.notice?.text
+                Text(line ?? " ").accessibilityHidden(line == nil)
             case .scanning:
                 Text(m.progress.path.isEmpty ? tr("Boşlanmoqda") : m.progress.path.replacingOccurrences(of: app.workspace.home.path, with: "~")).truncationMode(.middle)
             case .found:

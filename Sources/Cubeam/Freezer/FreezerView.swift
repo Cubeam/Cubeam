@@ -17,7 +17,7 @@ struct ProjectRow: View {
                     .font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 12)
-            RevealButton(url: item.url)
+            RevealButton(url: item.url).accessibilityHidden(true)
             if let ago = Format.ago(item.lastUsed) { Text(ago).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).fixedSize().frame(minWidth: 84, alignment: .trailing) }
             VStack(alignment: .trailing, spacing: 2) {
                 Text(Format.size(item.size)).font(.ui(.body, .medium, digits: true))
@@ -32,7 +32,7 @@ struct ProjectRow: View {
         .modifier(RowBackground(hovering: hovering, id: item.id))
         .onHover { hovering = $0 }
         .onTapGesture { app.freezer.toggle(item) }
-        .oneRow(item.id)
+        .oneRow(item.id) { Button(tr("Finderʼda körsatiş")) { RevealButton.show(item.url) } }
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { app.freezer.toggle(item) }
     }

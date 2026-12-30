@@ -108,6 +108,8 @@ struct KeyWalk: ViewModifier {
 extension View {
     /// All of a row is one thing for VoiceOver, and by `id` the keys find its words.
     func oneRow(_ id: String) -> some View { accessibilityElement(children: .combine).accessibilityIdentifier(id) }
+    /// The small buttons of a row come as its `actions`. In the row itself they are hidden from VoiceOver: joined in, their names would be read out with every row.
+    func oneRow(_ id: String, @ViewBuilder actions: () -> some View) -> some View { oneRow(id).accessibilityActions(actions) }
 }
 
 /// The frame around the row the keys are at.

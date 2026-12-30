@@ -301,7 +301,7 @@ struct DayGrid: View {
         let calendar = Calendar.current, first = NetCalendar.date(ofMonth: c.month), lead = (calendar.component(.weekday, from: first) + 5) % 7
         let step = 280.0 / 7 + 4.0 / 7, width = step - 4
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 4) { ForEach(Array(BarText.weekdays.enumerated()), id: \.offset) { Text($1).font(.panelSmall).paint(.soft).frame(width: width) } }.frame(height: 18)
+            HStack(spacing: 4) { ForEach(Array(BarText.weekdays.enumerated()), id: \.offset) { Text($1).font(.panelSmall).paint(.soft).frame(width: width) } }.frame(height: 18).accessibilityHidden(true)
             ZStack(alignment: .topLeading) {
                 Color.clear
                 ForEach(Array(days), id: \.self) { d in

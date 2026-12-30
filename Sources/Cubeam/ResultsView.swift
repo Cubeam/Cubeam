@@ -284,8 +284,9 @@ struct RowLight: ViewModifier {
 /// The way to a file in Finder. The pointer over it tells where the file lies, on every page the same.
 struct RevealButton: View {
     let url: URL
+    static func show(_ url: URL) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
     var body: some View {
-        Button { NSWorkspace.shared.activateFileViewerSelecting([url]) } label: {
+        Button { Self.show(url) } label: {
             Image(systemName: "folder").font(.system(size: 12, weight: .medium)).frame(width: 26, height: 26).contentShape(Rectangle())
         }
         .buttonStyle(IconInRow())
@@ -321,12 +322,13 @@ private struct ToolsInRow: ViewModifier {
 struct UnfoldButton: View {
     let isOpen: Bool
     let action: () -> Void
+    static func name(_ isOpen: Bool) -> String { isOpen ? tr("Qoldiqlarni yaşiriş") : tr("Qoldiqlarni körsatiş") }
     var body: some View {
         Button(action: action) {
             Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
                 .rotationEffect(.degrees(isOpen ? 90 : 0)).frame(width: 28, height: 28).contentShape(Rectangle())
         }
-        .buttonStyle(.plain).foregroundStyle(.soft).accessibilityLabel(tr("Qoldiqlarni körsatiş"))
+        .buttonStyle(.plain).foregroundStyle(.soft).accessibilityLabel(Self.name(isOpen))
     }
 }
 
@@ -382,6 +384,7 @@ struct ItemRow: View {
                 if !item.skipsTrash { RevealButton(url: item.url) }
             }
             .modifier(ToolsInRow(hovering: hovering))
+            .accessibilityHidden(true)
             // Caches are written to all the time, so there every row would only say "today".
             if model.section != .junk, let ago = Format.ago(item.lastUsed) {
                 Text(ago).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).fixedSize().frame(minWidth: 84, alignment: .trailing)
@@ -397,7 +400,10 @@ struct ItemRow: View {
         .onHover { hovering = $0 }
         .onTapGesture { model.toggle(item) }
         .contextMenu { RowMenu(model: model, item: item) }
-        .oneRow(item.id)
+        .oneRow(item.id) {
+            if item.canBeSeen { Button(tr("Oçmasdan köriş")) { model.shown = item.url } }
+            if !item.skipsTrash { Button(tr("Finderʼda körsatiş")) { RevealButton.show(item.url) } }
+        }
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { model.toggle(item) }
     }
@@ -491,8 +497,8 @@ struct AppRow: View {
                     Text(line).font(.ui(.note)).foregroundStyle(.soft)
                 }
                 Spacer(minLength: 12)
-                RevealButton(url: app.app.url).modifier(ToolsInRow(hovering: hovering))
-                if hasMore { UnfoldButton(isOpen: open) { model.unfold(app.id, !open) } }
+                RevealButton(url: app.app.url).modifier(ToolsInRow(hovering: hovering)).accessibilityHidden(true)
+                if hasMore { UnfoldButton(isOpen: open) { model.unfold(app.id, !open) }.accessibilityHidden(true) }
                 // The head of the column says what day it is.
                 Text(Format.ago(app.opened) ?? "").font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).fixedSize().frame(minWidth: 84, alignment: .trailing)
                 Text(Format.size(app.total)).font(.ui(.body, .medium, digits: true)).frame(width: 84, alignment: .trailing)
@@ -508,10 +514,13 @@ struct AppRow: View {
                 RowMenu(model: model, item: app.app)
                 if hasMore {
                     Divider()
-                    Button(open ? tr("Qoldiqlarni yaşiriş") : tr("Qoldiqlarni körsatiş")) { model.unfold(app.id, !open) }
+                    Button(UnfoldButton.name(open)) { model.unfold(app.id, !open) }
                 }
             }
-            .oneRow(app.id)
+            .oneRow(app.id) {
+                Button(tr("Finderʼda körsatiş")) { RevealButton.show(app.app.url) }
+                if hasMore { Button(UnfoldButton.name(open)) { model.unfold(app.id, !open) } }
+            }
             .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
             .accessibilityAction { model.toggle(app) }
             if open {

@@ -35,26 +35,30 @@ enum Spoken {
         }
     }
     /// The same words VoiceOver has for the element with this identifier: its name, its value and whether it is chosen. So nobody writes them twice.
+    /// SwiftUI has its elements ready only once somebody like VoiceOver has asked for them.
     static func words(of id: String, in window: NSWindow?) -> String? {
-        var all: [Any] = (window.map { [$0] } ?? NSApp.windows.filter(\.isVisible)).compactMap(\.contentView), next = 0
+        var all = (window.map { [$0] } ?? NSApp.windows.filter(\.isVisible)).compactMap { $0.contentView as NSObject? }, next = 0
         while next < all.count, next < 5000 {
-            defer { next += 1 }
-            guard let e = all[next] as? NSAccessibilityProtocol else { continue }
-            if e.accessibilityIdentifier() == id {
-                let name = [e.accessibilityLabel(), e.accessibilityTitle()].lazy.compactMap { $0 }.first { !$0.isEmpty }
-                let value = switch e.accessibilityValue() {
-                // A tick box has a number there: off, on, partly.
-                case let n as NSNumber where e.accessibilityRole() == .checkBox:
-                    e.accessibilitySubrole() == .switch ? n.boolValue ? tr("Yoqilgan") : tr("Öçiq") : tick(n.intValue > 1 ? nil : n.intValue == 1)
-                case let v?: "\(v)"
-                case nil: ""
-                }
-                return [name ?? "", value, e.isAccessibilitySelected() ? tr("Tanlangan") : ""].filter { !$0.isEmpty }.joined(separator: ", ")
+            let e = all[next]
+            next += 1
+            guard ask(e, "accessibilityIdentifier") as? String == id else {
+                all += (ask(e, "accessibilityChildren") as? [Any] ?? []).compactMap { $0 as? NSObject }
+                continue
             }
-            all += e.accessibilityChildren() ?? []
+            let name = ["accessibilityLabel", "accessibilityTitle"].lazy.compactMap { ask(e, $0) as? String }.first { !$0.isEmpty }
+            let value = switch ask(e, "accessibilityValue") {
+            // A tick box has a number there: off, on, partly. A switch is one of a kind of its own.
+            case let n as NSNumber where ask(e, "accessibilityRole") as? String == NSAccessibility.Role.checkBox.rawValue:
+                (ask(e, "accessibilitySubrole") as? String ?? "").isEmpty ? tick(n.intValue > 1 ? nil : n.intValue == 1) : n.boolValue ? tr("Yoqilgan") : tr("Öçiq")
+            case let v?: "\(v)"
+            case nil: ask(e, "accessibilityValueDescription") as? String ?? ""
+            }
+            return [name ?? "", value, ask(e, "isAccessibilitySelected") as? Bool == true ? tr("Tanlangan") : ""].filter { !$0.isEmpty }.joined(separator: ", ")
         }
         return nil
     }
+    /// The elements of SwiftUI answer the questions of `NSAccessibilityProtocol` without saying that they are one.
+    private static func ask(_ e: NSObject, _ question: String) -> Any? { e.responds(to: Selector((question))) ? e.value(forKey: question) : nil }
     /// nil is partly.
     static func tick(_ isOn: Bool?) -> String { isOn.map { $0 ? tr("Tanlangan") : tr("Tanlanmagan") } ?? tr("Qisman tanlangan") }
 }
@@ -66,7 +70,8 @@ extension View {
             // Partly is told by two sources that differ. A press sets both, and only the first one listens.
             let all = isOn == nil ? [false, true] : [isOn == true]
             let box = Toggle(name, sources: all.indices.map { i in Binding(get: { all[i] }, set: { _ in if i == 0 { press() } }) }, isOn: \.self)
-            if isSwitch { box.toggleStyle(.switch) } else { box.toggleStyle(.checkbox) }
+            // Its own words beside it would be a stop of their own.
+            if isSwitch { box.toggleStyle(.switch).labelsHidden() } else { box.toggleStyle(.checkbox) }
         }
     }
     /// The ring around the button that Tab has reached. A page that takes the arrow keys as a whole has none around itself, and its buttons would have lost theirs with it.
