@@ -323,6 +323,12 @@ extension BarText {
         func n(_ b: Double) -> String { bits(b).number }
         return (["↓ " + n(s.down)] + (s.up.map { ["↑ " + n($0)] } ?? [])).joined(separator: " ") + " " + tr("Mbit/s")
     }
+    /// Arrows are nothing to listen to.
+    static func ways(down: String, up: String) -> String { tr("Yuklab oliş \(down), yuboriş \(up)") }
+    static func said(_ s: SpeedTest) -> String {
+        func n(_ b: Double) -> String { "\(bits(b).number) \(tr("Mbit/s"))" }
+        return s.up.map { ways(down: n(s.down), up: n($0)) } ?? tr("Yuklab oliş \(n(s.down))")
+    }
     static func name(_ u: NetworkBook.User) -> String { u.isSystem ? tr("macOS özi") : u.tool.flatMap(Tool.init).map { $0 == .other ? u.name : name($0) } ?? u.name }
     static func name(_ k: LinkKind) -> String { switch k { case .none, .wifi: "Wi‑Fi"; case .iPhone: "iPhone"; case .hotspot: tr("Telefon"); case .cable: "LAN" } }
 

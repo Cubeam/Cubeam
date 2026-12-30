@@ -42,6 +42,7 @@ struct InsideView: View {
         .environment(\.isByTheCube, true)
         .animation(.easeInOut(duration: 0.3), value: stage)
         .animation(.easeInOut(duration: 0.3), value: list)
+        .showsFocus()
         .focusable(list == nil)
         .focusEffectDisabled()
         .focused($hasKeys)
@@ -61,6 +62,8 @@ struct InsideView: View {
         }
         .onAppear { hasKeys = true }
         .onChange(of: list) { if list == nil { hasKeys = true } }
+        // The title of the other pages tells it by itself, and the map has another one.
+        .onChange(of: stage) { old, new in if old.isWork, hasMap(new, list) { Spoken.say(app.map.room.map { tr("\(Format.size($0)) böş") } ?? MapText.disk) } }
         .onChange(of: touch.isFinding) { if !touch.isFinding { hasKeys = true } }
         .sheet(isPresented: Binding(get: { plan != nil }, set: { if !$0 { plan = nil } })) {
             // It stays about the list it came up on.
@@ -162,11 +165,20 @@ struct InsideView: View {
         guard !all.isEmpty else { return .ignored }
         let now = keyed.flatMap(all.firstIndex)
         touch.key = .spot(now.map { all[($0 + step + all.count) % all.count] } ?? (step > 0 ? all[0] : all[all.count - 1]))
+        if let keyed { tell(keyed) }
         return .handled
+    }
+    /// The frame around the name is only drawn.
+    private func tell(_ spot: InsideFacts.Spot) {
+        guard Spoken.isHeard else { return }
+        if case .thing(let id) = spot { return Spoken.say(app.mapRows.first { $0.id == id }.map { MapText.name($0) + ", " + Format.size($0.size) }) }
+        guard let w = app.insideFacts.flatMap({ app.names(part, $0)[spot] }) else { return }
+        Spoken.say([w.title, w.figure, w.tick.map { Spoken.tick($0 == .mixed ? nil : $0 == .on) } ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))
     }
     private func tick() -> KeyPress.Result {
         guard app.inside.list == nil, !touch.isFinding, let spot = keyed else { return .ignored }
         tick(spot)
+        if case .part = spot { tell(spot) }
         return .handled
     }
     private func tick(_ spot: InsideFacts.Spot) {
@@ -248,8 +260,7 @@ struct InsideName: View {
             .buttonStyle(.plain)
             .allowsHitTesting(isOpen)
             .focusable(false)
-            .accessibilityLabel(words.title)
-            .accessibilityAddTraits(state == .on ? .isSelected : [])
+            .tickBox(words.title, isOn: state == .mixed ? nil : state == .on, press: tick)
         }
     }
 }
@@ -260,7 +271,7 @@ private struct FindField: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         HStack(spacing: 7) {
-            Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .medium)).foregroundStyle(CubeInk.soft)
+            Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .medium)).foregroundStyle(CubeInk.soft).accessibilityHidden(true)
             TextField(tr("Qidiruv"), text: $text, prompt: .noPrompt).textFieldStyle(.plain).font(.ui(.body)).hint(tr("Qidiruv"), isShown: text.isEmpty).focused($isOn)
                 .onKeyPress(.escape) {
                     guard !text.isEmpty else { return .ignored }
@@ -302,6 +313,7 @@ private struct InsideTitle: View {
                 // Always there, so that nothing moves when the line has nothing to say.
                 .frame(height: 20)
         }
+        .onChange(of: stage) { old, new in if old.isWork, !new.isWork { Spoken.say(list.map(about) ?? title(m)) } }
     }
 
     private func title(_ m: SectionModel) -> String {
@@ -339,7 +351,9 @@ private struct InsideTitle: View {
     @ViewBuilder private func under(_ m: SectionModel) -> some View {
         if let list { if part.opensAsList, app.flat(part).near > 0 || app.lists(part).allSatisfy({ app[$0].missed == nil }) { FlatLine(part: part) } else { Text(about(list)) } } else if let spot, stage == .found, let word = app.detail(spot, of: part) { Text(word).truncationMode(.middle) } else {
             switch stage {
-            case .start: Text(app.isLooking(m.section) ? tr("Tekşirilmoqda") : m.notice?.text ?? " ")
+            case .start:
+                let line = app.isLooking(m.section) ? tr("Tekşirilmoqda") : m.notice?.text
+                Text(line ?? " ").accessibilityHidden(line == nil)
             case .scanning:
                 Text(m.progress.path.isEmpty ? tr("Boşlanmoqda") : m.progress.path.replacingOccurrences(of: app.workspace.home.path, with: "~")).truncationMode(.middle)
             case .found:

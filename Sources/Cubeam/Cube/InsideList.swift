@@ -163,6 +163,7 @@ struct EveryRow: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .tickBox(tr("Hammasini tanlaş"), isOn: on == 0 ? false : on == all ? true : nil) { for g in groups { app.tick(g, on != all) } }
                 .onHover { hovering = $0 }
                 Text(tr("\(all) tadan \(on) tasi tanlangan")).font(.ui(.body, digits: true)).foregroundStyle(CubeInk.soft).contentTransition(.numericText())
                 Spacer(minLength: 0)
@@ -217,7 +218,7 @@ struct GroupBar: View {
             if group.quick.isEmpty { Color.clear.frame(width: 19, height: 19) } else {
                 Button { app.tick(group, on != group.quick.count) } label: { Tick(isOn: on > 0, isMixed: on > 0 && on < group.quick.count).padding(4).contentShape(Rectangle()) }
                     .buttonStyle(.plain).padding(-4)
-                    .accessibilityLabel(on == group.quick.count ? tr("Belgini oliş") : tr("Hammasini tanlaş"))
+                    .tickBox(group.title, isOn: on == 0 ? false : on == group.quick.count ? true : nil) { app.tick(group, on != group.quick.count) }
             }
             Button { withAnimation(.snappy(duration: 0.25)) { if isOpen { app.inside.folded.insert(group.id) } else { app.inside.folded.remove(group.id) } } } label: {
                 HStack(spacing: 9) {
@@ -231,6 +232,7 @@ struct GroupBar: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(.isHeader)
+            .accessibilityValue(isOpen ? tr("oçiq") : tr("yopiq"))
         }
         .padding(.horizontal, 20)
         .frame(height: 48)

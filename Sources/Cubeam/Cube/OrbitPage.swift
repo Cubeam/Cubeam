@@ -95,7 +95,11 @@ struct OrbitPage: View {
         }
         .padding(.top, 2)
         // What was pointed at lies in another folder now.
-        .onChange(of: app.map.path.map(\.id)) { stopFinding(); (touch.key, touch.overName) = (nil, nil) }
+        .onChange(of: app.map.path.map(\.id)) {
+            stopFinding()
+            (touch.key, touch.overName) = (nil, nil)
+            if let open = app.map.focus { Spoken.say(MapText.name(open) + ", " + Format.size(open.size)) }
+        }
         .onChange(of: touch.isFinding) { if !touch.isFinding { app.inside.query = "" } }
         .onDisappear(perform: stopFinding)
     }

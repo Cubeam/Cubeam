@@ -17,6 +17,23 @@ struct PanelRoot: View {
         .frame(width: PanelSize.window.width, height: PanelSize.window.height, alignment: .top)
         .overlay { HintLayer(width: PanelSize.window.width) }
         .coordinateSpace(.named("panel"))
+        // The mark of the arrow keys is only drawn, so VoiceOver is told where it has come to, and what the press there has changed.
+        .onChange(of: model.cursor) { tellPlace(after: .milliseconds(60)) }
+        .onChange(of: model.pressed) { tellPlace(after: .milliseconds(300)) }
+        .onChange(of: model.stage.isWork) { if !model.stage.isWork { tellEnd() } }
+        .onChange(of: model.note.map { [$0.title, $0.line] }) { if let note = model.note { Spoken.say([note.title, note.line].filter { !$0.isEmpty }.joined(separator: ". ")) } }
+    }
+    private func tellPlace(after wait: Duration) {
+        let id = model.cursor
+        Spoken.tell(id, after: wait, in: { NSApp.windows.first { $0 is BarPanel } }) { model.cursor == id }
+    }
+    /// What the reading or the clean-up has come to. A trouble has words of its own.
+    private func tellEnd() {
+        Task {
+            try? await Task.sleep(for: .milliseconds(100))
+            guard !model.stage.isWork, model.note?.sign != .trouble else { return }
+            if let o = model.stage.outcome { Spoken.say(BarText.title(o)) } else if let list = model.junk?.list { Spoken.say(list.size > 0 ? tr("\(Format.size(list.size)) keraksiz") : tr("Keraksiz fayllar aniqlanmadi")) }
+        }
     }
     private var side: some View {
         ZStack(alignment: .top) {
@@ -133,7 +150,7 @@ struct PanelHead: View {
                 Image(nsImage: Self.own).resizable().interpolation(.high).frame(width: 36, height: 36)
                     .scaleEffect(hovering && !isCalm ? 1.05 : 1).animation(.easeOut(duration: 0.16), value: hovering).contentShape(Rectangle())
             }
-            .buttonStyle(.plain).pointed($hovering).hint(tr("Cubeamʼni oçiş"))
+            .buttonStyle(.plain).pointed($hovering).hint(tr("Cubeamʼni oçiş"), isName: true)
             .place("own", corner: 10, gap: 2) { BarControl.openMain("") }
         }
         .padding(.leading, 26).padding(.trailing, 12)
@@ -175,7 +192,7 @@ struct PanelFoot: View {
                                 .background { if isOnCup { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Ink.cell) } }
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain).pointed($isOnCup).hint(BarText.holding(until)).place("cup", corner: 8, gap: 1) { model.press(.settings) }
+                        .buttonStyle(.plain).pointed($isOnCup).hint(BarText.holding(until), isName: true).place("cup", corner: 8, gap: 1) { model.press(.settings) }
                     }
                     SignButton(sign: "gearshape", title: tr("Sozlamalar"), id: "settings", size: 15, isOn: model.page == .settings) { model.press(.settings) }.padding(.trailing, -4)
                 }
@@ -192,6 +209,8 @@ struct PanelBlock<Content: View>: View {
     let page: BarModel.Page, width: CGFloat, height: CGFloat
     /// A second block of the same page has a name of its own, for the keyboard and for VoiceOver.
     var id = "", title = ""
+    /// The figure of the block in words. The button says it, so the figure itself and the name above it are no stops of their own for VoiceOver.
+    var said = ""
     @ViewBuilder let content: () -> Content
     @Environment(BarModel.self) private var model
     @State private var hovering = false
@@ -201,7 +220,8 @@ struct PanelBlock<Content: View>: View {
             Button { model.press(page) } label: {
                 RoundedRectangle(cornerRadius: PanelSize.block, style: .continuous).fill(isChosen ? Ink.chosen : hovering ? .over : .cell).contentShape(Rectangle())
             }
-            .buttonStyle(.plain).accessibilityLabel(tr("\(title.isEmpty ? BarText.title(page) : title), tafsilot"))
+            .buttonStyle(.plain).accessibilityLabel(tr("\(title.isEmpty ? BarText.title(page) : title), tafsilot")).accessibilityValue(said)
+            .accessibilityAddTraits(isChosen ? [.updatesFrequently, .isSelected] : .updatesFrequently)
             .place("block-\(id.isEmpty ? page.rawValue : id)", corner: PanelSize.block, gap: 1) { model.press(page) }
             content()
         }
@@ -225,13 +245,13 @@ struct BlockFigure: View {
             if !unit.isEmpty { Text(unit).font(.panelFigure(size, weight)).tracking(-0.2) }
             if !word.isEmpty { Text(word).font(.panelText).paint(.soft).padding(.leading, 5) }
         }
-        .paint(ink).lineLimit(1).fixedSize()
+        .paint(ink).lineLimit(1).fixedSize().accessibilityHidden(true)
     }
 }
 private struct Caption: View {
     let text: String
     init(_ text: String) { self.text = text }
-    var body: some View { Text(text).font(.panelText).paint(.soft).line() }
+    var body: some View { Text(text).font(.panelText).paint(.soft).line().accessibilityHidden(true) }
 }
 
 /// Who it is and how much of something they have, on one line of a block.
@@ -261,7 +281,7 @@ private extension EnvironmentValues { @Entry var blockWidth: CGFloat = 184 }
 struct ProcessorBlock: View {
     @Environment(BarModel.self) private var model
     var body: some View {
-        PanelBlock(page: .processor, width: PanelPlan.whole, height: 134) {
+        PanelBlock(page: .processor, width: PanelPlan.whole, height: 134, said: "\(max(1, Int(model.live.load.rounded())))%") {
             LoadLine(live: model.live, window: 90, top: 26, corner: PanelSize.block, isInBlock: true).frame(width: PanelPlan.whole, height: 92).at(0, 42)
             Caption(tr("Protsessor")).at(14, 12)
             // The card of the heat says it where there is one.
@@ -276,7 +296,7 @@ struct MemoryBlock: View {
     @Environment(BarModel.self) private var model
     var body: some View {
         let live = model.live, short = model.isMemoryShort, spare = model.spareMemory
-        PanelBlock(page: .memory, width: 184, height: 152) {
+        PanelBlock(page: .memory, width: 184, height: 152, said: "\(BarText.tenths(live.memory)) \(BarText.gb) \(tr("band"))") {
             Caption(tr("Xotira")).at(14, 12)
             if short {
                 HStack(spacing: 0) { Text("Swap "); Figure(BarText.tenths(live.swap), live.swap); Text(" " + BarText.gb) }.font(.panelStrong).paint(.lowText).fixedSize().line()
@@ -347,7 +367,7 @@ struct DiskBlock: View {
     @Environment(BarModel.self) private var model
     private var long: CGFloat { width - 28 }
     var body: some View {
-        PanelBlock(page: .disk, width: width, height: 152) {
+        PanelBlock(page: .disk, width: width, height: 152, said: said) {
             let stage = model.stage, out = stage.outcome
             Caption(title).at(14, 12)
             if let out, out.failed > 0 { Corner(tr("\(out.failed) tasi qoldi")) }
@@ -373,6 +393,13 @@ struct DiskBlock: View {
             SecondHalf(isShown: width == PanelPlan.whole && !stage.isWork, y: 114, height: 20) {
                 if let o = model.largest { WhoLine(name: HistoryText.name(o.owner), value: Format.size(o.size), number: Double(o.size)) { OwnerSign(owner: o.owner) } }
             }
+        }
+    }
+    private var said: String {
+        switch model.stage {
+        case .idle, .returning, .done: model.disk.map { tr("\(Format.size($0.free)) böş") } ?? ""
+        case .looking(let l): "\(title), \(l.found > 0 ? tr("\(Format.size(l.found)) topildi") : "\(l.done.count) / \(l.places.count)")"
+        case .cleaning(let s), .erasing(let s): "\(title), \(BarText.part(s.done, of: s.total)) / \(Format.size(s.total))"
         }
     }
     private var title: String {
@@ -491,11 +518,12 @@ private struct SmallBlock: View {
     let word: String
     var isLow = false
     var body: some View {
-        PanelBlock(page: page, width: width, height: 78, id: id, title: title) {
+        // "Savat, böş" and not "Savat, böş, Savat".
+        PanelBlock(page: page, width: width, height: 78, id: id, title: title, said: [[text, unit].filter { !$0.isEmpty }.joined(separator: " "), word.lowercased() == title.lowercased() ? "" : word].filter { !$0.isEmpty }.joined(separator: ", ")) {
             Group {
                 if width == PanelPlan.whole { HStack(spacing: 8) { figure; Spacer(minLength: 0); about } } else { VStack(alignment: .leading, spacing: 2) { figure; about } }
             }
-            .frame(width: width - 28, height: 50, alignment: .leading).accessibilityElement(children: .combine).at(14, width == PanelPlan.whole ? 14 : 16)
+            .frame(width: width - 28, height: 50, alignment: .leading).accessibilityHidden(true).at(14, width == PanelPlan.whole ? 14 : 16)
         }
     }
     private var figure: some View {
@@ -532,7 +560,7 @@ struct NetBlock: View {
     let isWide: Bool
     @Environment(BarModel.self) private var model
     var body: some View {
-        PanelBlock(page: .network, width: isWide ? 376 : 184, height: 138) {
+        PanelBlock(page: .network, width: isWide ? 376 : 184, height: 138, said: model.outage == nil ? BarText.ways(down: "\(BarText.flow(model.live.down)) \(BarText.mbs)", up: "\(BarText.flow(model.live.up)) \(BarText.mbs)") : "") {
             HStack(spacing: 6) {
                 NetSign(kind: model.linkKind, signal: model.vitals?.network.signal, box: 18)
                 Text(model.linkName).font(.panelText).lineLimit(1).truncationMode(.tail)
@@ -551,9 +579,9 @@ struct NetBlock: View {
             way("arrow.up", live.up).frame(width: 58, alignment: .leading)
             Text(BarText.mbs).font(.panelText).paint(.soft).fixedSize()
         }
-        .frame(height: 30).at(14, 30)
+        .frame(height: 30).accessibilityHidden(true).at(14, 30)
         if model.book.now != nil {
-            HStack(spacing: 0) { Figure(BarText.sum(live.spent), live.spent); Text(" " + tr("\(BarText.gb) sarflandi")) }.font(.panelText).paint(.soft).fixedSize().line().at(14, 60)
+            HStack(spacing: 0) { Figure(BarText.sum(live.spent), live.spent); Text(" " + tr("\(BarText.gb) sarflandi")) }.font(.panelText).paint(.soft).fixedSize().line().accessibilityElement(children: .ignore).accessibilityLabel(BarText.sum(live.spent) + " " + tr("\(BarText.gb) sarflandi")).at(14, 60)
         }
         SpeedButton().foot(138)
     }
@@ -599,7 +627,7 @@ struct SpeedButton: View {
             Button { model.measureSpeed() } label: { HStack(spacing: 7) { Sign(name: "gauge.with.dots.needle.67percent", box: 18, size: 14); Text(tr("Tezlikni ölçaş")) } }
                 .buttonStyle(PanelButton(isQuiet: true)).place("speed", corner: 11, gap: 1) { model.measureSpeed() }
         case .failed: again(tr("Tezlik ölçanmadi"))
-        case .known(let s): again(BarText.speeds(s))
+        case .known(let s): again(BarText.speeds(s), said: BarText.said(s))
         case .measuring(let run):
             Button { model.stopMeasuring() } label: {
                 HStack(spacing: 0) { Text(BarText.arrow(run.way)); Figure("\(Int((model.speedNow / 1e6).rounded()))", model.speedNow); Text(" " + tr("Mbit/s")) }
@@ -611,11 +639,11 @@ struct SpeedButton: View {
         }
     }
     /// What came of it, and pressed it is measured anew.
-    private func again(_ text: String) -> some View {
+    private func again(_ text: String, said: String? = nil) -> some View {
         Button { model.measureSpeed() } label: {
             HStack(spacing: 5) {
-                Text(text).font(.panelStrong).paint(.text).minimumScaleFactor(0.8)
-                Image(systemName: "arrow.clockwise").font(.system(size: 11)).paint(.soft).frame(width: 16)
+                Text(text).font(.panelStrong).paint(.text).minimumScaleFactor(0.8).accessibilityLabel(said ?? text)
+                Image(systemName: "arrow.clockwise").font(.system(size: 11)).paint(.soft).frame(width: 16).accessibilityHidden(true)
             }
             .lineLimit(1).padding(.horizontal, 6).frame(maxWidth: .infinity).frame(height: 32)
             .background(hovering ? Ink.tintOver : .tint, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).contentShape(Rectangle())
@@ -669,7 +697,8 @@ struct ProjectsBlock: View {
     @Environment(BarModel.self) private var model
     var body: some View {
         let all = model.projects, sessions = all.reduce(0) { $0 + $1.sessions }, servers = all.reduce(0) { $0 + $1.servers.count }
-        PanelBlock(page: .projects, width: isWide ? 376 : 184, height: 138) {
+        let count = all.isEmpty ? model.isWhole ? BarText.no : BarText.none : tr("\(all.count) ta")
+        PanelBlock(page: .projects, width: isWide ? 376 : 184, height: 138, said: count) {
             Caption(tr("Loyihalar")).at(14, 12)
             // The upper right corner of a wide block belongs to the projects.
             if model.background.news > 0 { Corner(tr("\(model.background.news) ta xato")).environment(\.blockWidth, 184) }
@@ -681,7 +710,7 @@ struct ProjectsBlock: View {
                     }
                 }
             }
-            Text(all.isEmpty ? model.isWhole ? BarText.no : BarText.none : tr("\(all.count) ta")).font(.panelFigure(22)).tracking(-0.2).paint(.text).frame(height: 30).at(14, 30)
+            Text(count).font(.panelFigure(22)).tracking(-0.2).paint(.text).frame(height: 30).accessibilityHidden(true).at(14, 30)
             VStack(alignment: .leading, spacing: 8) {
                 if sessions > 0 { line(tr("\(sessions) ta Claude")) { AppPicture(source: Tool.claude.picture, size: 18) { Sign(name: Tool.claude.picture.symbol, box: 18) } } }
                 if servers > 0 { line(tr("\(servers) ta server")) { Sign(name: "server.rack", box: 18) } }

@@ -93,7 +93,7 @@ struct Sign: View {
 /// A word over a sign that has none. It stands above everything, so a block does not cut it.
 struct Hint: Equatable { var text: String, place: CGRect }
 private struct Hinted: ViewModifier {
-    let text: String
+    let text: String, isName: Bool
     @Environment(BarModel.self) private var model
     @State private var place = CGRect.zero
     @State private var waiting: Task<Void, Never>?
@@ -107,11 +107,12 @@ private struct Hinted: ViewModifier {
             }
             .onChange(of: text) { if model.hint?.place == place { model.hint = text.isEmpty ? nil : Hint(text: text, place: place) } }
             .onDisappear { waiting?.cancel(); if model.hint?.place == place { model.hint = nil } }
-            .accessibilityLabel(text)
+            .accessibilityLabel(text, isEnabled: isName).accessibilityHint(text, isEnabled: !isName && !text.isEmpty)
     }
 }
 extension View {
-    func hint(_ text: String) -> some View { modifier(Hinted(text: text)) }
+    /// Whatever has words of its own keeps them for VoiceOver too, and the hint comes after them. `isName` for a bare sign: there the hint is all it has.
+    func hint(_ text: String, isName: Bool = false) -> some View { modifier(Hinted(text: text, isName: isName)) }
 }
 struct HintLayer: View {
     let width: CGFloat
@@ -166,7 +167,7 @@ struct SignButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain).disabled(isOff).opacity(isOff ? 0.3 : 1)
-        .pointed($hovering).hint(title)
+        .pointed($hovering).hint(title, isName: true).accessibilityAddTraits(isOn ? .isSelected : [])
         .place(id, corner: 8, gap: 1, run: isOff ? nil : run)
     }
 }
@@ -184,6 +185,8 @@ struct WordButton: View {
 /// On and off, 34 by 20.
 struct PanelSwitch: View {
     let isOn: Bool, isBusy: Bool, title: String, id: String
+    /// What is on or off, where the title says what a press does.
+    var name: String?
     /// Its ground while it is off. On a cell it is the track, on the panel itself something that stands out.
     var off = Ink.track
     let run: @MainActor () -> Void
@@ -195,7 +198,7 @@ struct PanelSwitch: View {
                 .animation(.easeOut(duration: 0.18), value: isOn)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain).disabled(isBusy).hint(title).accessibilityAddTraits(.isToggle).accessibilityValue(isOn ? "1" : "0")
+        .buttonStyle(.plain).hint(title).tickBox(name ?? title, isOn: isOn, isSwitch: true, press: run).disabled(isBusy)
         .place(id, corner: 11, run: isBusy ? nil : run)
     }
 }

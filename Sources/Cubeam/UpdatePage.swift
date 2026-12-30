@@ -49,6 +49,7 @@ struct UpdatePage: View {
             isReady = false
             Task { try? await Task.sleep(for: .seconds(0.5)); isReady = true }
         }
+        .showsFocus()
         .focusable()
         .focusEffectDisabled()
         .focused($hasKeys)
@@ -76,6 +77,7 @@ struct UpdatePage: View {
         let next = (isKeyed ? held : nil).map { ($0 + step + count) % count } ?? (step > 0 ? 0 : count - 1)
         (held, isKeyed) = (next, true)
         updates.news.hold(next)
+        Spoken.say(updates.lines[next].spoken)
         return .handled
     }
 

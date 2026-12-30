@@ -219,12 +219,13 @@ struct AddressBox: View {
                     Text(value).font(.panelStrong).paint(.text).minimumScaleFactor(0.6).line(19)
                 }
                 Spacer(minLength: 0)
-                Image(systemName: isDone ? "checkmark" : "document.on.document").font(.system(size: 11)).paint(isDone ? .mark : .soft).contentTransition(.symbolEffect(.replace)).frame(width: 18, height: 18)
+                Image(systemName: isDone ? "checkmark" : "document.on.document").font(.system(size: 11)).paint(isDone ? .mark : .soft).contentTransition(.symbolEffect(.replace)).frame(width: 18, height: 18).accessibilityHidden(true)
             }
             .padding(.leading, 10).padding(.trailing, 8).frame(height: 48)
             .background(hovering ? Ink.over : .cell, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).contentShape(Rectangle())
         }
         .buttonStyle(.plain).pointed($hovering).hint(isDone ? tr("Nusxa olindi") : tr("\(name), nusxa oliş")).place("copy-\(name)", corner: 11, gap: 1) { if canCopy { model.copy(value) } }
+        .onChange(of: isDone) { if isDone { Spoken.say(tr("Nusxa olindi")) } }
     }
 }
 
@@ -300,19 +301,22 @@ struct DayGrid: View {
         let calendar = Calendar.current, first = NetCalendar.date(ofMonth: c.month), lead = (calendar.component(.weekday, from: first) + 5) % 7
         let step = 280.0 / 7 + 4.0 / 7, width = step - 4
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 4) { ForEach(Array(BarText.weekdays.enumerated()), id: \.offset) { Text($1).font(.panelSmall).paint(.soft).frame(width: width) } }.frame(height: 18)
+            HStack(spacing: 4) { ForEach(Array(BarText.weekdays.enumerated()), id: \.offset) { Text($1).font(.panelSmall).paint(.soft).frame(width: width) } }.frame(height: 18).accessibilityHidden(true)
             ZStack(alignment: .topLeading) {
                 Color.clear
                 ForEach(Array(days), id: \.self) { d in
                     let i = d - days.lowerBound + lead, isOff = d > today || d < began, isChosen = c.days.map { $0.contains(d) }
+                    let choose = { @MainActor in model.calendar.days = model.calendar.days == d...d ? nil : d...d }
                     Text("\(d - days.lowerBound + 1)").font(.panelStrong).paint(isOff ? .soft : .text)
                         .frame(width: width, height: 30)
                         .background { if !isOff { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(shade(uses[d] ?? 0, among: all)) } }
                         .overlay { if isChosen == true, c.days?.count == 1 { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Ink.text, lineWidth: 2) } else if over == d, !isOff { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Ink.soft, lineWidth: 1.5) } }
                         .overlay(alignment: .bottom) { if d == today { Circle().fill(Ink.text).frame(width: 4, height: 4).padding(.bottom, 3) } }
                         .opacity(isOff ? 0.45 : isChosen == false ? 0.42 : 1)
+                        .accessibilityLabel("\(BarText.date(d)): \(BarText.traffic(uses[d] ?? 0))").accessibilityHidden(isOff)
+                        .accessibilityAddTraits(isChosen == true ? [.isButton, .isSelected] : .isButton).accessibilityAction { choose() }
+                        .place("day-\(d)", corner: 10, gap: 2, run: isOff ? nil : choose)
                         .offset(x: Double(i % 7) * step, y: Double(i / 7) * 34)
-                        .accessibilityLabel(BarText.traffic(uses[d] ?? 0)).accessibilityHidden(isOff)
                 }
             }
             .frame(width: 280, height: Double((days.count + lead + 6) / 7) * 34 - 4)
@@ -377,7 +381,7 @@ struct MonthCell: View {
             .overlay { if isChosen == true { RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Ink.text, lineWidth: 2) } else if hovering, ink != nil { RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Ink.soft, lineWidth: 1.5) } }
             .opacity(ink == nil ? 0.45 : isChosen == false ? 0.42 : 1).contentShape(Rectangle())
         }
-        .buttonStyle(.plain).disabled(ink == nil).pointed($hovering).place(id, corner: 11, gap: 1, run: ink == nil ? nil : run)
+        .buttonStyle(.plain).disabled(ink == nil).pointed($hovering).place(id, corner: 11, gap: 1, run: ink == nil ? nil : run).accessibilityAddTraits(isChosen == true ? .isSelected : [])
     }
 }
 /// Wi-Fi, phones and cables, each with its sum. A press leaves only its own networks.
@@ -403,7 +407,7 @@ private struct KindBox: View {
                 .padding(.horizontal, 4).frame(maxWidth: .infinity).frame(height: 34)
                 .background(isOn ? Ink.chosen : hovering ? .over : .cell, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).contentShape(Rectangle())
         }
-        .buttonStyle(.plain).pointed($hovering).hint(BarText.name(kind)).place("kind-\(kind)", corner: 11, gap: 1, run: run).accessibilityAddTraits(isOn ? .isSelected : [])
+        .buttonStyle(.plain).pointed($hovering).hint(BarText.name(kind), isName: true).accessibilityValue(value).place("kind-\(kind)", corner: 11, gap: 1, run: run).accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 private struct ShareRow: View {

@@ -245,18 +245,21 @@ private struct PointedApp: View {
     @Environment(AppModel.self) private var app
     var body: some View {
         let one = touch.app.flatMap(app.pointed(at:))
-        VStack(spacing: 1) {
-            Text(one?.name ?? " ").font(.ui(.body, .medium)).foregroundStyle(CubeInk.mark)
-            Text(one?.line ?? " ").font(.ui(.note, digits: true)).foregroundStyle(CubeInk.soft)
+        ZStack {
+            // Nothing stands here while nothing is pointed at: VoiceOver would stop at the empty lines.
+            if let one {
+                VStack(spacing: 1) {
+                    Text(one.name).font(.ui(.body, .medium)).foregroundStyle(CubeInk.mark)
+                    Text(one.line).font(.ui(.note, digits: true)).foregroundStyle(CubeInk.soft)
+                }
+                .lineLimit(1)
+                .fixedSize()
+                .transition(.opacity)
+            }
         }
-        .lineLimit(1)
-        .fixedSize()
-        .opacity(one == nil ? 0 : 1)
         .animation(.easeOut(duration: 0.18), value: one == nil)
         .position(x: InsideBody.side.x, y: at.size.height * InsideBody.side.y + 116)
         .allowsHitTesting(false)
-        // The list says the same, and there VoiceOver can do something with it.
-        .accessibilityHidden(true)
     }
 }
 
@@ -314,7 +317,7 @@ private struct GoneRow: View {
                 Text(tr("\(apps.count) ta ilova")).font(.ui(.note)).foregroundStyle(.soft)
             }
             Spacer(minLength: 12)
-            if canFold { UnfoldButton(isOpen: isOpen) { model.unfold(Self.id, !isOpen) } }
+            if canFold { UnfoldButton(isOpen: isOpen) { model.unfold(Self.id, !isOpen) }.accessibilityHidden(true) }
             // Under the days of the others there is nothing to say.
             Color.clear.frame(width: 84, height: 1)
             Text(Format.size(apps.reduce(0) { $0 + $1.total })).font(.ui(.body, .medium, digits: true)).frame(width: 84, alignment: .trailing)
@@ -325,7 +328,7 @@ private struct GoneRow: View {
         .modifier(RowBackground(hovering: hovering, id: Self.id))
         .onHover { hovering = $0 }
         .onTapGesture { model.toggle(apps) }
-        .accessibilityElement(children: .combine)
+        .oneRow(Self.id) { if canFold { Button(UnfoldButton.name(isOpen)) { model.unfold(Self.id, !isOpen) } } }
         .accessibilityAddTraits(on == apps.count ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { model.toggle(apps) }
         .padding(.top, 2)
@@ -337,14 +340,14 @@ private struct GoneLine: View {
     @Environment(AppModel.self) private var all
 
     var body: some View {
-        let model = all[.apps], on = model.selection.contains(app.app.id), isOpen = model.unfolded.contains(app.id)
+        let model = all[.apps], on = model.selection.contains(app.app.id), isOpen = model.unfolded.contains(app.id), hasMore = !app.leftovers.isEmpty || app.stays > 0
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 Tick(isOn: on)
                 Text(app.app.name).font(.ui(.note)).lineLimit(1).truncationMode(.middle)
                 Text(app.isOnlyMemory ? app.app.fullName : tr("\(app.places) ta qoldiq")).font(.ui(.small)).foregroundStyle(.soft).lineLimit(1)
                 Spacer(minLength: 12)
-                if !app.leftovers.isEmpty || app.stays > 0 { UnfoldButton(isOpen: isOpen) { model.unfold(app.id, !isOpen) } }
+                if hasMore { UnfoldButton(isOpen: isOpen) { model.unfold(app.id, !isOpen) }.accessibilityHidden(true) }
                 Text(Format.size(app.total)).font(.ui(.note, digits: true)).foregroundStyle(.soft).frame(minWidth: 84, alignment: .trailing)
             }
             .padding(.leading, 58).padding(.trailing, 12)
@@ -354,7 +357,7 @@ private struct GoneLine: View {
             .contentShape(Rectangle())
             .onTapGesture { model.toggle(app) }
             .contextMenu { RowMenu(model: model, item: app.app) }
-            .accessibilityElement(children: .combine)
+            .oneRow(app.id) { if hasMore { Button(UnfoldButton.name(isOpen)) { model.unfold(app.id, !isOpen) } } }
             .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
             .accessibilityAction { model.toggle(app) }
             if isOpen {

@@ -76,9 +76,9 @@ extension Text {
 }
 extension View {
     /// The sample words in an empty field, in a grey that can be read. macOS draws its own so pale that they are lost on white, and ignores any colour given to them.
-    /// Goes right after the field, so that the words take on the font of the field.
+    /// Goes right after the field, so that the words take on the font of the field. They are its name for VoiceOver too, which has none for a field with `noPrompt`.
     func hint(_ words: String, isShown: Bool) -> some View {
-        overlay(alignment: .leading) {
+        accessibilityLabel(words).overlay(alignment: .leading) {
             if isShown { Text(words).lineLimit(1).foregroundStyle(.faint).allowsHitTesting(false).accessibilityHidden(true) }
         }
     }

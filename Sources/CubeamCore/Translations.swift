@@ -6802,5 +6802,25 @@ Stopped last time without being closed
 Javob kelmadi
 Ответ не получен
 No answer came
+
+Yuklab oliş %@, yuboriş %@
+Загрузка %1, отправка %2
+Download %1, upload %2
+
+Yuklab oliş %@
+Загрузка %1
+Download %1
+
+Tanlangan
+Выбрано
+Selected
+
+Tanlanmagan
+Не выбрано
+Not selected
+
+Qisman tanlangan
+Выбрано частично
+Partly selected
 """#
 }

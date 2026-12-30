@@ -23,6 +23,8 @@ struct CubeHome: View {
             CubeTitle(stage: stage, lit: touch.piece, showFailures: { showsFailures = true })
                 .frame(width: min(620, at.size.width - 360))
                 .position(x: at.middle, y: at.title)
+                // Before the names, which stand around the cube.
+                .accessibilitySortPriority(1)
             Group {
                 CubeFoot(stage: stage, at: at, isBesideNotes: updates.isWaiting || app.asksForAccess && !noteIsHidden, look: { plan = (false, app.planned()) }, clean: clean)
                 corners
@@ -34,6 +36,7 @@ struct CubeHome: View {
         .allowsHitTesting(!touch.isAlone)
         .accessibilityHidden(touch.isAlone)
         .animation(.easeOut(duration: 0.3), value: touch.isAlone)
+        .showsFocus()
         .focusable()
         .focusEffectDisabled()
         .focused($hasKeys)
@@ -131,6 +134,7 @@ struct CubeHome: View {
         guard !menu.isEmpty else { return .ignored }
         let now = if case .piece(let p) = touch.key { menu.firstIndex(of: p) } else { Int?.none }
         touch.key = (now.map { menu[($0 + step + menu.count) % menu.count] } ?? (step > 0 ? menu.first : menu.last)).map(CubeHit.piece)
+        if case .piece(let p) = touch.key { Spoken.say([p.section?.rowTitle ?? "", app.figure(p)].filter { !$0.isEmpty }.joined(separator: ", ")) }
         return .handled
     }
     private func go(_ s: Section) { withAnimation(.easeInOut(duration: 0.35)) { app.current = s } }
@@ -216,6 +220,7 @@ private struct CubeTitle: View {
                 // Always there, so that nothing moves when the line has nothing to say.
                 .frame(height: 20)
         }
+        .onChange(of: stage) { old, new in if old.isWork, !new.isWork { Spoken.say(title(m)) } }
     }
 
     private func title(_ m: SectionModel) -> String {
@@ -241,7 +246,8 @@ private struct CubeTitle: View {
             switch stage {
             case .start:
                 // Said once, on the first page after the restart.
-                Text(m.notice?.text ?? app.updates.arrived.map { tr("Cubeam \($0) örnatildi") } ?? app.history.forecast.warning ?? " ")
+                let line = m.notice?.text ?? app.updates.arrived.map { tr("Cubeam \($0) örnatildi") } ?? app.history.forecast.warning
+                Text(line ?? " ").accessibilityHidden(line == nil)
             case .scanning:
                 Text(m.progress.path.isEmpty ? " " : m.progress.path.replacingOccurrences(of: app.workspace.home.path, with: "~")).truncationMode(.middle)
             case .found:
