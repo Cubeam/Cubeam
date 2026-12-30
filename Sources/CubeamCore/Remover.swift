@@ -86,7 +86,7 @@ public struct RemovalFailure: Sendable, Equatable {
         let isForeign = SafetyError.isForeign(error), known = isForeign ? SafetyError.of(error) : error as? SafetyError
         let canRetry = switch known {
         case .changedSinceScan, .protectedPlace, .outsideAllowedArea, .notAWorktree, .missing, .placeTaken, .lockedPlace, .readOnly, .noTrash: false
-        case .appIsRunning, .notClosed, .noPermission, .noPassword, .toolFailed, .inUse, .noRoom, .macOSFailed, nil: true
+        case .appIsRunning, .notClosed, .noPermission, .fileLocked, .noPassword, .toolFailed, .inUse, .noRoom, .macOSFailed, nil: true
         }
         self.init(item: item, reason: (known ?? error).localizedDescription, canRetry: canRetry)
         code = known?.code ?? "other"
@@ -173,7 +173,9 @@ public struct Remover: Sendable {
         // The list may be some days old, and the app open by now.
         case .junk:
             if JunkScanner.isOpen(item.url, runningApps()) { throw SafetyError.appIsRunning }
-            if await OpenFiles.isWorkedOn(item.url) { throw SafetyError.inUse }
+            // A look at every open file of the Mac takes far longer than the move itself, and there may be thousands of these.
+            // Only half a second old: inside a folder somebody may begin to write without the folder itself changing.
+            if OpenFiles.recent(for: item.url, within: 0.5).workOn(item.url), await OpenFiles.isWorkedOn(item.url) { throw SafetyError.inUse }
             // Something has come in since, or the list was made before anybody looked inside. Whoever was told of it and ticked it has decided.
             if item.verdict == .safe, let stranger = JunkScanner.stranger(in: item.url) { throw SafetyError.changedSinceScan(stranger) }
         case .largeFile: if OpenFiles.recent(for: item.url).workOn(item.url) { throw SafetyError.inUse }
@@ -369,6 +371,9 @@ public struct Remover: Sendable {
         do { return try await quietly(item) } catch {
             let why = SafetyError.of(error)
             Undertone.now?.hear(error)
+            // Locked in Finder by the person. macOS says "not allowed" of that too, and no permission in the settings would help.
+            var st = stat()
+            if why == .noPermission, lstat(item.path, &st) == 0, st.st_flags & UInt32(UF_IMMUTABLE) != 0 { throw SafetyError.fileLocked }
             // "No such file" can be said of the Trash too. Only what is really gone counts as gone.
             guard why == .missing, !Self.isGone(item) else { throw why }
             throw SafetyError.macOSFailed((error as NSError).code)

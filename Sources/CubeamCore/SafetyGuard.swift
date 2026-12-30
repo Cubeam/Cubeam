@@ -1,7 +1,7 @@
 import Foundation
 
 public enum SafetyError: Error, Equatable, LocalizedError {
-    case outsideAllowedArea, protectedPlace, missing, notAWorktree, changedSinceScan(Phrase), appIsRunning, notClosed, noPermission, noPassword, toolFailed, inUse, placeTaken, lockedPlace
+    case outsideAllowedArea, protectedPlace, missing, notAWorktree, changedSinceScan(Phrase), appIsRunning, notClosed, noPermission, noPassword, toolFailed, inUse, placeTaken, lockedPlace, fileLocked
     case noRoom, readOnly, noTrash, macOSFailed(Int)
 
     public var errorDescription: String? {
@@ -16,6 +16,7 @@ public enum SafetyError: Error, Equatable, LocalizedError {
         case .noPermission: tr("macOS ruxsat bermadi")
         case .noPassword: tr("Parol kiritilmadi")
         case .lockedPlace: tr("Himoyalangan joydan olingan. Finder orqali qaytariş kerak")
+        case .fileLocked: tr("Qulflangan. Finderʼda qulfini oçiş kerak")
         case .inUse: tr("Hozir işlatilmoqda. Keyinroq qayta urinib köring")
         case .placeTaken: tr("Örnida yangi fayl bor")
         case .toolFailed: tr("Tegişli dastur öçira olmadi")

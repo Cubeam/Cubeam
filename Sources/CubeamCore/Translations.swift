@@ -615,6 +615,10 @@ macOS ruxsat bermadi
 macOS не разрешила
 macOS did not allow it
 
+Qulflangan. Finderʼda qulfini oçiş kerak
+Файл защищён. Снимите защиту в Finder
+It is locked. Unlock it in Finder
+
 Parol kiritilmadi
 Пароль не введён
 No password was entered

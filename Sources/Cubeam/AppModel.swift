@@ -1425,9 +1425,16 @@ final class AppModel {
                             asked = Dictionary(uniqueKeysWithValues: zip(all.map(\.id), await Task.detached(priority: .userInitiated) { await remover.moveToTrash(asking: all) }.value))
                         }
                         r = try (asked?[item.id] ?? .failure(SafetyError.missing)).get()
-                    } else { r = try await Task.detached(priority: .userInitiated) { try await remover.moveToTrash(item) }.value }
+                        notes.add(r)
+                    } else {
+                        // Written down there too: on a slow disk the window would stand still with every line.
+                        r = try await Task.detached(priority: .userInitiated) {
+                            let r = try await remover.moveToTrash(item)
+                            notes.add(r)
+                            return r
+                        }.value
+                    }
                     outcome.removed.append(r)
-                    notes.add(r)
                     gone.insert(item.id)
                     if case .trace = item.kind { emptied.formUnion(r.moves.map(\.from.path)) }
                     if let left = r.refused { outcome.failures.append(left); partly += 1 }
