@@ -20,8 +20,9 @@ enum JournalStart {
     static func tidy() {
         guard let journal = Journal.here else { return }
         journal.tidy()
-        journal.noteCrashes(in: FinishedWords.workspace(), id: BarControl.mainID)
-        journal.noteBusy(in: FinishedWords.workspace(), id: BarControl.mainID)
+        let w = FinishedWords.workspace(), app = Bundle.main.bundleURL
+        journal.noteCrashes(in: w, id: BarControl.mainID, app: app)
+        journal.noteBusy(in: w, id: BarControl.mainID, app: app)
     }
 
     /// The window or the panel has begun. A window that was closed and comes back is no new beginning.

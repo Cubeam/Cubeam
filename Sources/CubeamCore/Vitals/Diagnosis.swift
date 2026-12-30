@@ -13,7 +13,7 @@ public struct Diagnosis: Sendable, Equatable {
         case disk
         case processor
         /// Nothing hurts yet, but at this pace the disk is full in so many days.
-        case filling(days: Int, perDay: Int64)
+        case filling(days: Int, DiskHistory.Pace)
         /// macOS is busy with work that ends by itself.
         case housekeeping(Chore)
         /// The person asked for this.
@@ -95,7 +95,7 @@ extension Diagnosis {
         // Room was short a while ago, and what was moved out has to come back piece by piece.
         if s.memory.strain == .tight { return Diagnosis(cause: .memory, step: relief(s), culprit: byMemory) }
         // Last of what matters: it can wait until tomorrow, but not until the disk is full.
-        if case .fills(let days, let perDay) = s.forecast, days <= FillWatch.sight { return Diagnosis(cause: .filling(days: days, perDay: perDay), step: .history) }
+        if case .fills(let days, let pace) = s.forecast, days <= FillWatch.sight { return Diagnosis(cause: .filling(days: days, pace), step: .history) }
         if s.lowPower { return Diagnosis(cause: .lowPower) }
         return Diagnosis(cause: .fine)
     }

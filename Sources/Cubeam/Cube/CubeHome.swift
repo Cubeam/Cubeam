@@ -246,7 +246,7 @@ private struct CubeTitle: View {
             switch stage {
             case .start:
                 // Said once, on the first page after the restart.
-                let line = m.notice?.text ?? app.updates.arrived.map { tr("Cubeam \($0) örnatildi") } ?? app.history.forecast.warning
+                let line = m.notice?.text ?? app.updates.arrived.map { tr("Cubeam \($0) örnatildi") } ?? (app.history.forecast.isNear ? String(HistoryText.story(app.history.forecast).dropLast()) : nil)
                 Text(line ?? " ").accessibilityHidden(line == nil)
             case .scanning:
                 Text(m.progress.path.isEmpty ? " " : m.progress.path.replacingOccurrences(of: app.workspace.home.path, with: "~")).truncationMode(.middle)

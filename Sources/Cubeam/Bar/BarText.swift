@@ -44,10 +44,6 @@ import Foundation
     static func clock(_ minutes: Int) -> String {
         minutes < 60 ? tr("\(minutes) daqiqa") : minutes % 60 == 0 ? tr("\(minutes / 60) soat") : tr("\(minutes / 60) soat \(minutes % 60) daqiqa")
     }
-    static func inDays(_ d: Int) -> String {
-        d < 1 ? tr("bugun töladi") : d < 14 ? tr("\(d) kunda töladi") : d < 60 ? tr("\(d / 7) haftada töladi") : tr("\(d / 30) oyda töladi")
-    }
-
     // MARK: Names
 
     static func name(_ p: Program) -> String {
@@ -210,7 +206,7 @@ import Foundation
         case .processor: tr("Protsessor töla band")
         case .housekeeping: tr("macOS fonda işlamoqda")
         case .lowPower: tr("Quvvat tejalmoqda")
-        case .filling(let days, _): Watch.title(filling: days)
+        case .filling(_, let pace): HistoryText.fact(pace)
         }
     }
     /// One short line under the sentence.
@@ -232,15 +228,7 @@ import Foundation
         case .housekeeping(let c):
             let who = switch c { case .spotlight: "Spotlight"; case .backup: "Time Machine"; case .photos: tr("Suratlar tahlili"); case .update: tr("macOS yangilanişi"); case .cloud: "iCloud" }
             return tr("\(who), avtomatik yakunlanadi")
-        case .filling(_, let perDay): return grower.map { tr("Eng köpi: \(HistoryText.name($0.owner)), haftada \(Format.size($0.net))") } ?? tr("Kuniga örtaça \(Format.size(perDay)) joy egallanmoqda")
-        }
-    }
-    /// "41 kunda töladi".
-    static func fills(_ f: DiskHistory.Forecast) -> String {
-        switch f {
-        case .learning(let d): tr("Disk qaçon tölişi haqidagi maʼlumotni yiğiş uçun yana kamida \(max(1, d)) kunlik kuzatuv talab qilinadi")
-        case .steady: tr("Bir yil içida tölmaydi")
-        case .fills(let days, _): { $0.prefix(1).uppercased() + $0.dropFirst() }(inDays(days))
+        case .filling(let days, _): return HistoryText.guess(days)
         }
     }
     /// The question, or what will happen, and what it would cost, apart.
@@ -253,13 +241,6 @@ import Foundation
 
     // MARK: Parts and rows
 
-    static func story(_ f: DiskHistory.Forecast) -> String {
-        switch f {
-        case .learning(let d): tr("Disk qaçon tölişi haqidagi maʼlumotni yiğiş uçun yana kamida \(max(1, d)) kunlik kuzatuv talab qilinadi.")
-        case .steady: tr("Şu surʼatda disk kamida bir yil tölmaydi.")
-        case .fills(let days, let perDay): tr("Kuniga örtaça \(Format.size(perDay)) joy egallanmoqda. Disk \(inDays(days)).")
-        }
-    }
     static func pressure(_ p: MemoryState.Pressure) -> String {
         switch p { case .calm: tr("Yetarli"); case .tight: tr("Kam qoldi"); case .critical: tr("Yetişmayapti") }
     }

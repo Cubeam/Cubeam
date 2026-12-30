@@ -283,21 +283,19 @@ extension Watch {
             store.history = levels
         }
         let forecast = levels.forecast(total: disk.total)
-        guard case .fills(let days, let perDay) = forecast, FillWatch.shouldTell(forecast, told: Store.toldFilling) else { return false }
+        guard case .fills(let days, let pace) = forecast, FillWatch.shouldTell(forecast, told: Store.toldFilling) else { return false }
         let who = FillWatch.growers(DiaryWork.keeper(in: workspace).load()).first
-        guard isBundled, await mayNotify(), await tell(.filling, title(filling: days), text(perDay: perDay, who: who)) else { return false }
+        guard isBundled, await mayNotify(), await tell(.filling, HistoryText.fact(pace), text(filling: days, who: who)) else { return false }
         Store.toldFilling = .init(date: .now, days: days)
         return true
     }
 
-    nonisolated static func title(filling days: Int) -> String { days < 1 ? tr("Disk bugun töladi") : tr("Disk \(days) kunda töladi") }
-    nonisolated static func text(perDay: Int64, who: DiskSum?) -> String {
-        guard let who else { return tr("Kuniga örtaça \(Format.size(perDay)) joy egallanmoqda") }
-        return tr("\(HistoryText.name(who.owner)) oxirgi bir haftada \(Format.size(who.net)) joy egalladi")
+    nonisolated static func text(filling days: Int, who: DiskSum?) -> String {
+        HistoryText.guess(days) + "." + (who.map { " " + tr("Eng köpi: \(HistoryText.name($0.owner)), haftada \(Format.size($0.net))") } ?? "")
     }
 
     /// What such a notice looks like, for the picture in the settings.
-    static func example(_ topic: Topic) -> String { topic == .filling ? title(filling: 12) : tr("Loyiha nusxalari \(Format.size(18_000_000_000)) joy egalladi") }
+    static func example(_ topic: Topic) -> String { topic == .filling ? HistoryText.fact(.init(bytes: 38_000_000_000, days: 12)) : tr("Loyiha nusxalari \(Format.size(18_000_000_000)) joy egalladi") }
 
     nonisolated static func title(_ pile: PileWatch.Pile) -> String { tr("Loyiha nusxalari \(Format.size(pile.bytes)) joy egalladi") }
     nonisolated static func text(_ pile: PileWatch.Pile, disk: DiskSpace) -> String {

@@ -157,7 +157,7 @@ public struct Finding: Sendable {
             f.act = .open(MacFacts.Topic.map.rawValue)
             // Little room is only half of the news. The other half is who is taking it.
             if d.free < RoomGoal.reserve(of: d.total) { f.eater = eater(s, now, atLeast: 5_000_000_000) }
-            if case .fills = s.forecast { f.act = .open("history") }
+            if s.forecast.pace != nil { f.act = .open("history") }
             return f
         case .grew: return grew(s, now)
         case .holders: return holders(s)

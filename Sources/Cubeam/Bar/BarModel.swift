@@ -206,11 +206,12 @@ final class BarModel {
     /// macOS itself slows the Mac down because of the heat.
     var isHot: Bool { vitals.map { [.serious, .critical].contains($0.thermal) } ?? false }
     var used: Double { disk.map { Double($0.used) / Double(max(1, $0.total)) } ?? 0 }
-    /// From what is free now. The book of days may be a day behind.
-    var forecast: DiskHistory.Forecast {
-        let f = history.forecast(total: disk?.total ?? 0)
-        if case .fills(_, let perDay) = f, perDay > 0, let free = disk?.free { return .fills(inDays: Int(free / perDay), perDay: perDay) }
-        return f
+    var forecast: DiskHistory.Forecast { forecast(disk) }
+    /// What is free now stands for today: the book of days may be a day behind.
+    private func forecast(_ disk: DiskSpace?) -> DiskHistory.Forecast {
+        var days = history
+        if let disk { days.note(disk.free, on: DiskHistory.day()) }
+        return days.forecast(total: disk?.total ?? 0)
     }
     var load: Double { (isWhole ? vitals?.load.total : nil) ?? glance.load }
     var forgotten: [Listener] { Diagnosis.forgotten(vitals?.listeners ?? []) }
@@ -498,7 +499,7 @@ final class BarModel {
         }
         // The monitor sees only this moment; how fast the disk fills is known here.
         var v = v
-        v.signs.forecast = history.forecast(total: v.disk?.total ?? 0)
+        v.signs.forecast = forecast(v.disk)
         v.diagnosis = .of(v.signs)
         v.sensors.settle(after: vitals?.sensors)
         notice(v)

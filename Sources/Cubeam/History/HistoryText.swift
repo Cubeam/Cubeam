@@ -98,12 +98,28 @@ enum HistoryText {
         }
     }
 
-    /// The forecast with its date, if it is near enough to have one.
-    @MainActor static func story(_ f: DiskHistory.Forecast, today: Int = DiskHistory.day()) -> String {
-        guard case .fills(let days, let perDay) = f, (1...60).contains(days) else { return BarText.story(f) }
-        return tr("Kuniga örtaça \(Format.size(perDay)) joy egallanmoqda. Disk \(days) kundan keyin, \(short(today + days)) kuni töladi.")
+    /// What has happened comes first, everywhere. When the disk is full is a guess: it is rounded, stands under its condition, and is left out while the days are too few.
+    static func story(_ f: DiskHistory.Forecast) -> String {
+        switch f {
+        case .learning(let d): tr("Disk qaçon tölişi haqidagi maʼlumotni yiğiş uçun yana kamida \(max(1, d)) kunlik kuzatuv talab qilinadi.")
+        case .steady: tr("Şu surʼatda disk kamida bir yil tölmaydi.")
+        case .grows(let pace, _): fact(pace) + "."
+        case .fills(let days, let pace): fact(pace) + ". " + guess(days) + "."
+        }
     }
-    static func beam(_ day: Int) -> String { tr("\(short(day)), disk töladi") }
+    static func fact(_ p: DiskHistory.Pace) -> String {
+        p.isWhole ? tr("Oxirgi \(p.days) kunda \(Format.size(p.bytes)) joy egallandi") : tr("Kuniga örtaça \(Format.size(p.perDay)) joy egallanmoqda")
+    }
+    static func guess(_ days: Int) -> String {
+        switch days {
+        case ..<1: tr("Şu surʼatda disk bugun töladi")
+        case ..<5: tr("Şu surʼatda disk taxminan \(days) kunda töladi")
+        case ..<11: tr("Şu surʼatda disk taxminan bir haftada töladi")
+        case ..<60: tr("Şu surʼatda disk taxminan \((days + 3) / 7) haftada töladi")
+        default: tr("Şu surʼatda disk taxminan \((days + 15) / 30) oyda töladi")
+        }
+    }
+    static var beam: String { tr("Şu surʼatda disk töladi") }
 
     static func added(_ bytes: Int64) -> String { "+" + Format.size(bytes) }
     static func removed(_ bytes: Int64) -> String { "−" + Format.size(bytes) }
