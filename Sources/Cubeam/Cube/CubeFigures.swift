@@ -253,7 +253,7 @@ extension AppModel {
         if let notice = m.notice { return notice.text }
         switch p {
         case .disk:
-            if let word = history.forecast.warning { return word }
+            if history.forecast.isNear, let pace = history.forecast.pace { return HistoryText.fact(pace) }
             return disk.map { tr("Disk hajmi \(Format.size($0.total))") } ?? ""
         case .ice, .back: return tr("Uzoq vaqt oçilmagan loyihalar siqiladi")
         default: break
@@ -282,13 +282,5 @@ extension CubePart {
         case .developer, .simulator, .tool, .launcher: self = .developer
         case .project, .thawed: self = .ice
         }
-    }
-}
-
-extension DiskHistory.Forecast {
-    /// Said only while there is still time to do something, or it would be one more figure to ignore.
-    var warning: String? {
-        guard case .fills(let days, _) = self, days <= Ribbon.sight else { return nil }
-        return days < 1 ? tr("Bugun töladi") : tr("Disk \(days) kunda töladi")
     }
 }

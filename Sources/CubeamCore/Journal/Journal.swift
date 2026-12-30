@@ -30,7 +30,9 @@ public struct Journal: Sendable, Equatable {
     /// A journal that cannot be written holds nobody up.
     public func write(_ deed: Deed) {
         var deed = deed
-        (deed.part, deed.version) = (part, version)
+        deed.part = part
+        // A report of macOS tells of the version that ran then.
+        if deed.version.isEmpty { deed.version = version }
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]

@@ -80,7 +80,8 @@ public struct MacFacts: Sendable, Equatable {
 
         if let d = s.disk {
             var says = ["\(Self.gb(d.free)) free of \(Self.gb(d.total))", "the Mac should keep \(Self.gb(RoomGoal.reserve(of: d.total))) of it for itself"]
-            if case .fills(let days, let perDay) = s.forecast { says.append("fills by \(Self.gb(perDay)) a day, full in \(days) days") }
+            if let p = s.forecast.pace { says.append(p.isWhole ? "\(Self.gb(p.bytes)) taken up in the last \(p.days) days" : "\(Self.gb(p.perDay)) taken up on an ordinary day") }
+            if case .fills(let days, _) = s.forecast { says.append("at this pace full in about \(days) days") } else if s.forecast.pace != nil { says.append("too early to say when it is full") }
             rows.append(Row(id: "disk", topic: .disk, label: "Diskdagi böş joy", place: nil, size: d.free, used: nil, target: .nothing, says: says))
         }
 
@@ -210,7 +211,7 @@ public struct MacFacts: Sendable, Equatable {
         case .processor: "the processor is busy"
         case .housekeeping: "macOS is doing work that ends by itself"
         case .lowPower: "low power mode is on"
-        case .filling(let days, _): "at this pace the disk is full in \(days) days"
+        case .filling(let days, _): "at this pace the disk is full in about \(days) days"
         }
         var says = ["this Mac now: \(verdict)", "processor \(Int((v.signs.load * 100).rounded()))%", "memory \(memory(m.used)) of \(memory(m.total)) used, \(memory(m.swap)) moved to disk, pressure \(m.pressure == .calm ? "normal" : m.pressure == .tight ? "high" : "critical")"]
         if let chip = v.sensors.chip { says.append("chip \(Int(chip.rounded()))°") }

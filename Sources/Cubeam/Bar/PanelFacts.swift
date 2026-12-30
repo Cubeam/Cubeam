@@ -416,7 +416,8 @@ extension BarText {
     static func name(_ k: DiskParts.Kind) -> String {
         switch k { case .junk: tr("Ortiqça"); case .projects: tr("Loyihalar"); case .apps: tr("Ilovalar"); case .media: tr("Rasm va video"); case .rest: tr("Boşqalar") }
     }
-    static func filling(_ f: DiskHistory.Forecast) -> String? { if case .fills(let days, _) = f { (14..<100).contains(days) ? tr("\(days) kunda töladi") : inDays(days) } else { nil } }
+    /// What was taken up. When it will be full stands on the page of the history, with its condition.
+    static func filling(_ f: DiskHistory.Forecast) -> String? { f.pace.map { p in { $0.prefix(1).lowercased() + $0.dropFirst() }(HistoryText.fact(p)) } }
     static func since(cut d: Date) -> String { -d.timeIntervalSinceNow < 60 ? tr("Hozirgina uzildi") : tr("\(long(-d.timeIntervalSinceNow)) oldin uzildi") }
     /// Whether it is joined, and whether power comes in.
     static func state(_ g: Gadget) -> String {
