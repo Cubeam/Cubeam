@@ -4,40 +4,37 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
   <channel>
     <title>Cubeam</title>
     <item>
-      <title>0.26.0</title>
-      <pubDate>Wed, 30 Dec 2026 01:14:00 +0000</pubDate>
-      <sparkle:version>0.26.0</sparkle:version>
-      <sparkle:shortVersionString>0.26.0</sparkle:shortVersionString>
+      <title>0.27.0</title>
+      <pubDate>Wed, 30 Dec 2026 19:56:52 +0000</pubDate>
+      <sparkle:version>0.27.0</sparkle:version>
+      <sparkle:shortVersionString>0.27.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
       <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-      <description sparkle:format="plain-text"><![CDATA[Yangi “Disk orbitasi”: har papka alohida kub
-“macOS va boşqalar” ham oçiladi, içi körinadi
-Panel kartalarini özingiz tanlaysiz 🧩 Bobur joyini topdi
-Kubdagi ilovalar öz rangida, bosilsa röyxatdan topiladi
-Bajarilgan işlar “Işlar jurnali”ga yozib boriladi
-Ikki ilovaning umumiy papkasi bittasi bilan öçib ketmaydi
-Disk tarixidan Savat va Mail tuşib qolmaydi
-Loyiha nusxasi savoldan keyin özgarsa, qayta söraladi]]></description>
-      <notes-ru><![CDATA[Новая «Орбита диска»: каждая папка стала кубом
-«macOS и прочее» тоже открывается, видно, что внутри
-Карточки панели выбираете вы 🧩 Бобур наводит порядок
-Приложения на кубе в своих цветах, нажатие ведёт к списку
-Всё сделанное записывается в «Журнал действий»
-Общая папка двух приложений не уходит вместе с одним
-Корзина и Почта больше не выпадают из истории диска
-Если копия проекта изменилась, вопрос задаётся снова]]></notes-ru>
-      <notes-en><![CDATA[New Disk orbit: every folder is a cube of its own
-“macOS and the rest” opens too, so you see what is inside
-Choose the cards in the panel 🧩 Bobur found them a place
-Apps on the cube keep their colours and lead to their row
-What was done is kept in the Activity journal
-A folder two apps share no longer goes with one of them
-Disk history no longer misses the Trash and Mail
-A project copy that changed after the question is asked about again]]></notes-en>
-      <enclosure url="https://github.com/Cubeam/Cubeam/releases/download/v0.26.0/Cubeam.zip" type="application/octet-stream" sparkle:edSignature="y6jKwQVMITLkta8neeDdkU2umle9MIOwczDT9nuMD1UM0HGDsnIjCyx5iMF5lPgb5LqcFZc0lL7oWz3EwHM4Bw==" length="29453437"></enclosure>
+      <description sparkle:format="plain-text"><![CDATA[Disk ölçanayotganda har papkaning kubi ösib boradi
+Disk sahifasida qölda tanlanadigan hajm ham körinadi
+Ilovaning vaqtinça faylidan “Ilovalar” bölimiga ötiladi
+“Töxtatiş” bosilsa, oldingi disk xaritasi qaytadi
+Oxirgi kunlarda diskda qança joy egallangani körsatiladi
+VoiceOver tugma va qatorning nomi, holatini aytadi
+Tab bilan yurilganda tugma ramka bilan körinadi]]></description>
+      <notes-ru><![CDATA[Пока диск измеряется, куб каждой папки растёт
+На странице диска виден и объём для выбора вручную
+Из временных файлов приложения можно перейти в «Приложения»
+«Остановить» возвращает прежнюю карту диска
+Показано, сколько места занято на диске за последние дни
+VoiceOver называет кнопки и строки и их состояние
+При переходе по Tab кнопка выделяется рамкой]]></notes-ru>
+      <notes-en><![CDATA[Each folder’s cube grows while the disk is being measured
+The disk page also shows how much you can select by hand
+An app’s temporary files lead straight to Apps
+“Stop” brings the previous disk map back
+See how much disk space was taken up in recent days
+VoiceOver tells the name and state of buttons and rows
+Moving with Tab puts a frame around the button]]></notes-en>
+      <enclosure url="https://github.com/Cubeam/Cubeam/releases/download/v0.27.0/Cubeam.zip" type="application/octet-stream" sparkle:edSignature="deIEr3BP9rr2T8Z6NgZ9fS7b24Y2zWj6/PsV2b5aW7v7Dq70kZOr7zSJ7hwJFyz5ic4UxKzWQ0VkEhVV5RUQAg==" length="29928417"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: Y5qNsbAAg+cm/ChFZH96Xkua9/ZOK9bmTlVf4eGypiTGn1WQM8oUhNfO7HJSWOOig9+zYsNxpM8WqVgQUpAkCQ==
-length: 2873
+edSignature: hAnO79wTK730llN43IG8COyaZ0+wjgMRbA8FX9T9C6ZQxs3Uw7Mew/gRDQiH0chFnMO1Fy4sGLoVpsMmMVi2Ag==
+length: 2616
 -->
