@@ -61,16 +61,16 @@ rm -rf "$sparkle"/{XPCServices,Headers,PrivateHeaders,Modules} "$sparkle"/Versio
 # It comes for both processors, and half of it would never run.
 for f in "$sparkle"/Versions/B/{Sparkle,Autoupdate,Updater.app/Contents/MacOS/Updater}; do lipo "$f" -thin arm64 -output "$f"; done
 
-# Signs with the Developer ID in this Mac's keychain when there is exactly one, else locally (as test copies are).
+# Signs with the Developer ID in this Mac's keychain (scripts/identity.sh), else locally (as test copies are).
 # With a local signature other Macs ask to confirm the first launch, and the hardened runtime
 # has to stay off, because it refuses frameworks that carry no team.
 identity="${CUBEAM_SIGN_IDENTITY:-}"
 if [[ -z "$identity" ]]; then
-  found=("${(@f)$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p')}")
-  [[ "${CONFIG:-release}" == release && ${#found} == 1 && -n "$found[1]" ]] && identity="$found[1]" || identity=-
+  [[ "${CONFIG:-release}" == release ]] && identity="$(scripts/identity.sh)"
+  identity="${identity:--}"
 fi
 sign=(codesign --force --sign "$identity")
-[[ "$identity" == "Developer ID"* ]] && sign+=(--options runtime --timestamp)
+[[ "$identity" == "Developer ID"* || "$identity" =~ '^[0-9A-Fa-f]{40}$' ]] && sign+=(--options runtime --timestamp)
 "${sign[@]}" "$sparkle/Versions/B/Autoupdate" "$sparkle/Versions/B/Updater.app"
 "${sign[@]}" "$sparkle"
 "${sign[@]}" "$menu"
