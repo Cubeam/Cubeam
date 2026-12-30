@@ -21,6 +21,7 @@ struct PanelRoot: View {
         .onChange(of: model.cursor) { tellPlace(after: .milliseconds(60)) }
         .onChange(of: model.pressed) { tellPlace(after: .milliseconds(300)) }
         .onChange(of: model.stage.isWork) { if !model.stage.isWork { tellEnd() } }
+        .onChange(of: model.note.map { [$0.title, $0.line] }) { if let note = model.note { Spoken.say([note.title, note.line].filter { !$0.isEmpty }.joined(separator: ". ")) } }
     }
     private func tellPlace(after wait: Duration) {
         let id = model.cursor
@@ -30,7 +31,7 @@ struct PanelRoot: View {
     private func tellEnd() {
         Task {
             try? await Task.sleep(for: .milliseconds(100))
-            guard !model.stage.isWork, model.trouble == nil else { return }
+            guard !model.stage.isWork, model.note?.sign != .trouble else { return }
             if let o = model.stage.outcome { Spoken.say(BarText.title(o)) } else if let list = model.junk?.list { Spoken.say(list.size > 0 ? tr("\(Format.size(list.size)) keraksiz") : tr("Keraksiz fayllar aniqlanmadi")) }
         }
     }

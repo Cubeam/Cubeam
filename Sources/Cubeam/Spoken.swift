@@ -1,4 +1,5 @@
 import AppKit
+import CubeamCore
 import SwiftUI
 
 /// What VoiceOver is told beside the names of things. None of it is to be seen.
