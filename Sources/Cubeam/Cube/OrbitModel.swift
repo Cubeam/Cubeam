@@ -80,6 +80,9 @@ extension AppModel {
     /// The sections that hold what nobody needs. Whole apps, large files and frozen projects are the person's own, so they are never promised.
     func countSpare() { map.know([Section.junk, .agents, .developer].map { ($0, self[$0].items) }) }
 
+    /// Nobody has looked for needless files since the app was opened or updated, so the page of the disk has no amount to tell and offers to look.
+    var asksToLook: Bool { map.spare.total < MapModel.worth && map.byHand.total < MapModel.worth && [Section.junk, .agents, .developer].contains { parts.contains($0) && !hasLooked($0) } }
+
     /// The app that can clear these passing files on its own page.
     func keeper(of thing: DiskThing) -> MapModel.Cleaner? { map.keeper(of: thing, among: self[.apps].readAt == nil ? nil : self[.apps].apps) }
     /// To the section that can clean it. Of an app its row is open there, for its passing files are only one line of it.

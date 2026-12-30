@@ -44,9 +44,14 @@ struct OrbitPage: View {
             CubeFigure(app.map.room.map { tr("\(Format.size($0)) böş") } ?? MapText.disk).animation(.snappy(duration: 0.3), value: app.map.free)
             HStack(spacing: 14) {
                 if let word = m.notice?.text { Text(word) } else {
-                    // Only what was really found, and nothing where nobody has looked yet.
+                    // Only what was really found. Where nobody has looked yet, the way to look: an empty place would say that there is nothing.
                     if spare >= MapModel.worth { loose(MapText.spare(spare), isByHand: false) }
                     if byHand >= MapModel.worth { loose(MapText.byHand(byHand), isByHand: true) }
+                    if app.asksToLook {
+                        if app.isLooking(.home) {
+                            HStack(spacing: 7) { ProgressView().controlSize(.mini); Text(tr("Keraksiz fayllar izlanmoqda")) }.accessibilityElement(children: .combine)
+                        } else { Button(tr("Keraksiz fayllarni izlaş")) { app.scan(.home) } }
+                    }
                     if app.map.isStale { Text(MapText.stale) }
                 }
                 if m.notice == nil || m.phase == .results { CubeLooked(isLooking: app.isLooking(m.section), at: nil) { app.rescan(.disk) } }
@@ -264,7 +269,7 @@ private struct OrbitRows: View {
         let map = app.map
         guard isOpen, map.focus?.id == folder else { return said }
         let whole = Double(max(1, map.focus?.size ?? 1)), most = Double(max(1, map.cubes.first?.size ?? 1)), query = app.inside.query
-        said.rows = app.mapRows.map { .init(thing: $0, share: Double($0.size) / whole, long: Double($0.size) / most, gain: map.gain($0), way: map.way(on: $0), isTwin: map.twins[$0.id] != nil, isLit: touch.spot == .thing($0.id), isPicked: map.picked?.id == $0.id) }
+        said.rows = app.mapRows.map { .init(thing: $0, share: Double($0.size) / whole, long: Double($0.size) / most, gain: map.gain($0), way: map.way(on: $0), twin: map.twins[$0.id]?.text, isLit: touch.spot == .thing($0.id), isPicked: map.picked?.id == $0.id) }
         said.nothing = query.isEmpty ? tr("Fayllar qolmadi") : tr("“\(query)” topilmadi")
         return said
     }
@@ -306,8 +311,8 @@ private struct OrbitRow: View {
         let share: Double, long: Double
         let gain: Int64
         let way: MapModel.Cleaner?
-        /// Another one beside it has the same name.
-        let isTwin: Bool
+        /// Another one beside it has the same name: where the most of this one lies.
+        let twin: String?
         let isLit: Bool, isPicked: Bool
         var id: Int { thing.id }
     }
@@ -322,7 +327,9 @@ private struct OrbitRow: View {
     private func goes(_ way: MapModel.Cleaner?) -> String? { way?.section.title ?? (gain > 0 ? MapText.later(MapText.gain(gain)) : nil) }
     /// Where it lies or what it is. There is seldom room for both, so it gives way to where it can go, but not for two with one name.
     private func lies(_ goes: String?) -> String? {
-        guard goes == nil || facts.isTwin else { return nil }
+        guard goes == nil || facts.twin != nil else { return nil }
+        // "In 2 places" beside "in 4 places" does not tell two of one name apart.
+        if let twin = facts.twin, thing.places.count > 1 { return twin }
         if let line = MapText.line(thing) { return line }
         return [.home, .folder, .file].contains(thing.kind) ? String(MapText.placed("", thing, home: app.workspace.home.path).trimmingPrefix(", ")) : nil
     }
