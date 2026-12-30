@@ -43,7 +43,16 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ilovalar-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ilovalar-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/ilovalar-tun.webp">
-    <img src="docs/img/ilovalar.webp" width="100%" alt="Ilovani izi bilan öçiriş: vaqtinça fayllari va sozlamalari ham birga ketadi. Diskda nima qança joy oladi: kubning har qavati bitta narsa, oq qavat hali böş.">
+    <img src="docs/img/ilovalar.webp" width="100%" alt="Ilovani izi bilan öçiriş: vaqtinça fayllari va sozlamalari ham birga ketadi.">
+  </picture>
+</a>
+
+<a href="https://cubeam.app/#map">
+  <picture>
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/disk-tun-telefon.webp">
+    <source media="(max-width: 767px)" srcset="docs/img/disk-telefon.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/disk-tun.webp">
+    <img src="docs/img/disk.webp" width="100%" alt="Diskda nima qança joy oladi: har bir papka alohida kub, ustida hajmi, ostida qança joy böşaşi. Bosilsa, içi oçiladi.">
   </picture>
 </a>
 

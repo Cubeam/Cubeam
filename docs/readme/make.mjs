@@ -1,7 +1,8 @@
 // README rasmlarini uch tilda yigʻadi: node docs/readme/make.mjs [nom…]. Oʻzbekchasi docs/img da, ruschasi docs/img/ru da (nomi ru/agentlar), inglizchasi docs/img/en da.
 // Kerak: Playwright (PLAYWRIGHT=node_modules yoʻli), Chromium (CHROME=yoʻli), img2webp va cwebp (brew install webp).
 // Kub, disk tarixi, panel rasmlari va gaplar saytning body.js, cube.js, month.js, words.txt va img/ idan olinadi (SITE=papka boʻlsa, gh-pages ning shu nusxasidan). screens/window-* ilovaning
-// oʻzidan namuna maʼlumot bilan olingan: sandboxʼda CUBEAM_WALK=agents:results CUBEAM_LIST=all CUBEAM_TIMES=60. Yangi boʻlim: art.html dagi TILES ga yozuv, bu yerda ROWS ga nomi, README ga <picture>.
+// oʻzidan namuna maʼlumot bilan olingan: sandboxʼda CUBEAM_WALK=agents:results CUBEAM_LIST=all CUBEAM_TIMES=60,
+// screens/orbit-* ham shunday: CUBEAM_WALK=map:demo CUBEAM_SPARE=1 CUBEAM_SIZE=1120x740, oynaning chap 800 nuqtasi, tepadan 118 dan 690 gacha. Yangi boʻlim: art.html dagi TILES ga yozuv, bu yerda ROWS ga nomi, README ga <picture>.
 import { createRequire } from 'module';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
@@ -11,7 +12,7 @@ const here = import.meta.dirname, repo = path.join(here, '../..'), out = path.jo
 const { chromium } = createRequire(path.join(process.env.PLAYWRIGHT ?? path.join(repo, 'node_modules'), '/'))('playwright');
 const run = promisify(execFile);
 
-const ROWS = { fayllar: ['junk', 'large'], ilovalar: ['apps', 'map'], tarix: ['history'], qidiruv: ['search', 'assistant'], agentlar: ['agents'], muzlatgich: ['developer', 'freezer'], menyu: ['menu'] };
+const ROWS = { fayllar: ['junk', 'large'], ilovalar: ['apps'], disk: ['map'], tarix: ['history'], qidiruv: ['search', 'assistant'], agentlar: ['agents'], muzlatgich: ['developer', 'freezer'], menyu: ['menu'] };
 const jobs = {};
 for (const lang of ['uz', 'ru', 'en']) {
 const at = lang === 'uz' ? '' : `${lang}/`;
