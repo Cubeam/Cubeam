@@ -68,6 +68,19 @@ enum Kernel {
         return sysctlbyname("vm.swapusage", &swap, &size, nil, 0) == 0 ? Int64(clamping: swap.xsu_total) : 0
     }
 
+    /// What the other volumes that share this one's disk hold: macOS itself and its swap. nil when macOS lies on another disk.
+    static func otherVolumes(beside path: String) -> Int64? {
+        var mine = statfs(), data = statfs()
+        guard statfs(path, &mine) == 0, statfs("/System/Volumes/Data", &data) == 0, mine.f_fsid.val == data.f_fsid.val else { return nil }
+        // `statfs` tells the same free space for every volume of a disk. How much of the rest is this one's own only the volume itself says.
+        var list = attrlist(), own = [UInt8](repeating: 0, count: 12)
+        list.bitmapcount = u_short(ATTR_BIT_MAP_COUNT)
+        list.volattr = attrgroup_t(ATTR_VOL_INFO) | attrgroup_t(ATTR_VOL_SPACEUSED)
+        guard getattrlist("/System/Volumes/Data", &list, &own, own.count, 0) == 0 else { return nil }
+        let used = Int64(clamping: mine.f_blocks - mine.f_bfree) * Int64(mine.f_bsize)
+        return max(0, used - own.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: 4, as: Int64.self) })
+    }
+
     static func booted() -> Date? {
         var t = timeval(), size = MemoryLayout<timeval>.size
         return sysctlbyname("kern.boottime", &t, &size, nil, 0) == 0 ? Date(timeIntervalSince1970: Double(t.tv_sec)) : nil

@@ -20,8 +20,13 @@ enum MapText {
     static func small(_ count: Int) -> String { count > 0 ? tr("Qolgan \(count.formatted(.number.locale(Format.locale))) tasi") : tr("Qolganlari") }
     static func more(_ count: Int) -> String { tr("Yana \(count) ta") }
     static func gain(_ size: Int64) -> String { tr("\(Format.size(size)) böşaydi") }
+    /// The same words behind a comma.
+    static func later(_ words: String) -> String { words.prefix(1).lowercased() + words.dropFirst() }
     static var stale: String { tr("Tozalaşdan oldingi holat") }
     static var reveal: String { tr("Finderʼda körsatiş") }
+    static let macOS = "macOS"
+    static var swap: String { tr("Xotiraga siğmagani") }
+    static var guarded: String { tr("Himoyalangan qism") }
     static var systemHelp: String { tr("macOS, uning xizmat fayllari va himoyalangan papkalar") }
     static var sharedHelp: String { tr("Bir neça nusxa uçun umumiy joy. Barça nusxalar öçirilganda böşaydi") }
     static var closed: String { tr("Barça papkalarni köriş uçun töliq disk ruxsati kerak") }
@@ -37,6 +42,9 @@ enum MapText {
         case .disk: disk
         case .home: home
         case .system: system
+        case .macOS: macOS
+        case .swap: swap
+        case .guarded: guarded
         case .shared: shared
         case .free: free
         case .small: small(thing.count)
@@ -49,9 +57,26 @@ enum MapText {
         guard let first = all.first else { return words }
         return all.count > 1 ? tr("\(words), \(all.count) ta joyda") : words + ", " + (first == home ? "~" : first.hasPrefix(home + "/") ? "~" + first.dropFirst(home.count) : first)
     }
+    /// The same in the few words a row has room for, where a path would say nothing.
+    static func line(_ thing: DiskThing) -> String? {
+        switch thing.kind {
+        case .macOS: tr("tizim va uning yuklamalari")
+        case .swap: tr("xotiradan köçirilgan")
+        case .guarded: tr("macOS yopib qöygan")
+        case .folder where thing.paths.first?.hasPrefix("/System/") == true: thing.about.map { $0.text.prefix(1) == "X" ? $0.text : $0.text.prefix(1).lowercased() + $0.text.dropFirst() }
+        default: nil
+        }
+    }
     /// What it is and where it goes, for what is not opened. nil where nobody knows for certain.
     static func about(_ thing: DiskThing) -> String? {
-        switch thing.kind { case .system: systemHelp; case .shared: sharedHelp; default: thing.about?.text }
+        switch thing.kind {
+        case .system: systemHelp
+        case .macOS: tr("Tizimning özi va u yuklab olgan qismlar")
+        case .swap: tr("Xotiradan diskka köçirilgan qism")
+        case .guarded: tr("Qidiruv indeksi, xizmat bazalari va ruxsat berilmagan papkalar")
+        case .shared: sharedHelp
+        default: thing.about?.text
+        }
     }
 }
 
@@ -67,6 +92,8 @@ final class MapModel {
     private(set) var path: [DiskThing] = [] { didSet { look() } }
     /// Everything in what is open, the largest first. Named once for every step and not with every picture.
     private(set) var things: [DiskThing] = []
+    /// Where those lie that have the name of another one in the same folder.
+    private(set) var twins: [Int: Phrase] = [:]
     /// What is spoken of below the list: it is one thing, and there is no way into it.
     private(set) var picked: DiskThing?
     /// Something was cleaned since the disk was read.
@@ -133,6 +160,9 @@ final class MapModel {
     }
     private func look() {
         things = if let map, let focus { map.names.things(in: focus) } else { [] }
+        // The small ones stand in a cube of their own, but in the same folder as the large.
+        let folder = path.last { $0.gathered.isEmpty || $0.isSpare }, all = folder?.id == focus?.id ? things : folder.flatMap { map?.names.things(in: $0) } ?? []
+        twins = map?.names.twins(all) ?? [:]
         picked = nil
     }
 

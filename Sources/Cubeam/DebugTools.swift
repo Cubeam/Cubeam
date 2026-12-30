@@ -946,7 +946,11 @@ import SwiftUI
                 .many("Downloads", 29, 18), .many("Documents", 13, 15), .many("Music", 5.5, 9), .many("Desktop", 2.2, 9),
             ]), in: "/Users", kind: .home)
             let apps = build(.many("Applications", 48, 24), in: ""), library = build(.many("Library", 14, 8), in: "")
-            let system = DiskNode(id: 900_001, kind: .system, size: 61_000_000_000), free = DiskNode(id: 900_002, kind: .free, size: 118_000_000_000)
+            // What macOS keeps apart from the folders above.
+            func part(_ kind: DiskNode.Kind, _ gb: Int64) -> DiskNode { next += 1; return DiskNode(id: next, kind: kind, size: gb * 1_000_000_000) }
+            let parts = [part(.macOS, 31), build(.dir("tmp", [.many("claude-501", 8.2, 6), .many("sinov", 1.4, 4)]), in: "/private"), build(.dir("folders", [.dir("ab", [.dir("cd", [.dir("C", [.many("ru.keepcoder.Telegram", 1.9, 4), .many("com.apple.Safari", 0.8, 4)])])])]), in: "/private/var"),
+                         build(.many("com_apple_MobileAsset_iOSSimulatorRuntime", 8.4, 1), in: "/System/Library/AssetsV2"), part(.swap, 4), part(.guarded, 5)].sorted { $0.size > $1.size }
+            let system = DiskNode(id: 900_001, kind: .system, size: parts.reduce(0) { $0 + $1.size }, children: parts), free = DiskNode(id: 900_002, kind: .free, size: 118_000_000_000)
             let top = [home, apps, library, system, free]
             return DiskMap(root: DiskNode(id: 0, kind: .disk, size: top.reduce(0) { $0 + $1.size }, count: home.count, children: top), closed: 0, names: DiskNames(home: "/Users/home", installed: ["com.docker.docker": "Docker", "com.google.android.studio": "Android Studio", "ru.keepcoder.Telegram": "Telegram"]))
         }

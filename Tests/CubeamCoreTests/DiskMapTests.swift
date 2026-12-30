@@ -58,6 +58,47 @@ import Testing
         check(odd.root)
     }
 
+    /// A Mac in short: every folder is told and none is read.
+    private func split(used: Int64, _ beyond: Beyond?) throws -> [DiskNode] {
+        let mb: Int64 = 1_000_000, assets = DiskMapScanner.assets
+        let told: [String: [(name: String, size: Int64)]] = ["/private/tmp": [("claude-501", 0), ("own.bin", 5)], "/private/tmp/claude-501": [("a.bin", 300)],
+                                                             assets: [("com_apple_MobileAsset_iOSSimulatorRuntime", 0), ("com_apple_MobileAsset_Siri", 0)], assets + "/com_apple_MobileAsset_iOSSimulatorRuntime": [("a.dmg", 160)], assets + "/com_apple_MobileAsset_Siri": [("a.bin", 90)],
+                                                             "/usr": [("a.bin", 1_000)]]
+        let census = Census(skipping: [], days: nil, meter: ProgressMeter { _ in }, list: { path, _, _, _, _, each in
+            for one in told[path] ?? [] { each(.init(name: one.name, type: one.size == 0 ? VDIR.rawValue : VREG.rawValue, bytes: one.size * mb)) }
+            return .whole
+        })
+        census.add(URL(filePath: "/usr"))
+        for path in [assets, "/private/tmp"] { census.add(URL(filePath: path), isHidden: true) }
+        try census.run(helpers: 0)
+        let map = census.map(DiskOwners(home: "/Users/a", installed: [:]), disk: DiskSpace(total: 9_000 * mb, free: 9_000 * mb - used * mb), beyond: beyond)
+        #expect(map.root.children.reduce(0) { $0 + $1.size } == map.root.size)
+        check(map.root)
+        return try #require(map.root.children.first { $0.kind == .system }).children
+    }
+
+    /// What lies beside the folders of the map is told in parts, and only as far as it is known.
+    @Test func macOSIsNoBlackBox() throws {
+        let mb: Int64 = 1_000_000, all = try split(used: 2_000, Beyond(swap: 100 * mb, macOS: 300 * mb))
+        #expect(all.map(\.kind) == [.macOS, .folder, .folder, .swap, .guarded])
+        #expect(all.map { $0.size / mb } == [390, 305, 160, 100, 45])
+        #expect(all.map(\.path) == ["", "/private/tmp", DiskMapScanner.assets + "/com_apple_MobileAsset_iOSSimulatorRuntime", "", ""])
+        // Nothing is left for what is closed.
+        #expect(try split(used: 1_955, Beyond(swap: 100 * mb, macOS: 300 * mb)).map(\.kind) == [.macOS, .folder, .folder, .swap])
+        // Something went while the disk was read: macOS is not told larger than there is room for it.
+        #expect(try split(used: 1_600, Beyond(swap: 100 * mb, macOS: 300 * mb)).map { $0.size / mb } == [305, 160, 100, 35])
+        // The parts would be more than the whole, or nobody knows them.
+        #expect(try split(used: 1_100, Beyond(swap: 100 * mb, macOS: 300 * mb)).isEmpty && split(used: 2_000, nil).isEmpty)
+    }
+
+    /// The volume of the test itself: macOS holds gigabytes beside it, and never more than the disk is used.
+    @Test func otherVolumesAreCounted() throws {
+        let home = NSHomeDirectory()
+        guard let others = Kernel.otherVolumes(beside: home) else { return }
+        let disk = try #require(DiskSpace.current(at: URL(filePath: home)))
+        #expect(others > 1_000_000_000 && others < disk.used, "\(others) of \(disk.used)")
+    }
+
     /// Clones take space that no folder owns alone. It is named, not hidden inside "macOS".
     @Test func sharedBlocksGetTheirOwnSlice() async throws {
         let s = try Sandbox()

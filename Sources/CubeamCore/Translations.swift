@@ -895,6 +895,38 @@ macOS, uning xizmat fayllari va himoyalangan papkalar
 macOS, её служебные файлы и защищённые папки
 macOS, its service files and protected folders
 
+Himoyalangan qism
+Защищённая часть
+Protected part
+
+tizim va uning yuklamalari
+система и её загрузки
+system and downloads
+
+xotiradan köçirilgan
+перенесено из памяти
+moved out of memory
+
+macOS yopib qöygan
+закрыто системой
+closed by macOS
+
+Xcode uçun yuklangan
+Загружено для Xcode
+Downloaded for Xcode
+
+Tizimning özi va u yuklab olgan qismlar
+Сама система и загруженные ею компоненты
+The system itself and the parts it has downloaded
+
+Qidiruv indeksi, xizmat bazalari va ruxsat berilmagan papkalar
+Индекс поиска, служебные базы и папки без доступа
+Search index, service databases and folders without access
+
+%@ simulyatori
+Симулятор %1
+%1 simulator
+
 Bir neça nusxa uçun umumiy joy. Barça nusxalar öçirilganda böşaydi
 Общее место нескольких копий. Освободится после удаления всех
 Space shared by several copies. It comes free when all of them are deleted
@@ -2516,7 +2548,7 @@ Messages
 Messages
 
 Xotiraga siğmagani
-Не поместилось в память
+Файл подкачки
 Didn’t fit in memory
 
 Kiçik fayllar

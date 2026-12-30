@@ -187,7 +187,7 @@ struct DiskOwners: Sendable {
         "homebrew": "Homebrew", "ms-playwright": "Playwright", "ms-playwright-go": "Playwright", "pip": "Python", "uv": "Python", "cocoapods": "CocoaPods",
         "yarn": "Yarn", "go-build": "Go", "huggingface": "Hugging Face", "electron": "Electron", "electron-builder": "Electron", "codex": "Codex", "codex-runtimes": "Codex",
         "cursor-agent": "Cursor", "cursor": "Cursor", "puppeteer": "Puppeteer", "node-gyp": "Node", "composer": "Composer", "pnpm": "pnpm", "opencode": "opencode",
-        "lm-studio": "LM Studio", "torch": "PyTorch", "bluestacks": "BlueStacks",
+        "lm-studio": "LM Studio", "flutter_tools": "Flutter", "torch": "PyTorch", "bluestacks": "BlueStacks",
     ]
     private static let identifiers: [String: DiskOwner] = [
         "com.docker": .program("Docker"), "com.docker.docker": .program("Docker"), "org.swift.swiftpm": .program("Xcode"), "com.apple.dt": .program("Xcode"),

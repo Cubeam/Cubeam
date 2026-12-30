@@ -107,7 +107,9 @@ public struct DeveloperScanner: Sendable {
 
     /// Whether the disk map should lead from here to this section: one of its places, or something in one.
     public static func covers(_ path: String, in w: Workspace) -> Bool {
-        places(in: w).contains { p in
+        // macOS keeps the systems of the simulators in a place of its own.
+        if path.hasPrefix(DiskMapScanner.assets + "/") { return path.hasSuffix("SimulatorRuntime") }
+        return places(in: w).contains { p in
             let place = p.url.path
             guard p.each, !p.prefix.isEmpty else { return path == place || path.hasPrefix(place + "/") }
             return path.hasPrefix(place + "/" + p.prefix)

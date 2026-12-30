@@ -27,7 +27,7 @@ public struct DiskThing: Identifiable, Sendable {
     }
     /// What is no folder: macOS, the free room, its snapshots. Its words are those of its kind.
     public init(_ node: DiskNode) {
-        self.init(places: [node], name: .plain(node.name), size: node.size, count: node.count, isWhole: true, about: nil, spots: [.init(part: .init(owner: .system, zone: .sealed), inside: nil)])
+        self.init(places: [node], name: .plain(node.name), size: node.size, count: node.count, isWhole: !node.canOpen, about: nil, spots: [.init(part: .init(owner: .system, zone: .sealed), inside: nil)])
     }
 
     /// Every node is in one thing only, so its number does for the thing as well. Those that are gathered may each be there by themselves too.
@@ -80,6 +80,22 @@ public struct DiskNames: Sendable {
         return out.sorted { ($0.size, $1.id) > ($1.size, $0.id) }
     }
 
+    /// Things of one folder that have the same name, and the folder each of them really lies in: `~/Library` and `/Library`.
+    public func twins(_ all: [DiskThing]) -> [Int: Phrase] {
+        var out: [Int: Phrase] = [:]
+        func around(_ t: DiskThing) -> String {
+            var way = (t.places[0].path as NSString).deletingLastPathComponent
+            while way != owners.home, way.count > 1, (way as NSString).lastPathComponent == t.name.text { way = (way as NSString).deletingLastPathComponent }
+            return way
+        }
+        for same in Dictionary(grouping: all.filter { $0.gathered.isEmpty && [.folder, .file].contains($0.kind) }, by: \.name.text).values where same.count > 1 {
+            let ways = same.map(around)
+            guard Set(ways).count > 1 else { continue }
+            for (t, way) in zip(same, ways) { out[t.id] = way == owners.home ? "Uy papkasi" : way == "/" ? "Disk" : way.hasPrefix("/private/") ? "Vaqtinça fayllar" : .plain((way as NSString).lastPathComponent) }
+        }
+        return out
+    }
+
     // MARK: What lies in a thing
 
     /// The largest first, and what is too small for a name last.
@@ -87,6 +103,8 @@ public struct DiskNames: Sendable {
         guard thing.gathered.isEmpty else { return thing.gathered }
         var found = Found()
         for (place, spot) in zip(thing.places, thing.spots) {
+            // Next to nothing lies in this one, and its own name says nothing.
+            if thing.places.count > 1, spot.part.owner == .temporary, !place.canOpen { found.add(small: place); continue }
             // Of a program with parts the other places have none. They stay one thing each.
             if thing.places.count > 1, spot.inside != nil, !hasParts(place, spot) { found.add(piece(place, spot, whole: true), key: nil); continue }
             var at = place, here = spot
@@ -96,7 +114,7 @@ public struct DiskNames: Sendable {
                 guard next.inside == nil else { break }
                 (at, here) = (one, next)
             }
-            for child in at.children { take(child, in: at.kind == .disk ? nil : here, &found) }
+            for child in at.children { take(child, in: at.kind == .disk || at.kind == .system ? nil : here, &found) }
         }
         return found.things()
     }
@@ -110,7 +128,7 @@ public struct DiskNames: Sendable {
             let was = all[i], pairs = (Array(zip(was.places, was.spots)) + Array(zip(t.places, t.spots))).sorted { $0.0.size > $1.0.size }
             all[i] = DiskThing(places: pairs.map(\.0), name: was.name, size: was.size + t.size, count: was.count + t.count, isWhole: was.isWhole && t.isWhole, about: was.about ?? t.about, spots: pairs.map(\.1))
         }
-        mutating func add(small node: DiskNode) { small.append(node) }
+        mutating func add(small node: DiskNode) { small.append(node.kind == .small ? node : DiskNode(id: node.id, kind: .small, size: node.size, count: 1)) }
         func things() -> [DiskThing] {
             var out = all.sorted { ($0.size, $1.id) > ($1.size, $0.id) }
             if let first = small.max(by: { $0.size < $1.size }) {
@@ -124,16 +142,47 @@ public struct DiskNames: Sendable {
     private func take(_ node: DiskNode, in around: Spot?, _ found: inout Found) {
         switch node.kind {
         case .small: return found.add(small: node)
-        case .disk, .shared, .system, .snapshots, .free:
+        case .disk, .shared, .system, .macOS, .swap, .guarded, .snapshots, .free:
             return found.add(DiskThing(node), key: nil)
         case .home, .folder, .file: break
         }
-        let spot = around.map { spot(of: node, in: $0) } ?? Spot(part: owners.top(node.path), inside: nil)
+        let spot = around.map { spot(of: node, in: $0) } ?? start(node)
+        if spot.part.owner == .temporary, Self.isStep(node), !node.canOpen { return found.add(small: node) }
         if node.canOpen, isPassed(node, spot) { for child in node.children { take(child, in: spot, &found) }; return }
         let owner = spot.part.owner, begins = spot.inside?.isEmpty == true
         // Two libraries of photos are two things, two folders of Telegram are one. Apps stay apart too, whatever they are called.
-        let isShared = begins && node.kind == .folder && around.map { if case .folder = $0.part.zone { false } else if case .apps = $0.part.zone { false } else { true } } ?? false
-        found.add(piece(node, spot, whole: false), key: isShared ? owner : nil)
+        let isShared = begins && node.kind == .folder && around.map { if case .folder = $0.part.zone { false } else if case .apps = $0.part.zone { false } else { true } } ?? (owner == .temporary)
+        // What a program has put aside in several places is one thing as well.
+        let passed = owner == .temporary && !begins && node.kind == .folder ? passer(node) : nil
+        found.add(piece(node, spot, whole: false), key: isShared ? owner : passed)
+    }
+
+    /// Where a way begins: right on the disk, or in what macOS keeps apart.
+    private func start(_ node: DiskNode) -> Spot {
+        if node.path.hasPrefix(DiskMapScanner.assets + "/") { return Spot(part: .init(owner: .program("Xcode"), zone: .sealed), inside: ["AssetsV2", node.name]) }
+        let part = owners.top(node.path)
+        return Spot(part: part, inside: part.owner == .temporary ? [] : nil)
+    }
+
+    // MARK: Files for a while
+
+    /// `/private/var/folders/ab/cdef/T` and the folders above it are made by macOS. What programs put there begins below.
+    private static func isStep(_ node: DiskNode) -> Bool { node.kind == .folder && node.path.hasPrefix("/private/var/folders/") && node.path.count(where: { $0 == "/" }) < 7 }
+    /// Whose a folder among the temporary files is.
+    private func passer(_ node: DiskNode) -> DiskOwner {
+        // Claude Code adds the number of the person: "claude-501".
+        node.name.hasPrefix("claude-") && node.name.dropFirst(7).allSatisfy(\.isNumber) ? .program("Claude") : owners.owner(named: Self.named(node.name))
+    }
+    /// "flutter_tools.AbCdEf" is "flutter_tools": letters by chance keep two folders from having one name, and tell a person nothing.
+    static func named(_ name: String) -> String {
+        guard let cut = name.lastIndex(where: { ".-_".contains($0) }), cut > name.startIndex, UUID(uuidString: name) == nil else { return name }
+        let head = name[..<cut], tail = name[name.index(after: cut)...]
+        guard tail.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }) else { return name }
+        // A number at the end counts something, one between letters does not.
+        let hasDigit = tail.reversed().drop(while: \.isNumber).contains(where: \.isNumber), hasBoth = tail.contains(where: \.isUppercase) && tail.contains(where: \.isLowercase)
+        // Behind a point, unless it is the name of an app: "com.maker.App2Go". Behind a dash whole words are usual, so more is asked for there.
+        let isChance = name[cut] == "." ? (6...12).contains(tail.count) && !head.contains(".") && (hasBoth || hasDigit) : (8...40).contains(tail.count) && hasDigit
+        return isChance ? String(head) : name
     }
 
     /// Whose a node is, seen from the folder around it.
@@ -148,7 +197,7 @@ public struct DiskNames: Sendable {
     /// The home folder is no thing of its own, nor is a folder that only holds the folders of programs.
     private func isPassed(_ node: DiskNode, _ spot: Spot) -> Bool {
         if node.kind == .home { return true }
-        if let inside = spot.inside { return part(inside, of: spot.part.owner) == .through }
+        if let inside = spot.inside { return spot.part.owner == .temporary ? Self.isStep(node) : part(inside, of: spot.part.owner) == .through }
         switch spot.part.zone {
         case .shelf, .google, .cloud, .local, .assets, .agent: return true
         // `/opt` with nothing but Homebrew in it is Homebrew, and the folder of a vendor with one app is that app.
@@ -167,6 +216,7 @@ public struct DiskNames: Sendable {
                 isWhole = isWhole || !hasParts(node, spot)
             } else {
                 if case .thing(let own, let word) = part(inside, of: spot.part.owner) { (name, about) = (own, word) }
+                if spot.part.owner == .temporary, node.kind == .folder { name = Self.name(of: passer(node), node) ?? name }
                 isWhole = true
             }
         } else if spot.isStart, spot.part.owner == .trash || spot.part.owner == .worktrees {
@@ -239,6 +289,7 @@ public struct DiskNames: Sendable {
 
     private func hasParts(_ node: DiskNode, _ spot: Spot) -> Bool {
         guard let inside = spot.inside else { return false }
+        if spot.part.owner == .temporary { return inside.isEmpty && node.canOpen }
         return node.children.contains { $0.kind == .folder && part(inside + [$0.name], of: spot.part.owner) != nil }
     }
 
@@ -271,8 +322,16 @@ public struct DiskNames: Sendable {
         case ["Xcode", "Archives"]: .thing("Arxivlar", nil)
         case ["Xcode", "iOS DeviceSupport"]: .thing("iPhone fayllari", nil)
         case ["Xcode", "watchOS DeviceSupport"]: .thing("Apple Watch fayllari", nil)
+        // Parts of Xcode that macOS keeps: "com_apple_MobileAsset_iOSSimulatorRuntime".
+        case let all where all.first == "AssetsV2" && all.count == 2: asset(all[1])
         default: nil
         }
+    }
+    private func asset(_ folder: String) -> Part? {
+        let name = folder.split(separator: "_").last.map(String.init) ?? folder
+        guard name.hasSuffix("SimulatorRuntime") else { return name.contains("Metal") ? .thing(.plain("Metal Toolchain"), "Xcode uçun yuklangan") : nil }
+        let system = String(name.dropLast(16))
+        return .thing("\(["appleTVOS": "tvOS", "xrOS": "visionOS"][system] ?? system) simulyatori", "Xcode uçun yuklangan")
     }
 
     private func android(_ all: [String]) -> Part? {
