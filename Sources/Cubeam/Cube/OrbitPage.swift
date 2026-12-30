@@ -403,7 +403,10 @@ private struct OrbitPicked: View {
         .padding(.bottom, 20)
         .padding(.top, 8)
         // It comes below the list, out of sight of whoever stands on a row.
-        .onChange(of: thing.id, initial: true) { Spoken.say(MapText.name(thing) + ", " + words(c)) }
+        .onChange(of: thing.id, initial: true) {
+            let name = MapText.name(thing), about = words(c)
+            Spoken.say(about.hasPrefix(name) ? about : Spoken.joined([name, about]))
+        }
     }
     private func words(_ c: MapModel.Cleaner?) -> String {
         let about = MapText.about(thing)

@@ -10,13 +10,20 @@ struct SpokenPage: ViewModifier {
     static let often = Duration.seconds(30)
     @Environment(AppModel.self) private var app
     @Environment(Updates.self) private var updates
+    /// The last search and what was said of it.
+    @State private var told: [String] = []
 
     func body(content: Content) -> some View {
         content
             .onChange(of: place) { _, now in follow(now) }
             .onChange(of: updates.stage) { if updates.isShown { follow(place) } }
             .onChange(of: notice) { if let notice { Spoken.say(notice, waits: true) } }
-            .onChange(of: found) { if let found { Spoken.say(found, waits: true) } }
+            .onChange(of: found) {
+                // It settles twice, once with what is known here and once with Spotlight's answer, often the same.
+                guard let found, told != [app.search.text, found] else { return }
+                told = [app.search.text, found]
+                Spoken.say(found, waits: true)
+            }
             // By the step and not by the words: those of a plan change with every tick.
             .onChange(of: app.assistant.stage) { if app.page == .assistant { Spoken.say(reply, waits: true) } }
             .onChange(of: app.assistant.trouble?.text) { if app.page == .assistant { Spoken.say(app.assistant.trouble?.text, waits: true) } }
