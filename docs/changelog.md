@@ -1,6 +1,6 @@
 # Tarix
 
-## Keyingi versiya
+## 0.26.0 (2026-12-30)
 - Disk xaritasi oʻrnida yangi sahifa, "Disk orbitasi": ochiq papka oʻrtada koʻk kub, ichidagilari uning atrofida oʻz orbitasida. Hajmi qopqogʻiga yozilgan, nomi ostida turadi, kattasi oldinroqda. Bosilsa, papka oʻrtaga keladi. Mayda papkalar bitta kubda, "Yana 58 ta". Oldin yettitadan ortigʻi "Boşqa" boʻlib qolardi.
 - Diskda qancha joy boʻshashi papkaning oʻzida koʻrinadi: nur oʻsha kubga boradi, ostida "26,2 GB böşaydi" yoziladi. Faqat boʻlimlar rostdan topgan bexatar narsalar sanaladi. "Yana 62,3 GB böşatiş mumkin" bosilsa, faqat shular qoladi, kub esa oʻz boʻlimiga olib boradi.
 - Disk sahifasida oʻngda roʻyxat turadi: hammasi hajmi, ulushi va yoʻli bilan, qidiruv ⌘F.

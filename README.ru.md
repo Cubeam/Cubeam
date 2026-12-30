@@ -43,7 +43,16 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/ilovalar-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/ilovalar-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/ilovalar-tun.webp">
-    <img src="docs/img/ru/ilovalar.webp" width="100%" alt="Удаление программы вместе с временными файлами и настройками. Чем занят диск: каждый слой куба — что-то одно, белый слой пока свободен.">
+    <img src="docs/img/ru/ilovalar.webp" width="100%" alt="Удаление программы вместе с временными файлами и настройками.">
+  </picture>
+</a>
+
+<a href="https://cubeam.app/ru/#map">
+  <picture>
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/disk-tun-telefon.webp">
+    <source media="(max-width: 767px)" srcset="docs/img/ru/disk-telefon.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/disk-tun.webp">
+    <img src="docs/img/ru/disk.webp" width="100%" alt="Чем занят ваш диск: каждая папка — отдельный куб, сверху размер, снизу сколько можно освободить. Нажмите, и он откроется.">
   </picture>
 </a>
 

@@ -43,7 +43,16 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/ilovalar-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/en/ilovalar-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/ilovalar-tun.webp">
-    <img src="docs/img/en/ilovalar.webp" width="100%" alt="Remove an app together with its temporary files and settings. See what fills the disk: each layer of the cube is one thing, the white layer is still free.">
+    <img src="docs/img/en/ilovalar.webp" width="100%" alt="Remove an app together with its temporary files and settings.">
+  </picture>
+</a>
+
+<a href="https://cubeam.app/en/#map">
+  <picture>
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/disk-tun-telefon.webp">
+    <source media="(max-width: 767px)" srcset="docs/img/en/disk-telefon.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/disk-tun.webp">
+    <img src="docs/img/en/disk.webp" width="100%" alt="What fills your disk: every folder is a cube of its own, its size on top, what it can free underneath. Press one to look inside.">
   </picture>
 </a>
 
