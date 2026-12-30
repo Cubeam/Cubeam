@@ -120,6 +120,11 @@ public struct Freezer: Sendable {
 
     /// Returns only when the archive is proven and the original is in the Trash. Any error means that the original is where it was, untouched; only `leftInTrash` says that it could not be put back.
     public func freeze(_ project: OldProject, remover: Remover, halt: Halt = Halt(), progress: @escaping @Sendable (FreezeProgress) -> Void = { _ in }) async throws -> (Frozen, Removed) {
+        try await Journal.note(in: workspace, Deed(.frozen, project.name, kind: "project", size: project.size, places: [project.url.path], in: workspace)) {
+            try await freezeNow(project, remover: remover, halt: halt, progress: progress)
+        }
+    }
+    private func freezeNow(_ project: OldProject, remover: Remover, halt: Halt, progress: @escaping @Sendable (FreezeProgress) -> Void) async throws -> (Frozen, Removed) {
         let lock = try prepare()
         defer { lock.release() }
         var before = stat()
@@ -213,6 +218,11 @@ public struct Freezer: Sendable {
 
     /// Brings the project back and compares it with the archive before the archive goes to the Trash. Any error means that the archive is still in its place.
     public func thaw(_ frozen: Frozen, remover: Remover, halt: Halt = Halt(), progress: @escaping @Sendable (FreezeProgress) -> Void = { _ in }) async throws -> Thawed {
+        try await Journal.note(in: workspace, Deed(.thawed, frozen.name, kind: "project", size: frozen.record?.took ?? frozen.archiveSize, places: [frozen.original.path], in: workspace)) {
+            try await thawNow(frozen, remover: remover, halt: halt, progress: progress)
+        }
+    }
+    private func thawNow(_ frozen: Frozen, remover: Remover, halt: Halt, progress: @escaping @Sendable (FreezeProgress) -> Void) async throws -> Thawed {
         let lock = try prepare()
         defer { lock.release() }
         let (url, print) = try lay(frozen, halt: halt, progress: progress)

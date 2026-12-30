@@ -43,7 +43,10 @@ import CubeamCore
         return .terminateCancel
     }
 
-    func applicationWillTerminate(_ notification: Notification) { model?.settleAll() }
+    func applicationWillTerminate(_ notification: Notification) {
+        model?.settleAll()
+        JournalStart.end()
+    }
 
     /// Whoever brings the app back wants to see how it ends.
     func applicationDidUnhide(_ notification: Notification) { model?.whenFree = nil }

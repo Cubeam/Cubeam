@@ -49,7 +49,7 @@ final class DawnKit: @unchecked Sendable {
             tile = try pipe("letterVertex", "letterTileFragment", both, over: true, into: 1)
             last = try pipe("pageVertex", "dawnLastFragment", both)
         } catch {
-            NSLog("Dawn: \(error)")
+            Journal.problem(.drawing, error)
             return nil
         }
         let cards = (0..<people.count).map(Optional.some) + [nil]

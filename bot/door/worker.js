@@ -3,6 +3,6 @@
 export default {
   fetch(request, env) {
     const path = new URL(request.url).pathname;
-    return path === "/fikr" || path === "/rasm" ? env.BOT.fetch(request) : new Response(null, { status: 404 });
+    return ["/fikr", "/rasm", "/jurnal"].includes(path) ? env.BOT.fetch(request) : new Response(null, { status: 404 });
   },
 };

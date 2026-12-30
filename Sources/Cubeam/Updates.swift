@@ -73,7 +73,9 @@ final class Updates: NSObject {
     /// The light goes through the cube once in this time. A stage that is over sooner would only flash.
     private static let glance = 0.95
 
-    static var current: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3.0" }
+    static var current: String { version }
+    /// Also for the works without a window.
+    nonisolated static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3.0" }
     var isWaiting: Bool { stage == .available }
     var lines: [NewsLine] { NewsLine.list(notes[Language.current] ?? notes[.uz] ?? []) }
 
@@ -88,12 +90,12 @@ final class Updates: NSObject {
         guard updater == nil, let key = Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String, !key.isEmpty else { return }
         let d = UserDefaults.standard
         if d.string(forKey: Self.last) != Self.current {
+            if !isNew { arrived = Self.current; Journal.came(Self.current, after: d.string(forKey: Self.last)) }
             d.set(Self.current, forKey: Self.last)
-            if !isNew { arrived = Self.current }
         }
         let updater = SPUUpdater(hostBundle: .main, applicationBundle: .main, userDriver: self, delegate: nil)
         updater.userAgentString = "Cubeam/\(Self.current)"
-        do { try updater.start() } catch { return NSLog("Cubeam updater: \(error)") }
+        do { try updater.start() } catch { return Journal.problem(.updater, error) }
         self.updater = updater
         if updater.automaticallyChecksForUpdates { updater.checkForUpdatesInBackground() }
     }
@@ -128,6 +130,11 @@ final class Updates: NSObject {
     private func look() {
         guard let updater else { return }
         stage = .checking
+        // Something has gone wrong without an error: the page would go on looking for ever.
+        Task {
+            try? await Task.sleep(for: .seconds(60))
+            if isShown, stage == .checking, Self.now - since >= 59 { Journal.problem(.updater, code: "updater.noAnswer", words: tr("Javob kelmadi")) }
+        }
         guard updater.sessionInProgress else { return updater.checkForUpdates() }
         Task {
             while isShown, stage == .checking, updater.sessionInProgress { try? await Task.sleep(for: .milliseconds(100)) }
@@ -332,7 +339,7 @@ extension Updates: SPUUserDriver {
     }
     func showUpdaterError(_ error: Error, acknowledgement: @escaping () -> Void) {
         (stop, hasAgreed) = (nil, false)
-        NSLog("Cubeam updater: \(error)")
+        Journal.problem(.updater, error)
         find(.failed(Self.explain(error, whileLooking: stage == .checking)), read: acknowledgement)
         open()
     }

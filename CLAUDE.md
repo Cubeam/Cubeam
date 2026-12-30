@@ -51,6 +51,7 @@ Tanishlarga tekin tarqatiladi. Asosiy koʻrinishi nur sochadigan kub, rangi bitt
 - `Sources/CubeamCore/DeveloperScanner.swift`, `DeveloperTools.swift`: dasturchi axlati, simctl va docker bilan ishlash
 - `Sources/CubeamCore/Music`, `Sources/Cubeam/Music.swift`: tozalash musiqasi (`MusicWalk` qaysi qism qachon, `MusicScore` soatga qoʻyish, `MusicMixer` ovozi, chalish, oʻchirish tugmasi)
 - `Sources/CubeamCore/Feedback.swift`, `FeedbackPicture.swift`, `Sources/Cubeam/FeedbackSheet.swift`, `FeedbackPictures.swift`, `bot/`: fikr bildirish (xabar, rasm, oyna, Telegram bot, yopiq baza). Kelgan fikrlarni oʻqish: `node bot/read.mjs [kun]`
+- `Sources/CubeamCore/Journal`, `Sources/Cubeam/Journal`: ishlar jurnali (nima oʻchgani va xatolar, 90 kun, faqat shu Macʼda; odam xohlasa fikr bilan yuboradi, nomlar yashiriladi)
 - `Sources/CubeamCore/Share`, `Sources/Cubeam/Sharing.swift`, `share/`: anonim maʼlumot (rozilik, nima yuboriladi, kuniga bir marta yuborish; server va natijalar sahifasi)
 - `Sources/Cubeam/Updates.swift`, `UpdatePage.swift`: yangilanish xabari va sahifasi (Sparkle). `CubeamCore/News`: yangiliklar matni va kub nima qilishi
 - `docs/architecture.md`: xavfsizlik qoidalari va tuzoqlar. `docs/changelog.md`: tarix

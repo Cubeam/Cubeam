@@ -174,6 +174,8 @@ public struct Workspace: Sendable {
     public var asking: Asking = .administrator
     /// What macOS starts by launch files. Only the real Mac and the sandbox have one.
     var launchd = Launchd.none
+    /// Where all that is done here is written down.
+    var journal: Journal?
 
     public init(home: URL, applicationFolders: [URL], trashOverride: URL? = nil, tools: DeveloperTools = DeveloperTools()) {
         self.tools = tools
@@ -197,6 +199,7 @@ public struct Workspace: Sendable {
         ], tools: .locate(home: home))
         w.temporary = URL(filePath: "/private/tmp")
         w.launchd = .live
+        w.journal = .here
         return w
     }
 
@@ -208,6 +211,7 @@ public struct Workspace: Sendable {
         w.asking = .pretend(in: real(root).appending(path: "Trash"))
         w.temporary = real(root).appending(path: "tmp")
         w.launchd = .pretend(in: real(root))
+        w.journal = .here
         return w
     }
 

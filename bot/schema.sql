@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS messages (
   blocked INTEGER NOT NULL DEFAULT 0  -- nothing more is taken from this address or person
 );
 CREATE INDEX IF NOT EXISTS barred ON messages (blocked) WHERE blocked = 1;
+-- What Cubeam did on the sender's Mac, when they added it to a message: names are hidden before it is sent. Goes after 90 days.
+CREATE TABLE IF NOT EXISTS journals (id INTEGER PRIMARY KEY, at TEXT NOT NULL, text TEXT NOT NULL);
 -- Who has seen in Telegram what is kept.
 CREATE TABLE IF NOT EXISTS told (person INTEGER PRIMARY KEY);
 -- Ordinary reading, `read.mjs`.

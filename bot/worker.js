@@ -8,11 +8,12 @@ import { ABOUT, UPDATES } from "./profile.mjs";
 const MOST = 2600; // the app's own limit and the lines it adds
 const FIRST_LINE = /^#(?:cubeam|chinni) [^\n#·]{1,40}$/; // versions up to 0.23.0 write the second one
 const PERSON = / · #u(\d{1,16})$/;
+const JOURNAL_BYTES = 110_000; // the app sends no more than 100 000
 const PICTURES = 3;
 const PICTURE_BYTES = 1_500_000; // the app makes them no bigger
 const CAPTIONED = ["photo", "video", "animation", "document", "audio", "voice"];
 const MEDIA = [...CAPTIONED, "video_note", "sticker", "location", "contact"];
-/** An address goes after 90 days. The database can be wound back for 7 of them, so it is taken out before that. */
+/** An address and a journal go after 90 days. The database can be wound back for 7 of them, so they are taken out before that. */
 const ADDRESS_DAYS = 82;
 const WHO = { reply_markup: { inline_keyboard: [[{ text: "Yuboruvçi", callback_data: "who" }]] } };
 
@@ -23,6 +24,7 @@ export default {
     if (request.method !== "POST") return say(404);
     if (path === "/fikr") return fromApp(request, env);
     if (path === "/rasm") return pictures(request, env);
+    if (path === "/jurnal") return journal(request, env);
     if (path === "/telegram") return fromTelegram(request, env);
     return say(404);
   },
@@ -71,12 +73,8 @@ async function pictures(request, env) {
   const length = Number(request.headers.get("content-length") ?? 0);
   if (!(length > 0)) return say(411);
   if (length > PICTURES * PICTURE_BYTES + 5_000) return say(413);
-  // Whoever holds the link that the app was given wrote that message.
-  const [, id, mark] = /^(\d{1,16})_([\w-]+)$/.exec(request.headers.get("x-fikr") ?? "") ?? [];
-  if (!id || !(await same(mark, await seal(env, id)))) return say(403);
-  const address = request.headers.get("cf-connecting-ip");
-  if (await isTooOften(address, env)) return say(429);
-  if (await isBarred(env, { ip: address })) return say(403);
+  const { id, no } = await belongsTo(request, env);
+  if (no) return no;
   // An answer that was lost on the way back brings the same pictures again.
   if ((await ask(env, (db) => db.prepare("SELECT media FROM messages WHERE id = ?").bind(Number(id)).first()))?.media) return say(200);
 
@@ -91,6 +89,35 @@ async function pictures(request, env) {
   const sent = await call(env, all.length > 1 ? "sendMediaGroup" : "sendPhoto", form);
   if (!sent.ok) return say(502);
   await ask(env, (db) => db.prepare("UPDATE messages SET media = ? WHERE id = ?").bind(all.length > 1 ? `photo ×${all.length}` : "photo", Number(id)).run());
+  return say(200);
+}
+
+/** Which message something is sent after. Whoever holds the link that the app was given wrote that message. */
+async function belongsTo(request, env) {
+  const [, id, mark] = /^(\d{1,16})_([\w-]+)$/.exec(request.headers.get("x-fikr") ?? "") ?? [];
+  if (!id || !(await same(mark, await seal(env, id)))) return { no: say(403) };
+  const address = request.headers.get("cf-connecting-ip");
+  if (await isTooOften(address, env)) return { no: say(429) };
+  if (await isBarred(env, { ip: address })) return { no: say(403) };
+  return { id };
+}
+
+/**
+ * What Cubeam has done on that Mac, when the person has added it to their message. The names in it were hidden before it was sent (`JournalText.swift`).
+ * It lies in the closed database only, for as long as an address does, and Telegram learns no more than that it is there.
+ */
+async function journal(request, env) {
+  if (Number(request.headers.get("content-length") ?? 0) > JOURNAL_BYTES + 20_000) return say(413);
+  const { id, no } = await belongsTo(request, env);
+  if (no) return no;
+  let text;
+  try { ({ text } = await request.json()); } catch { return say(400); }
+  // Every line begins with its time. Anything else is not from the app.
+  if (typeof text !== "string" || !text || bytes(text).length > JOURNAL_BYTES || !text.split("\n").every((l) => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ [a-z]/.test(l))) return say(400);
+  const isKept = await ask(env, (db) => db.prepare("INSERT OR REPLACE INTO journals (id, at, text) VALUES (?, ?, ?)").bind(Number(id), new Date().toISOString(), text).run());
+  // Unlike a message it is nowhere else, so the app has to know.
+  if (!isKept) return say(502);
+  await call(env, "sendMessage", { chat_id: env.OWNER, text: `Işlar jurnali qöşildi, ${text.split("\n").length} qator. Bazada saqlanadi.`, reply_parameters: { message_id: Number(id), allow_sending_without_reply: true } });
   return say(200);
 }
 
@@ -262,6 +289,7 @@ function sender(m, isBarred) {
 /** Old addresses go. What Telegram knows about the bot follows this code, so that nobody has to type the bot's key again for it. */
 async function upkeep(env) {
   const forgot = await ask(env, (db) => forget(db).run());
+  await ask(env, (db) => db.prepare("DELETE FROM journals WHERE at < ?").bind(new Date(Date.now() - ADDRESS_DAYS * 86_400_000).toISOString()).run());
   const hook = await call(env, "getWebhookInfo", {}), changed = [];
   if (hook.ok && hook.result.url && !UPDATES.every((u) => hook.result.allowed_updates?.includes(u))) {
     const set = await call(env, "setWebhook", { url: hook.result.url, secret_token: env.HOOK_SECRET, allowed_updates: UPDATES });

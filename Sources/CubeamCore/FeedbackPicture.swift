@@ -80,6 +80,26 @@ extension Feedback {
         }
     }
 
+    /// The journal goes after the words too, and exactly as `JournalText` shows it.
+    public static func send(_ journal: JournalText, after reply: URL, to address: URL) async throws(Trouble) {
+        guard let ticket = ticket(reply), let body = try? JSONEncoder().encode(["text": journal.text]) else { throw .refused }
+        var request = URLRequest(url: address.appending(path: "jurnal"), timeoutInterval: 30)
+        request.httpMethod = "POST"
+        request.httpBody = body
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(ticket, forHTTPHeaderField: "X-Fikr")
+        request.setValue("Cubeam", forHTTPHeaderField: "User-Agent")
+        request.setValue("*", forHTTPHeaderField: "Accept-Language")
+        let session = AIClient.session()
+        defer { session.finishTasksAndInvalidate() }
+        guard let (_, response) = try? await session.data(for: request) else { throw .offline }
+        switch (response as? HTTPURLResponse)?.statusCode {
+        case 200: return
+        case 403: throw .blocked
+        default: throw .refused
+        }
+    }
+
     static func ticket(_ reply: URL) -> String? {
         URLComponents(url: reply, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "start" }?.value.flatMap { $0.isEmpty ? nil : $0 }
     }

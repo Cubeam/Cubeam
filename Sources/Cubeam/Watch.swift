@@ -72,7 +72,7 @@ final class Watch: NSObject {
         isRegistering = true
         defer { isRegistering = false }
         try? await service.unregister()
-        do { try service.register(); Store.place = here } catch { NSLog("Cubeam watch: \(error)") }
+        do { try service.register(); Store.place = here } catch { Journal.problem(.watch, error) }
     }
 
     /// The offer under a clean-up was just taken, and the page still says what that means.
@@ -265,7 +265,7 @@ extension Watch {
         content.title = title
         content.body = body
         do { try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: notice(topic), content: content, trigger: nil)) } catch {
-            NSLog("Cubeam watch: \(error)")
+            Journal.problem(.watch, error)
             return false
         }
         // The request leaves this process a moment after `add` returns.

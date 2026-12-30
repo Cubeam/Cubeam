@@ -171,6 +171,7 @@ private struct General: View {
     /// Off as well when the terms have changed since the yes: nothing is sent then.
     private var shares: Bool { ShareConsent(isOn: sharesOn, answered: sharesTerms).holds(for: Sharing.terms) }
     @State private var sharing: ShareSheet.Page?
+    @State private var showsJournal = false
     var body: some View {
         Card {
             LookPicker(chosen: app.look) { app.wear($0) }.padding(12)
@@ -209,6 +210,8 @@ private struct General: View {
                 .accessibilityHidden(true)
                 Toggle(tr("Disk tarixi"), isOn: Binding(get: { !isOff }, set: { isOff = !$0 })).labelsHidden()
             }
+            Row(symbol: "list.bullet.rectangle", title: tr("Işlar jurnali"), help: tr("Bajarilgan işlar va xatolar. 90 kun şu Macʼda saqlanadi.")) { Button(tr("Körsatiş…")) { showsJournal = true } }
+                .sheet(isPresented: $showsJournal) { JournalSheet { showsJournal = false }.font(.ui(.body)).presentationBackground(.dialog) }
         }
         Card {
             // Where macOS does not say, there is nothing to show.

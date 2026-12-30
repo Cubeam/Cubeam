@@ -74,7 +74,7 @@ public final class NetworkKeeper: @unchecked Sendable {
     private func save() { writing.async { [self] in write() } }
     private func write() {
         guard let t = tally.withLock({ $0 }) else { return }
-        do { try Self.save(t, file) } catch { NSLog("Cubeam networks: \(error)") }
+        do { try Self.save(t, file) } catch { Journal.problem(.networks, error) }
     }
 
     // MARK: On the disk

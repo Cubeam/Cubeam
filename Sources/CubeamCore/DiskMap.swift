@@ -99,7 +99,8 @@ public struct DiskMapScanner: Sendable {
         let census = begin(DayFinder(since: since, now: .now), ProgressMeter(progress)), swap = swap, beyond = isLive ? Kernel.otherVolumes(beside: workspace.home.path) : nil
         try census.run(helpers: isQuiet ? 0 : Readers.most - 1)
         let owners = DiskOwners(workspace), read = census.reading(owners, places: looked, disk: disk, swap: swap)
-        let own = beyond == nil ? 0 : try Self.own.reduce(0) { try $0 + TreeWalker.measure(URL(filePath: $1)).size }
+        // Much of these is closed to everybody, always. In the journal it would hide the folders that should have opened.
+        let own = beyond == nil ? 0 : try Unread.$now.withValue(nil) { try Self.own.reduce(0) { try $0 + TreeWalker.measure(URL(filePath: $1)).size } }
         return (census.map(owners, disk: disk, beyond: beyond.map { Beyond(swap: swap, macOS: max(0, $0 - swap) + own) }), read.reading, read.arrivals)
     }
 
@@ -256,6 +257,7 @@ final class Census: Sendable {
     let state: Mutex<State>
     private let skipping: Set<String>
     private let list: Lister
+    private let unread = Unread.now
     private let days: DayFinder?
     private let began: Date
     private let meter: ProgressMeter
@@ -333,11 +335,13 @@ final class Census: Sendable {
             if e.links > 1 { linked.append((e.inode, e.bytes)) } else { size += e.bytes }
             if keepsFiles, e.bytes >= Self.bigFile, e.links == 1 { big.append(Big(folder: job.index, name: e.name, size: e.bytes)) }
         }
+        let number = errno
         if listing == .unanswered, !job.isSecond, putOff(job) { return }
         let opened = listing == .whole
         // A folder that has gone since its name was read is not a closed one.
         var st = stat()
         let isGone = !opened && lstat(job.path, &st) != 0 && errno == ENOENT, isCopy = !cloned.isEmpty && DiskOwners.isCopy(job.path)
+        if !opened, !isGone, !skipping.contains(job.path) { unread?.note(job.path, listing == .unanswered ? Unread.silence : number) }
         state.withLock { s in
             s.active -= 1
             if !opened, !isGone { s.closed.append(job.index) }

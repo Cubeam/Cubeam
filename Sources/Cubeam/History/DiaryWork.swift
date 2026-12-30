@@ -43,22 +43,25 @@ enum DiaryWork {
         let keeper = keeper(in: w)
         return await keeper.readAlone {
             guard let disk = DiskSpace.current(at: w.home) else { return false }
-            let began = Date.now, isCarriedOn = keeper.hasPart
+            let began = Date.now, isCarriedOn = keeper.hasPart, unread = Unread(), start = ProcessInfo.processInfo.systemUptime
             func note(_ end: String) {
                 let line = "\(began.formatted(.iso8601)) \(Int(Date.now.timeIntervalSince(began))) s\(isCarriedOn ? ", carried on" : ""): \(end)"
                 UserDefaults.standard.set(Array((UserDefaults.standard.stringArray(forKey: goes) ?? []).suffix(19)) + [line], forKey: goes)
             }
             do {
-                switch try DiskMapScanner(w, fullAccess: true).readOn(keeper.part, for: keeper.load(), disk: disk, seconds: go, isStopped: { isStopped.load(ordering: .relaxed) }) {
+                switch try Unread.$now.withValue(unread, operation: { try DiskMapScanner(w, fullAccess: true).readOn(keeper.part, for: keeper.load(), disk: disk, seconds: go, isStopped: { isStopped.load(ordering: .relaxed) }) }) {
                 case .part(let folders, let waiting):
                     note("\(folders) folders read, at least \(waiting) left")
+                    Journal.here?.read("history", nil, unread, since: start, "\(folders) folders read, \(waiting) left")
                     return false
                 case .whole(let reading, let arrivals):
                     _ = try await write((reading, arrivals), in: w)
                     note("written")
+                    Journal.here?.read("history", nil, unread, since: start)
                 }
             } catch {
                 note("\(error)")
+                Journal.problem(.history, error)
                 return false
             }
             // From here on nothing is lost by stopping at once.
@@ -87,6 +90,7 @@ enum DiaryWork {
             // Whatever has been read is kept by now, so a Mac that shuts down need not wait for the rest.
             signal(SIGTERM, SIG_DFL)
             await Sharing.sendIfDue(in: workspace)
+            JournalStart.tidy()
             exit(isKept ? 0 : 1)
         }
         withExtendedLifetime(word) { dispatchMain() }

@@ -85,7 +85,7 @@ enum QuickWords {
         clock.setEventHandler { say(now.look) }
         clock.resume()
         Task.detached(priority: .userInitiated) {
-            do { try await read(places, now) } catch { NSLog("Cubeam could not read for the panel: \(error)"); exit(1) }
+            do { try await read(places, now) } catch { Journal.problem(.reading, error); exit(1) }
             withExtendedLifetime(clock) { clock.cancel() }
             now.change { $0.isOver = true }
             say(now.look)

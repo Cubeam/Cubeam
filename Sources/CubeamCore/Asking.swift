@@ -75,7 +75,10 @@ public struct Asking: Sendable {
     /// Nobody knows any more where it was, so it can be told of and not put back. A folder known only by its looks is never erased here: closed as it is, that is Finder's work.
     public static func unlisted(_ new: [URL] = [], in w: Workspace, known: [Removed]) -> [Removed] {
         let trash = w.trashOverride ?? trash
-        return unlisted(new, in: trash, known: known) { isWhole($0) }
+        let found = unlisted(new, in: trash, known: known) { isWhole($0) }
+        // Whatever cut the move short kept it out of the journal too.
+        for r in found where r.moves.contains(where: { m in new.contains { $0.path == m.to.path } }) { w.journal?.went(r, in: w) }
+        return found
     }
     static func unlisted(_ new: [URL], in trash: URL, known: [Removed], isWhole: (URL) -> Bool) -> [Removed] {
         let old = names(in: trash).map { trash.appending(path: $0) }.filter { u in !new.contains { $0.path == u.path } && isWhole(u) }

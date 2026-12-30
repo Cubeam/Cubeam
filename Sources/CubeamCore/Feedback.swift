@@ -41,9 +41,9 @@ public struct Feedback: Sendable, Equatable {
     /// `blocked`: the author wants nothing more from this network, because of threats or insults.
     public enum Trouble: Error, Equatable, Sendable { case offline, refused, blocked }
 
-    /// How the sender was told what is kept. 1: a line beside the button, never released. 2: the link to the page `PrivacyPage`. 3: the same page, now with the pictures. 4: the same page, now with how evenly the cube moved. The bot keeps the address only from 1 on; versions before 0.21 said nothing about it and send no number.
+    /// How the sender was told what is kept. 1: a line beside the button, never released. 2: the link to the page `PrivacyPage`. 3: the same page, now with the pictures. 4: the same page, now with how evenly the cube moved. 5: the same page, now with the journal. The bot keeps the address only from 1 on; versions before 0.21 said nothing about it and send no number.
     /// Whoever changes what is kept changes the page first and raises this.
-    public static let notice = 4
+    public static let notice = 5
     struct Packet: Codable, Equatable { let text: String, notice: Int }
     var packet: Packet { Packet(text: message, notice: Self.notice) }
 

@@ -29,6 +29,8 @@ public struct PublicApps: Sendable {
 
     /// Only by the exact inner name. A part of one, or a name that looks alike, is no proof.
     public func app(_ id: String) -> App? { byID[id.lowercased()] }
+    /// What people call them, in small letters. Those that are ordinary words are left out: a file of that name says nothing about an app.
+    var names: Set<String> { Set(byID.values.lazy.flatMap(\.names).map { $0.lowercased() }.filter { $0.count >= 3 && !Self.wordSet.contains($0) }) }
 
     static let shelves: Set<String> = Set(["Application Support", "Caches", "HTTPStorages", "WebKit", "Containers", "Group Containers", "Application Scripts", "Preferences", "Saved Application State",
                                            "Logs", "Cookies", "LaunchAgents"].map { "~/library/" + $0.lowercased() }

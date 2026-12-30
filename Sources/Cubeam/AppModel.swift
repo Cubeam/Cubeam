@@ -927,7 +927,7 @@ final class AppModel {
         guard !names.isEmpty else { return [] }
         meter.wait(for: names.values.sorted())
         defer { meter.goOn(at: Self.uptime) }
-        return await Closing(ask: { id in
+        let left = await Closing(ask: { id in
             await MainActor.run { for a in Self.copies(of: id) { a.terminate() } }
         }, late: { left in
             meter.wait(for: left.compactMap { names[$0] }.sorted(), isLate: true)
@@ -938,6 +938,8 @@ final class AppModel {
                 first.activate()
             }
         }, running: { Self.runningApps() }).close(Set(names.keys), in: workspace, isStopped: { meter.wasStopped })
+        for (id, name) in names.sorted(by: { $0.value < $1.value }) { Journal.ended(name, app: id, left.contains(id) ? .notClosed : nil) }
+        return left
     }
     private static func copies(of id: String) -> [NSRunningApplication] {
         let all = NSWorkspace.shared.runningApplications.filter { $0.bundleIdentifier?.lowercased() == id && $0.processIdentifier != getpid() }
@@ -989,6 +991,7 @@ final class AppModel {
             } catch is CancellationError {
                 // Whoever cancelled already chose the next phase.
             } catch {
+                Journal.problem(.reading, error, ["section \(section.rawValue)"])
                 model.notice = .plain(error.localizedDescription)
                 model.phase = hasLooked(section) ? .results : .intro
             }
@@ -1060,10 +1063,11 @@ final class AppModel {
         case .map, .history:
             try await readDisk(for: section, progress: report)
             return
-        case .copies: target.renew(try await CopyScanner(workspace).scan(progress: report))
+        case .copies:
+            target.renew(try await Journal.reading(section.rawValue) { try await CopyScanner(workspace).scan(progress: report) } sum: { ($0.count, $0.reduce(0) { $0 + $1.size }) })
         case .freezer:
             let workspace = workspace
-            freezer.show(try await ProjectScanner(workspace).scan(progress: report))
+            freezer.show(try await Journal.reading(section.rawValue) { try await ProjectScanner(workspace).scan(progress: report) } sum: { ($0.count, $0.reduce(0) { $0 + $1.size }) })
             await Task.detached { Freezer(workspace).tidy() }.value
             freezer.reload(workspace)
             return
@@ -1139,7 +1143,10 @@ final class AppModel {
             return
         }
         let workspace = workspace, since = history.diary.since()
-        let found = try await Task.detached(priority: isQuiet ? .utility : .userInitiated) { try await scanner.read(since: since, disk: disk, isQuiet: isQuiet, progress: progress) }.value
+        let found = try await Journal.reading(section.rawValue) {
+            let unread = Unread.now
+            return try await Task.detached(priority: isQuiet ? .utility : .userInitiated) { try await Unread.$now.withValue(unread) { try await scanner.read(since: since, disk: disk, isQuiet: isQuiet, progress: progress) } }.value
+        } sum: { _ in nil }
         if section == .map { map.show(found.map) }
         lookAtRoom()
         let kept = try await DiaryWork.write((found.reading, found.arrivals), in: workspace)
@@ -1231,7 +1238,10 @@ final class AppModel {
         do {
             try await fill(parts, reportingTo: model)
         } catch is CancellationError {
-        } catch { model.notice = .plain(error.localizedDescription) }
+        } catch {
+            Journal.problem(.reading, error, ["section \(model.section.rawValue)"])
+            model.notice = .plain(error.localizedDescription)
+        }
         if unread.isEmpty, self[.home].phase == .intro { self[.home].phase = .results }
     }
 
@@ -1368,7 +1378,7 @@ final class AppModel {
         model.isForGood = forGood
         model.phase = .cleaning
         // Some things free their room at once, so it is measured before the first one goes.
-        let free = forGood ? (again ? model.outcome.room?.before : nil) ?? DiskSpace.current(at: workspace.home)?.free : nil
+        let now = DiskSpace.current(at: workspace.home)?.free, free = forGood ? (again ? model.outcome.room?.before : nil) ?? now : nil
         beginWork()
         model.task = Task {
             defer { endWork() }
@@ -1432,7 +1442,10 @@ final class AppModel {
             // The same file can be listed in several sections.
             var before = (again ? befores[section] : nil) ?? Before(gone: [], search: search.remembered, ticks: self[.search].selection)
             before.gone.formUnion(gone)
-            for a in self[.apps].apps.isEmpty ? model.apps : self[.apps].apps where outcome.removed.contains(where: { $0.item.id == a.id }) { outcome.stayed += a.staying ?? [] }
+            for a in self[.apps].apps.isEmpty ? model.apps : self[.apps].apps where outcome.removed.contains(where: { $0.item.id == a.id }) {
+                outcome.stayed += a.staying ?? []
+                if gone.contains(a.id) { Journal.left(a.app.fullName, app: a.bundleID, a.staying ?? []) }
+            }
             for (section, list) in sections where section != .search && !list.items.isEmpty {
                 let was = list.copy
                 list.drop(gone.union(emptied))
@@ -1446,7 +1459,10 @@ final class AppModel {
             refreshSearch()
             if !outcome.removed.isEmpty { map.isStale = true }
             befores[section] = before
-            outcome.left += items.count - gone.count - (outcome.failures.count - known - partly)
+            let failed = outcome.failures.count - known, left = items.count - gone.count - (failed - partly)
+            outcome.left += left
+            let past = outcome.removed.count { gone.contains($0.item.id) && $0.trashed == nil }
+            Journal.cleaned(section.rawValue, asked: items.count, size: items.reduce(0) { $0 + $1.size }, moved: gone.count - past, erased: past, failed: failed, left: left, free: now)
             model.outcome = outcome
             // Of what did not go now, only the new. What needs no Trash is away already.
             Sharing.note(freed: outcome.removed.filter { gone.contains($0.item.id) && $0.trashed == nil }.map(\.item), failed: Array(outcome.failures.dropFirst(known)), in: workspace)
@@ -1601,6 +1617,7 @@ final class AppModel {
                 return (gone, failed, kept)
             }.value
             model.meter = nil
+            Journal.cleaned(section.rawValue, asked: removed.count, size: removed.reduce(0) { $0 + $1.item.size }, erased: gone.count, failed: failed.count, left: removed.count - gone.count - failed.count, held: meter.held?.bytes ?? 0, free: before)
             Sharing.note(freed: removed.filter { gone.contains($0.item.id) }.map(\.item), in: workspace)
             defer { refresh() }
             if let new = meter.held { keepInMind(new) }

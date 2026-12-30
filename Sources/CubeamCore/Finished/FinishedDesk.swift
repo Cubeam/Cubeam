@@ -135,7 +135,10 @@ public struct FinishedDesk: Sendable {
             if Task.isCancelled { break }
             began(i + 1)
             do {
-                var g = try remover.eraseFinished(w, order.way, evenOnlyHere: order.evenOnlyHere, shelf: shelf)
+                // Only so that the journal can say how much room it took.
+                var sized = w
+                sized.size = sizes.own[w.path] ?? w.size
+                var g = try remover.eraseFinished(sized, order.way, evenOnlyHere: order.evenOnlyHere, shelf: shelf)
                 if let size = sizes.own[w.path] { g.size = size; shelf.note(g.id, size: size) }
                 out.gone.append(g)
             } catch Remover.FinishedError.onlyHere(let files) {

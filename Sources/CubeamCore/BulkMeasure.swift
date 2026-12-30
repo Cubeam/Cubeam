@@ -15,6 +15,7 @@ final class BulkMeasure: Sendable {
     private let shared: Mutex<Shared>
     private let root: String
     private let device: dev_t
+    private let unread = Unread.now
 
     init(root: String, device: dev_t) {
         self.root = root
@@ -73,13 +74,14 @@ final class BulkMeasure: Sendable {
                 for (inode, bytes) in linked where s.links.insert(inode).inserted { s.total.size += bytes }
             }
         }
-        _ = Self.list(path, device, buffer, capacity) { e in
+        let opened = Self.list(path, device, buffer, capacity) { e in
             if e.name == ".git", path != root { nested.append(path) }
             if e.type == VDIR.rawValue { return folders.append(path + "/" + e.name) }
             if e.type == VREG.rawValue { newest = max(newest, e.modified) }
             common += e.shared
             if e.links > 1 { linked.append((e.inode, e.bytes)) } else { size += e.bytes }
         }
+        if !opened { unread?.note(path, errno) }
     }
 
     struct Entry {
