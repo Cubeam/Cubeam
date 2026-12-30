@@ -81,14 +81,30 @@ public struct DiskHistory: Sendable, Equatable {
         case learning(days: Int)
         /// The disk does not fill, or so slowly that a date would mean nothing.
         case steady
-        case fills(inDays: Int, perDay: Int64)
+        /// Only what has happened: there are too few days for a date, or today gave room back. `isFast`: a disk that goes on like this is full within two weeks.
+        case grows(Pace, isFast: Bool)
+        case fills(inDays: Int, Pace)
+
+        public var pace: Pace? { switch self { case .grows(let p, _), .fills(_, let p): p; case .learning, .steady: nil } }
+        /// Worth a word on the first page.
+        public var isNear: Bool { switch self { case .grows(_, let isFast): isFast; case .fills(let days, _): days <= Ribbon.sight; case .learning, .steady: false } }
     }
+    /// What was taken up, and in how many days.
+    public struct Pace: Sendable, Equatable {
+        public var bytes: Int64, days: Int
+        /// No day was left out, so this is what the disk has really lost in these days. Of the others only the average may be told.
+        public var isWhole: Bool
+        public init(bytes: Int64, days: Int, isWhole: Bool = true) { (self.bytes, self.days, self.isWhole) = (bytes, days, isWhole) }
+        public var perDay: Int64 { bytes / Int64(max(1, days)) }
+    }
+
+    /// From so many days on it is told what was taken up, and from so many when the disk is full: a few busy days are work, not a habit.
+    static let enough = 5, sure = 10
 
     /// Days on which much was cleared away say nothing about how fast things pile up, so they are left out.
     /// So is one single big day: a program of 14 GB installed once is not installed again tomorrow. Two such days are a habit, and count.
     public func forecast(total: Int64) -> Forecast {
-        let recent = days.tail { $0.day > (days.last?.day ?? 0) - 30 }
-        let enough = 5
+        let recent = days.tail { $0.day > (days.last?.day ?? 0) - 30 }, enough = Self.enough
         guard let first = recent.first, let last = recent.last, last.day - first.day >= enough else {
             return .learning(days: enough - ((recent.last?.day ?? 0) - (recent.first?.day ?? 0)))
         }
@@ -98,9 +114,12 @@ public struct DiskHistory: Sendable, Equatable {
         if big.count == 1, steps.reduce(0, { $0 + $1.days }) - steps[big[0]].days >= enough - 1 { steps.remove(at: big[0]) }
         let span = steps.reduce(0) { $0 + $1.days }
         guard span >= enough - 1 else { return .learning(days: enough - span) }
-        let perDay = steps.reduce(0) { $0 + $1.filled } / Int64(span)
-        guard perDay > 0, last.free / perDay <= 365 else { return .steady }
-        return .fills(inDays: Int(last.free / perDay), perDay: perDay)
+        let pace = Pace(bytes: steps.reduce(0) { $0 + $1.filled }, days: span, isWhole: steps.count == recent.count - 1)
+        guard pace.perDay > 0, last.free / pace.perDay <= 365 else { return .steady }
+        let left = Int(last.free / pace.perDay)
+        // On a day that ends with more room than the one before, a date would contradict what the person sees.
+        guard span >= Self.sure - 1, last.day - first.day >= Self.sure, last.free <= recent[recent.endIndex - 2].free else { return .grows(pace, isFast: left <= Ribbon.sight) }
+        return .fills(inDays: left, pace)
     }
 }
 

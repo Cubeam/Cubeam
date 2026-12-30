@@ -111,23 +111,37 @@ import Testing
     @Test func aCrashIsToldOnceAndWithoutNames() throws {
         let m = try Mac(), now = Date.now, f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd HH:mm:ss.SS Z"
-        func report(_ id: String, _ file: String) throws {
-            let head = ["bundleID": id, "incident_id": UUID().uuidString, "timestamp": f.string(from: now.addingTimeInterval(-3600)), "app_version": "0.25.1"]
-            let body: [String: Any] = ["exception": ["type": "EXC_BREAKPOINT", "signal": "SIGTRAP"], "asi": ["libswiftCore.dylib": ["Fatal error: Index out of range: /Users/ali/maxfiy"]], "faultingThread": 0,
+        let app = URL(filePath: "/Applications/Cubeam.app"), here = "/Applications/Cubeam.app/Contents/MacOS/Cubeam"
+        func report(_ id: String, _ file: String, version: String? = "0.25.1", from place: String) throws {
+            var head = ["bundleID": id, "incident_id": UUID().uuidString, "timestamp": f.string(from: now.addingTimeInterval(-3600))]
+            head["app_version"] = version
+            let body: [String: Any] = ["procPath": place, "exception": ["type": "EXC_BREAKPOINT", "signal": "SIGTRAP"], "asi": ["libswiftCore.dylib": ["Fatal error: Index out of range: /Users/ali/maxfiy"]], "faultingThread": 0,
                                        "threads": [["frames": [["imageIndex": 0, "imageOffset": 182_044], ["imageIndex": 1, "imageOffset": 7]]]], "usedImages": [["name": "Cubeam"], ["name": "ali ning fayli"]]]
             let data = try JSONSerialization.data(withJSONObject: head) + Data("\n".utf8) + JSONSerialization.data(withJSONObject: body)
             let url = m.w.library.appending(path: "Logs/DiagnosticReports/\(file)")
             try m.s.fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try data.write(to: url)
         }
-        try report("uz.cubeam.sinov", "Cubeam-1.ips")
-        try report("uz.cubeam.sinov.menu", "CubeamMenu-1.ips")
-        // A trial copy of somebody who works on Cubeam.
-        try report("uz.cubeam.boshqa", "Cubeam-2.ips")
-        for _ in 0..<2 { m.journal.noteCrashes(in: m.w, id: "uz.cubeam.sinov", now: now) }
+        try report("uz.cubeam.sinov", "Cubeam-1.ips", from: here)
+        try report("uz.cubeam.sinov.menu", "CubeamMenu-1.ips", version: nil, from: "/Applications/Cubeam.app/Contents/Library/LoginItems/CubeamMenu.app/Contents/MacOS/CubeamMenu")
+        // A trial copy of somebody who works on Cubeam, and copies that carry the same identifier in another place.
+        try report("uz.cubeam.boshqa", "Cubeam-2.ips", from: here)
+        try report("uz.cubeam.sinov", "Cubeam-3.ips", version: nil, from: "/private/var/folders/*/Cubeam.app/Contents/MacOS/Cubeam")
+        try report("uz.cubeam.sinov", "Cubeam-4.ips", from: "/Users/USER/*/dist/Cubeam.app/Contents/MacOS/Cubeam")
+        for _ in 0..<2 { m.journal.noteCrashes(in: m.w, id: "uz.cubeam.sinov", app: app, now: now) }
         let all = m.journal.deeds()
         #expect(all.map(\.name).sorted() == ["Cubeam", "CubeamMenu"] && all.allSatisfy { $0.act == .crashed })
         #expect(all.first?.details?.dropFirst() == ["version 0.25.1", "EXC_BREAKPOINT SIGTRAP", "Index out of range", "Cubeam+182044"])
+        // The version that crashed, not the one that reads of it. The journal of these tests is of another one.
+        #expect(all.map(\.version).sorted() == ["0.25.1", "?"] && m.journal.version != "0.25.1")
+    }
+    @Test func thePlaceIsKnownWithoutNames() {
+        func isIn(_ app: String, _ told: String) -> Bool { Journal.isInside(URL(filePath: app), told + "/Contents/MacOS/Cubeam") }
+        #expect(isIn("/Applications/Cubeam.app", "/Applications/Cubeam.app") && isIn("/Users/aziza/Applications/Cubeam.app", "/Users/USER/Applications/Cubeam.app"))
+        #expect(isIn("/Users/aziza/Applications/Cubeam.app", "/Users/USER/*/Cubeam.app") && isIn("/Volumes/Tez disk/Cubeam.app", "/Volumes/VOLUME/Cubeam.app"))
+        #expect(isIn("/var/folders/a/b/Cubeam.app", "/private/var/folders/*/Cubeam.app"))
+        #expect(!isIn("/Applications/Cubeam.app", "/Users/USER/*/Cubeam.app") && !isIn("/Applications/Cubeam.app", "/Applications/Boshqa/Cubeam.app"))
+        #expect(!isIn("/Applications/Cubeam.app", "/Applications") && !Journal.isInside(URL(filePath: "/Applications/Cubeam.app"), nil))
     }
 
     // MARK: Rows
@@ -289,12 +303,13 @@ import Testing
         let folder = m.w.library.appending(path: "Logs/DiagnosticReports")
         try m.s.fm.createDirectory(at: folder, withIntermediateDirectories: true)
         try Data(text.utf8).write(to: folder.appending(path: "Cubeam_2026-12-29.cpu_resource.diag"))
-        for _ in 0..<2 { m.journal.noteBusy(in: m.w, id: "uz.cubeam.sinov", now: now) }
+        for _ in 0..<2 { m.journal.noteBusy(in: m.w, id: "uz.cubeam.sinov", app: URL(filePath: "/Users/aziza/Cubeam.app"), now: now) }
         let all = m.journal.deeds()
         #expect(all.count == 1 && all.first?.details?.dropFirst() == ["version 0.25.0", "cpu usage", "for 165.55s", "processor 90s", "libsystem_kernel.dylib+17588", "Cubeam+5815776", "libsystem_pthread.dylib+7068"], "\(all.first?.details ?? [])")
+        #expect(all.first?.version == "0.25.0")
         // Whoever has forgotten everything does not find old reports again.
         m.journal.clear()
-        m.journal.noteBusy(in: m.w, id: "uz.cubeam.sinov", now: now)
+        m.journal.noteBusy(in: m.w, id: "uz.cubeam.sinov", app: URL(filePath: "/Users/aziza/Cubeam.app"), now: now)
         #expect(m.journal.deeds().isEmpty)
         m.journal.write(deed(.trashed, "keyin"))
         #expect(m.acts == [.trashed])

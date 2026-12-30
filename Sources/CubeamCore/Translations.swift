@@ -1315,22 +1315,6 @@ under a minute
 %1 ч %2 мин
 %1 h %2 min
 
-bugun töladi
-хватит лишь на сегодня
-fills up today
-
-%@ kunda töladi
-хватит на %1 {1:день|дня|дней}
-fills up in %1 {1:day|days}
-
-%@ haftada töladi
-хватит на %1 {1:неделю|недели|недель}
-fills up in %1 {1:week|weeks}
-
-%@ oyda töladi
-хватит на %1 {1:месяц|месяца|месяцев}
-fills up in %1 {1:month|months}
-
 Ekran xizmati
 Служба экрана
 Screen service
@@ -1443,13 +1427,37 @@ Disk qaçon tölişi haqidagi maʼlumotni yiğiş uçun yana kamida %@ kunlik ku
 Для прогноза заполнения диска требуется ещё минимум %1 {1:день|дня|дней} наблюдения.
 At least %1 more {1:day|days} of observation {1:is|are} needed to tell when the disk will fill up.
 
+Oxirgi %@ kunda %@ joy egallandi
+За последние %1 {1:день|дня|дней} занято %2
+%2 taken up in the last %1 {1:day|days}
+
+Şu surʼatda disk bugun töladi
+При таком темпе место закончится сегодня
+At this pace the disk will be full today
+
+Şu surʼatda disk taxminan %@ kunda töladi
+При таком темпе места примерно на %1 {1:день|дня|дней}
+At this pace the disk will be full in about %1 {1:day|days}
+
+Şu surʼatda disk taxminan bir haftada töladi
+При таком темпе места примерно на неделю
+At this pace the disk will be full in about a week
+
+Şu surʼatda disk taxminan %@ haftada töladi
+При таком темпе места примерно на %1 {1:неделю|недели|недель}
+At this pace the disk will be full in about %1 {1:week|weeks}
+
+Şu surʼatda disk taxminan %@ oyda töladi
+При таком темпе места примерно на %1 {1:месяц|месяца|месяцев}
+At this pace the disk will be full in about %1 {1:month|months}
+
+Şu surʼatda disk töladi
+При таком темпе диск полон
+Disk full at this pace
+
 Şu surʼatda disk kamida bir yil tölmaydi.
 При таком темпе диск не заполнится ещё как минимум год.
 At this pace the disk will not fill up for at least a year.
-
-Kuniga örtaça %@ joy egallanmoqda. Disk %@.
-В среднем занимается %1 в день. Места %2.
-%1 a day is being taken up on average. The disk %2.
 
 Yetarli
 Хватает
@@ -2611,14 +2619,6 @@ Oxirgi kunlarda disk sezilarli tölmadi
 В последние дни диск заметно не заполнялся
 The disk has not filled up noticeably in recent days
 
-Kuniga örtaça %@ joy egallanmoqda. Disk %@ kundan keyin, %@ kuni töladi.
-В среднем занимается %1 в день. Диск заполнится через %2 {2:день|дня|дней}, %3.
-%1 a day is being taken up on average. The disk will be full in %2 {2:day|days}, on %3.
-
-%@, disk töladi
-%1, диск полон
-%1, disk full
-
 Hamma kunlar
 Все дни
 All days
@@ -2646,18 +2646,6 @@ Measuring today
 Diskning oxirgi %@ kuni
 {1:Последний|Последние|Последние} %1 {1:день|дня|дней} диска
 The disk’s last %1 {1:day|days}
-
-Bugun töladi
-Заполнится сегодня
-Full today
-
-Disk %@ kunda töladi
-Места хватит на %1 {1:день|дня|дней}
-Disk full in %1 {1:day|days}
-
-Disk bugun töladi
-Диск заполнится сегодня
-Disk full today
 
 Disk tarixini yoziş
 Вести историю диска
@@ -4307,14 +4295,6 @@ Mac va ekran öçmaydi
 Mac и экран не выключаются
 The Mac and its screen stay on
 
-Bir yil içida tölmaydi
-В ближайший год не заполнится
-Will not fill up within a year
-
-Disk qaçon tölişi haqidagi maʼlumotni yiğiş uçun yana kamida %@ kunlik kuzatuv talab qilinadi
-Для прогноза заполнения диска требуется ещё минимум %1 {1:день|дня|дней} наблюдения
-At least %1 more {1:day|days} of observation {1:is|are} needed to tell when the disk will fill up
-
 Quloqçin
 Наушники
 Headphones
@@ -5606,10 +5586,6 @@ It may belong to %1, but this is not confirmed.
 Kuniga örtaça %@ joy egallanmoqda
 В среднем занимается %1 в день
 %1 a day is being taken up on average
-
-%@ oxirgi bir haftada %@ joy egalladi
-%1: за последнюю неделю занято %2
-%1 took up %2 in the last week
 
 %@ Nusxalarning hammasi keraksiz.
 %1 Все копии лишние.

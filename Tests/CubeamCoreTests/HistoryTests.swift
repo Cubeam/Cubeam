@@ -466,14 +466,16 @@ private let gb: Int64 = 1_000_000_000
 
     // MARK: The forecast
 
+    private let pace = DiskHistory.Pace(bytes: 66 * gb, days: 11)
+
     @Test func oneBigInstallIsNotAPace() {
         func fill(_ days: [Int64]) -> DiskHistory {
             var free = 200 * gb, h = DiskHistory()
             for (i, d) in days.enumerated() { free -= d * gb; h.note(free, on: 100 + i) }
             return h
         }
-        #expect(fill([0, 1, 1, 15, 1, 1, 1, 1]).forecast(total: 1000 * gb) == .fills(inDays: 179, perDay: gb))
-        #expect(fill([0, 1, 15, 1, 1, 15, 1, 1]).forecast(total: 1000 * gb) == .fills(inDays: 33, perDay: 5 * gb))
+        #expect(fill([0, 1, 1, 15, 1, 1, 1, 1, 1, 1, 1]).forecast(total: 1000 * gb) == .fills(inDays: 176, .init(bytes: 9 * gb, days: 9, isWhole: false)))
+        #expect(fill([0, 1, 15, 1, 1, 15, 1, 1, 1, 7, 7]).forecast(total: 1000 * gb) == .fills(inDays: 30, .init(bytes: 50 * gb, days: 10)))
         #expect(fill([0, 0, 0, 14, 0, 0, 0]).forecast(total: 1000 * gb) == .steady)
     }
 
@@ -518,9 +520,9 @@ private let gb: Int64 = 1_000_000_000
 
     @Test func threadsAreOnlyForTheNearFuture() {
         func ahead(_ f: DiskHistory.Forecast) -> Int? { Ribbon(DiskDiary(), forecast: f, today: 1000).ahead }
-        #expect(ahead(.fills(inDays: 9, perDay: gb)) == 9)
-        #expect(ahead(.fills(inDays: 0, perDay: gb)) == 1)
-        #expect(ahead(.fills(inDays: 15, perDay: gb)) == nil && ahead(.steady) == nil)
+        #expect(ahead(.fills(inDays: 9, pace)) == 9)
+        #expect(ahead(.fills(inDays: 0, pace)) == 1)
+        #expect(ahead(.fills(inDays: 15, pace)) == nil && ahead(.steady) == nil && ahead(.grows(pace, isFast: true)) == nil)
     }
 
     // MARK: Speaking up in time
@@ -528,9 +530,9 @@ private let gb: Int64 = 1_000_000_000
     @Test func tellsOnceAWeek() {
         let now = Date.now
         func tells(_ days: Int, _ told: (ago: Double, days: Int)? = nil) -> Bool {
-            FillWatch.shouldTell(.fills(inDays: days, perDay: gb), told: told.map { .init(date: now.addingTimeInterval(-$0.ago * 86_400), days: $0.days) }, now: now)
+            FillWatch.shouldTell(.fills(inDays: days, pace), told: told.map { .init(date: now.addingTimeInterval(-$0.ago * 86_400), days: $0.days) }, now: now)
         }
-        #expect(tells(14) && !tells(15) && !FillWatch.shouldTell(.steady, told: nil, now: now))
+        #expect(tells(14) && !tells(15) && !FillWatch.shouldTell(.steady, told: nil, now: now) && !FillWatch.shouldTell(.grows(pace, isFast: true), told: nil, now: now))
         #expect(!tells(9, (2, 11)) && tells(6, (7, 12)))
         #expect(tells(3, (1, 5)) && !tells(2, (1, 3)))
         #expect(tells(9, (-1, 9)))
@@ -552,11 +554,10 @@ private let gb: Int64 = 1_000_000_000
     @Test func forecastSpeaksWhenNothingElseHurts() {
         var s = Diagnosis.Signs()
         s.disk = DiskSpace(total: 1000 * gb, free: 60 * gb)
-        s.forecast = .fills(inDays: 9, perDay: 6 * gb)
-        #expect(Diagnosis.of(s).cause == .filling(days: 9, perDay: 6 * gb) && Diagnosis.of(s).step == .history)
-        s.forecast = .fills(inDays: 40, perDay: gb)
-        #expect(Diagnosis.of(s).cause == .fine)
-        s.forecast = .fills(inDays: 1, perDay: 6 * gb); s.disk?.free = 2 * gb
+        s.forecast = .fills(inDays: 9, pace)
+        #expect(Diagnosis.of(s).cause == .filling(days: 9, pace) && Diagnosis.of(s).step == .history)
+        for f in [DiskHistory.Forecast.fills(inDays: 40, pace), .grows(pace, isFast: true)] { s.forecast = f; #expect(Diagnosis.of(s).cause == .fine) }
+        s.forecast = .fills(inDays: 1, pace); s.disk?.free = 2 * gb
         #expect(Diagnosis.of(s).cause == .disk)
     }
 

@@ -376,11 +376,27 @@ import Testing
         for d in 0..<4 { h.note((100 - Int64(d) * 2) * gb, on: 100 + d) }
         #expect(h.forecast(total: total) == .learning(days: 2))
         for d in 4..<10 { h.note((100 - Int64(d) * 2) * gb, on: 100 + d) }
-        #expect(h.forecast(total: total) == .fills(inDays: 41, perDay: 2 * gb))
+        // Nine days tell what was taken up, and no date yet.
+        #expect(h.forecast(total: total) == .grows(.init(bytes: 18 * gb, days: 9), isFast: false))
+        h.note(80 * gb, on: 110)
+        #expect(h.forecast(total: total) == .fills(inDays: 40, .init(bytes: 20 * gb, days: 10)))
         // A big clean-up does not make the disk look as if it emptied by itself.
-        h.note(182 * gb, on: 110)
-        h.note(180 * gb, on: 111)
-        #expect(h.forecast(total: total) == .fills(inDays: 90, perDay: 2 * gb))
+        h.note(182 * gb, on: 111)
+        let ordinary = DiskHistory.Pace(bytes: 20 * gb, days: 10, isWhole: false)
+        #expect(h.forecast(total: total) == .grows(ordinary, isFast: false) && ordinary.perDay == 2 * gb)
+        h.note(180 * gb, on: 112)
+        #expect(h.forecast(total: total) == .fills(inDays: 90, .init(bytes: 22 * gb, days: 11, isWhole: false)))
+    }
+
+    /// Five busy days are work, not a habit: a date made of them would be another one tomorrow.
+    @Test func aBusyWeekGetsNoDate() {
+        var h = DiskHistory(zip(0..., [70, 62, 55, 48, 41, 34] as [Int64]).map { .init(day: $0, free: $1 * gb) })
+        #expect(h.forecast(total: 494 * gb) == .grows(.init(bytes: 36 * gb, days: 5), isFast: true) && h.forecast(total: 494 * gb).isNear)
+        for d in 6...10 { h.note((34 - 2 * Int64(d - 5)) * gb, on: d) }
+        #expect(h.forecast(total: 494 * gb) == .fills(inDays: 5, .init(bytes: 46 * gb, days: 10)))
+        // A little room came back today: no date either, whatever the pace was.
+        h.note(25 * gb, on: 10); h.note(26 * gb, on: 11)
+        #expect(h.forecast(total: 494 * gb) == .grows(.init(bytes: 44 * gb, days: 11), isFast: true))
     }
 
     @Test func aSteadyDiskGetsNoDate() {
