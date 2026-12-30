@@ -34,7 +34,7 @@ public struct QuickClean: Sendable {
         var off: Set<String> = []
     }
     private struct Line: Codable {
-        struct Move: Codable { let from: String, to: String, mark: FileMark? }
+        struct Move: Codable { let from: String, to: String, mark: FileMark?; var cut: Bool? }
         let item: CleanItem, moves: [Move]
     }
 
@@ -135,11 +135,11 @@ public struct QuickClean: Sendable {
     public static func waiting(in w: Workspace, id: String) -> [Removed] { waiting(folder(in: w, id: id).appending(path: "quick-trash.json")) }
     private static func waiting(_ file: URL) -> [Removed] {
         guard let data = try? Data(contentsOf: file), let lines = try? JSONDecoder().decode([Line].self, from: data) else { return [] }
-        return lines.map { l in Removed(item: l.item, moves: l.moves.map { .init(from: URL(filePath: $0.from), to: URL(filePath: $0.to), mark: $0.mark) }) }.filter(\.isThere)
+        return lines.map { l in Removed(item: l.item, moves: l.moves.map { .init(from: URL(filePath: $0.from), to: URL(filePath: $0.to), mark: $0.mark, isCut: $0.cut ?? false) }) }.filter(\.isThere)
     }
     private func keep(_ all: [Removed]) {
         guard !all.isEmpty else { try? FileManager.default.removeItem(at: trashFile); return }
-        write(all.map { r in Line(item: r.item, moves: r.moves.map { .init(from: $0.from.path, to: $0.to.path, mark: $0.mark) }) }, to: trashFile)
+        write(all.map { r in Line(item: r.item, moves: r.moves.map { .init(from: $0.from.path, to: $0.to.path, mark: $0.mark, cut: $0.isCut ? true : nil) }) }, to: trashFile)
     }
 
     // MARK: The work
@@ -149,7 +149,7 @@ public struct QuickClean: Sendable {
         guard let order else { return Step(done: 0, total: 0, isOver: true, waits: Self.sum(waiting)) }
         let home = workspace.home, before = DiskSpace.current(at: home)?.free
         var trashed = waiting, erased: [CleanItem] = [], gone: Set<String> = [], failures: [RemovalFailure] = []
-        var end = Step(done: 0, total: all.reduce(0) { $0 + $1.size }, isOver: true)
+        var end = Step(done: 0, total: all.reduce(0) { $0 + $1.size }, isOver: true), partly: Int64 = 0
         if all.contains(where: \.comesBack) { meter.watchSnapshots(at: home) }
         for item in all where !meter.wasStopped {
             meter.begin(item)
@@ -165,8 +165,17 @@ public struct QuickClean: Sendable {
                 // Whatever happens to this program, the way back is written down.
                 trashed.append(r)
                 keep(trashed)
+                // No page with a result stands open here, so git need not wait for one.
+                remover.settle(r)
                 // What is no cache after all, or would not go, waits in the Trash like the rest.
-                if item.comesBack, (try? remover.eraseAtOnce(r, meter)) == true { trashed.removeLast(); keep(trashed); erased.append(item) } else { end.moved += item.size }
+                do {
+                    if item.comesBack, try remover.eraseAtOnce(r, meter) { trashed.removeLast(); erased.append(item) } else { end.moved += item.size }
+                } catch let stop as Remover.Stopped {
+                    trashed[trashed.count - 1] = stop.left
+                    end.moved += stop.left.item.size
+                    partly += stop.erased
+                } catch { end.moved += item.size }
+                keep(trashed)
             } catch SafetyError.missing { gone.insert(item.id) } catch {
                 let failure = RemovalFailure(item: item, error)
                 failures.append(failure)
@@ -183,7 +192,7 @@ public struct QuickClean: Sendable {
         end.why = Dictionary(why.map { ($0, 1) }, uniquingKeysWith: +).max { ($0.value, $1.key) < ($1.value, $0.key) }?.key ?? ""
         end.isForbidden = !why.isEmpty && why.allSatisfy { $0 == end.why } && end.why == SafetyError.noPermission.localizedDescription
         end.before = before ?? 0
-        end.freed = await room(for: Self.size(erased) - (meter.held?.bytes ?? 0), since: before)
+        end.freed = await room(for: Self.size(erased) + partly - (meter.held?.bytes ?? 0), since: before)
         Journal.cleaned("panel", asked: all.count, size: Self.size(all), moved: end.count - erased.count - failures.count, erased: erased.count, failed: failures.count, left: all.count - end.count, held: meter.held?.bytes ?? 0, free: before)
         return end
     }
@@ -206,30 +215,33 @@ public struct QuickClean: Sendable {
     /// Everything the panel has moved, back to its place and back on the list.
     public func putBack() -> Step {
         let all = waiting, total = Self.sum(all)
-        var left: [Removed] = [], back: [CleanItem] = []
+        var left: [Removed] = [], back: [CleanItem] = [], came = Remover.CameBackAll(), why = ""
         // The last one first, as in the main window: a folder made anew for one must not stand in the way of another.
-        for r in all.reversed() { do { try remover.putBack(r); back.append(r.item) } catch { left.insert(r, at: 0) } }
+        for r in all.reversed() { do { came.add(r, try remover.putBack(r)); back.append(r.item) } catch { left.insert(r, at: 0); if error as? SafetyError == .halfErased { why = error.localizedDescription } } }
+        left += came.left
         keep(left)
         if !back.isEmpty { write(Order(version: version, at: order?.at ?? .now, items: items + back.reversed(), off: off), to: orderFile) }
-        var end = Step(done: Self.size(back), total: total, isOver: true, failed: left.count, waits: Self.sum(left))
+        var end = Step(done: Self.size(back), total: total, isOver: true, failed: all.count - back.count, waits: Self.sum(left))
         end.count = back.count
+        // What did not come back of those that did.
+        end.why = came.words?.text ?? why
         return end
     }
 
     /// For good.
     public func erase(_ meter: EraseMeter) async -> Step {
         let all = waiting, total = Self.sum(all), home = workspace.home, before = DiskSpace.current(at: home)?.free
-        var left: [Removed] = [], failed = 0, freed: [CleanItem] = []
+        var left: [Removed] = [], failed = 0, freed: [CleanItem] = [], partly: Int64 = 0
         meter.watchSnapshots(at: home)
         for r in all {
             guard !meter.wasStopped else { left.append(r); continue }
             meter.begin(r.item)
-            do { try remover.erase(r, meter); freed.append(r.item) } catch { left.append(r); failed += 1 }
+            do { try remover.erase(r, meter, stops: true); freed.append(r.item) } catch let stop as Remover.Stopped { left.append(stop.left); partly += stop.erased } catch { left.append(r); failed += 1 }
             meter.end()
         }
         keep(left)
         ended(freed, [])
-        var end = Step(done: Self.size(freed), total: total, isOver: true, failed: failed, waits: Self.sum(left))
+        var end = Step(done: Self.size(freed) + partly, total: total, isOver: true, failed: failed, waits: Self.sum(left))
         end.count = freed.count
         end.before = before ?? 0
         end.freed = await room(for: end.done - (meter.held?.bytes ?? 0), since: before)

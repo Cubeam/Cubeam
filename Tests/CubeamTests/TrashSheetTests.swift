@@ -56,6 +56,43 @@ import Testing
         #expect(model.current == .junk && model.trashSheet == .junk && names(model, .junk) == ["yangi"])
     }
 
+    /// Two of one place: the newer comes back, and the page says that the older lies there still and goes on counting it.
+    @Test func theOlderOneGoesOnWaiting() async throws {
+        let mac = try PretendMac()
+        // Its path is written in one way only once it is there.
+        try FileManager.default.createDirectory(at: mac.workspace.library, withIntermediateDirectories: true)
+        let old = try await mac.trashed("bir")
+        try await Task.sleep(for: .milliseconds(1100))
+        let new = try await mac.trashed("bir"), model = try start(mac, earlier: [old, new])
+        model.showWaiting()
+        #expect(model.inTrash(.home).count == 1)
+        model.putBackWaiting([old.item.id])
+        for _ in 0..<200 where model[.home].notice == nil { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(model[.home].notice?.text.contains(tr("Savatda yana bir nusxasi qoldi: \("bir")")) == true)
+        #expect(model.inTrash(.home).flatMap(\.moves) == old.moves && FileManager.default.fileExists(atPath: new.item.url.path))
+        #expect(TrashLedger.load(TrashLedger.file(in: mac.workspace, id: BarControl.mainID)).flatMap(\.moves) == old.moves)
+    }
+
+    /// The stop leaves half of a cache in the Trash: the page counts what has gone and what is left, and does not offer to put the half back.
+    @Test func aStoppedCacheIsToldAsItIs() async throws {
+        let mac = try PretendMac(), folder = mac.workspace.library.appending(path: "Caches/net.sinov.app"), size: Int64 = 60 * 100 * 4096
+        for d in 0..<60 {
+            try FileManager.default.createDirectory(at: folder.appending(path: "Cache_Data/\(d)"), withIntermediateDirectories: true)
+            for f in 0..<100 { try Data(count: 4096).write(to: folder.appending(path: "Cache_Data/\(d)/data_\(f)")) }
+        }
+        let r = try await Remover(mac.workspace, git: nil, runningApps: { [] }).moveToTrash(CleanItem(url: folder, kind: .junk, name: "x", group: JunkScanner.appCaches, size: size, verdict: .safe)), model = try start(mac)
+        end(model, .junk, [r])
+        model.eraseTrashed(.junk)
+        let meter = try #require(model[.junk].meter)
+        Thread { while meter.current == 0, !meter.progress.isOver { usleep(50) }; meter.stop() }.start()
+        for _ in 0..<500 where model[.junk].isErasing { try await Task.sleep(for: .milliseconds(20)) }
+        let o = model[.junk].outcome, left = try #require(o.trashed.first)
+        #expect(o.cut > 0 && o.cleared == o.cut && left.item.size + o.cut == size && left.isCut && !o.erased && model[.junk].notice != nil)
+        model.putBack(.junk)
+        for _ in 0..<200 where model[.junk].isReturning { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(model[.junk].notice?.text == tr("\(1) tasining bir qismi öçirilgan, şuning uçun qaytarilmadi. Kerak bölganda qayta yaratiladi") && !FileManager.default.fileExists(atPath: folder.path))
+    }
+
     @Test func anEmptyTrashOpensNothing() throws {
         let mac = try PretendMac(), model = try start(mac)
         model.showWaiting()

@@ -86,15 +86,17 @@ struct Outcome: Equatable {
     struct ClosedSpace: Equatable { var before: Int64, after: Int64; var gained: Int64 { after - before } }
     /// Of what was erased, what a snapshot of the disk keeps.
     var held: [HeldRoom] = []
+    /// Of what still lies in the Trash, how much had gone when the erasing was stopped.
+    var cut: Int64 = 0
     /// What the apps that went have left behind, and why.
     var stayed: [Staying] = []
     /// Worth a word: a few megabytes among many are not.
     var tellsHeld: Bool { held.bytes >= max(50_000_000, cleared / 10) }
     var bytes: Int64 { removed.reduce(0) { $0 + $1.item.size } }
     /// Of those, what is really away and does not wait in the Trash.
-    var cleared: Int64 { trashed.reduce(bytes) { $0 - $1.item.size } }
+    var cleared: Int64 { trashed.reduce(bytes + cut) { $0 - $1.item.size } }
     /// Of those, what lay in the Trash and has been erased from it.
-    var moved: Int64 { removed.reduce(0) { $1.trashed != nil && gone.contains($1.item.id) ? $0 + $1.item.size : $0 } }
+    var moved: Int64 { removed.reduce(cut) { $1.trashed != nil && gone.contains($1.item.id) ? $0 + $1.item.size : $0 } }
     /// macOS really counts more room, and about as much as was erased. A few megabytes more come and go by themselves.
     /// Whoever asked for room hears the measured figure itself, so there a part of it is worth telling too.
     var hasMadeRoom: Bool { room.map { $0.gained > 0 && $0.gained >= (isForGood ? cleared / 10 : moved / 2) } ?? false }
@@ -795,8 +797,9 @@ final class AppModel {
 
     /// Somebody took these away some day, and nobody has written down that they lie in the Trash. Until a move was finished just now they were not even there.
     private func listTheUnlisted() async {
-        let w = workspace, known = ledger + waiting
+        let w = workspace, git = git, known = ledger + waiting
         let (came, found) = await Task.detached {
+            Remover(w, git: git, runningApps: { [] }).tidyRecords()
             let came = w.trashOverride == nil ? Asking.finishMoving() : []
             return (came.count, Asking.unlisted(came, in: w, known: known))
         }.value
@@ -825,26 +828,37 @@ final class AppModel {
         beginWork()
         model.isReturning = true
         Task {
-            let failed = await giveBack(removed, isOld: true)
+            let given = await giveBack(removed, isOld: true)
             endWork()
             model.isReturning = false
-            let back = Set(removed.map(\.item.id)).subtracting(failed.map(\.id))
+            let back = Set(removed.map(\.item.id)).subtracting(given.failed.map(\.id))
             ledger.removeAll { back.contains($0.item.id) }
+            ledger += given.came.left
             if !back.isEmpty { map.isStale = true }
             refresh()
-            await tell(failed.isEmpty ? "\(back.count) ta fayl joyiga qaytarildi" : Self.whyLost(failed), on: model, for: failed.isEmpty ? 6 : 20)
+            await tell(given.words(back.count), on: model, for: given.isWhole ? 6 : 20)
+        }
+    }
+    /// What came of a way back.
+    struct GivenBack {
+        var failed: [(id: String, reason: SafetyError)] = []
+        var came = Remover.CameBackAll()
+        var isWhole: Bool { failed.isEmpty && came.words == nil }
+        @MainActor func words(_ count: Int) -> Phrase {
+            let first: Phrase = failed.isEmpty ? "\(count) ta fayl joyiga qaytarildi" : AppModel.whyLost(failed)
+            return came.words.map { "\(first). \($0)" } ?? first
         }
     }
     /// The last one first: a folder made anew for one of them must not stand in the way of another. Says which could not go back.
-    private func giveBack(_ removed: [Removed], isOld: Bool) async -> [(id: String, reason: SafetyError)] {
+    private func giveBack(_ removed: [Removed], isOld: Bool) async -> GivenBack {
         let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() }), workspace = workspace
         return await Task.detached(priority: .userInitiated) {
             // Among those that have waited for long are the panel's, and it may be erasing them at this moment.
             let turn = isOld ? QuickClean.turn(in: workspace, id: BarControl.mainID) : nil
             defer { turn?.end() }
-            return removed.reversed().compactMap { r in
-                do { try remover.putBack(r); return nil } catch { return (r.item.id, .of(error)) }
-            }
+            var out = GivenBack()
+            for r in removed.reversed() { do { out.came.add(r, try remover.putBack(r)) } catch { out.failed.append((r.item.id, .of(error))) } }
+            return out
         }.value
     }
     private func tell(_ word: Phrase, on model: SectionModel, for seconds: Double) async {
@@ -1527,7 +1541,7 @@ final class AppModel {
         model.isReturning = true
         let isOld = model.outcome.isOld
         Task {
-            let failed = await giveBack(removed, isOld: isOld)
+            let given = await giveBack(removed, isOld: isOld), failed = given.failed
             endWork()
             model.isReturning = false
             let back = Set(removed.map(\.item.id)).subtracting(failed.map(\.id))
@@ -1535,6 +1549,7 @@ final class AppModel {
                 model.notice = Self.whyLost(failed)
                 return
             }
+            ledger += given.came.left
             if var before = befores[section] {
                 before.gone.subtract(back)
                 let lost = before.gone
@@ -1557,14 +1572,14 @@ final class AppModel {
             if model.outcome.cleared > 0 || model.outcome.trashed.count > back.count {
                 model.outcome.removed.removeAll { back.contains($0.item.id) }
                 model.outcome.back += back.count
-                model.notice = failed.isEmpty ? nil : Self.whyLost(failed)
+                model.notice = given.isWhole ? nil : given.words(back.count)
                 refresh()
                 return
             }
             letGo(of: model, keeping: back)
             model.phase = isOld && !hasLooked(section) ? .intro : .results
             refresh()
-            await tell(failed.isEmpty ? "\(back.count) ta fayl joyiga qaytarildi" : Self.whyLost(failed), on: model, for: failed.isEmpty ? 6 : 20)
+            await tell(given.words(back.count), on: model, for: given.isWhole ? 6 : 20)
         }
     }
     private static func whyLost(_ failed: [(id: String, reason: SafetyError)]) -> Phrase {
@@ -1572,6 +1587,8 @@ final class AppModel {
             ? "\(failed.count) tasi himoyalangan joydan olingan. Finderʼda Savatdan avvalgi papkasiga sudrab qaytariş kerak"
             : failed.allSatisfy { $0.reason == .placeTaken }
             ? "\(failed.count) tasi Savatda qoldi. Örnida yangi fayl bor"
+            : failed.allSatisfy { $0.reason == .halfErased }
+            ? "\(failed.count) tasining bir qismi öçirilgan, şuning uçun qaytarilmadi. Kerak bölganda qayta yaratiladi"
             : "\(failed.count) tasi qaytarilmadi, Savatda qoldi"
     }
 
@@ -1614,27 +1631,27 @@ final class AppModel {
         let workspace = workspace, home = workspace.home, before = model.outcome.room?.before ?? DiskSpace.current(at: home)?.free, isOld = model.outcome.isOld
         Task {
             defer { endWork() }
-            let (gone, failed, kept) = await Task.detached(priority: .userInitiated) { () -> (Set<String>, [Removed], Int) in
+            let (gone, failed, kept, cut) = await Task.detached(priority: .userInitiated) { () -> (Set<String>, [Removed], Int, Remover.Stopped?) in
                 // Among those that have waited for long are the panel's, and it may be putting them back at this moment.
                 let turn = isOld ? QuickClean.turn(in: workspace, id: BarControl.mainID) : nil
                 defer { turn?.end() }
-                var gone: Set<String> = [], failed: [Removed] = [], kept = 0
+                var gone: Set<String> = [], failed: [Removed] = [], kept = 0, cut: Remover.Stopped?
                 meter.watchSnapshots(at: home)
                 for r in removed where !meter.wasStopped {
                     meter.begin(r.item)
                     do {
-                        if atOnce { if try !remover.eraseAtOnce(r, meter) { kept += 1; meter.end(); continue } } else { try remover.erase(r, meter) }
+                        if atOnce { if try !remover.eraseAtOnce(r, meter) { kept += 1; meter.end(); continue } } else { try remover.erase(r, meter, stops: true) }
                         gone.insert(r.item.id)
-                    } catch { failed.append(r) }
+                    } catch let stop as Remover.Stopped { cut = stop } catch { failed.append(r) }
                     meter.end()
                 }
                 // macOS gives the space back a moment later, much of it after some seconds.
-                let bytes = removed.reduce(0) { gone.contains($1.item.id) ? $0 + $1.item.size : $0 } - (meter.held?.bytes ?? 0)
-                for i in 1...12 where !gone.isEmpty {
+                let bytes = removed.reduce(cut?.erased ?? 0) { gone.contains($1.item.id) ? $0 + $1.item.size : $0 } - (meter.held?.bytes ?? 0)
+                for i in 1...12 where !gone.isEmpty || cut != nil {
                     try? await Task.sleep(for: .milliseconds(300))
                     if i > 1, let before, let now = DiskSpace.current(at: home)?.free, now - before >= bytes / 10 * 9 { break }
                 }
-                return (gone, failed, kept)
+                return (gone, failed, kept, cut)
             }.value
             model.meter = nil
             Journal.cleaned(section.rawValue, asked: removed.count, size: removed.reduce(0) { $0 + $1.item.size }, erased: gone.count, failed: failed.count, left: removed.count - gone.count - failed.count, held: meter.held?.bytes ?? 0, free: before)
@@ -1644,6 +1661,11 @@ final class AppModel {
             guard model.phase == .done, model.outcome.removed == all else { return }
             if let new = meter.held { model.outcome.held.append(new) }
             model.outcome.gone.formUnion(gone)
+            // The rest of what was stopped halfway waits in the Trash, as large as it is now.
+            if let cut, let i = model.outcome.removed.firstIndex(where: { $0.item.id == cut.left.item.id && $0.trashed != nil }) {
+                model.outcome.removed[i] = cut.left
+                model.outcome.cut += cut.erased
+            }
             if let before, let after = DiskSpace.current(at: home)?.free { model.outcome.room = .init(before: before, after: after) }
             if failed.isEmpty, gone.count + kept < removed.count {
                 model.notice = "Töxtatildi. \(removed.count - gone.count) ta fayl Savatda qoldi"

@@ -84,7 +84,7 @@ extension SafetyError {
         case .placeTaken: "taken"
         case .lockedPlace: "locked"
         // The table of the server knows no words for these.
-        case .noRoom, .readOnly, .noTrash, .macOSFailed, .fileLocked: "other"
+        case .noRoom, .readOnly, .noTrash, .macOSFailed, .fileLocked, .halfErased: "other"
         }
     }
 }

@@ -3639,6 +3639,30 @@ Tanlangan fayllardan %@ tasi öçirilgan yoki özgargan
 Взято из защищённого места: %1. Верните через Finder, перетащив из Корзины в прежнюю папку
 %1 came from a protected place. In Finder, drag {1:it|them} from the Trash back to the old folder
 
+%@ tasining bir qismi öçirilgan, şuning uçun qaytarilmadi. Kerak bölganda qayta yaratiladi
+Не возвращено, потому что часть уже удалена: %1. При необходимости создаётся заново
+%1 {1:was|were} partly erased already, so {1:it was|they were} not put back. Made again when needed
+
+Bir qismi öçirilgan. Kerak bölganda qayta yaratiladi
+Часть уже удалена. При необходимости создаётся заново
+Partly erased already. Made again when needed
+
+Savatda yöq edi, qaytmadi: %@
+Не было в Корзине, не вернулось: %1
+Not in the Trash any more, so not put back: %1
+
+Savatda yana bir nusxasi qoldi: %@
+В Корзине осталась ещё одна копия: %1
+One more copy stayed in the Trash: %1
+
+Fayllari joyida, lekin git tanimaydi: %@
+Файлы на месте, но git их не узнаёт: %1
+The files are in place, but git does not know them: %1
+
+%@. %@
+%1. %2
+%1. %2
+
 %@ tasi qaytarilmadi, Savatda qoldi
 Не возвращено: %1. Осталось в Корзине
 %1 could not be put back and stayed in the Trash

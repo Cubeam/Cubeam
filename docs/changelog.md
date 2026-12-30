@@ -1,6 +1,10 @@
 # Tarix
 
 ## Keyingi versiya
+- Savatdan qaytarilgan loyiha nusxasini git yana taniydi, natija sahifasi yopilgan va ilova qayta ochilgan boʻlsa ham. Oldin "Tayyor" bosilgandan keyin gitʼdagi yozuvi oʻchardi va papka oddiy papka boʻlib qaytardi. Nusxa Savatda turganda uning branchʼi ham, joyi ham boʻsh: yangisini ochish mumkin.
+- Bir joydan ikki marta tozalangan narsa qaytariladi: yangisi joyiga keladi, eskisi Savatda qoladi. Oldin ikkalasi ham qaytmasdi.
+- Bir qismi Savatdan oʻchirilgan narsaning qolgani qaytadi va nima yoʻqligi nomi bilan aytiladi. Oldin hech narsasi qaytmasdi.
+- Kesh oʻchirilayotganda "Töxtatiş" darhol toʻxtatadi. Oldin katta papka oxirigacha oʻchardi: sekin diskda 12 soniya. Yarim qolgan kesh Savatda turadi, qancha oʻchgani va qancha qolgani aytiladi. Boshqa narsalar yarmida qoldirilmaydi.
 - Keraksiz fayllar koʻp boʻlsa, tozalash ancha tez ketadi. Oldin har papkadan oldin Macʼdagi hamma ochiq fayl qayta sanalardi: sinov nusxasida 965 ta papka 100 soniya olardi, endi 1 252 tasi 3,7 soniya.
 - Disk sekin ishlayotganda tozalash paytida oyna toʻxtab-toʻxtab qolmaydi: Savatga oʻtganlar roʻyxati endi fonda yoziladi.
 - Finderʼda qulflangan fayl Savatga koʻchmasa, sababi aytiladi: "Qulflangan. Finderʼda qulfini oçiş kerak". Oldin "macOS ruxsat bermadi" deyilardi, vaholanki ruxsat bunga yordam bermaydi.
