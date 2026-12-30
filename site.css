@@ -99,6 +99,15 @@ button.soft:disabled { opacity: .55; cursor: default; }
 .steps { max-width: 560px; width: 100%; }
 article { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 64px 0; scroll-margin-top: 0; }
 article > .cube { display: none; }
+/* Disk orbitasi: ilovaning oʻz rasmi, foni olingan. */
+.orbit { position: absolute; left: 50%; top: 50%; width: min(112%, 760px); aspect-ratio: 670 / 440; transform: translate(-50%, -50%); }
+.orbit img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; animation: orbit .4s; transition: opacity .4s; }
+.orbit img.old { opacity: 0; }
+@keyframes orbit { from { opacity: 0; } }
+.spot { position: absolute; aspect-ratio: 1 / 1.16; transform: translate(-50%, -50%); cursor: pointer; }
+.pin canvas, .pin .orbit { transition: opacity .4s, visibility .4s; }
+.pin .cube:not(.orbiting) .orbit, .pin .orbiting canvas { opacity: 0; visibility: hidden; }
+html:not(.live) #map > .cube { display: block; aspect-ratio: 670 / 440; margin-bottom: 16px; }
 article > p { color: var(--soft); margin-top: 18px; text-wrap: pretty; }
 article > .aside { font-size: 15px; line-height: 1.5; margin-top: 16px; }
 .aside { color: var(--soft); text-wrap: pretty; }
@@ -135,9 +144,9 @@ html:not(.live) .does { display: block; } html:not(.live) .steps { margin: 0 aut
 .crumbs button + button::before { position: absolute; left: -14px; top: 12px; }
 .folder { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto 10px; align-items: center; gap: 14px; width: 100%; height: 48px; padding: 0 12px; border: 0; border-radius: 14px; background: none; text-align: left; font-size: 16px; animation: chip .3s var(--ease) backwards; }
 /* Qavat: qancha katta boʻlsa, shuncha qalin. */
-.folder i { width: 22px; height: var(--h); border-radius: 3px; background: #1c4fd6; }
-.dark-room .folder i { background: #4d86ff; }
-.folder.free i { background: #fff; }
+.folder i { width: var(--side); height: var(--side); justify-self: center; border-radius: 22%; background: #1c4fd6; }
+.folder.free i { background: none; box-shadow: inset 0 0 0 1.5px #1c4fd6; }
+.dark-room .folder i { background: #4d86ff; } .dark-room .folder.free i { background: none; box-shadow: inset 0 0 0 1.5px #4d86ff; }
 .folder span { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .folder small { color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; }
 .folder em { font-weight: 500; min-width: 68px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -278,6 +287,9 @@ footer .langs { display: flex; gap: 20px; }
   .devs { padding-bottom: 24px; }
   article { min-height: 0; display: block; padding: 24px 0 72px; }
   article > .cube { display: block; aspect-ratio: 1 / .86; margin: 0 0 16px; }
+  /* Rasmdagi nomlar maydalashmasin: ekranning butun enida. */
+  #map > .cube, html:not(.live) #map > .cube { aspect-ratio: 670 / 440; margin: 0 calc(50% - min(50vw, 335px)) 16px; }
+  #map .orbit { width: 100%; }
   .hold { min-height: 0; }
   .night { margin-top: 0; }
   .menu { gap: 48px; padding-top: 40px; }
@@ -311,6 +323,7 @@ footer .langs { display: flex; gap: 20px; }
   .get .glaze { width: 100%; }
   .note { max-width: none; }
   .row { gap: 12px; }
+  .folder { gap: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
