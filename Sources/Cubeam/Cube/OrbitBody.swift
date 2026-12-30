@@ -101,6 +101,8 @@ struct OrbitFrame: Equatable {
             if id == OrbitFacts.group { return (MapText.more(orbits.gathered?.count ?? 0), group.more) }
             return facts.things.first { $0.id == id }.map { ($0.name, $0.more) } ?? ("", "")
         }
+        /// How far a cube has come on its walk.
+        func angle(_ s: Orbits.Seat, _ isStill: Bool) -> Double { s.angle + (isStill ? 0 : Orbits.pace(s.radius) * Orbits.gone(age, of: orbits.time)) }
         func thing(_ s: Orbits.Seat) -> OrbitFacts.Thing { s.index.map { facts.things[$0] } ?? group }
         /// Which cube a thing of the list is in: its own, or that of the small ones.
         func holder(_ id: Int?) -> Int? {
@@ -115,7 +117,7 @@ struct OrbitFrame: Equatable {
 
     /// nil lets them go.
     var facts: OrbitFacts? { didSet { if facts != oldValue { take(oldValue) } } }
-    /// While the disk is read the first time. What stands there then goes over into the finished map.
+    /// While the disk is read. What stands there then goes over into the finished map.
     var rising: OrbitRising? { didSet { if rising != oldValue { rise() } } }
     var work: OrbitRise?
     var frame = OrbitFrame(CGSize(width: 1120, height: 740)) { didSet { if frame != oldValue { fit() } } }
@@ -157,17 +159,23 @@ struct OrbitFrame: Equatable {
     }
     private func rise() {
         guard let rising else { return }
-        if work?.isGoing != false { work = OrbitRise(rising, step: frame.step, isStill: isStill) }
+        if work?.isGoing != false {
+            // Whatever is on its way arrives, so that all of it can leave from where it stands.
+            if way != 0 { settle() }
+            work = OrbitRise(rising, step: frame.step, isStill: isStill, old: work == nil && gone == 0 ? here.map { l in (l, l.orbits.seats.map { place(l, $0) }) } : nil)
+        }
         work?.take(rising)
     }
     /// The page is finished: the cubes of the reading stand where those of the map do.
     func land(_ level: Level) {
-        (kept, here, above, through, t, way, isFirst, gone, before, moved, age, work) = ([level.facts.way: level], level, nil, nil, 1, 0, false, 0, nil, 1, 99, nil)
-        if let facts { move(to: self.level(facts)) }
+        // The map that was there before comes back with all the folders on the way.
+        if level !== here { kept = [level.facts.way: level] }
+        (here, above, through, t, way, isFirst, gone, before, moved, age, work) = (level, nil, nil, 1, 0, false, 0, nil, 1, 99, nil)
+        if let facts { move(to: self.level(facts)) } else { rise() }
     }
     private func take(_ old: OrbitFacts?) {
         guard let facts else { return }
-        if let work, !work.isGoing { return work.finish(facts.level) }
+        if let work, !work.isGoing { return work.finish(facts.level, had: here.flatMap { $0.facts == facts.level && $0.step == frame.step ? $0 : nil }) }
         work = nil
         guard let was = here, old != nil || gone < 1 else {
             // It comes for the first time: from above, and the folders out of the light of the middle.
@@ -201,7 +209,7 @@ struct OrbitFrame: Equatable {
     }
     /// Where a cube stands in its plane at this moment.
     private func place(_ l: Level, _ s: Orbits.Seat) -> (angle: Double, radius: Double, edge: Double) {
-        let angle = s.angle + (isStill ? 0 : Orbits.pace(s.radius) * Orbits.gone(l.age, of: l.orbits.time))
+        let angle = l.angle(s, isStill)
         guard let before, l === here else { return (angle, s.radius, s.edge) }
         let k = soft(moved)
         guard let was = before.at[l.thing(s).id] else { return (angle, s.radius, s.edge * k) }

@@ -201,4 +201,18 @@ import Testing
         h.save(in: support, id: id)
         #expect(OrbitHomes.read(in: support, id: id) == .init())
     }
+
+    /// Two rows of the list must never cross while both can be read.
+    @Test func onlyTheRowsThatPassOthersAreHidden() {
+        #expect(Rising.passing(from: [1, 2, 3, 4], to: [3, 1, 2, 4]) == [3])
+        #expect(Rising.passing(from: [1, 2], to: [1, 9, 2]) == [9])
+        #expect(Rising.passing(from: [], to: [5, 6]) == [5, 6])
+        #expect(Rising.passing(from: [1, 2, 3], to: [1, 2, 3]).isEmpty)
+        var luck = SystemRandomNumberGenerator()
+        for _ in 0..<200 {
+            let old = Array(0..<14).shuffled(using: &luck), new = Array(0..<18).shuffled(using: &luck), pass = Rising.passing(from: old, to: new)
+            #expect(new.filter { !pass.contains($0) } == old.filter { !pass.contains($0) })
+            #expect(Set(14..<18).isSubset(of: pass))
+        }
+    }
 }

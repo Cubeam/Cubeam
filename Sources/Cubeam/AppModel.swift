@@ -971,6 +971,8 @@ final class AppModel {
         model.progress = ScanProgress()
         // The count of the last look is over, and this one may first have to wait for the panel.
         if section == .home { counted = Survey(all: parts) }
+        // Without full access some folders stay closed, and nobody knows how far the line would come.
+        if section == .map, let disk = DiskSpace.current(at: workspace.home) { map.begin(whole: disk.total, entries: Self.hasFullAccess() ? Rising.entries(beside: workspace.home.path) : nil) }
         model.phase = .scanning
         model.task = Task {
             let began = ContinuousClock.now
@@ -1148,10 +1150,7 @@ final class AppModel {
         var rising: (@Sendable (Rising) -> Void)?
         if section == .map {
             OrbitMemory.shared.open(workspace, id: BarControl.mainID)
-            // Without full access some folders stay closed, and nobody knows how far the line would come.
-            let entries = Self.hasFullAccess() ? Rising.entries(beside: workspace.home.path) : nil
-            // Reading it anew looks as it always did.
-            if map.isEmpty { rising = map.follow(whole: disk.total, entries: entries) }
+            if map.rise != nil { rising = map.follow() }
         }
         let rises = rising
         let found = try await Journal.reading(section.rawValue) {

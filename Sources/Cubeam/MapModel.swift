@@ -169,7 +169,7 @@ final class MapModel {
 
     // MARK: While the disk is read
 
-    /// What is counted by now. nil while nobody reads it, or an older map is there.
+    /// What is counted by now. nil while nobody reads it.
     private(set) var rise: Rising? { didSet { if let rise { risen = rise } } }
     /// The last of it stays for the page while it goes away.
     private(set) var risen = Rising()
@@ -180,9 +180,11 @@ final class MapModel {
     @ObservationIgnored private var entries: Int?
     /// How much of the disk is read. nil when nobody can tell.
     var riseShare: Double? { entries.map { min(1, Double(risen.entries) / Double(max(1, $0))) } }
-    func follow(whole: Int64, entries: Int?) -> @Sendable (Rising) -> Void {
+    /// The page changes together with the press, before the first folder is read.
+    func begin(whole: Int64, entries: Int?) { (letters, rise, self.whole, self.entries) = (nil, Rising(), whole, entries) }
+    func follow() -> @Sendable (Rising) -> Void {
         let own = RiseLetters { [weak self] letters, now in if let self, self.letters === letters { rise = now } }
-        (letters, rise, self.whole, self.entries) = (own, Rising(), whole, entries)
+        letters = own
         return { own.put($0) }
     }
     func stopFollowing() { (letters, rise) = (nil, nil) }

@@ -12,6 +12,16 @@ public struct Rising: Sendable {
         /// Stays the same while the disk is read, also when more places of it are found.
         public let id: Int
     }
+    /// Which rows of a list have to pass others to come into a new order: the fewest there can be, and all that are new. The rest keep their order, so none of them crosses another.
+    public static func passing(from old: [Int], to new: [Int]) -> Set<Int> {
+        let at = Dictionary(uniqueKeysWithValues: old.enumerated().map { ($1, $0) }), known = new.compactMap { id in at[id].map { (id: id, at: $0) } }
+        // The longest run of rows that stand below each other before and after.
+        var long = [Int](repeating: 1, count: known.count), from = [Int?](repeating: nil, count: known.count)
+        for i in known.indices { for j in 0..<i where known[j].at < known[i].at && long[j] + 1 > long[i] { (long[i], from[i]) = (long[j] + 1, j) } }
+        var stays: Set<Int> = [], i = long.indices.max { long[$0] < long[$1] }
+        while let now = i { stays.insert(known[now].id); i = from[now] }
+        return Set(new).subtracting(stays)
+    }
     /// The largest first.
     public var items: [Item]
     /// All that lies in the folders of the map, also what is too small for an item.

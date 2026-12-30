@@ -69,12 +69,12 @@ extension AppModel {
         return f
     }
 
-    /// The same while the disk is read for the first time and the folders only come.
+    /// The same while the disk is read and the folders only come.
     var rising: OrbitRising? {
         guard isRising else { return nil }
         return map.rising(language)
     }
-    /// The disk is read, and there is no map yet that could stay on the screen meanwhile.
+    /// The disk is read, for the first time or anew. A map that was there waits, and comes back when it is stopped.
     var isRising: Bool { openPart == .disk && stage(.disk) == .scanning && inside.list == nil && map.rise != nil }
 
     /// The sections that hold what nobody needs. Whole apps, large files and frozen projects are the person's own, so they are never promised.

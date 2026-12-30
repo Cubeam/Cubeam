@@ -14,12 +14,18 @@ struct OrbitPage: View {
             if isRising {
                 OrbitCounting(at: at, middle: frame.middle.x, wide: left - 40).transition(.after)
             } else { title.frame(width: left - 40).position(x: frame.middle.x, y: at.title).transition(.after) }
-            foot.font(.ui(at.isSmall ? .note : .body)).foregroundStyle(CubeInk.soft).multilineTextAlignment(.center)
+            foot.opacity(isRising ? 0 : 1).allowsHitTesting(!isRising).accessibilityHidden(isRising).font(.ui(at.isSmall ? .note : .body)).foregroundStyle(CubeInk.soft).multilineTextAlignment(.center)
                 .frame(width: left - 48, height: frame.foot + 14, alignment: .bottom).position(x: frame.middle.x, y: at.size.height - (at.isSmall ? 12 : 20) - (frame.foot + 14) / 2)
             VStack(spacing: 0) {
                 heads
-                ZStack { if isRising { OrbitCounted().transition(.after) } else { OrbitLists(touch: touch, keyed: keyed).transition(.after) } }
-                if let picked = app.map.picked { OrbitPicked(thing: picked).transition(.opacity) }
+                ZStack {
+                    if isRising { OrbitCounted().transition(.after) }
+                    // It waits behind, so that whoever stops the reading finds it as it was.
+                    OrbitLists(touch: touch, keyed: keyed)
+                        .opacity(isRising ? 0 : 1).animation(isRising ? .easeIn(duration: 0.14) : .easeOut(duration: 0.22).delay(0.16), value: isRising)
+                        .allowsHitTesting(!isRising).accessibilityHidden(isRising)
+                }
+                if !isRising, let picked = app.map.picked { OrbitPicked(thing: picked).transition(.opacity) }
             }
             .frame(width: frame.list - 14, height: at.size.height - 44)
             .position(x: left + (frame.list - 14) / 2, y: 44 + (at.size.height - 44) / 2)
@@ -77,7 +83,7 @@ struct OrbitPage: View {
     private var heads: some View {
         @Bindable var inside = app.inside
         return Group {
-            if touch.isFinding {
+            if touch.isFinding, !app.isRising {
                 HStack(spacing: 7) {
                     // Otherwise a second ⌘F would open the search of the whole app.
                     Button { hasField = true } label: { Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .medium)).foregroundStyle(CubeInk.soft) }
@@ -132,7 +138,7 @@ private struct OrbitCounting: View {
             }
             .contentTransition(.identity)
             .frame(width: wide).position(x: middle, y: at.title)
-            ProgressLine(done: app.map.riseShare).frame(width: 300).position(x: middle, y: at.button - 35)
+            ProgressLine(done: app.map.riseShare, isEven: true).frame(width: 300).position(x: middle, y: at.button - 35)
             Button(tr("Töxtatiş")) { app.cancel(.map) }.buttonStyle(CubeButtonStyle()).keyboardShortcut(.cancelAction).position(x: middle, y: at.button)
         }
         // Said when it begins and then twice a minute: the figure changes ten times a second.
@@ -147,19 +153,42 @@ private struct OrbitCounting: View {
 private struct OrbitCounted: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var isStill
+    /// The order that is seen, and who is out of sight meanwhile.
+    @State private var seen: [Int] = []
+    @State private var away: Set<Int> = []
 
     var body: some View {
         let all = app.map.risen.items.filter { $0.thing.size >= 10_000_000 }, rows = app[.map].order.sorted(all) { ($0.thing.size, nil, MapText.name($0.thing)) }, most = Double(max(1, all.first?.thing.size ?? 1))
+        let order = rows.map(\.id), known = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0) })
         ScrollView {
             LazyVStack(spacing: 0) {
-                ForEach(rows) { r in row(r, most).transition(.opacity) }
+                ForEach((isStill ? order : seen).compactMap { known[$0] }) { r in 
+                    let isAway = away.contains(r.id)
+                    row(r, most).opacity(isAway ? 0 : 1).animation(isAway ? .easeIn(duration: 0.12) : .easeOut(duration: 0.18), value: isAway).transition(.identity)
+                }
             }
+            .animation(isStill ? nil : .easeInOut(duration: 0.24), value: seen)
             .padding(.top, 4)
             .padding(.bottom, 64)
-            .animation(isStill ? nil : .snappy(duration: 0.35), value: rows.map(\.id))
         }
         .scrollIndicators(.never)
         .mask(ListFade())
+        .task { while !Task.isCancelled { await follow(); try? await Task.sleep(for: .seconds(0.1)) } }
+    }
+
+    private var order: [Int] { app[.map].order.sorted(app.map.risen.items.filter { $0.thing.size >= 10_000_000 }) { ($0.thing.size, nil, MapText.name($0.thing)) }.map(\.id) }
+    /// Whoever passes others fades out where it stood, and comes back once its place is free: two texts are never read through each other.
+    private func follow() async {
+        let new = order
+        guard !isStill, new != seen else { return }
+        let pass = Rising.passing(from: seen, to: new)
+        // Without `withAnimation`: whoever pulls the window would see the button and the line come after it.
+        away = pass
+        if !pass.isDisjoint(with: seen) { try? await Task.sleep(for: .seconds(0.14)) }
+        seen = new
+        if seen.count > pass.count { try? await Task.sleep(for: .seconds(0.24)) }
+        away = []
+        try? await Task.sleep(for: .seconds(0.18))
     }
 
     private func row(_ r: Rising.Item, _ most: Double) -> some View {
