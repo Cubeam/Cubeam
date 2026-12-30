@@ -66,24 +66,27 @@ struct DiskOwners: Sendable {
     let home: String
     /// Names of the installed apps by bundle identifier, both in small letters.
     let installed: [String: String]
+    /// Where they stand, by the same names.
+    let places: [String: String]
     private let byName: [String: String]
 
-    init(home: String, installed: [String: String]) {
+    init(home: String, installed: [String: String], places: [String: String] = [:]) {
         self.home = home
+        self.places = Dictionary(places.map { ($0.lowercased(), $1) }, uniquingKeysWith: { $1 })
         self.installed = Dictionary(installed.map { ($0.lowercased(), $1) }, uniquingKeysWith: { $1 })
         byName = Dictionary(installed.values.map { ($0.lowercased(), $0) }, uniquingKeysWith: { $1 })
     }
 
     init(_ workspace: Workspace) {
-        var found: [String: String] = [:]
+        var found: [String: String] = [:], places: [String: String] = [:]
         let fm = FileManager.default
         for folder in workspace.applicationFolders {
             for entry in (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] {
                 let apps = entry.pathExtension == "app" ? [entry] : ((try? fm.contentsOfDirectory(at: entry, includingPropertiesForKeys: nil)) ?? []).filter { $0.pathExtension == "app" }
-                for app in apps { if let id = AppScanner.bundleID(app) { found[id] = Self.known(app.deletingPathExtension().lastPathComponent) } }
+                for app in apps { if let id = AppScanner.bundleID(app) { (found[id], places[id]) = (Self.known(app.deletingPathExtension().lastPathComponent), app.path) } }
             }
         }
-        self.init(home: workspace.home.path, installed: found)
+        self.init(home: workspace.home.path, installed: found, places: places)
     }
 
     func short(_ path: String) -> String { Self.short(path, home: home) }

@@ -636,11 +636,14 @@ import SwiftUI
 
     static func demoMap() -> DiskMap { MapDemo.make() }
     /// What the sections would have found on the made-up disk.
-    static func demoSpare() -> [(section: Section, items: [CleanItem])] {
-        let all: [(Section, String, Double)] = [(.developer, "Library/Developer/Xcode/DerivedData", 24), (.junk, "Library/Caches/Google/Chrome", 2.2), (.agents, "Projects/dokon/worktrees", 34), (.developer, "Projects/dokon/node_modules", 2.1)]
-        return all.map { section, path, gb in
-            (section, [CleanItem(url: URL(filePath: "/Users/home/" + path), kind: .junk, name: path, group: "", size: Int64(gb * 1e9), verdict: .safe)])
+    static func demoSpare(byHand: Bool = false) -> [(section: Section, items: [CleanItem])] {
+        let home = "/Users/home/", chats = "/private/tmp/claude-501/claude-501-"
+        let sure: [(Section, String, Double)] = [(.developer, home + "Library/Developer/Xcode/DerivedData", 24), (.junk, home + "Library/Caches/Google/Chrome", 2.2), (.agents, home + "Projects/dokon/worktrees", 34), (.developer, home + "Projects/dokon/node_modules", 2.1)]
+        let left: [(Section, String, Double)] = [(.agents, chats + "2", 1.9), (.agents, chats + "3", 1.4), (.developer, home + "Library/Developer/CoreSimulator/Devices", 21)]
+        func found(_ all: [(Section, String, Double)], _ verdict: Verdict) -> [(section: Section, items: [CleanItem])] {
+            all.map { section, path, gb in (section, [CleanItem(url: URL(filePath: path), kind: .junk, name: path, group: "", size: Int64(gb * 1e9), verdict: verdict)]) }
         }
+        return byHand ? found(sure + [(.agents, chats + "6", 0.5)], .safe) + found(left, .review) : found(sure, .safe)
     }
     /// Two seconds at 1120x740, one on the way, two at 980x660, one back.
     private static func pull() async {
@@ -686,10 +689,11 @@ import SwiftUI
             try? await Task.sleep(for: .seconds(0.5))
             // The sections themselves hold it, so that it stays when somebody comes back to the page.
             if step == "demo" {
-                for (section, found) in Dictionary(grouping: demoSpare(), by: \.section) { model[section].show(found.flatMap(\.items)); model[section].phase = .results }
+                for (section, found) in Dictionary(grouping: demoSpare(byHand: spare.hasPrefix("hand")), by: \.section) { model[section].show(found.flatMap(\.items)); model[section].phase = .results }
                 model.countSpare()
             }
-            if spare == "show" { try? await Task.sleep(for: .seconds(1)); model.map.showSpare() }
+            // `hand` adds what waits for the person, `hand:show` opens it.
+            if spare.hasSuffix("show") { try? await Task.sleep(for: .seconds(1)); model.map.showSpare(isByHand: spare.hasPrefix("hand")) }
         }
         for name in (env["CUBEAM_OPEN"] ?? "").split(separator: "/") {
             try? await Task.sleep(for: .seconds(1.4))
@@ -976,7 +980,7 @@ import SwiftUI
                          build(.many("com_apple_MobileAsset_iOSSimulatorRuntime", 8.4, 1), in: "/System/Library/AssetsV2"), part(.swap, 4), part(.guarded, 5)].sorted { $0.size > $1.size }
             let system = DiskNode(id: 900_001, kind: .system, size: parts.reduce(0) { $0 + $1.size }, children: parts), free = DiskNode(id: 900_002, kind: .free, size: 78_000_000_000)
             let top = [home, apps, library, system, free]
-            return DiskMap(root: DiskNode(id: 0, kind: .disk, size: top.reduce(0) { $0 + $1.size }, count: home.count, children: top), closed: 0, names: DiskNames(home: "/Users/home", installed: ["com.docker.docker": "Docker", "com.google.android.studio": "Android Studio", "ru.keepcoder.Telegram": "Telegram"]))
+            return DiskMap(root: DiskNode(id: 0, kind: .disk, size: top.reduce(0) { $0 + $1.size }, count: home.count, children: top), closed: 0, names: DiskNames(home: "/Users/home", installed: ["com.docker.docker": "Docker", "com.google.android.studio": "Android Studio", "ru.keepcoder.Telegram": "Telegram"], places: ["ru.keepcoder.Telegram": "/Applications/Telegram.app"]))
         }
 
         /// A disk out of a file with `gigabytes<tab>path` in its lines, so that a real one can be seen without reading it. `system`, `shared` and `free` have no path.

@@ -19,6 +19,13 @@ public struct InstalledApp: Identifiable, Sendable, Equatable, Codable {
     public var parts: [CleanItem] { ([app] + leftovers).filter { !$0.needsOwnTick } }
     /// Nothing is left of it but what it remembered.
     public var isOnlyMemory: Bool { app.needsOwnTick }
+    /// Whether its list has a row of passing files, which may go while the app stays, with something from one of these places.
+    public func keepsPassing(in places: [String]) -> Bool {
+        leftovers.contains { row in
+            guard case .trace(let t) = row.kind, t.sort == .files else { return false }
+            return t.parts.contains { p in places.contains { p.path.isAt($0) || $0.isAt(p.path) } }
+        }
+    }
     /// In how many places there is something of it.
     public var places: Int { ([app] + leftovers).reduce(0) { if case .trace(let t) = $1.kind { $0 + t.count } else { $0 } } }
 }

@@ -28,6 +28,14 @@ import Testing
         #expect(s.total == 4)
         #expect(SpareRoom.none.total == 0 && SpareRoom.none.size(in: "/", of: 5) == 0)
     }
+    /// What waits for the person stands beside what surely goes, and nothing is in both.
+    @Test func whatWaitsIsCountedApart() {
+        let all = [item("/p/copy", 10, .review), item("/p/copy/build", 4), item("/p/old", 7, .review), item("/q", 5), item("/q/in", 2, .review), item("/r", 9, .blocked)]
+        let sure = SpareRoom(all), left = SpareRoom(all, .review).without(sure)
+        #expect(sure.total == 9 && left.total == 13, "of the copy only what is not counted already, and nothing of a folder that goes as a whole")
+        #expect(left.size(in: "/p", of: 99) == 13 && left.size(in: "/p/copy", of: 10) == 6 && left.size(in: "/q", of: 5) == 0 && left.size(in: "/r", of: 9) == 0)
+        #expect(left.without(.none) == left && left.without(left) == .none)
+    }
     @Test func noMoreThanThereIs() { #expect(SpareRoom([item("/a/b", 90)]).size(in: "/a", of: 40) == 40) }
 
     /// Files of one sort lie in many places and count where they lie.

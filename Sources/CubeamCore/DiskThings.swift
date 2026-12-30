@@ -58,8 +58,8 @@ public struct DiskNames: Sendable {
     let owners: DiskOwners
 
     init(_ owners: DiskOwners) { self.owners = owners }
-    /// Names of the installed apps by bundle identifier.
-    public init(home: String, installed: [String: String] = [:]) { owners = DiskOwners(home: home, installed: installed) }
+    /// Names of the installed apps by bundle identifier, and where they stand.
+    public init(home: String, installed: [String: String] = [:], places: [String: String] = [:]) { owners = DiskOwners(home: home, installed: installed, places: places) }
 
     /// The disk itself, where every way begins.
     public func disk(_ map: DiskMap) -> DiskThing {
@@ -78,6 +78,17 @@ public struct DiskNames: Sendable {
         }
         look(thing)
         return out.sorted { ($0.size, $1.id) > ($1.size, $0.id) }
+    }
+
+    /// The app that has put this aside among macOS's own folders for passing files, where it stands, and how much is its own. Its page can clean that.
+    /// Only by the inner name of an installed app: any other name could be somebody else's.
+    public func app(keeping thing: DiskThing) -> (path: String, size: Int64)? {
+        var found: [String: Int64] = [:]
+        for place in thing.places where place.path.hasPrefix("/private/var/folders/") {
+            let id = (place.path as NSString).lastPathComponent.lowercased()
+            if !id.hasPrefix("com.apple."), !OwnID.isOwn(id), let app = owners.places[id] { found[app, default: 0] += place.size }
+        }
+        return found.max { ($0.value, $1.key) < ($1.value, $0.key) }.map { ($0.key, $0.value) }
     }
 
     /// Things of one folder that have the same name, and the folder each of them really lies in: `~/Library` and `/Library`.

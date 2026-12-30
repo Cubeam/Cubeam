@@ -943,6 +943,14 @@ Cleaned in “%1”
 %1 очищается в разделе «%2»
 %1 cleaned in “%2”
 
+“%@” bölimida %@ tozalanadi, %@ qölda tanlanadi
+В разделе «%1» очищается %2, вручную выбирается %3
+In “%1”: %2 is cleaned, %3 is selected by hand
+
+“%@” bölimida %@ qölda tanlanadi
+В разделе «%1» вручную выбирается %2
+In “%1”: %2 is selected by hand
+
 %@, %@ ta joyda
 %1, в %2 {2:месте|местах|местах}
 %1, in %2 {2:place|places}
@@ -3894,6 +3902,10 @@ Frees %1
 Yana %@ böşatiş mumkin
 Можно освободить ещё %1
 %1 more can be freed
+
+%@ qölda tanlanadi
+%1 выбирается вручную
+%1 to select by hand
 
 Yana %@ ta
 Ещё %1
