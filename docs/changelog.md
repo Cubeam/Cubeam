@@ -10,6 +10,9 @@
 - Roʻyxat qatorini VoiceOver qisqa aytadi: nomi, izohi, hajmi va belgilangani. Oldin har qatorda "Finderʼda körsatiş" ham oʻqilardi, endi u qatorning amali. Qidiruv va savol maydonlarining nomi bor, "Hammasini tanlaş" va guruh belgisi haqiqiy katakcha.
 - Disk qachon toʻlishi haqida avval fakt aytiladi: "Oxirgi 5 kunda 20 GB joy egallandi". Taxmin faqat kamida 10 kunlik maʼlumot boʻlsa va bugun joy koʻpaymagan boʻlsa qoʻshiladi, yaxlit va shart bilan: "Şu surʼatda disk taxminan bir haftada töladi". Oldin besh kunlik band ishdan aniq kun chiqardi, u bir necha soatda ikki baravar oʻzgarib ketishi mumkin edi. Bosh sahifa, panel, disk tarixi, xabar va yordamchida bir xil.
 - Jurnalga faqat shu Cubeamning toʻxtab qolgani yoziladi, oʻsha paytdagi versiyasi bilan. Oldin Macʼdagi boshqa nusxasining xatosi ham shu ilovaniki boʻlib chiqishi mumkin edi.
+- Disk sahifasida aniq boʻshaydigan joy yonida oʻzingiz koʻrib tanlaydigani ham aytiladi: "7,6 GB qölda tanlanadi". Bosilsa, ular qayerdaligi va qaysi boʻlimda tanlanishi chiqadi. Oldin sahifa faqat birinchisini aytardi va katta "Vaqtinça fayllar" yonida kichik raqam tushunarsiz edi. Nima oʻchirilishi va nima oldindan belgilanishi oʻzgarmadi.
+- Disk sahifasidagi vaqtinchalik fayllar orasida ilovaning keshi tanlansa, tugma "Ilovalar" boʻlimida oʻsha ilovaning qatorini ochadi. Oldin u yerdan yoʻl yoʻq edi.
+- Disk sahifasidagi ikki tugma yonma-yon sigʻmasa, ustma-ust turadi. Oldin yozuvi kesilib qolardi.
 
 ## 0.26.0 (2026-12-30)
 - Disk xaritasi oʻrnida yangi sahifa, "Disk orbitasi": ochiq papka oʻrtada koʻk kub, ichidagilari uning atrofida oʻz orbitasida. Hajmi qopqogʻiga yozilgan, nomi ostida turadi, kattasi oldinroqda. Bosilsa, papka oʻrtaga keladi. Mayda papkalar bitta kubda, "Yana 58 ta". Oldin yettitadan ortigʻi "Boşqa" boʻlib qolardi.

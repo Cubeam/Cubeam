@@ -39,17 +39,14 @@ struct OrbitPage: View {
     // MARK: Above
 
     private var title: some View {
-        let m = app[.map], spare = app.map.spare.total
+        let m = app[.map], spare = app.map.spare.total, byHand = app.map.byHand.total
         return VStack(spacing: 5) {
             CubeFigure(app.map.room.map { tr("\(Format.size($0)) böş") } ?? MapText.disk).animation(.snappy(duration: 0.3), value: app.map.free)
             HStack(spacing: 14) {
                 if let word = m.notice?.text { Text(word) } else {
                     // Only what was really found, and nothing where nobody has looked yet.
-                    if spare >= 100_000_000 {
-                        let word = tr("Yana \(Format.size(spare)) böşatiş mumkin")
-                        // That is what is open now, so it leads nowhere.
-                        if app.map.isSpare { Text(word) } else { Button(word) { withAnimation(.easeInOut(duration: 0.35)) { app.map.showSpare() } } }
-                    }
+                    if spare >= MapModel.worth { loose(MapText.spare(spare), isByHand: false) }
+                    if byHand >= MapModel.worth { loose(MapText.byHand(byHand), isByHand: true) }
                     if app.map.isStale { Text(MapText.stale) }
                 }
                 if m.notice == nil || m.phase == .results { CubeLooked(isLooking: app.isLooking(m.section), at: nil) { app.rescan(.disk) } }
@@ -58,6 +55,11 @@ struct OrbitPage: View {
             .font(.ui(.body)).foregroundStyle(CubeInk.soft).lineLimit(1).minimumScaleFactor(0.8)
             .frame(height: 20)
         }
+    }
+
+    @ViewBuilder private func loose(_ word: String, isByHand: Bool) -> some View {
+        // What is open now leads nowhere.
+        if app.map.isSpare, app.map.isByHand == isByHand { Text(word) } else { Button(word) { withAnimation(.easeInOut(duration: 0.35)) { app.map.showSpare(isByHand: isByHand) } } }
     }
 
     // MARK: Below
@@ -376,19 +378,24 @@ private struct OrbitPicked: View {
     @Environment(AppModel.self) private var app
     var body: some View {
         // Who has really found something in it knows better than who would look there.
-        let c = app.map.found(in: thing).flatMap { $0.size >= 100_000_000 ? $0 : nil } ?? MapModel.cleaner(of: thing, in: app.workspace), about = MapText.about(thing)
+        let c = app.map.found(in: thing).flatMap { max($0.size, $0.byHand) >= MapModel.worth ? $0 : nil } ?? app.keeper(of: thing) ?? MapModel.cleaner(of: thing, in: app.workspace), about = MapText.about(thing)
         VStack(spacing: 12) {
-            Text(c.map { $0.isAll ? MapText.cleanIn($0.section.title) : about ?? MapText.cleanIn($0.section.title, part: $0.size) } ?? about ?? MapText.placed(MapText.name(thing), thing, home: app.workspace.home.path))
+            Text(c.map { $0.isAll ? MapText.cleanIn($0.section.title) : about ?? ($0.byHand >= MapModel.worth ? MapText.cleanIn($0.section.title, part: $0.size, byHand: $0.byHand) : MapText.cleanIn($0.section.title, part: $0.size)) } ?? about ?? MapText.placed(MapText.name(thing), thing, home: app.workspace.home.path))
                 .font(.ui(.note)).foregroundStyle(CubeInk.soft).multilineTextAlignment(.center).lineLimit(3).truncationMode(.middle).fixedSize(horizontal: false, vertical: true)
-            ButtonRow(least: 0) {
-                if !thing.paths.isEmpty { Button(MapText.reveal) { thing.reveal() }.buttonStyle(CubeButtonStyle(isQuiet: true)).keyboardShortcut("r", modifiers: [.command, .shift]) }
-                if let c { Button(tr("Bölimga ötiş")) { app.open(c.section, at: c.path) }.buttonStyle(CubeButtonStyle()) }
+            // One above the other where the words have no room beside each other.
+            ViewThatFits(in: .horizontal) {
+                ButtonRow(least: 0) { reveal; if let c { go(c) } }
+                VStack(spacing: 8) { if let c { go(c) }; reveal }.environment(\.isInButtonRow, true)
             }
         }
         .padding(.horizontal, 10)
         .padding(.bottom, 20)
         .padding(.top, 8)
     }
+    @ViewBuilder private var reveal: some View {
+        if !thing.paths.isEmpty { Button(MapText.reveal) { thing.reveal() }.buttonStyle(CubeButtonStyle(isQuiet: true)).keyboardShortcut("r", modifiers: [.command, .shift]) }
+    }
+    private func go(_ c: MapModel.Cleaner) -> some View { Button(tr("Bölimga ötiş")) { app.lead(to: c) }.buttonStyle(CubeButtonStyle()) }
 }
 
 extension AppModel {

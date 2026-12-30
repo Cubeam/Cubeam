@@ -1,7 +1,7 @@
 import AppKit
 import CubeamCore
 
-struct OrbitKey: Equatable { var way: [Int], spare: SpareRoom, language: Language, reading: Int }
+struct OrbitKey: Equatable { var way: [Int], spare: SpareRoom, byHand: SpareRoom, language: Language, reading: Int }
 
 extension MapModel {
     /// What stands around the middle: all of the folder but the free room, the largest first.
@@ -18,7 +18,7 @@ extension MapModel {
     /// What the cube has to know of the folder that is open.
     func orbits(_ language: Language) -> OrbitFacts? {
         guard let focus else { return nil }
-        let key = OrbitKey(way: path.map(\.id), spare: spare, language: language, reading: reading)
+        let key = OrbitKey(way: path.map(\.id), spare: spare, byHand: isByHand ? byHand : .none, language: language, reading: reading)
         if let kept = readKept(key) { return kept }
         // Only the first ones can have a cube of their own.
         let all = cubes, top = Orbits.most + 2
@@ -79,4 +79,12 @@ extension AppModel {
 
     /// The sections that hold what nobody needs. Whole apps, large files and frozen projects are the person's own, so they are never promised.
     func countSpare() { map.know([Section.junk, .agents, .developer].map { ($0, self[$0].items) }) }
+
+    /// The app that can clear these passing files on its own page.
+    func keeper(of thing: DiskThing) -> MapModel.Cleaner? { map.keeper(of: thing, among: self[.apps].readAt == nil ? nil : self[.apps].apps) }
+    /// To the section that can clean it. Of an app its row is open there, for its passing files are only one line of it.
+    func lead(to way: MapModel.Cleaner) {
+        if way.section == .apps, !self[.apps].unfolded.contains(way.path) { self[.apps].unfold(way.path, true) }
+        open(way.section, at: way.path)
+    }
 }

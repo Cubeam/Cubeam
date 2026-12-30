@@ -33,6 +33,11 @@ enum MapText {
     static var closed: String { tr("Barça papkalarni köriş uçun töliq disk ruxsati kerak") }
     static func cleanIn(_ section: String) -> String { tr("“\(section)” bölimida tozalanadi") }
     static func cleanIn(_ section: String, part: Int64) -> String { tr("\(Format.size(part)) qismi “\(section)” bölimida tozalanadi") }
+    static func cleanIn(_ section: String, part: Int64, byHand: Int64) -> String {
+        part >= MapModel.worth ? tr("“\(section)” bölimida \(Format.size(part)) tozalanadi, \(Format.size(byHand)) qölda tanlanadi") : tr("“\(section)” bölimida \(Format.size(byHand)) qölda tanlanadi")
+    }
+    static func spare(_ size: Int64) -> String { tr("Yana \(Format.size(size)) böşatiş mumkin") }
+    static func byHand(_ size: Int64) -> String { tr("\(Format.size(size)) qölda tanlanadi") }
     static func share(_ part: Double) -> String {
         part < 0.01 ? "<1%" : "\(Int((part * 100).rounded()))%"
     }
@@ -117,22 +122,29 @@ final class MapModel {
     var isStale = false
     /// What the sections have found that can surely go. Nothing while none of them has looked.
     private(set) var spare = SpareRoom.none
+    /// What they have found and leave to the person, without anything that is counted above.
+    private(set) var byHand = SpareRoom.none
     /// The same for each of them.
-    private struct Find: Equatable { var section: Section, room: SpareRoom }
+    private struct Find: Equatable { var section: Section, room: SpareRoom, byHand: SpareRoom }
     private var finds: [Find] = []
+    /// Less is not worth a word.
+    nonisolated static let worth: Int64 = 100_000_000
     func know(_ all: [(section: Section, items: [CleanItem])]) {
-        let now = all.map { Find(section: $0.section, room: SpareRoom($0.items)) }
+        let items = all.flatMap { $0.items }, sure = SpareRoom(items)
+        let now = all.map { Find(section: $0.section, room: SpareRoom($0.items), byHand: SpareRoom($0.items, .review).without(sure)) }
         guard now != finds else { return }
         finds = now
-        spare = SpareRoom(all.flatMap { $0.items })
+        (spare, byHand) = (sure, SpareRoom(items, .review).without(sure))
         // Some of what is shown there may be gone now.
-        if isSpare { showSpare() }
+        if isSpare { showSpare(isByHand: isByHand) }
     }
-    /// The section that has found what can go in a thing, how much, and where most of it lies.
+    /// The section that has found what can go in a thing, how much, and where most of it lies. Where only one of the two sorts is shown, the other is not spoken of.
     func found(in thing: DiskThing) -> Cleaner? {
-        guard let best = finds.map({ (find: $0, size: $0.room.size(in: thing)) }).max(by: { $0.size < $1.size }), best.size > 0,
-              let place = thing.places.max(by: { best.find.room.size(in: $0.path, of: $0.size) < best.find.room.size(in: $1.path, of: $1.size) }) else { return nil }
-        return Cleaner(section: best.find.section, size: best.size, path: place.path, isAll: Double(best.size) >= 0.9 * Double(thing.size))
+        func size(_ f: Find, _ measure: (SpareRoom) -> Int64) -> (sure: Int64, byHand: Int64) { (isByHand ? 0 : measure(f.room), isSpare && !isByHand ? 0 : measure(f.byHand)) }
+        func sum(_ s: (sure: Int64, byHand: Int64)) -> Int64 { s.sure + s.byHand }
+        guard let best = finds.map({ f in (find: f, size: size(f) { $0.size(in: thing) }) }).max(by: { sum($0.size) < sum($1.size) }), sum(best.size) > 0,
+              let place = thing.places.max(by: { a, b in sum(size(best.find) { $0.size(in: a.path, of: a.size) }) < sum(size(best.find) { $0.size(in: b.path, of: b.size) }) }) else { return nil }
+        return Cleaner(section: best.find.section, size: best.size.sure, path: place.path, isAll: Double(best.size.sure) >= 0.9 * Double(thing.size), byHand: best.size.byHand)
     }
     /// Among what can be freed nothing is left to look into: a thing leads on to the section that can clean it.
     func way(on thing: DiskThing) -> Cleaner? { isSpare && !thing.canOpen ? found(in: thing) : nil }
@@ -216,14 +228,18 @@ final class MapModel {
         guard first > 0, first < all.count - 1 else { return }
         path.append(DiskThing(gathering: Array(all[first...])))
     }
-    /// Only what can be freed, out of all folders.
-    func showSpare() {
+    /// Only what can be freed, out of all folders: what surely can go, or what the person chooses.
+    func showSpare(isByHand: Bool = false) {
         guard let map, let disk = path.first else { return }
-        let all = map.names.loose(in: disk, spare)
-        if !all.isEmpty { path = [disk, DiskThing(gathering: all, name: "Böşatiş mumkin", size: spare.total)] } else if isSpare { path = [disk] }
+        let room = isByHand ? byHand : spare, all = map.names.loose(in: disk, room)
+        showsByHand = isByHand
+        if !all.isEmpty { path = [disk, DiskThing(gathering: all, name: isByHand ? "Qölda tanlanadi" : "Böşatiş mumkin", size: room.total)] } else if isSpare { path = [disk] }
     }
     /// Nothing but that is shown now.
     var isSpare: Bool { path.contains(where: \.isSpare) }
+    /// And of the two sorts it is the one that waits for the person.
+    var isByHand: Bool { showsByHand && isSpare }
+    private var showsByHand = false
     func drop() { if picked != nil { picked = nil } }
     /// One step back: first the thing that is told about is let go, and only then the way leads up.
     func climb() { if picked != nil { picked = nil } else if path.count > 1 { path.removeLast() } }
@@ -233,7 +249,13 @@ final class MapModel {
     }
 
     /// A section that can clean a thing safely, and how much of it lies where that section looks. The map itself never removes anything.
-    struct Cleaner: Equatable { var section: Section, size: Int64, path: String, isAll: Bool }
+    struct Cleaner: Equatable { var section: Section, size: Int64, path: String, isAll: Bool, byHand: Int64 = 0 }
+    /// The app whose passing files these are. Where its page was read already, only what stands in its list counts.
+    func keeper(of thing: DiskThing, among apps: [InstalledApp]?) -> Cleaner? {
+        guard let own = map?.names.app(keeping: thing) else { return nil }
+        if let apps, apps.first(where: { $0.app.url.path == own.path })?.keepsPassing(in: thing.paths) != true { return nil }
+        return Cleaner(section: .apps, size: own.size, path: own.path, isAll: Double(own.size) >= 0.9 * Double(thing.size))
+    }
     nonisolated static func cleaner(of thing: DiskThing, in w: Workspace) -> Cleaner? {
         var found: [Section: Cleaner] = [:]
         let heart = thing.canOpen ? thing.places[0].children.first : thing.heart

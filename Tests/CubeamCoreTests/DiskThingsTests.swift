@@ -158,6 +158,15 @@ private let gb: Int64 = 1_000_000_000
         #expect(spare.size(in: whole) == 15 * gb && map.names.loose(in: map.names.disk(map), spare).map { $0.name.text(in: .uz) } == ["Claude"])
     }
 
+    /// The page of an app can clear what the app has put aside. Only its own inner name leads there: not a likeness of it, not one of macOS's own, not Cubeam's.
+    @Test func passingFilesLeadToTheirApp() throws {
+        let m = Maker(), ids = ["org.Blender": "Blender", "com.apple.dt.Xcode": "Xcode", "uz.cubeam.app": "Cubeam", "com.spotify.client": "Spotify"]
+        let map = DiskMap(root: m.node("", 0, [m.node("", 0, [m.tree("/private/var/folders", [("ab/cd/C/org.blender", 45), ("ab/cd/T/org.blender", 3), ("ab/cd/C/org.blender.helper", 9), ("ab/cd/C/com.apple.dt.Xcode", 4), ("ab/cd/C/uz.cubeam.app", 2)]), m.tree("/private/tmp", [("com.spotify.client", 6)])], kind: .system)], kind: .disk),
+                          closed: 0, names: DiskNames(home: "/Users/a", installed: ids, places: ids.mapValues { "/Applications/\($0).app" }))
+        let all = try things(map, "", "Vaqtinça fayllar"), led = all.compactMap { t in map.names.app(keeping: t).map { (t.name.text(in: .uz), $0.path, $0.size) } }
+        #expect(led.count == 1 && led[0] == ("Blender", "/Applications/Blender.app", 48 * gb / 10), "\(led)")
+    }
+
     /// Letters by chance go, whatever a person or a program has meant stays.
     @Test func chanceIsNoName() throws {
         for (name, told) in [("flutter_tools.AbCdEf", "flutter_tools"), ("tmp.A1b2C3d4E5", "tmp"), ("cache-3f9a1c07be", "cache")] { #expect(DiskNames.named(name) == told) }

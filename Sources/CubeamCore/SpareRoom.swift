@@ -19,14 +19,22 @@ public struct SpareRoom: Equatable, Sendable {
         }
         (self.paths, self.sums) = (paths, sums)
     }
-    /// What waits for the person's own word is no promise, and what has no place of its own cannot be shown in any.
-    public init(_ items: [CleanItem]) {
-        self.init(items.filter { $0.verdict == .safe && !$0.skipsTrash }.flatMap { i -> [(path: String, size: Int64)] in
+    /// What waits for the person's own word is no promise: that is asked for by itself, with `.review`. What has no place of its own cannot be shown in any.
+    public init(_ items: [CleanItem], _ verdict: Verdict = .safe) {
+        self.init(items.filter { $0.verdict == verdict && !$0.skipsTrash }.flatMap { i -> [(path: String, size: Int64)] in
             switch i.kind {
             case .pieces(let p): p.parts.map { ($0.path, $0.size) }
             case .trace(let t): t.parts.map { ($0.path, $0.size) }
             default: [(i.url.path, i.size)]
             }
+        })
+    }
+
+    /// The same places without what the other one counts already, so that the two can stand side by side.
+    public func without(_ other: SpareRoom) -> SpareRoom {
+        SpareRoom(paths.indices.map { i in
+            let path = String(paths[i].dropLast()), size = sums[i + 1] - sums[i]
+            return (path, size - other.size(in: path, of: size))
         })
     }
 

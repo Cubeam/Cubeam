@@ -1,0 +1,7 @@
+Each folder’s cube grows while the disk is being measured
+The disk page also shows how much you can select by hand
+An app’s temporary files lead straight to Apps
+“Stop” brings the previous disk map back
+See how much disk space was taken up in recent days
+VoiceOver tells the name and state of buttons and rows
+Moving with Tab puts a frame around the button
