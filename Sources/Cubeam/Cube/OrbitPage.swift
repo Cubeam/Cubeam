@@ -133,7 +133,7 @@ private struct OrbitCounting: View {
         ZStack {
             VStack(spacing: 5) {
                 CubeFigure(title)
-                Text(path.isEmpty ? tr("Boşlanmoqda") : path.replacingOccurrences(of: app.workspace.home.path, with: "~"))
+                Text(path.isEmpty ? app.map.risen.sum == 0 ? tr("Boşlanmoqda") : " " : path.replacingOccurrences(of: app.workspace.home.path, with: "~"))
                     .font(.ui(.body)).foregroundStyle(CubeInk.soft).lineLimit(1).truncationMode(.middle).frame(maxWidth: 460).frame(height: 20)
             }
             .contentTransition(.identity)
