@@ -18,6 +18,7 @@ import SwiftUI
         if let i = args.firstIndex(of: "--cube"), args.count > i + 1 { CubeDebug.draw(to: URL(filePath: args[i + 1]), args.dropFirst(i + 2).map { $0 }) }
         if let i = args.firstIndex(of: "--orbit-film"), args.count > i + 1 { OrbitFilm.run(URL(filePath: args[i + 1]), args.dropFirst(i + 2).map { $0 }) }
         if let i = args.firstIndex(of: "--orbits"), args.count > i + 2 { OrbitDebug.run(URL(filePath: args[i + 1]), URL(filePath: args[i + 2]), args.dropFirst(i + 3).map { $0 }) }
+        SpokenDebug.readIfAsked()
         if let i = args.firstIndex(of: "--ask"), args.count > i + 2 { ask(Array(args[(i + 2)...]), into: URL(filePath: args[i + 1])) }
     }
 

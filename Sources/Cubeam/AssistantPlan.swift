@@ -54,7 +54,7 @@ struct PlanView: View {
     }
 }
 
-@MainActor private extension Plan {
+@MainActor extension Plan {
     /// Its words as the ticks stand, and how much would go with everything it proposes, ticked or not.
     func now(_ model: SectionModel, _ disk: DiskSpace?) -> (answer: String, detail: String, reach: Int64) {
         let here = Set(model.items.map(\.id)), ticked = model.selectedSize, free = disk?.free ?? 0
@@ -206,8 +206,7 @@ private struct StepRow: View {
             if !quick.isEmpty { Color.clear.frame(width: 50).contentShape(Rectangle()).onTapGesture { flip(quick) } }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(on > 0 ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction { flip(quick) }
+        .tickRow(on == 0 ? false : on == quick.count ? true : nil, enabled: !quick.isEmpty) { flip(quick) }
         if units.count == 1, case .item(let only) = units[0] {
             ItemName(item: only, isNamed: step.title == only.fullName)
         } else if isOpen {

@@ -28,7 +28,7 @@ struct InsideView: View {
                 names(facts, stage)
                     .opacity(stage == .asking ? 0 : 1)
                     .allowsHitTesting(stage != .asking)
-                    .accessibilityHidden(stage == .asking)
+                    .accessibilityHidden(true, isEnabled: stage == .asking)
                     .transition(.opacity)
             }
             if !hasMap(stage, list) {
@@ -353,7 +353,7 @@ private struct InsideTitle: View {
             switch stage {
             case .start:
                 let line = app.isLooking(m.section) ? tr("Tekşirilmoqda") : m.notice?.text
-                Text(line ?? " ").accessibilityHidden(line == nil)
+                Text(line ?? " ").accessibilityHidden(true, isEnabled: line == nil)
             case .scanning:
                 Text(m.progress.path.isEmpty ? tr("Boşlanmoqda") : m.progress.path.replacingOccurrences(of: app.workspace.home.path, with: "~")).truncationMode(.middle)
             case .found:

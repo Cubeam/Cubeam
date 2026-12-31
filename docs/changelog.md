@@ -11,6 +11,10 @@
 - Disk sahifasi keraksiz fayllar hali izlanmaganini aytadi: "Keraksiz fayllarni izlaş" tugmasi chiqadi, bosilsa, hajmlar shu sahifaning oʻzida koʻrinadi. Oldin har yangilanishdan keyin u joy birinchi tekshiruvgacha sababsiz boʻsh turardi.
 - Bosh sahifadagi va Disk sahifasidagi boʻshaydigan joy bir xil sanaladi: faqat oldindan belgilanadigan narsalar. Ishi tugagan, lekin yaqinda ishlatilgan loyiha nusxasi "qölda tanlanadi" ga oʻtdi. Oldin Disk sahifasi uni ham qoʻshib, bir oz koʻproq aytardi. Nima oldindan belgilanishi oʻzgarmadi.
 - Disk sahifasining roʻyxatida nomi bir xil ikki narsa koʻp joyda yotsa, qayerda ekani yoziladi: "Vaqtinça fayllar", "Application Support". Oldin ikkalasida "2 ta joyda" kabi yozuv turardi.
+- VoiceOver bilan butun yoʻl eshitiladi: sahifa ochilganda uning nomi va sarlavhasi, xabarlar ("7 ta fayl joyiga qaytarildi"), qidiruv va yordamchi javobi, fikr yuborilgani yoki yuborilmagani, yangilanish bosqichlari oʻzi aytiladi. Oldin tugma bosilgach jim edi. Uzoq ishda har yarim daqiqada qayerga yetgani aytiladi.
+- Belgilanmagan qator "Tanlanmagan" deb eshitiladi. Oldin tozalashdan oldin nima belgilanmaganini bilib boʻlmasdi.
+- Menyu qatoridagi panelda VoiceOver avval kartalarni, keyin ochilgan sahifani oʻqiydi. Oldin ikkalasining qatorlari aralash kelardi.
+- Yashirin roʻyxatlar va bezak rasmlar endi oʻqilmaydi, sozlamalarda bir nom ikki marta aytilmaydi.
 
 ## 0.27.0 (2026-12-31)
 - Disk oʻlchanayotganda ham, qayta tekshirilganda ham orbita koʻrinadi: har papkaning kubi hajmi sanalgani sari oʻsadi, tugaganda soni qopqogʻiga yoziladi, oʻngdagi roʻyxat ham shu paytda toʻladi. Toʻliq disk ruxsati boʻlsa, chiziq diskning qancha qismi oʻqilganini koʻrsatadi. Oldin oʻlchash tugaguncha faqat bitta kub turardi.

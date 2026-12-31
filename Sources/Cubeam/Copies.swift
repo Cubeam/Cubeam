@@ -73,7 +73,7 @@ private struct CopyRow: View {
             Button { model.shown = set.kept.url } label: { Stack(url: set.kept.url) }
                 .buttonStyle(.plain)
                 .help(tr("Kattaroq köriş"))
-                .accessibilityLabel(tr("Kattaroq köriş"))
+                .accessibilityLabel(set.kept.name + ", " + tr("Kattaroq köriş")).accessibilityHint(Text(verbatim: ""))
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Text(set.kept.name).font(.ui(.body, .semibold)).lineLimit(1).truncationMode(.middle)
@@ -136,8 +136,7 @@ private struct CopyLine: View {
         }
         // After the row is one: before it, each piece would say the path again.
         .help(item.url.path)
-        .accessibilityAddTraits(stays ? [] : on ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction { model.toggle(item) }
+        .tickRow(on, enabled: !stays) { model.toggle(item) }
     }
 
     /// The name is said again only where it differs.

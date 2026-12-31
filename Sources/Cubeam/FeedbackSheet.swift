@@ -143,7 +143,7 @@ struct FeedbackButton: View {
         .fixedSize()
         .onHover { hovering = $0 }
         .help(tr("Fikr bildiriş"))
-        .accessibilityLabel(tr("Fikr bildiriş"))
+        .accessibilityLabel(tr("Fikr bildiriş")).accessibilityHint(Text(verbatim: ""))
     }
 }
 
@@ -154,12 +154,8 @@ struct FeedbackSheet: View {
     var body: some View {
         let f = app.feedback
         VStack(alignment: .leading, spacing: 0) {
-            Text(f.isSent ? tr("Fikringiz qabul qilindi") : tr("Fikringizni yozing")).display(.medium).accessibilityAddTraits(.isHeader)
-            Text(f.hasLeftPictures && f.hasLeftJournal ? tr("Matn yetib bordi, rasm va jurnal yuborilmadi.")
-                 : f.hasLeftJournal ? tr("Matn yetib bordi, jurnal yuborilmadi.")
-                 : f.hasLeftPictures ? tr("Matn yetib bordi, rasm yuborilmadi.")
-                 : f.isSent ? tr("Rahmat. Javob oliş uçun Telegramda davom eting. Şunda ismingiz körinadi.")
-                 : tr("Xabar Cubeam muallifiga yuboriladi"))
+            Text(title(f)).display(.medium).accessibilityAddTraits(.isHeader)
+            Text(under(f))
                 .font(.ui(.body)).lineSpacing(3).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 6)
             if !f.isSent {
@@ -180,11 +176,22 @@ struct FeedbackSheet: View {
         .overlay { PictureCatcher(isOpen: f.stage == .writing, isOver: $isOver) { f.add($0) }.accessibilityHidden(true) }
         .interactiveDismissDisabled()
         .animation(.easeOut(duration: 0.2), value: f.stage)
+        // How it ended stands far above or below the button that was pressed.
+        .onChange(of: f.stage) { if f.stage != .writing { Spoken.say(f.isSent ? Spoken.joined([title(f), under(f)]) : tr("Yuborilmoqda")) } }
+        .onChange(of: trouble(f)) { if let trouble = trouble(f) { Spoken.say(trouble, waits: true) } }
         .animation(.easeOut(duration: 0.2), value: f.pictures)
     }
 
-    private func footnote(_ f: FeedbackModel) -> some View {
-        let trouble: String? = if f.draft.excess > 0 { tr("Matn \(f.draft.excess) belgiga uzun. Qisqartiriş kerak.") } else {
+    private func title(_ f: FeedbackModel) -> String { f.isSent ? tr("Fikringiz qabul qilindi") : tr("Fikringizni yozing") }
+    private func under(_ f: FeedbackModel) -> String {
+        f.hasLeftPictures && f.hasLeftJournal ? tr("Matn yetib bordi, rasm va jurnal yuborilmadi.")
+            : f.hasLeftJournal ? tr("Matn yetib bordi, jurnal yuborilmadi.")
+            : f.hasLeftPictures ? tr("Matn yetib bordi, rasm yuborilmadi.")
+            : f.isSent ? tr("Rahmat. Javob oliş uçun Telegramda davom eting. Şunda ismingiz körinadi.")
+            : tr("Xabar Cubeam muallifiga yuboriladi")
+    }
+    private func trouble(_ f: FeedbackModel) -> String? {
+        if f.draft.excess > 0 { tr("Matn \(f.draft.excess) belgiga uzun. Qisqartiriş kerak.") } else {
             switch f.trouble {
             case .offline: tr("Internetga ulanib bölmadi. Keyinroq qayta urinib köring.")
             case .refused: tr("Xabar yuborilmadi. Bir daqiqadan keyin qayta urinib köring.")
@@ -196,6 +203,9 @@ struct FeedbackSheet: View {
                 }
             }
         }
+    }
+    private func footnote(_ f: FeedbackModel) -> some View {
+        let trouble = trouble(f)
         return Text(trouble ?? (f.pictures.isEmpty ? tr("Ismingiz va fayl nomlari qöşilmaydi.") : tr("Rasmda şaxsiy fayl nomlari körinişi mumkin.")))
             .font(.ui(.note, trouble == nil ? .regular : .medium, digits: true))
             .foregroundStyle(trouble == nil ? AnyShapeStyle(.soft) : AnyShapeStyle(Warn()))
@@ -233,7 +243,7 @@ private struct SendLabel: View {
     let part: Double?
     var body: some View {
         ZStack {
-            Text(word).opacity(isSending ? 0 : 1).accessibilityHidden(isSending)
+            Text(word).opacity(isSending ? 0 : 1).accessibilityHidden(true, isEnabled: isSending)
             HStack(spacing: 8) {
                 if let part {
                     Circle().stroke(.white.opacity(0.3), lineWidth: 2.5)
@@ -244,7 +254,7 @@ private struct SendLabel: View {
                 } else { ProgressView().controlSize(.small).environment(\.colorScheme, .dark) }
                 Text(tr("Yuborilmoqda"))
             }
-            .opacity(isSending ? 1 : 0).accessibilityHidden(!isSending)
+            .opacity(isSending ? 1 : 0).accessibilityHidden(true, isEnabled: !isSending)
         }
     }
 }
@@ -327,12 +337,12 @@ private struct MessageCard: View {
             }
             .buttonStyle(.plain)
             .help(f.hasFacts ? tr("Bu qatorlarsiz yuboriş") : tr("Bu qatorlarni qöşiş"))
-            .accessibilityAddTraits(f.hasFacts ? .isSelected : [])
+            .tickBox(Spoken.joined([tr("Texnik maʼlumot qöşilsin")] + f.facts), isOn: f.hasFacts) { f.hasFacts.toggle() }
             if let journal = f.journal {
                 Divider().opacity(0.6).padding(.horizontal, 16)
                 HStack(alignment: .top, spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(tr("Işlar jurnali qöşilsin")).font(.ui(.body))
+                        Text(tr("Işlar jurnali qöşilsin")).font(.ui(.body)).accessibilityHidden(true)
                         HStack(spacing: 6) {
                             Text(tr("Oxirgi 30 kun, \(journal.count) ta yozuv")).foregroundStyle(.soft)
                             Button(tr("Köriş")) { f.showsJournal = true }.buttonStyle(.words)
@@ -341,7 +351,7 @@ private struct MessageCard: View {
                     }
                     Spacer(minLength: 12)
                     Button { f.hasJournal.toggle() } label: { Tick(isOn: f.hasJournal).contentShape(Rectangle()) }.buttonStyle(.plain)
-                        .accessibilityLabel(tr("Işlar jurnali qöşilsin")).accessibilityAddTraits(f.hasJournal ? .isSelected : [])
+                        .tickBox(tr("Işlar jurnali qöşilsin"), isOn: f.hasJournal) { f.hasJournal.toggle() }
                 }
                 .padding(.horizontal, 16).padding(.vertical, 13)
                 .sheet(isPresented: $f.showsJournal) { JournalLetter(journal: journal) { f.showsJournal = false } }

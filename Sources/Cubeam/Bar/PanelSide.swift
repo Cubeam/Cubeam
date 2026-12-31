@@ -132,7 +132,7 @@ struct ProcessorPage: View {
     private func box(_ sign: String, _ name: String, said: String, isLow: Bool = false, @ViewBuilder _ value: () -> some View) -> some View {
         HStack(spacing: 7) { Sign(name: sign, box: 20, size: 14).paint(isLow ? .lowText : .soft); value().font(.panelStrong).paint(isLow ? .lowText : .text).lineLimit(1).minimumScaleFactor(0.8) }
             .frame(maxWidth: .infinity).frame(height: 34).background(Ink.cell, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-            .accessibilityElement(children: .ignore).hint(name, isName: true).accessibilityLabel(name + ", " + said)
+            .accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText).hint(name, isName: true).accessibilityLabel(name + ", " + said)
     }
 }
 /// Every core as a small column; the saving ones stand first and a little apart.
@@ -261,7 +261,7 @@ struct MemoryPage: View {
         PanelFact(name: "Swap", value: "\(BarText.tenths(model.live.swap)) \(BarText.gb)", number: model.live.swap) {
             Text(model.isMemoryShort ? tr("Faol") : tr("Tinç")).font(model.isMemoryShort ? .panelStrong : .panelText).paint(model.isMemoryShort ? .lowText : .soft)
         }
-        .accessibilityElement(children: .combine).hint(tr("Diskka köçirilgan xotira"))
+        .accessibilityElement(children: .combine).accessibilityAddTraits(.isStaticText).hint(tr("Diskka köçirilgan xotira"))
         if let r = model.relieved, !r.apps.isEmpty {
             PanelFact(name: tr("Bekor ilovalar"), value: tr("Yopildi")) { WordButton(title: tr("Qayta oçiş"), id: "reopen") { model.bringBack() } }
         } else if model.spareMemory > 0.05 {
@@ -436,7 +436,7 @@ struct DevicesPage: View {
                                 .frame(height: 26)
                                 Gauge(share: Double(p.charge) / 100, isLow: p.isLow, isFed: p.isFed)
                             }
-                            .accessibilityElement(children: .ignore)
+                            .accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText)
                             .hint("\(p.name) \(p.charge)%" + (p.isFed ? ", " + tr("tokda") : ""), isName: true)
                         }
                     }

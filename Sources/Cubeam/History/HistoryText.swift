@@ -121,6 +121,10 @@ enum HistoryText {
     }
     static var beam: String { tr("Şu surʼatda disk töladi") }
 
+    /// A day for the ear, without a sum of nothing.
+    static func spoken(_ c: Ribbon.Column) -> String {
+        name(c.day) + ": " + [c.added > 0 || c.removed == 0 ? added(c.added) : nil, c.removed > 0 ? removed(c.removed) : nil].compactMap(\.self).joined(separator: ", ")
+    }
     static func added(_ bytes: Int64) -> String { "+" + Format.size(bytes) }
     static func removed(_ bytes: Int64) -> String { "−" + Format.size(bytes) }
 

@@ -18,7 +18,7 @@ struct Figure: View {
         }
         .lineLimit(1).fixedSize()
         .animation(isCalm ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.28), value: text)
-        .accessibilityElement(children: .ignore).accessibilityLabel(text)
+        .accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText).accessibilityLabel(text)
     }
 
     /// Which way it goes. A digit that leaves has to know it as well, and its view is no longer made then.
@@ -175,10 +175,12 @@ struct SignButton: View {
 struct WordButton: View {
     let title: String, id: String
     var isSoft = false
+    /// What it is about, for whoever hears the button without the line it stands in.
+    var about = ""
     let run: @MainActor () -> Void
     @State private var hovering = false
     var body: some View {
-        Button(action: run) { Text(title).font(.panelStrong).paint(isSoft ? .soft : .mark).underline(hovering).lineLimit(1).fixedSize().contentShape(Rectangle().inset(by: -5)) }
+        Button(action: run) { Text(title).accessibilityLabel(Spoken.joined([about, title])).font(.panelStrong).paint(isSoft ? .soft : .mark).underline(hovering).lineLimit(1).fixedSize().contentShape(Rectangle().inset(by: -5)) }
             .buttonStyle(.plain).pointed($hovering).place(id, corner: 5, run: run)
     }
 }

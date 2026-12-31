@@ -33,8 +33,7 @@ struct ProjectRow: View {
         .onHover { hovering = $0 }
         .onTapGesture { app.freezer.toggle(item) }
         .oneRow(item.id) { Button(tr("Finderʼda körsatiş")) { RevealButton.show(item.url) } }
-        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction { app.freezer.toggle(item) }
+        .tickRow(on, enabled: item.blocked == nil) { app.freezer.toggle(item) }
     }
 }
 

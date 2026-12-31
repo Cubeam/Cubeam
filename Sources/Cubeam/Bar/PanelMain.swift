@@ -11,7 +11,8 @@ struct PanelRoot: View {
     var body: some View {
         HStack(alignment: .top, spacing: PanelSize.gap) {
             if isSideLeft { side }
-            PanelMain()
+            // Read as two wholes, the cards first. Side by side their lines would come mixed, by how high each stands.
+            PanelMain().accessibilityElement(children: .contain).accessibilitySortPriority(1)
             if !isSideLeft { side }
         }
         .frame(width: PanelSize.window.width, height: PanelSize.window.height, alignment: .top)
@@ -20,6 +21,8 @@ struct PanelRoot: View {
         // The mark of the arrow keys is only drawn, so VoiceOver is told where it has come to, and what the press there has changed.
         .onChange(of: model.cursor) { tellPlace(after: .milliseconds(60)) }
         .onChange(of: model.pressed) { tellPlace(after: .milliseconds(300)) }
+        // The page opens beside the cards and is read after them. With the arrow keys the pressed card is told instead.
+        .onChange(of: model.page) { if let page = model.page, model.cursor == nil { Spoken.say(BarText.title(page), waits: true) } }
         .onChange(of: model.stage.isWork) { if !model.stage.isWork { tellEnd() } }
         .onChange(of: model.note.map { [$0.title, $0.line] }) { if let note = model.note { Spoken.say([note.title, note.line].filter { !$0.isEmpty }.joined(separator: ". ")) } }
     }
@@ -39,7 +42,7 @@ struct PanelRoot: View {
         ZStack(alignment: .top) {
             Color.clear
             if let page = model.page {
-                PanelSide(page: page)
+                PanelSide(page: page).accessibilityElement(children: .contain).accessibilityLabel(BarText.title(page))
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { _ in model.reshaped?() }
                     .transition(isCalm ? .identity : .asymmetric(insertion: .opacity.combined(with: .offset(x: isSideLeft ? 6 : -6)), removal: .identity))
             }
@@ -123,7 +126,7 @@ private struct SecondHalf<Content: View>: View {
         let fade: Animation? = isCalm ? nil : isShown ? .easeOut(duration: 0.2).delay(0.36) : .easeOut(duration: 0.1)
         content().frame(width: 178, height: height, alignment: .top)
             .animation(fade) { $0.opacity(isShown ? 1 : 0) }
-            .at(184, y).accessibilityHidden(!isShown)
+            .at(184, y).accessibilityHidden(true, isEnabled: !isShown)
     }
 }
 
@@ -473,7 +476,7 @@ struct ChargeBlock: View {
                         Gauge(share: Double(c.charge ?? 0) / 100, isLow: c.isLow || c.isUnderfed, isFed: c.isFed)
                     }
                     .frame(width: one, alignment: .leading)
-                    .accessibilityElement(children: .ignore).accessibilityLabel(([c.words] + left.prefix(1)).joined(separator: ", "))
+                    .accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText).accessibilityLabel(([c.words] + left.prefix(1)).joined(separator: ", "))
                 }
             }
             .at(14, 16)
@@ -581,7 +584,7 @@ struct NetBlock: View {
         }
         .frame(height: 30).accessibilityHidden(true).at(14, 30)
         if model.book.now != nil {
-            HStack(spacing: 0) { Figure(BarText.sum(live.spent), live.spent); Text(" " + tr("\(BarText.gb) sarflandi")) }.font(.panelText).paint(.soft).fixedSize().line().accessibilityElement(children: .ignore).accessibilityLabel(BarText.sum(live.spent) + " " + tr("\(BarText.gb) sarflandi")).at(14, 60)
+            HStack(spacing: 0) { Figure(BarText.sum(live.spent), live.spent); Text(" " + tr("\(BarText.gb) sarflandi")) }.font(.panelText).paint(.soft).fixedSize().line().accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText).accessibilityLabel(BarText.sum(live.spent) + " " + tr("\(BarText.gb) sarflandi")).at(14, 60)
         }
         SpeedButton().foot(138)
     }
