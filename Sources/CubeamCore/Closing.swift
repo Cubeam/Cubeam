@@ -14,12 +14,27 @@ public struct Closing: Sendable {
     }
 
     /// The open apps that have to be closed for these to go, by inner name, and what people call them. What an app keeps goes only while it is closed, so its rows count too.
-    public static func needed(for items: [CleanItem], running: Set<String>) -> [String: String] {
+    /// `at`: where each of them runs from (`places`), for the programs a gone app left behind.
+    public static func needed(for items: [CleanItem], running: Set<String>, at places: [String: Set<String>] = [:]) -> [String: String] {
         let open = Set(running.map { $0.lowercased() })
         return items.reduce(into: [:]) { out, i in
+            if case .trace(let t) = i.kind, t.isGone { for (id, at) in t.helpers(places) where open.contains(id) { out[id] = at.sorted().first.map { (($0 as NSString).lastPathComponent as NSString).deletingPathExtension } } }
             guard let id = i.appID, open.contains(id) else { return }
             if case .application = i.kind { out[id] = i.name } else if out[id] == nil { out[id] = i.group.text }
         }
+    }
+
+    /// Of the programs gone apps left behind, the running copies that may be asked, by inner name. Another copy under the same name works for an app that stays.
+    /// An app that was put in again since the reading keeps its helper: its rows will not go either.
+    public static func leftBehind(_ items: [CleanItem], at places: [String: Set<String>], in workspace: Workspace) -> [String: Set<String>] {
+        let all = items.compactMap { i -> (Trace, [String: Set<String>])? in
+            guard case .trace(let t) = i.kind, t.isGone else { return nil }
+            let h = t.helpers(places)
+            return h.isEmpty ? nil : (t, h)
+        }
+        guard !all.isEmpty else { return [:] }
+        let here = Set(AppScanner.bundles(in: workspace).map { $0.1.lowercased() })
+        return all.filter { !here.contains($0.0.bundleID.lowercased()) }.reduce(into: [:]) { $0.merge($1.1) { $0.union($1) } }
     }
 
     /// Those that are still open in the end. `patience`: long enough to answer a question and to save.
@@ -43,6 +58,20 @@ public struct Closing: Sendable {
             try? await Task.sleep(for: .milliseconds(200))
         }
         return left
+    }
+}
+
+extension Trace {
+    /// Programs a gone app left behind that still run, out of its own leftovers: macOS starts them at every login (Figma's agent), and "later" would never come.
+    /// Only a copy that runs from there counts: the same helper may work for an app that stays. `places`: where the open programs lie, by inner name in small letters.
+    func helpers(_ places: [String: Set<String>]) -> [String: Set<String>] {
+        let mine = Set(ids.map { $0.lowercased() }).intersection(places.keys)
+        guard !mine.isEmpty, was.map(FileManager.default.fileExists) != true else { return [:] }
+        let homes = parts.map { URL(filePath: $0.path).resolvingSymlinksInPath().path }
+        return mine.reduce(into: [:]) { out, id in
+            let at = places[id]!.filter { p in let p = URL(filePath: p).resolvingSymlinksInPath().path; return homes.contains { p == $0 || p.hasPrefix($0 + "/") } }
+            if !at.isEmpty { out[id] = at }
+        }
     }
 }
 

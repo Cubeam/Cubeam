@@ -159,8 +159,17 @@ import Testing
         let s = try Sandbox(), home = s.workspace.home.path, release = "\(home)/\(Self.place)/app-0.0.429", core = release + "/modules/core-1/core/index.js"
         try put(s, "\(Self.place)/app-0.0.429/modules/core-1/core/index.js", "main()"); try put(s, "\(Self.place)/app-0.0.429/modules/voice-1/voice/package.json", "{}")
         let code = release + "/modules/voice-1/voice/voice.node"; try s.fm.copyItem(atPath: "/usr/bin/true", toPath: code)
+        // Discord's voice brings its models along and writes a log beside them at every start.
+        try put(s, "\(Self.place)/app-0.0.429/modules/voice-1/voice/noise.kef", "KRISP"); try put(s, "\(Self.place)/app-0.0.429/modules/voice-1/voice/voice.log", "started")
+        try s.fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: 3 * Self.day)], ofItemAtPath: release + "/modules/voice-1/voice/voice.log")
         func kinds(_ id: String) -> [OriginContents.Kind] { OriginContents.read(release, owner: .init(team: nil, ids: [id]), home: home).pieces.map(\.kind) }
         #expect(kinds("com.apple.true") == [.renewable] && kinds(Self.id) != [.renewable])
+        // Talks end in .log as well, and so do the newest entries of a database: then the folder is no longer one piece that goes.
+        let talk = release + "/modules/voice-1/friend.log"; try "10:21 <anna> hello\n10:22 <bob> hi there\n".write(toFile: talk, atomically: true, encoding: .utf8)
+        #expect(kinds("com.apple.true") != [.renewable]); try s.fm.removeItem(atPath: talk)
+        let base = release + "/modules/store"; try s.fm.createDirectory(atPath: base, withIntermediateDirectories: true); for n in ["CURRENT", "MANIFEST-000001", "000003.log"] { try "x".write(toFile: base + "/" + n, atomically: true, encoding: .utf8) }
+        #expect(kinds("com.apple.true") != [.renewable]); try s.fm.removeItem(atPath: base)
+        #expect(kinds("com.apple.true") == [.renewable])
         try s.fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: 3 * Self.day)], ofItemAtPath: core); #expect(kinds("com.apple.true") != [.renewable])
         try put(s, "\(Self.place)/app-0.0.429/Fake.app/Contents/x.nib", "x"); try s.fm.setAttributes([.modificationDate: Date()], ofItemAtPath: core); #expect(kinds("com.apple.true") == [.renewable])
         try put(s, "\(Self.place)/app-0.0.429/Diplom.docx", "PK"); #expect(kinds("com.apple.true") != [.renewable])

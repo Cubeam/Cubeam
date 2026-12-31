@@ -30,6 +30,27 @@ import Testing
         #expect(Closing.needed(for: [app, files], running: [Self.other]).isEmpty)
     }
 
+    /// Figma's agent starts at every login from the folder the app left, so without this its leftovers are "in use" for ever.
+    @Test func aHelperThatOutlivedItsAppIsClosed() throws {
+        let s = try Sandbox(), agent = "com.fakemaker.agent", folder = "Library/Application Support/Fakestudio"
+        let plist = try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": "com.fakemaker.Agent"], format: .xml, options: 0)
+        let app = s.workspace.home.appending(path: "\(folder)/Agent.app"); try s.fm.createDirectory(at: app.appending(path: "Contents"), withIntermediateDirectories: true); try plist.write(to: app.appending(path: "Contents/Info.plist"))
+        func left(_ path: String) -> CleanItem { item("Hammasi", .trace(Trace(bundleID: Self.id, sort: .all, isGone: true, team: nil, ids: [Self.id, "com.fakemaker.Agent"], packages: [], parts: [.init(path: path, size: 1)])), group: "Fakestudio") }
+        let open: Set = ["com.fakemaker.Agent"], there = [agent: Set([app.path])], elsewhere = [agent: Set(["/Applications/Other.app/Contents/Library/Agent.app"])]
+        #expect(Closing.needed(for: [left(app.path)], running: open, at: there) == [agent: "Agent"])
+        // The folder of the app is one row with everything in it.
+        #expect(Closing.needed(for: [left(s.workspace.home.path + "/" + folder)], running: open, at: there) == [agent: "Agent"])
+        #expect(Closing.needed(for: [left(app.path)], running: [], at: [:]).isEmpty)
+        // The same helper runs for an app that stays: only the copy among the leftovers is asked.
+        #expect(Closing.needed(for: [left(app.path)], running: open, at: elsewhere).isEmpty)
+        #expect(Closing.leftBehind([left(app.path)], at: [agent: there[agent]!.union(elsewhere[agent]!)], in: s.workspace) == there)
+        #expect(Closing.needed(for: [left(s.workspace.home.path + "/" + folder + "/Cache")], running: open, at: there).isEmpty)
+        // Put in again since the reading: the helper is of that one now.
+        let back = try #require(s.workspace.applicationFolders.first).appending(path: "Fakestudio.app/Contents"); try s.fm.createDirectory(at: back, withIntermediateDirectories: true)
+        try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": Self.id], format: .xml, options: 0).write(to: back.appending(path: "Info.plist"))
+        #expect(Closing.leftBehind([left(app.path)], at: there, in: s.workspace).isEmpty)
+    }
+
     @Test func nobodyIsForcedAndTheRestGoesOn() async throws {
         let s = try Sandbox(), all = Running(["com.fakemaker.FakeStudio", Self.other, "com.apple.finder"], stubborn: [Self.other])
         let left = await all.closing.close([Self.id, Self.other], in: s.workspace, patience: .seconds(2), lateAfter: .zero)

@@ -5,6 +5,10 @@
 - Qoralamalar bor papkaning ichidagi yuklangan kutubxona va yigʻmalar alohida qatorda turadi va oʻzi belgilanadi: "Kutubxona va yiğma, qoralamalar qoladi". Suhbat 3 kun jim turgan boʻlsa, ular Savatga boradi, papkaning qolgani joyida qoladi.
 - Tekshiruv paytida boshqa oynada ishlansa ham, tekshiruv sekinlashmaydi. Oldin oynasi oldinda turmagan Cubeamʼni macOS sekinlashtirardi va ilovalarni oʻqish 10 daqiqadan oshishi mumkin edi.
 - Fayli juda koʻp ilova tezroq oʻqiladi: sinovda 48 soniya oʻrniga 12.
+- Discord oʻchirilganda qoldigʻi ham butunlay ketadi. Oldin yuklab olingan dastur papkasidan 59 MB qolib ketardi.
+- Ilova ketgan, lekin yordamchi dasturi qoldiqlar ichidan hali ishlab turgan boʻlsa, Cubeam avval uni odatdagidek yopadi (faqat aynan oʻsha joydan ishlayotganini). Oldin Figma qoldigʻi har safar "band" boʻlib joyida qolardi.
+- Oʻchirilgan loyiha nusxasi qaytarilganda "saqlangan fayllari ham" faqat rostdan saqlangan fayl boʻlsa yoziladi.
+- Cubeam oʻzini oʻchirgandan keyin boʻsh sozlama fayli ham qolmaydi.
 
 ## 0.28.0 (2026-12-31)
 - Oyna uzoq qotib qolsa, jurnalga dasturning qayerida toʻxtagani ham yoziladi. Oldin Mac juda band boʻlganda joyi yozilmay qolardi va qatordan buni bilib boʻlmasdi. Joyi aniqlanmasa, bu ochiq aytiladi.

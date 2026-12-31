@@ -76,8 +76,8 @@ struct FinishedView: View {
         case .onlyHere(let w): onlyHere(w)
         case .busy(let isBack): page(isBack ? tr("Qaytarilmoqda…") : tr("Tozalanmoqda…"), "") { Going(step: isBack ? nil : finished.step).padding(.top, 2) }
         case .done(let out): done(out)
-        case .back(let names):
-            let w = FinishedText.back(names)
+        case .back(let names, let withFiles):
+            let w = FinishedText.back(names, withFiles: withFiles)
             page(w.title, w.line)
         case .trouble(let isBack, let why): page(isBack ? tr("Qaytmadi") : tr("Öçmadi"), why, isBad: true)
         case nil: Color.clear.frame(height: 1)

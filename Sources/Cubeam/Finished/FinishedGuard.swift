@@ -14,7 +14,7 @@ final class FinishedGuard {
         case onlyHere(FinishedWork)
         case busy(isBack: Bool)
         case done(FinishedOutcome)
-        case back([String])
+        case back([String], withFiles: Bool)
         case trouble(isBack: Bool, String)
 
         var isQuestion: Bool { switch self { case .room, .ask, .onlyHere: true; default: false } }
@@ -393,7 +393,7 @@ final class FinishedGuard {
             let answer: FinishedDesk.Returned? = await FinishedWords.ask(.back, out.gone.map(\.id), limit: 1800)
             let back = out.gone.filter { answer?.back.contains($0.id) == true }
             BarControl.tellChanged()
-            if let answer, answer.failed.isEmpty { open(.back(back.map(\.name)), isShown: true) }
+            if let answer, answer.failed.isEmpty { open(.back(back.map(\.name), withFiles: back.contains { !$0.files.isEmpty }), isShown: true) }
             else { open(.trouble(isBack: true, answer?.failed.values.first ?? tr("Amal yakunlanmadi. Qayta urinib köring")), isShown: true) }
         }
     }
