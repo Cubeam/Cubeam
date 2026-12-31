@@ -193,11 +193,18 @@ import Testing
     @Test func tellsWhyAPartStayed() async throws {
         let s = try Sandbox(), free = try item(s, "bir"), held = try item(s, "ikki"), q = quick(s), files = FileManager.default
         q.leave([free, held], at: .now)
-        try files.setAttributes([.immutable: true], ofItemAtPath: held.url.path)
-        defer { try? files.setAttributes([.immutable: false], ofItemAtPath: held.url.path) }
+        // A folder closed to writing cannot be moved into another one.
+        try files.setAttributes([.posixPermissions: 0o500], ofItemAtPath: held.url.path)
+        defer { try? files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: held.url.path) }
         let moved = await q.clean([free, held], EraseMeter([free, held], at: 0))
         #expect(moved.done == 300 && moved.failed == 1 && !moved.why.isEmpty && moved.isForbidden)
         #expect(!s.exists(free.url) && s.exists(held.url) && q.items.map(\.id) == [held.id] && moved.name == held.fullName)
+        // Locked in Finder: the panel says so, and does not send anybody to the settings.
+        try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: held.url.path)
+        try files.setAttributes([.immutable: true], ofItemAtPath: held.url.path)
+        defer { try? files.setAttributes([.immutable: false], ofItemAtPath: held.url.path) }
+        let locked = await q.clean([held], EraseMeter([held], at: 0))
+        #expect(locked.failed == 1 && !locked.isForbidden && locked.why == SafetyError.fileLocked.localizedDescription && s.exists(held.url))
     }
 
     @Test func tellsWhenTheTrashWasEmptiedMeanwhile() async throws {

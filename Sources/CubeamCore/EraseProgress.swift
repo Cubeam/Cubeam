@@ -39,7 +39,8 @@ public final class EraseMeter: @unchecked Sendable {
     public convenience init(_ removed: [Removed], at now: TimeInterval) { self.init(removed.map(\.item), at: now) }
 
     public var progress: EraseProgress { lock.withLock { state } }
-    /// The item under way is finished first: half of a folder left in the Trash would look as if it could be put back. What was over already is not stopped.
+    /// The item under way is finished first: half of a folder left in the Trash would look as if it could be put back. Only a cache is left as it is, and marked (`Removed.Move.isCut`).
+    /// What was over already is not stopped.
     public func stop() { lock.withLock { if state.finished < state.count { isStopped = true } } }
     public var wasStopped: Bool { lock.withLock { isStopped } }
 
@@ -54,6 +55,8 @@ public final class EraseMeter: @unchecked Sendable {
     public func begin(_ item: CleanItem) {
         lock.withLock { state.name = item.name; state.size = max(0, item.size); state.current = 0 }
     }
+    /// Of the item under way.
+    var current: Int64 { lock.withLock { state.current } }
     func add(_ bytes: Int64, kept: Int64 = 0) { lock.withLock { state.current += bytes; self.kept += kept } }
 
     /// Asked for before the erasing begins: what of it a snapshot of this disk will keep.
@@ -98,19 +101,27 @@ struct EraseGuess: Sendable {
 
 /// `removefile` does what Finder's emptying does and tells of every file on the way.
 enum Eraser {
+    /// The person has stopped it. `hasBegun`: some of it may have gone already.
+    struct Stopped: Error { let hasBegun: Bool }
+
     /// A folder of a hundred thousand small files takes one core a long time while the others look on. So its subfolders are shared out among a few threads,
     /// as many as read folders at once: on the M1 Pro that is twice as quick, and more of them only wait for each other.
-    static func remove(_ url: URL, _ meter: EraseMeter?) throws {
+    /// `stops`: with the next file when the meter is stopped, whatever is left then.
+    static func remove(_ url: URL, _ meter: EraseMeter?, stops: Bool = false) throws {
+        let isStopped: @Sendable () -> Bool = { stops && meter?.wasStopped == true }
+        if isStopped() { throw Stopped(hasBegun: false) }
         let parts = parts(of: url)
         if parts.count > 1 {
             let left = Mutex(parts), helpers = DispatchGroup()
-            @Sendable func work() { while let next = left.withLock({ $0.popLast() }) { _ = erase(next, meter) } }
+            @Sendable func work() { while !isStopped(), let next = left.withLock({ $0.popLast() }) { _ = erase(next, meter, stops: stops) } }
             for _ in 1..<min(Readers.most, parts.count) { _ = Readers.help(.userInitiated, helpers, work) }
             work()
             helpers.wait()
         }
         // What lies above the parts, and whatever would not go: only this last one says whether all of it has gone.
-        let error = erase(url.path, meter)
+        let error = erase(url.path, meter, stops: stops)
+        // `removefile` calls a stop no error.
+        if isStopped(), !Remover.isGone(url) { throw Stopped(hasBegun: true) }
         if error != 0 { throw POSIXError(POSIXErrorCode(rawValue: error) ?? .EIO) }
     }
 
@@ -146,17 +157,18 @@ enum Eraser {
     }
 
     /// 0, or what macOS says went wrong.
-    private static func erase(_ path: String, _ meter: EraseMeter?) -> Int32 {
+    private static func erase(_ path: String, _ meter: EraseMeter?, stops: Bool) -> Int32 {
         let state = removefile_state_alloc()
         defer { removefile_state_free(state) }
         guard let meter else { return removefile(path, state, removefile_flags_t(REMOVEFILE_RECURSIVE)) == 0 ? 0 : errno }
-        let box = Box(meter), context = Unmanaged.passUnretained(box).toOpaque()
+        let box = Box(meter, stops: stops), context = Unmanaged.passUnretained(box).toOpaque()
         let ask: removefile_callback_t = { _, path, context in
             guard let path, let context else { return Int32(REMOVEFILE_PROCEED) }
+            let box = Unmanaged<Box>.fromOpaque(context).takeUnretainedValue()
+            if box.stops, box.meter.wasStopped { return Int32(REMOVEFILE_STOP) }
             var st = stat()
             // Another name of the file elsewhere keeps its space.
             let isFile = lstat(path, &st) == 0 && (st.st_mode & S_IFMT) == S_IFREG && st.st_nlink == 1
-            let box = Unmanaged<Box>.fromOpaque(context).takeUnretainedValue()
             box.size = isFile ? Int64(st.st_blocks) * 512 : 0
             box.kept = isFile && box.watched == st.st_dev ? DiskSnapshot.kept(String(cString: path), st) : 0
             return Int32(REMOVEFILE_PROCEED)
@@ -173,5 +185,5 @@ enum Eraser {
         removefile_state_set(state, UInt32(REMOVEFILE_STATE_STATUS_CONTEXT), context)
         return withExtendedLifetime(box) { removefile(path, state, removefile_flags_t(REMOVEFILE_RECURSIVE)) == 0 ? 0 : errno }
     }
-    private final class Box { let meter: EraseMeter, watched: dev_t?; var size: Int64 = 0, kept: Int64 = 0; init(_ m: EraseMeter) { meter = m; watched = m.watched } }
+    private final class Box { let meter: EraseMeter, watched: dev_t?, stops: Bool; var size: Int64 = 0, kept: Int64 = 0; init(_ m: EraseMeter, stops: Bool) { meter = m; watched = m.watched; self.stops = stops } }
 }

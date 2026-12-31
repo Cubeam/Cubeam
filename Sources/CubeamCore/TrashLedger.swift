@@ -29,7 +29,11 @@ struct FileStamp: Sendable, Equatable, Codable {
 /// What this app has put into the Trash and nobody has erased yet, remembered until the Trash is emptied, even after the app was closed.
 public enum TrashLedger {
     private struct Line: Codable {
-        struct Move: Codable { let from: String, to: String, mark: FileMark }
+        struct Move: Codable {
+            let from: String, to: String, mark: FileMark
+            /// Not in lists of versions up to 0.27.0.
+            var cut: Bool?
+        }
         let name: String, size: Int64, simulator: String?, moves: [Move]
         /// Not in lists of versions up to 0.23.0.
         var reason: String?, byHand: Bool?
@@ -98,7 +102,7 @@ public enum TrashLedger {
     }
     private static func removed(_ lines: [Line]) -> [Removed] {
         lines.map { line in
-            let moves = line.moves.map { Removed.Move(from: URL(filePath: $0.from), to: URL(filePath: $0.to), mark: $0.mark) }
+            let moves = line.moves.map { Removed.Move(from: URL(filePath: $0.from), to: URL(filePath: $0.to), mark: $0.mark, isCut: $0.cut ?? false) }
             let item = CleanItem(url: moves.first?.from ?? URL(filePath: "/"), kind: line.simulator.map { .simulator(id: $0) } ?? .junk, name: line.name, group: "", size: line.size, verdict: .review)
             return Removed(item: item, moves: moves, why: .init(reason: line.reason.flatMap(Reason.init), isByHand: line.byHand ?? false))
         }.filter { holds($0) && !$0.isGone }
@@ -106,7 +110,7 @@ public enum TrashLedger {
     private static func line(_ r: Removed) -> Line? {
         guard holds(r) else { return nil }
         return Line(name: r.item.name, size: r.item.size, simulator: { if case .simulator(let id) = r.item.kind { id } else { nil } }(),
-                    moves: r.moves.compactMap { m in m.mark.map { .init(from: m.from.path, to: m.to.path, mark: $0) } }, reason: r.why.reason?.rawValue, byHand: r.why.isByHand)
+                    moves: r.moves.compactMap { m in m.mark.map { .init(from: m.from.path, to: m.to.path, mark: $0, cut: m.isCut ? true : nil) } }, reason: r.why.reason?.rawValue, byHand: r.why.isByHand)
     }
 
     public static func save(_ removed: [Removed], to file: URL) {
