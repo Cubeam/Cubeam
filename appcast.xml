@@ -4,40 +4,40 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
   <channel>
     <title>Cubeam</title>
     <item>
-      <title>0.28.0</title>
-      <pubDate>Thu, 31 Dec 2026 05:37:07 +0000</pubDate>
-      <sparkle:version>0.28.0</sparkle:version>
-      <sparkle:shortVersionString>0.28.0</sparkle:shortVersionString>
+      <title>0.29.0</title>
+      <pubDate>Thu, 31 Dec 2026 14:36:00 +0000</pubDate>
+      <sparkle:version>0.29.0</sparkle:version>
+      <sparkle:shortVersionString>0.29.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
       <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-      <description sparkle:format="plain-text"><![CDATA[Minglab mayda faylni tozalaş daqiqalab çözilmaydi
-“Töxtatiş” vaqtinça faylni öçirişni darhol töxtatadi
-Savatdan qaytgan loyiha nusxasini git yana taniydi
-Qulflangan fayl köçmasa, haqiqiy sababi aytiladi
-Disk sahifasida böşaydigan hajm sababsiz yöqolmaydi
-Ilovalarni tekşiriş xotirani kamroq band qiladi
-VoiceOver sahifa oçilganda va iş tugaganda jim qolmaydi
-Oyna qotsa, “Işlar jurnali”ga joyi ham yoziladi]]></description>
-      <notes-ru><![CDATA[Очистка тысяч мелких файлов больше не занимает минуты
-«Остановить» сразу прерывает удаление временных файлов
-Копию проекта из Корзины git снова узнаёт
-Если файл защищён, названа настоящая причина
-Объём для очистки больше не пропадает со страницы диска
-Проверка приложений занимает меньше памяти
-VoiceOver не молчит, когда открыта страница и окончена работа
-Если окно зависло, «Журнал действий» укажет место]]></notes-ru>
-      <notes-en><![CDATA[Cleaning thousands of small files no longer takes minutes
-“Stop” halts the erasing of temporary files at once
-Git knows a project copy again after it leaves the Trash
-A locked file that stays put is given its real reason
-The space you can free no longer vanishes from the disk page
-Checking apps takes up less memory
-VoiceOver speaks when a page opens and when work is done
-If the window freezes, the activity journal notes where]]></notes-en>
-      <enclosure url="https://github.com/Cubeam/Cubeam/releases/download/v0.28.0/Cubeam.zip" type="application/octet-stream" sparkle:edSignature="VK6GHl6rgVRzvGzlgCMo1oLtcvj3QO/FUYDzOQT/VmhqMT4j16jxw+h4btmKvh9YxkT+4z+THGE+hTridMIWDA==" length="30189821"></enclosure>
+      <description sparkle:format="plain-text"><![CDATA[Ilova Savatga taşlansa, qolgan fayllari ham taklif qilinadi
+Öçirilgan ilovaning fondagi xizmati ham töxtaydi
+Ilova öçirilganda kiriş yozuvlari özi belgilanmaydi
+Vaqtinça papkadagi eslatma va skriptlar özi belgilanmaydi
+Fayli juda köp ilovalar ança tez tekşiriladi
+Discord öçirilganda yuklab olgan qismlari ham ketadi
+Figma öçirilganda işlab turgan yordamçisi avval yopiladi
+Cubeam öçirilgandan keyin böş sozlama fayli ham qolmaydi]]></description>
+      <notes-ru><![CDATA[Приложение в Корзине: предлагается убрать и его файлы
+Вместе с приложением останавливается и его фоновая служба
+Данные входа удалённого приложения не отмечаются сами
+Заметки и скрипты во временных папках не отмечаются сами
+Приложения с множеством файлов проверяются гораздо быстрее
+Вместе с Discord уходят и загруженные им части
+Перед удалением файлов Figma закрывается её помощник
+После удаления Cubeam не остаётся и пустого файла настроек]]></notes-ru>
+      <notes-en><![CDATA[When you trash an app, its leftover files are offered too
+An app’s background service now stops when the app goes
+Sign-ins of a removed app are no longer ticked for you
+Notes and scripts in temporary folders are not ticked for you
+Apps with very many files are checked much faster
+Removing Discord also clears the parts it downloaded
+Figma’s helper is closed before its files are moved
+Removing Cubeam leaves no empty settings file behind]]></notes-en>
+      <enclosure url="https://github.com/Cubeam/Cubeam/releases/download/v0.29.0/Cubeam.zip" type="application/octet-stream" sparkle:edSignature="Cgnx5X+iW0QaZrG0hm0D433QVUHQDJM1AtUaqlZnbvh8w+nANLiqwXqdc37bqQRYZEMG0POfqfw9QS7iX+XpCA==" length="30664449"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: nqGv6nuKxlqTcY6m+N0AFoP9dhlNGtDyR/FzhcwzimbTFZGpuFloPBcLM8fDxK28op8E1c+idrq2Ki8SqY9DAw==
-length: 2836
+edSignature: WoDmS+yiIa/CWbSLEAg/aZFD0+2YF0QyUE8WBu9hR949I//ZFNXOykan21LlHSHT/fatxkm7CDDKepMXU/e6CA==
+length: 2922
 -->
