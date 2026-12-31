@@ -45,6 +45,8 @@ import Testing
         #expect(Closing.needed(for: [left(app.path)], running: open, at: elsewhere).isEmpty)
         #expect(Closing.leftBehind([left(app.path)], at: [agent: there[agent]!.union(elsewhere[agent]!)], in: s.workspace) == there)
         #expect(Closing.needed(for: [left(s.workspace.home.path + "/" + folder + "/Cache")], running: open, at: there).isEmpty)
+        // One that the app fetched later is in no list and bears its name. A stranger among the leftovers is not asked.
+        #expect(Closing.leftBehind([left(app.path)], at: [Self.id + ".helper": [app.path], Self.id + "x": [app.path], Self.other: [app.path]], in: s.workspace) == [Self.id + ".helper": [app.path]])
         // Put in again since the reading: the helper is of that one now.
         let back = try #require(s.workspace.applicationFolders.first).appending(path: "Fakestudio.app/Contents"); try s.fm.createDirectory(at: back, withIntermediateDirectories: true)
         try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": Self.id], format: .xml, options: 0).write(to: back.appending(path: "Info.plist"))

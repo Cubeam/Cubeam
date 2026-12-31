@@ -791,7 +791,7 @@ final class AppModel {
     private func keepLedger() {
         ledger = TrashLedger.merged(ledger.filter { !$0.isGone })
         // The panel has a list of its own of what it moved, so that neither of the two writes over the other.
-        let there = TrashLedger.merged(ledger.filter(\.isThere) + QuickClean.waiting(in: workspace, id: BarControl.mainID))
+        let there = TrashLedger.merged(ledger.filter(\.isThere) + QuickClean.waiting(in: workspace, id: BarControl.mainID) + LeftDesk.waiting(in: workspace, id: BarControl.mainID))
         if waiting != there { withAnimation(.easeInOut(duration: 0.3)) { waiting = there } }
         let open = sections.values.filter { $0.section != .freezer && $0.phase == .done }.flatMap(\.outcome.trashed)
         TrashLedger.save(ledger + open, to: TrashLedger.file(in: workspace, id: BarControl.mainID))
@@ -964,6 +964,10 @@ final class AppModel {
         for (id, name) in names.sorted(by: { $0.value < $1.value }) { Journal.ended(name, app: id, left.contains(id) ? .notClosed : nil) }
         return left
     }
+    /// The same for what a gone app left running: as ⌘Q does it, by its place and never by its inner name alone.
+    nonisolated static let closingHelpers = Closing(ask: { place in
+        await MainActor.run { for pid in Closing.programs(at: place) { NSRunningApplication(processIdentifier: pid)?.terminate() } }
+    }, running: { Closing.places() })
     /// `places`: only those that run from there.
     nonisolated private static func copies(of id: String, at places: Set<String>? = nil) -> [NSRunningApplication] {
         let all = NSWorkspace.shared.runningApplications.filter { a in a.bundleIdentifier?.lowercased() == id && a.processIdentifier != getpid() && (places.map { a.bundleURL.map(\.path).map($0.contains) == true } ?? true) }

@@ -26,7 +26,7 @@ import SwiftUI
         /// Programs of ours, by the words they were started with. nil when there are none.
         init?(_ others: [[String]]) {
             guard !others.isEmpty else { return nil }
-            self = others.contains(where: { QuickWords.cleans($0) || FinishedWords.cleans($0) }) ? .cleaning : .work
+            self = others.contains(where: { QuickWords.cleans($0) || FinishedWords.cleans($0) || LeftWords.cleans($0) }) ? .cleaning : .work
         }
         var words: String { self == .cleaning ? tr("Tozalaş tugaşi kutilmoqda") : tr("Boşlangan iş tugaşi kutilmoqda") }
         /// It took too long.
@@ -55,7 +55,7 @@ import SwiftUI
         // macOS lets go of them only while the app still stands in its place.
         await BarControl.leave()
         await Watch.leave()
-        let left = await OwnTraces.waitForOthers(in: app, limit: 20, onlyReads: { $0.contains(DiaryWork.argument) || QuickWords.onlyReads($0) }) { tell(Wait($0)) }
+        let left = await OwnTraces.waitForOthers(in: app, limit: 20, onlyReads: { $0.contains(DiaryWork.argument) || QuickWords.onlyReads($0) || LeftWords.onlyReads($0) }) { tell(Wait($0)) }
         if let wait = Wait(left) { throw wait }
         tell(nil)
         // A worktree that was left half-way goes back now: later nobody would know of it.

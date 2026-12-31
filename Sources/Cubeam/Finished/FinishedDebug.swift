@@ -101,7 +101,7 @@ enum FinishedDebug {
     }
 
     private static func kind(_ s: FinishedGuard.Scene?) -> String {
-        switch s { case .room: "room"; case .ask: "ask"; case .onlyHere: "only"; case .busy: "busy"; case .done: "done"; case .back: "back"; case .trouble: "trouble"; case nil: "nothing" }
+        switch s { case .room: "room"; case .ask: "ask"; case .onlyHere: "only"; case .busy: "busy"; case .done: "done"; case .back: "back"; case .trouble: "trouble"; case .left: "left"; case nil: "nothing" }
     }
     @MainActor private static func words(_ g: FinishedGuard) -> String {
         switch g.scene {
@@ -114,12 +114,29 @@ enum FinishedDebug {
         case .done(let out): let w = FinishedText.done(out); return "\(w.title) / \(w.line) \(out.failed)"
         case .back(let names, let withFiles): let w = FinishedText.back(names, withFiles: withFiles); return "\(w.title) / \(w.line)"
         case .trouble(_, let why): return "trouble: \(why)"
+        case .left: return "an app in the Trash"
         case nil: return "nothing"
         }
     }
 
     // MARK: Pictures
 
+    /// Drawn without appearing on the screen.
+    @MainActor static func shoot(_ file: String, _ view: some View, _ width: CGFloat, _ appearance: NSAppearance) {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: 900), styleMask: [.borderless], backing: .buffered, defer: true)
+        window.appearance = appearance
+        let host = NSHostingView(rootView: view)
+        window.contentView = host
+        RunLoop.main.run(until: .now + 0.25)
+        window.setContentSize(NSSize(width: width, height: host.fittingSize.height))
+        RunLoop.main.run(until: .now + 0.35)
+        host.layoutSubtreeIfNeeded()
+        let size = host.bounds.size
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2), bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return }
+        rep.size = size
+        appearance.performAsCurrentDrawingAppearance { host.cacheDisplay(in: host.bounds, to: rep) }
+        try? rep.representation(using: .png, properties: [:])?.write(to: URL(filePath: file))
+    }
     /// `CUBEAM_FINISHED="pictures /folder"` draws every window and page into files, light and dark. Nothing appears on the screen.
     @MainActor static func draw(into folder: String) -> Never {
         NSApplication.shared.setActivationPolicy(.prohibited)
@@ -149,25 +166,11 @@ enum FinishedDebug {
             ("pr-5-band", .busy(isBack: false), false), ("pr-6-qaytdi", .back(["login-fix"], withFiles: true), false), ("pr-7-uzun", .ask([work("zealous-hopper-81adc9-mobile-onboarding", 128, .sent, 3.6)]), false)]
         for look in ["light", "dark"] {
             let appearance = NSAppearance(named: look == "light" ? .aqua : .darkAqua)!, ground = look == "light" ? Color(hex: 0xa2bbe8) : Color(hex: 0x26355a)
-            func shoot(_ name: String, _ view: some View, _ width: CGFloat) {
-                let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: 900), styleMask: [.borderless], backing: .buffered, defer: true)
-                window.appearance = appearance
-                let host = NSHostingView(rootView: view)
-                window.contentView = host
-                RunLoop.main.run(until: .now + 0.25)
-                window.setContentSize(NSSize(width: width, height: host.fittingSize.height))
-                RunLoop.main.run(until: .now + 0.35)
-                host.layoutSubtreeIfNeeded()
-                let size = host.bounds.size
-                guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2), bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return }
-                rep.size = size
-                appearance.performAsCurrentDrawingAppearance { host.cacheDisplay(in: host.bounds, to: rep) }
-                try? rep.representation(using: .png, properties: [:])?.write(to: URL(filePath: folder).appending(path: "\(name)-\(look).png"))
-            }
+            func shoot(_ name: String, _ view: some View, _ width: CGFloat) { Self.shoot("\(folder)/\(name)-\(look).png", view, width, appearance) }
             for (name, scene, isList) in scenes {
                 let g = FinishedGuard()
                 g.pretend(scene, isList: isList, step: (2, 6))
-                shoot(name, FinishedView().environment(g).padding(20).background(ground), FinishedPanel.width + 40)
+                shoot(name, FinishedView().environment(g).environment(LeftGuard(g)).padding(20).background(ground), FinishedPanel.width + 40)
             }
             let app = AppModel()
             let list = [gone("login-fix", "shop-api", 3.6, 0), gone("search-filter", "shop-api", 2.3, 0), gone("dark-theme", "shop-api", 1.4, 0, back: true), gone("onboarding", "mobile-app", 2.6, 1), gone("price-table", "landing", 4.8, 4)]

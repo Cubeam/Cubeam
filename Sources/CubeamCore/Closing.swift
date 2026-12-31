@@ -61,11 +61,33 @@ public struct Closing: Sendable {
     }
 }
 
+/// Programs told apart by the place they run from. An inner name may be borne by a copy that belongs to an app which stays.
+/// Asked of the system itself: a program without a run loop, as the one that works for the menu bar, hears nothing from AppKit about who has ended.
+extension Closing {
+    /// The apps that run, by their folder.
+    public static func places() -> Set<String> { Set(Programs.now().all.compactMap { place(of: $0.name) }) }
+    /// Everything that runs out of this one.
+    public static func programs(at place: String) -> [pid_t] { Programs.now().all.filter { Self.place(of: $0.name)?.lowercased() == place.lowercased() }.map(\.pid) }
+    static func place(of program: String) -> String? { program.range(of: ".app/").map { String(program[..<$0.lowerBound]) + ".app" } }
+
+    /// Closes the programs `leftBehind` names for this row, and nothing else. Those that are still open in the end, by place. Here `ask` and `running` speak of places.
+    func closeHelpers(in item: CleanItem, _ workspace: Workspace, patience: Duration) async -> Set<String> {
+        let places = running().reduce(into: [String: Set<String>]()) { if let id = AppScanner.bundleID(URL(filePath: $1))?.lowercased() { $0[id, default: []].insert($1) } }
+        let open = Set(Self.leftBehind([item], at: places, in: workspace).values.joined())
+        guard !open.isEmpty else { return [] }
+        let names = open.map { (place: $0.lowercased(), name: (($0 as NSString).lastPathComponent as NSString).deletingPathExtension, id: AppScanner.bundleID(URL(filePath: $0))) }
+        let left = await close(Set(names.map(\.place)), in: workspace, patience: patience)
+        for n in names { Journal.ended(n.name, app: n.id, left.contains(n.place) ? .notClosed : nil) }
+        return left
+    }
+}
+
 extension Trace {
     /// Programs a gone app left behind that still run, out of its own leftovers: macOS starts them at every login (Figma's agent), and "later" would never come.
     /// Only a copy that runs from there counts: the same helper may work for an app that stays. `places`: where the open programs lie, by inner name in small letters.
     func helpers(_ places: [String: Set<String>]) -> [String: Set<String>] {
-        let mine = Set(ids.map { $0.lowercased() }).intersection(places.keys)
+        // As `Owner.isNamed` knows its files: a helper the app fetched later bears its name and is in no list.
+        let own = ids.map { $0.lowercased() }, mine = places.keys.filter { id in own.contains { id == $0 || id.hasPrefix($0 + ".") } }
         guard !mine.isEmpty, was.map(FileManager.default.fileExists) != true else { return [:] }
         let homes = parts.map { URL(filePath: $0.path).resolvingSymlinksInPath().path }
         return mine.reduce(into: [:]) { out, id in

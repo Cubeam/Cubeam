@@ -44,6 +44,7 @@ Tanishlarga tekin tarqatiladi. Asosiy koʻrinishi nur sochadigan kub, rangi bitt
 - `Sources/CubeamCore/PileWatch.swift`, `Sources/Cubeam/Watch.swift`: worktreeʼlar haqida ogohlantirish
 - `Sources/CubeamCore/Background`: macOS oʻzi ishga tushiradigan skriptlar va terminaldan ochiq qolgan dasturlar, panelning "Loyihalar" sahifasida (`BackgroundModel`, `PanelBackground`). Qoidalari `docs/architecture.md`, "Orqa fonda qolganlar"
 - `Sources/CubeamCore/Finished`, `Sources/Cubeam/Finished`: ishi GitHubʼga yetgan worktreeʼlarni soʻrab yoki soʻramay oʻchirish (qoida, qaytarish, joy chegarasi, menyu qatoridagi savol, sozlama sahifasi)
+- `Sources/CubeamCore/LeftBehind`, `Sources/Cubeam/LeftBehind`: Savatga tashlangan ilova qoldigʻini taklif qilish (payqash, shartlar, qaytarish; kichik oyna `Finished` niki)
 - `Sources/CubeamCore/Origin`, `AppScanner.swift`: fayl qaysi ilovaniki, ilova oʻchsa nima ketadi, ketgan ilovalar qoldigʻi. `InnerData` ichki maʼlumot qatori, `AtlasText` ni `scripts/make-atlas.py` yasaydi (qoʻlda tahrirlanmaydi)
 - `Sources/CubeamCore/ToolParts.swift`: dasturchi asbobining (SDK, til, kutubxona) ichki fayli, hech qayerda taklif qilinmaydi
 - `Sources/CubeamCore/AgentScanner.swift`: AI agentlar qoldigʻi (kesh, suhbat, vaqtinchalik fayl, model)

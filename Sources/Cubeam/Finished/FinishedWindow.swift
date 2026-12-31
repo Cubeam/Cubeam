@@ -7,7 +7,7 @@ final class FinishedPanel: NSPanel {
     static let width: CGFloat = PanelSize.side
     private var top = NSPoint.zero
 
-    init(_ finished: FinishedGuard) {
+    init(_ finished: FinishedGuard, _ left: LeftGuard) {
         super.init(contentRect: NSRect(x: 0, y: 0, width: Self.width, height: 200), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         level = .popUpMenu
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
@@ -17,7 +17,7 @@ final class FinishedPanel: NSPanel {
         isReleasedWhenClosed = false
         animationBehavior = .none
         wear()
-        let view = BarView(rootView: AnyView(FinishedView { [weak self] in self?.fit($0) }.environment(finished)))
+        let view = BarView(rootView: AnyView(FinishedView { [weak self] in self?.fit($0) }.environment(finished).environment(left)))
         view.sizingOptions = []
         contentView = view
         fit(view.fittingSize.height)
@@ -80,28 +80,14 @@ struct FinishedView: View {
             let w = FinishedText.back(names, withFiles: withFiles)
             page(w.title, w.line)
         case .trouble(let isBack, let why): page(isBack ? tr("Qaytmadi") : tr("Öçmadi"), why, isBad: true)
+        case .left(let s): LeftView(scene: s)
         case nil: Color.clear.frame(height: 1)
         }
     }
 
-    private func page(_ title: String, _ line: String, isBad: Bool = false, @ViewBuilder rest: () -> some View = { EmptyView() }) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ViewThatFits(in: .horizontal) {
-                ForEach([21, 19], id: \.self) { Text(title).font(.system(size: $0, weight: .light)).lineLimit(1).fixedSize() }
-                Text(title).font(.system(size: 19, weight: .light)).lineLimit(2).truncationMode(.middle).fixedSize(horizontal: false, vertical: true)
-            }
-            .monospacedDigit().paint(isBad ? .lowText : .text).frame(minHeight: 28).accessibilityAddTraits(.isHeader)
-            if !line.isEmpty {
-                VStack(alignment: .leading, spacing: 2) {
-                    ForEach(Array(line.split(separator: "\n").enumerated()), id: \.offset) { _, l in Balanced(isLeading: true) { Text(l).font(.panelText).paint(.soft).lineSpacing(2) } }
-                }
-                .padding(.top, 5)
-            }
-            rest()
-        }
-    }
-    private func deeds(@ViewBuilder _ all: () -> some View) -> some View { Shares { all() }.padding(.top, 15) }
-    private func deed(_ title: String, isQuiet: Bool = false, _ run: @escaping () -> Void) -> some View { Button(title, action: run).buttonStyle(PanelButton(isQuiet: isQuiet, isOnGround: true)) }
+    private func page(_ title: String, _ line: String, isBad: Bool = false, @ViewBuilder rest: () -> some View = { EmptyView() }) -> some View { SmallPage(title, line, isBad: isBad, rest: rest) }
+    private func deeds(@ViewBuilder _ all: () -> some View) -> some View { SmallDeeds(all) }
+    private func deed(_ title: String, isQuiet: Bool = false, _ run: @escaping () -> Void) -> some View { SmallDeed(title, isQuiet: isQuiet, run) }
 
     // MARK: Space runs short
 
@@ -141,10 +127,7 @@ struct FinishedView: View {
             }
         }
     }
-    /// More than fit scroll under the hand.
-    @ViewBuilder private func rows(_ count: Int, @ViewBuilder _ all: () -> some View) -> some View {
-        Group { if count > 8 { ScrollView { VStack(alignment: .leading, spacing: 0, content: all) }.frame(height: 366) } else { VStack(alignment: .leading, spacing: 0, content: all) } }.padding(.top, 10)
-    }
+    private func rows(_ count: Int, @ViewBuilder _ all: @escaping () -> some View) -> some View { OfferRows(count: count, all: all) }
     private func tick(_ w: FinishedWork, _ size: Int64?) -> some View {
         OfferRow(isOn: finished.chosen.contains(w.path), name: w.name, detail: FinishedText.state(w), size: size) {
             if finished.chosen.remove(w.path) == nil { finished.chosen.insert(w.path) }
@@ -161,7 +144,7 @@ struct FinishedView: View {
                     deed(tr("Butunlay öçiriş")) { finished.yes() }
                     deed(tr("Hozir emas"), isQuiet: true) { finished.later() }
                 }
-                Always { finished.always() }.frame(maxWidth: .infinity).padding(.top, 10)
+                WordLink(tr("Bu loyihada doim ha")) { finished.always() }.frame(maxWidth: .infinity).padding(.top, 10)
             } else {
                 let size = works.filter { finished.chosen.contains($0.path) }.reduce(0) { $0 + ($1.size ?? 0) }
                 rows(works.count) { ForEach(works) { tick($0, $0.size) } }
@@ -190,11 +173,59 @@ struct FinishedView: View {
         }
     }
 }
-private struct Always: View {
-    let run: () -> Void
+
+// MARK: What every small window is made of
+
+/// A title, a line under it, and perhaps the icon of the app it is about.
+struct SmallPage<Rest: View>: View {
+    let title: String, line: String, isBad: Bool, picture: AnyView?, rest: Rest
+    init(_ title: String, _ line: String = "", isBad: Bool = false, picture: AnyView? = nil, @ViewBuilder rest: () -> Rest = { EmptyView() }) { self.title = title; self.line = line; self.isBad = isBad; self.picture = picture; self.rest = rest() }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let picture { HStack(spacing: 13) { picture.accessibilityHidden(true); words } } else { words }
+            rest
+        }
+    }
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ViewThatFits(in: .horizontal) {
+                ForEach([21, 19], id: \.self) { Text(title).font(.system(size: $0, weight: .light)).lineLimit(1).fixedSize() }
+                Text(title).font(.system(size: 19, weight: .light)).lineLimit(2).truncationMode(.middle).fixedSize(horizontal: false, vertical: true)
+            }
+            .monospacedDigit().paint(isBad ? .lowText : .text).frame(minHeight: 28).accessibilityAddTraits(.isHeader)
+            if !line.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(Array(line.split(separator: "\n").enumerated()), id: \.offset) { _, l in Balanced(isLeading: true) { Text(l).font(.panelText).paint(.soft).lineSpacing(2) } }
+                }
+                .padding(.top, picture == nil ? 5 : 1)
+            }
+        }
+    }
+}
+struct SmallDeeds<All: View>: View {
+    let all: All
+    init(@ViewBuilder _ all: () -> All) { self.all = all() }
+    var body: some View { Shares { all }.padding(.top, 15) }
+}
+struct SmallDeed: View {
+    let title: String, isQuiet: Bool, run: () -> Void
+    init(_ title: String, isQuiet: Bool = false, _ run: @escaping () -> Void) { self.title = title; self.isQuiet = isQuiet; self.run = run }
+    var body: some View { Button(title, action: run).buttonStyle(PanelButton(isQuiet: isQuiet, isOnGround: true)) }
+}
+/// More than fit scroll under the hand.
+struct OfferRows<All: View>: View {
+    let count: Int
+    @ViewBuilder let all: () -> All
+    var body: some View {
+        Group { if count > 8 { ScrollView { VStack(alignment: .leading, spacing: 0, content: all) }.frame(height: 366) } else { VStack(alignment: .leading, spacing: 0, content: all) } }.padding(.top, 10)
+    }
+}
+struct WordLink: View {
+    let title: String, run: () -> Void
+    init(_ title: String, _ run: @escaping () -> Void) { self.title = title; self.run = run }
     @State private var hovering = false
     var body: some View {
-        Button(action: run) { Text(tr("Bu loyihada doim ha")).font(.panelStrong).paint(.mark).underline(hovering).lineLimit(1).frame(height: 18).contentShape(Rectangle().inset(by: -5)) }.buttonStyle(.plain).pointed($hovering)
+        Button(action: run) { Text(title).font(.panelStrong).paint(.mark).underline(hovering).lineLimit(1).frame(height: 18).contentShape(Rectangle().inset(by: -5)) }.buttonStyle(.plain).pointed($hovering)
     }
 }
 
@@ -256,7 +287,7 @@ struct RoomGauge: View {
 }
 
 /// One line of an offer: ticked or not, or only shown.
-private struct OfferRow: View {
+struct OfferRow: View {
     /// nil where nothing can be chosen.
     var isOn: Bool?
     var isLocked = false

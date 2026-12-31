@@ -81,6 +81,59 @@ import Testing
         for r in removed.reversed() { try s.remover().putBack(r) }
         #expect(all.map { s.fm.contents(atPath: s.workspace.home.appending(path: $0).path) } == before)
     }
+    /// Found on the virtual Mac on 2026-12-31: Figma's cookies lay in the ticked row, and whoever put the app in again had to sign in anew.
+    /// A program with an engine at the top of its folder, as Electron makes them, one in a box and one that lets its engine work among caches.
+    static let signIns = ["\(place)/Cookies", "\(place)/Cookies-journal", "\(place)/Trust Tokens", "\(place)/Trust Tokens-journal", "\(place)/Network/Cookies", "\(place)/Network/Cookies-journal", "\(place)/Network/Trust Tokens", "Library/HTTPStorages/\(id)/httpstorages.sqlite",
+                          "Library/HTTPStorages/\(id).binarycookies", "Library/Cookies/\(id).binarycookies", "Library/Containers/\(id)/Data/Library/Cookies/Cookies.binarycookies", "Library/Caches/\(id)/EBWebView/Default/Cookies", "Library/Caches/\(id)/EBWebView/Default/Login Data"]
+    static let passing = ["\(place)/Local State", "\(place)/Preferences", "\(place)/Session Storage/000004.log", "\(place)/GPUCache/data_0", "\(place)/Network/Network Persistent State", "\(place)/Network/TransportSecurity", "Library/Caches/\(id)/Cache.db", "Library/Caches/\(id)/EBWebView/Default/Cache/data_0",
+                          "Library/Saved Application State/\(id).savedState/windows.plist"]
+    @Test(arguments: [true, false]) func signInsAreNeverAmongWhatIsTicked(isHere: Bool) async throws {
+        let s = try Sandbox(), all = Self.signIns + Self.passing
+        for x in all { try put(s, x, x.hasSuffix("Cookies-journal") ? "" : "x \(x)") }
+        try app(s, "Other", "net.othermaker.other")
+        if isHere { try app(s, "Fakestudio", Self.id) }
+        try age(s)
+        let before = all.map { s.fm.contents(atPath: s.workspace.home.appending(path: $0).path) }
+        let app = try #require(try await apps(s).first { $0.bundleID == Self.id }), rows = [app.app] + app.leftovers, row = try #require(rows.first { if case .trace(let t) = $0.kind { t.sort == .inner } else { false } })
+        #expect(app.isGone == !isHere && !row.preselected)
+        func covers(_ i: CleanItem, _ x: String) -> Bool { i.places.contains { s.workspace.home.appending(path: x).path.isAt($0) } }
+        for x in Self.signIns { #expect(covers(row, x) && !rows.contains { $0.id != row.id && covers($0, x) }, "not in the row of its own: \(x)") }
+        for x in Self.passing { #expect(!covers(row, x) && rows.contains { covers($0, x) }, "not where it was: \(x)") }
+        var removed: [Removed] = []
+        // What is ticked by itself: of one that is gone only the rest, of one that is here all of it.
+        for i in app.parts { let r = try await s.remover().moveToTrash(i); #expect(r.refused == nil, "\(i.name) \(r.refused?.item.places ?? [])"); removed.append(r) }
+        for x in Self.passing { #expect(!exists(s, x), "left behind: \(x)") }
+        for x in Self.signIns { #expect(exists(s, x) == !isHere, "\(x)") }
+        if !isHere { let r = try await s.remover().moveToTrash(row); #expect(r.refused == nil, "\(r.refused?.item.places ?? [])"); removed.append(r) }
+        for x in Self.signIns { #expect(!exists(s, x), "left behind: \(x)") }
+        for r in removed.reversed() { try s.remover().putBack(r) }
+        #expect(all.map { s.fm.contents(atPath: s.workspace.home.appending(path: $0).path) } == before)
+    }
+    /// Seen on the virtual Mac on 2026-12-31: the empty `Cookies-journal` went with the ticked row and `Cookies` stayed. A database and what SQLite keeps beside it are one thing.
+    @Test(arguments: [true, false]) func aBaseAndItsJournalAreNeverParted(isHere: Bool) async throws {
+        let s = try Sandbox(), p = Self.place
+        let pairs = ["\(p)/Cookies": ["-journal": ""], "\(p)/Trust Tokens": ["-journal": ""], "\(p)/History": ["-journal": ""], "\(p)/Network/Cookies": ["-journal": "yangi", "-wal": "yangi"], "\(p)/Network/Trust Tokens": ["-journal": ""], "\(p)/chatdb.sqlite": ["-wal": "", "-shm": ""], "Library/HTTPStorages/\(Self.id)/httpstorages.sqlite": ["-wal": "yangi", "-shm": ""]]
+        let rest = ["\(p)/Local State", "\(p)/GPUCache/data_0", "\(p)/Network/TransportSecurity", "Library/Caches/\(Self.id)/Cache.db", "Library/Saved Application State/\(Self.id).savedState/windows.plist", "Library/Containers/\(Self.id)/Data/Library/Caches/a/1"], alone = ["\(p)/Reporting and NEL-journal", "\(p)/Network/Reporting and NEL-journal", "\(p)/yolgiz.db-wal"]
+        for (x, beside) in pairs { if !x.hasSuffix("chatdb.sqlite") { try put(s, x, "x") } else { try base(s, x, ["messages", "conversations"]) }; for (end, text) in beside { try put(s, x + end, text) } }
+        for x in rest { try put(s, x, "x") }
+        for x in alone { try put(s, x, "") }
+        try app(s, "Other", "net.othermaker.other")
+        if isHere { try app(s, "Fakestudio", Self.id) }
+        try age(s)
+        let all = pairs.flatMap { x, beside in [x] + beside.keys.map { x + $0 } } + rest + alone, before = all.map { s.fm.contents(atPath: s.workspace.home.appending(path: $0).path) }
+        let app = try #require(try await apps(s).first { $0.bundleID == Self.id }), rows = [app.app] + app.leftovers, places = rows.flatMap(\.places)
+        #expect(Set(places).count == places.count, "told twice: \(places.filter { x in places.count { $0 == x } > 1 }.map { ($0 as NSString).lastPathComponent }.sorted())")
+        func row(_ x: String) -> [String] { rows.filter { i in i.places.contains { s.workspace.home.appending(path: x).path.isAt($0) } }.map(\.id) }
+        for (x, beside) in pairs { for end in beside.keys { #expect(row(x).count == 1 && row(x + end) == row(x), "\(x)\(end)") } }
+        var removed: [Removed] = []
+        for i in app.parts { let r = try await s.remover().moveToTrash(i); #expect(r.refused == nil, "\(i.name) \(r.refused?.item.places ?? [])"); removed.append(r) }
+        for (x, beside) in pairs { for y in [x] + beside.keys.map({ x + $0 }) { #expect(exists(s, y) == !isHere, "\(y)") } }
+        for x in rest + alone { #expect(!exists(s, x), "left behind: \(x)") }
+        if !isHere { let r = try await s.remover().moveToTrash(try #require(app.leftovers.first { !app.parts.contains($0) })); #expect(r.refused == nil, "\(r.refused?.item.places ?? [])"); removed.append(r) }
+        for x in all { #expect(!exists(s, x), "left behind: \(x)") }
+        for r in removed.reversed() { try s.remover().putBack(r) }
+        #expect(all.map { s.fm.contents(atPath: s.workspace.home.appending(path: $0).path) } == before)
+    }
     /// The rest of a gone app went last month. Its memory is told by itself, and pressing the row is the tick of its own.
     @Test func onlyTheMemoryIsLeft() async throws {
         let s = try town(isHere: true), memory = s.root.appending(path: "facts.json")
@@ -181,7 +234,7 @@ import Testing
         try put(s, "\(p)/Trust Tokens-journal", ""); try put(s, "\(p)/empty", ""); try put(s, "\(p)/essay", "mine")
         let pieces = OriginContents.read("\(home)/\(Self.place)", owner: .init(team: nil, ids: [Self.id]), home: home).pieces
         func kind(_ x: String) -> OriginContents.Kind? { pieces.first { "\(home)/\(p)/\(x)".isAt($0.path) }?.kind }
-        #expect(kind("History") == .inner && kind("Web Data") == .inner && kind("Trust Tokens-journal") == .renewable && kind("empty") == nil && kind("essay") == .unknown)
+        #expect(kind("History") == .inner && kind("Web Data") == .inner && kind("Trust Tokens-journal") == .inner && kind("empty") == nil && kind("essay") == .unknown)
     }
     /// Added to a program and to be had from everybody again. Written there by the person, it is not.
     @Test func whatWasDelivered() throws {

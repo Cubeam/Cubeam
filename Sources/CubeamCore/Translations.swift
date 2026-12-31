@@ -2091,13 +2091,13 @@ Vaqtinça fayllar
 Временные файлы
 Temporary files
 
-Kiriş va holat yozuvlari
-Данные входа и состояния
-Sign-ins and state
+Holat yozuvlari
+Данные состояния
+Saved state
 
-Içki maʼlumoti: yozişmalar, tarix, profil
-Внутренние данные: переписка, история, профиль
-Its own data: chats, history, profile
+Içki maʼlumoti: kiriş, yozişmalar, tarix
+Внутренние данные: вход, переписка, история
+Its own data: sign-ins, chats, history
 
 Ilova öçirilgan, içki maʼlumotlari qolgan
 Приложение удалено, внутренние данные остались
@@ -6862,5 +6862,85 @@ Not selected
 Qisman tanlangan
 Выбрано частично
 Partly selected
+
+%@ Savatda
+%1 в Корзине
+%1 was deleted
+
+Undan %@ fayl qoldi
+Осталось %1 файлов
+It left %1 of files
+
+Ulardan %@ fayl qoldi
+От них осталось %1 файлов
+They left %1 of files
+
+Savatga köçiriş · %@
+В Корзину · %1
+Move to Trash · %1
+
+Boşqa taklif qilinmasin
+Больше не предлагать
+Don’t offer again
+
+Vaqtinça fayl va sozlamalar
+Временное и настройки
+Temporary files and settings
+
+Içki maʼlumoti
+Внутренние данные
+Inner data
+
+Kiriş, yozişmalar, tarix
+Вход, чаты, история
+Sign-ins, messages, history
+
+Loyiha va hujjatlar
+Проекты и документы
+Projects and documents
+
+Joyida qoladi
+Останется на месте
+Stays in place
+
+%@ köçirildi
+%1 перемещено
+%1 moved
+
+Savat böşatilganda joy oçiladi
+Место освободится после очистки Корзины
+Space is freed when the Trash is emptied
+
+%@ joyiga qaytdi
+%1 возвращено на место
+%1 put back
+
+Fayllarning bir qismi Savatda qoldi
+Часть файлов осталась в Корзине
+Some of the files stayed in the Trash
+
+%@ ta ilova qaytarildi
+Возвращено приложений: %1
+%1 apps are back
+
+Fayllari ham joyiga qaytdi
+Файлы тоже возвращены на место
+The files are back in place too
+
+Savatga köçirilmoqda…
+Перемещаем в Корзину…
+Moving to Trash…
+
+Ilova Savatda yöq
+Приложения нет в Корзине
+The app is not in the Trash
+
+Öçirilgan ilova qoldiğini taklif qiliş
+Предлагать убрать остатки приложений
+Offer to clear app leftovers
+
+Ilova Savatga taşlanganda undan qolgan fayllarni ham Savatga köçiriş taklif qilinadi
+Когда приложение отправлено в Корзину, предлагается убрать туда и оставшиеся от него файлы
+When an app goes to the Trash, moving the files it left there is offered too
 """#
 }

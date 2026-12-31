@@ -78,7 +78,7 @@ import Testing
         let a = try #require(try await apps(s).first { $0.bundleID == Self.id })
         for i in a.parts where !i.asksPassword { _ = try await s.remover().moveToTrash(i) }
         let later = try #require(try await apps(s).first { $0.bundleID == Self.id })
-        #expect(later.isGone && later.app.asksPassword && later.leftovers.isEmpty && !later.isOnlyMemory && later.app.name == a.app.name)
+        #expect(later.isGone && later.app.asksPassword && later.leftovers.allSatisfy(\.needsOwnTick) && !later.isOnlyMemory && later.app.name == a.app.name)
         let asked = Asked(), r = try await remover(s, asked).moveToTrash(later.app)
         #expect(asked.times.count == 1 && r.refused == nil && !exists(s, Self.launcher(Self.id)) && exists(s, Self.launcher(Self.second)))
     }
