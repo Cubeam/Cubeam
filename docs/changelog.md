@@ -1,6 +1,8 @@
 # Tarix
 
 ## Keyingi versiya
+- Boʻlimga kirganda va bosh sahifaga qaytganda kub kamroq toʻxtab qoladi: yangi sahifa bir zumda emas, hali koʻrinmay turganida boʻlak-boʻlak yasaladi. Koʻrinishi va tezligi oʻzgarmadi.
+- Ilovalarni tekshirish kamroq xotira oladi. Oldin oʻqilgan narsalarning vaqtincha maʼlumoti tekshiruv oxirigacha ushlab turilardi va dastur bir necha yuz megabaytga oʻsib ketardi. Topiladigan narsalar oʻzgarmadi.
 - Savatdan qaytarilgan loyiha nusxasini git yana taniydi, natija sahifasi yopilgan va ilova qayta ochilgan boʻlsa ham. Oldin "Tayyor" bosilgandan keyin gitʼdagi yozuvi oʻchardi va papka oddiy papka boʻlib qaytardi. Nusxa Savatda turganda uning branchʼi ham, joyi ham boʻsh: yangisini ochish mumkin.
 - Bir joydan ikki marta tozalangan narsa qaytariladi: yangisi joyiga keladi, eskisi Savatda qoladi. Oldin ikkalasi ham qaytmasdi.
 - Bir qismi Savatdan oʻchirilgan narsaning qolgani qaytadi va nima yoʻqligi nomi bilan aytiladi. Oldin hech narsasi qaytmasdi.

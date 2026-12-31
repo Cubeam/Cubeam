@@ -62,15 +62,17 @@ public struct OriginWitness: Codable, Sendable {
             var queue = [path], next = 0
             while next < queue.count, files.count < 6000 {
                 let folder = queue[next]; next += 1
-                guard let all = try? FileManager.default.contentsOfDirectory(atPath: folder) else { continue }
-                if all.contains(".git") || all.contains("HEAD") && all.contains("refs") && all.contains("objects") { if w.repositories.count < 5 { w.repositories.append(folder) } }
-                for name in all.sorted() where name != ".DS_Store" {
-                    let p = folder + "/" + name
-                    guard lstat(p, &st) == 0 else { continue }
-                    if st.st_mode & S_IFMT == S_IFDIR { queue.append(p) } else if st.st_mode & S_IFMT == S_IFREG {
-                        files.append(p)
-                        if w.secrets.count < 5, Self.isSecret(p, name) { w.secrets.append(name) }
-                        if w.works.count < 5, Self.isWork(name) { w.works.append(name) }
+                autoreleasepool {
+                    guard let all = try? FileManager.default.contentsOfDirectory(atPath: folder) else { return }
+                    if all.contains(".git") || all.contains("HEAD") && all.contains("refs") && all.contains("objects") { if w.repositories.count < 5 { w.repositories.append(folder) } }
+                    for name in all.sorted() where name != ".DS_Store" {
+                        let p = folder + "/" + name
+                        guard lstat(p, &st) == 0 else { continue }
+                        if st.st_mode & S_IFMT == S_IFDIR { queue.append(p) } else if st.st_mode & S_IFMT == S_IFREG {
+                            files.append(p)
+                            if w.secrets.count < 5, Self.isSecret(p, name) { w.secrets.append(name) }
+                            if w.works.count < 5, Self.isWork(name) { w.works.append(name) }
+                        }
                     }
                 }
             }
@@ -80,22 +82,24 @@ public struct OriginWitness: Codable, Sendable {
         let step = max(1, Double(files.count) / 260); var budget = 16_000_000, at = 0.0
         while Int(at) < files.count {
             let p = files[Int(at)]; at += step
-            guard lstat(p, &st) == 0 else { continue }
-            w.days[st.st_mtimespec.tv_sec / 86_400, default: 0] += 1
-            if let m = Marks.origin(p) { w.marks[m, default: 0] += 1 }
-            if let a = Marks.agent(p) { w.agents[a, default: 0] += 1 }
-            // A note for a browser is about the program that left it there, and is judged on its own: it says nothing of the folder.
-            if p != path, p.contains("/NativeMessagingHosts/"), p.hasSuffix(".json") { continue }
-            guard budget > 0, st.st_size > 0, let f = FileHandle(forReadingAtPath: p) else { continue }
-            defer { try? f.close() }
-            guard let d = try? f.read(upToCount: min(500_000, budget)) else { continue }
-            budget -= d.count; w.read += 1
-            // Text of two bytes a letter reads as plain when the empty ones are left out.
-            let isWide = d.prefix(400).count { $0 == 0 } > 100
-            let low = d.map { $0 >= 65 && $0 <= 90 ? $0 | 32 : $0 }
-            var who = names.found(in: low); if isWide { who.formUnion(names.found(in: low.filter { $0 != 0 })) }
-            // A list of many programs speaks for none of them.
-            if who.count < 4 { for id in who { w.named[id, default: 0] += 1 } }
+            autoreleasepool {
+                guard lstat(p, &st) == 0 else { return }
+                w.days[st.st_mtimespec.tv_sec / 86_400, default: 0] += 1
+                if let m = Marks.origin(p) { w.marks[m, default: 0] += 1 }
+                if let a = Marks.agent(p) { w.agents[a, default: 0] += 1 }
+                // A note for a browser is about the program that left it there, and is judged on its own: it says nothing of the folder.
+                if p != path, p.contains("/NativeMessagingHosts/"), p.hasSuffix(".json") { return }
+                guard budget > 0, st.st_size > 0, let f = FileHandle(forReadingAtPath: p) else { return }
+                defer { try? f.close() }
+                guard let d = try? f.read(upToCount: min(500_000, budget)) else { return }
+                budget -= d.count; w.read += 1
+                // Text of two bytes a letter reads as plain when the empty ones are left out.
+                let isWide = d.prefix(400).count { $0 == 0 } > 100
+                let low = d.map { $0 >= 65 && $0 <= 90 ? $0 | 32 : $0 }
+                var who = names.found(in: low); if isWide { who.formUnion(names.found(in: low.filter { $0 != 0 })) }
+                // A list of many programs speaks for none of them.
+                if who.count < 4 { for id in who { w.named[id, default: 0] += 1 } }
+            }
         }
         w.atWork = atWork.filter { $0.places.contains { $0 == path || $0.hasPrefix(path + "/") } }.map(\.line)
         return w

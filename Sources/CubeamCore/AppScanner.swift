@@ -74,16 +74,19 @@ public struct AppScanner: Sendable {
         try Task.checkCancellation()
         var at = Dictionary(apps.enumerated().map { ($1.bundleID.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
         for (e, look) in zip(errands, looks) {
-            let l = OriginLeaving.weigh(e, look, judge)
-            if let n = at.removeValue(forKey: l.id) {
-                apps[n].leftovers = l.items(); apps[n].staying = l.staying()
-                // Its own size holds only what nobody shares with it. What it shares with things that go along comes back too.
-                if own[n].1 > 0 || apps[n].leftovers.contains(where: \.holdsClones) { apps[n].leftovers = try Self.weighed(apps[n].leftovers, beside: apps[n].app.url).sorted { $0.size > $1.size } }
-            } else if l.isGone {
-                // The first of these speaks for the app, the others are its rows.
-                var rows = [l.whole, l.guarded(), l.memory].compactMap { $0 }
-                if rows.contains(where: \.holdsClones) { rows = try Self.weighed(rows) }
-                if let first = rows.first { apps.append(InstalledApp(app: first.named(l.name), leftovers: Array(rows.dropFirst()), bundleID: l.id, isGone: true, staying: l.staying())) }
+            // Judging one app goes over a great many paths, and macOS lends memory for each of them.
+            try autoreleasepool {
+                let l = OriginLeaving.weigh(e, look, judge)
+                if let n = at.removeValue(forKey: l.id) {
+                    apps[n].leftovers = l.items(); apps[n].staying = l.staying()
+                    // Its own size holds only what nobody shares with it. What it shares with things that go along comes back too.
+                    if own[n].1 > 0 || apps[n].leftovers.contains(where: \.holdsClones) { apps[n].leftovers = try Self.weighed(apps[n].leftovers, beside: apps[n].app.url).sorted { $0.size > $1.size } }
+                } else if l.isGone {
+                    // The first of these speaks for the app, the others are its rows.
+                    var rows = [l.whole, l.guarded(), l.memory].compactMap { $0 }
+                    if rows.contains(where: \.holdsClones) { rows = try Self.weighed(rows) }
+                    if let first = rows.first { apps.append(InstalledApp(app: first.named(l.name), leftovers: Array(rows.dropFirst()), bundleID: l.id, isGone: true, staying: l.staying())) }
+                }
             }
         }
         return apps.sorted { $0.total > $1.total }

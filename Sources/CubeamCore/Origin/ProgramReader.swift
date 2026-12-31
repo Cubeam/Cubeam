@@ -25,18 +25,20 @@ enum ProgramReader {
             for case let part as URL in walk {
                 seen += 1
                 if seen > 60_000 { break }
-                switch part.pathExtension {
-                case "app", "xpc", "appex", "systemextension", "bundle", "plugin", "framework", "prefPane", "qlgenerator", "mdimporter", "driver":
-                    let folder = part.pathExtension == "framework" ? "Resources/Info.plist" : "Contents/Info.plist"
-                    if let i = plist(part.appending(path: folder))?["CFBundleIdentifier"] as? String, !i.lowercased().hasPrefix("com.apple.") { p.ids.insert(i.lowercased()) }
-                    if ["app", "xpc", "appex", "systemextension"].contains(part.pathExtension) { take(Signature.read(part)) }
-                case "plist" where part.deletingLastPathComponent().lastPathComponent.hasPrefix("Launch"):
-                    if let label = plist(part)?["Label"] as? String { p.ids.insert(label.lowercased()) }
-                default:
-                    let folder = part.deletingLastPathComponent().lastPathComponent
-                    if signed < 400, ["MacOS", "Helpers", "LaunchServices", "Resources", "bin"].contains(folder), Marks.isProgram(part.path) {
-                        signed += 1; take(Signature.read(part))
-                        if part.pathExtension.isEmpty { p.runs.insert(part.lastPathComponent) }
+                autoreleasepool {
+                    switch part.pathExtension {
+                    case "app", "xpc", "appex", "systemextension", "bundle", "plugin", "framework", "prefPane", "qlgenerator", "mdimporter", "driver":
+                        let folder = part.pathExtension == "framework" ? "Resources/Info.plist" : "Contents/Info.plist"
+                        if let i = plist(part.appending(path: folder))?["CFBundleIdentifier"] as? String, !i.lowercased().hasPrefix("com.apple.") { p.ids.insert(i.lowercased()) }
+                        if ["app", "xpc", "appex", "systemextension"].contains(part.pathExtension) { take(Signature.read(part)) }
+                    case "plist" where part.deletingLastPathComponent().lastPathComponent.hasPrefix("Launch"):
+                        if let label = plist(part)?["Label"] as? String { p.ids.insert(label.lowercased()) }
+                    default:
+                        let folder = part.deletingLastPathComponent().lastPathComponent
+                        if signed < 400, ["MacOS", "Helpers", "LaunchServices", "Resources", "bin"].contains(folder), Marks.isProgram(part.path) {
+                            signed += 1; take(Signature.read(part))
+                            if part.pathExtension.isEmpty { p.runs.insert(part.lastPathComponent) }
+                        }
                     }
                 }
             }
@@ -120,12 +122,14 @@ enum SpokenNames {
         guard let walk = FileManager.default.enumerator(at: app.appending(path: "Contents"), includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey]) else { return ([], []) }
         let lengths = Set(known.map(\.utf8.count)), table = Dictionary(grouping: known.filter { $0.utf8.count > 2 }, by: { hash(Array($0.utf8)[...]) })
         for case let file as URL in walk {
-            guard budget > 0, let v = try? file.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]), v.isRegularFile == true, let size = v.fileSize, size > 16_384,
-                  ["", "dylib", "node", "so"].contains(file.pathExtension), Marks.isProgram(file.path), let data = try? Data(contentsOf: file, options: .alwaysMapped) else { continue }
-            data.withUnsafeBytes { all in
-                for part in MachText.parts(all) {
-                    budget -= part.count
-                    scan(UnsafeRawBufferPointer(rebasing: all[part]))
+            autoreleasepool {
+                guard budget > 0, let v = try? file.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]), v.isRegularFile == true, let size = v.fileSize, size > 16_384,
+                      ["", "dylib", "node", "so"].contains(file.pathExtension), Marks.isProgram(file.path), let data = try? Data(contentsOf: file, options: .alwaysMapped) else { return }
+                data.withUnsafeBytes { all in
+                    for part in MachText.parts(all) {
+                        budget -= part.count
+                        scan(UnsafeRawBufferPointer(rebasing: all[part]))
+                    }
                 }
             }
         }

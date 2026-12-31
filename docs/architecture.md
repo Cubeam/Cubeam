@@ -296,6 +296,8 @@ Paneldagi "Loyihalar" sahifasining ikkinchi yarmi. Boʻsh boʻlsa tanlov ham chi
 - Bir ilovaning ikki nusxasi boʻlsa, qoldigʻi oxirgi nusxagacha taklif qilinmaydi.
 - **Xotira** (`OriginKeeper`): `Application Support/uz.cubeam.app/origin/facts`, faqat egasi oʻqiydi (0600), chunki ichida ilovalar roʻyxati bor. macOS bergan oʻzgarish raqamidan (FSEvents) keyingisi oʻqiladi. Kunlik disk kundaligidan keyin orqa fonda yangilanadi (`DiaryWork`), oʻshanda hech narsa oʻchmaydi.
 - Oʻlchangan (M1 Pro, 53 ilova): birinchi ochilish 47 soniya, keyingilari 17; orqa fonda birinchi marta 46 soniya, keyin 5 soniya va 100 MB. Vaqtning koʻpi ichini koʻrishga ketadi: 40 000 papkali bitta kesh 6 soniya.
+- Xotira (2026-12-31, M1 Pro, 47 ilova): oʻqish eng koʻpi 461–488 MB olardi, 127 MB boʻldi, roʻyxat aynan bir xil. macOS har yoʻl, papka va fayl uchun vaqtincha xotira beradi va uni oqim tugaganda qaytarib oladi, uzoq ishda bu oxirigacha yigʻiladi (bir oʻzi 270 MB, `NSPathStore2`). Shuning uchun `concurrentMap` ning har ishi, `OriginContents`, `OriginWitness`, `ProgramReader` dagi har papka va fayl, `AppScanner` dagi har ilova oʻz `autoreleasepool` ida. Koʻp faylni aylanadigan yangi sikl ham shunday boʻlsin (`LentMemoryTests`).
+- Sinash: `Cubeam --apps /yoʻl/yangi-fayl` haqiqiy Macʼdagi ilovalarni ikki marta oʻqiydi (boshidan, keyin faqat oʻzgarganini), soni, vaqti va xotirasini yozadi. Hech narsaga tegmaydi, oʻrgangani faqat oʻsha faylga yoziladi. `print` soni bir xil boʻlsa, topilgani ham bir xil.
 - Toʻliq disk ruxsati boʻlmasa, `Containers` va `Group Containers` ichi ochilmaydi (`OriginPlaces.guarded`), yoʻqsa macOS har biri uchun soʻraydi. Ruxsat berilsa, xotira boshidan oʻqiladi.
 - Yangi xato turi topilsa, `OriginTests`, `OriginDefenseTests`, `OriginLeavingTests` yoki `OriginInnerTests` ga doimiy test boʻlib kiradi. Haqiqiy Macʼda faqat oʻqiydigan tekshiruv vositalari (`izchi`, `research/iz`) bu yerda yoʻq: ular Olimjonning Macʼidagi `claude/iz-tekshiruv` tarmogʻida.
 
@@ -773,7 +775,12 @@ Boʻlimga kirish va qaytish (2026-12-29, M1 Pro, 1728×1050 @2x, har boʻlimda 1
 - Katta fayllar va Ilovalar qatorlari bittadan qoʻshiladi (`FlatListView.grown`), sahifa hali koʻrinmaydigan yoki endi yorishayotgan paytda (roʻyxat 0,16 soniyadan keyin chiqa boshlaydi, boshqa sahifalar 0,45 dan).
 - Sahifa 0 dan emas, 0,001 shaffoflikdan boshlanadi: 0 da macOS yozuvlarni chizmaydi va hammasini keyin, harakat oʻrtasida chizadi.
 - Bitta kadr kechiksa, harakat oldinga sakramaydi, oxirgi koʻringan joyidan davom etadi (`CubeSurface.step`).
+- Sahifa boʻlaklari navbat bilan yasaladi (`InTurn`, `ComesInTurn`, `CubeRoom.swift`): har kadrda bittasi, hammasi 0,2 soniyada, yozuvlar koʻrina boshlashidan (0,45) ancha oldin. Oyna bilan kelgan birinchi sahifa bir yoʻla yasaladi.
 Kub yoniga yangi sahifa qoʻshilganda birinchi lahzada yasaladigan yozuv kam boʻlsin.
+Navbatdan keyin (2026-12-31, M1 Pro, har boʻlimda 1500 qator) asosiy oqim javob bermagan vaqt, mediana: kirishda 61–83 → 30–51 ms, qaytishda 52–74 → 36–48 ms. Qolgani bosilgan zahoti, boʻlaklar hali qimirlamasdan chiqadi.
+
+Batareyada (2026-12-31, M1 Pro, 1120×740) raqamlar quvvatdagidek: harakatda 60 kadr, grafika 0,53 W va protsessor 0,025 W; boʻlimga kirib-chiqishda 0,42 va 0,095 W; tinch turganda 10 kadr, 0,095 W; uxlaganda, yashirilganda va boshqa oyna yopganda nol. Menyu qatori fonda oʻrtacha 8 mW, xotirasi yarim soatda oʻsmadi. Kam quvvat rejimi, oddiy M1 va Air oʻlchanmagan.
+Sinash: `swift build -c release --arch arm64 -Xswiftc -DDEBUG --product Cubeam` bilan yigʻiladi (oddiy debug bir necha marta sekin). `CUBEAM_HAND=steps` har boʻlimga kirib-chiqib, asosiy oqim qachon va qancha javob bermaganini yozadi, yopiq oynada ham ishlaydi. `CUBEAM_HAND=power` holatlarni birma-bir oʻtadi va har birining vaqtini yozadi, sarfini tashqaridagi oʻlchagich shu vaqtlar boʻyicha oladi. Ikkalasida `CUBEAM_ROUNDS=4`, faqat sandbox bilan (`CUBEAM_WALK=home:results`).
 
 Yangilanish sahifasi (2026-12-28, debug, band Mac): harakatda 7–14 % va 7–12 %, 60 kadr, bitta kadrga asosiy oqimda 0,5 ms; tinch turganda nol.
 

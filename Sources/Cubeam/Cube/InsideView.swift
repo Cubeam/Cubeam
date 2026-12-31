@@ -32,12 +32,14 @@ struct InsideView: View {
                     .transition(.opacity)
             }
             if !hasMap(stage, list) {
-                InsideTitle(part: part, stage: stage, list: list, spot: list == nil ? touch.spot : nil) { showsFailures = true }
-                    .frame(width: min(620, at.size.width - 360))
-                    .position(x: at.middle, y: at.title)
-                InsideFoot(part: part, stage: stage, list: list, at: at, look: { look(list) }) { press(list) }
+                InTurn(1) {
+                    InsideTitle(part: part, stage: stage, list: list, spot: list == nil ? touch.spot : nil) { showsFailures = true }
+                        .frame(width: min(620, at.size.width - 360))
+                        .position(x: at.middle, y: at.title)
+                }
+                InTurn(2) { InsideFoot(part: part, stage: stage, list: list, at: at, look: { look(list) }) { press(list) } }
             }
-            corners(stage, list)
+            InTurn(3) { corners(stage, list) }
         }
         .environment(\.isByTheCube, true)
         .animation(.easeInOut(duration: 0.3), value: stage)
@@ -115,10 +117,10 @@ struct InsideView: View {
     private func names(_ facts: InsideFacts, _ stage: CubeStage) -> some View {
         let words = app.names(part, facts), all = InsideBody.labels(facts, size: at.size)
         return ZStack {
-            ForEach(all.filter { words[$0.spot] != nil }, id: \.spot) { l in
-                InsideName(words: words[l.spot]!, side: l.side, isLit: touch.spot == l.spot, isKeyed: keyed == l.spot && hasKeys, isOpen: stage == .found, room: room(l),
+            ForEach(Array(all.filter { words[$0.spot] != nil }.enumerated()), id: \.element.spot) { n, l in
+                InTurn(4 + n / 2) { InsideName(words: words[l.spot]!, side: l.side, isLit: touch.spot == l.spot, isKeyed: keyed == l.spot && hasKeys, isOpen: stage == .found, room: room(l),
                            open: { app.open(l.spot) }, tick: { tick(l.spot) }, hover: { touch.name(.spot(l.spot), $0) })
-                    .position(l.at)
+                    .position(l.at) }
             }
             // Without reasons the cube is whole, and one line under it says why.
             if facts.parts.isEmpty, stage == .found || stage == .start || stage == .scanning, let word = alone(stage) {
