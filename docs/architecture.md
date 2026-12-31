@@ -716,6 +716,7 @@ Tartibi muhim:
 - Qoladi: muzlatilgan loyihalar (boʻsh muzlatgich papkasi ketadi), oldin Savatga oʻtganlar, serverdagi anonim maʼlumot. Oyna har birini oldindan aytadi.
 - Bu "fayl qolmaydi" degani. macOS oʻz jurnallarida ilova nomini saqlab turishi mumkin, shuning uchun "iz qolmaydi" deb yozilmaydi.
 - Sinash (DEBUG, faqat oʻz id li sinov nusxasida): `CUBEAM_LEAVE=/savat Cubeam.app/Contents/MacOS/<dastur> --leave-now`. Oyna ochilmaydi, `/savat` Savat oʻrnida boʻladi. Kirishda ochilishni va toʻliq disk ruxsatini bekor qilish sinov nusxasida koʻrilmagan: ular foydalanuvchi ekraniga xabar chiqaradi.
+- Ikkinchi nusxaga bir soniyacha vaqt bor: old oynadagi dastur tugagach, macOS 27 uning qoldirgan jarayonlarini taxminan 1 soniyadan keyin oʻzi yopadi (`loginwindow`, "scheduling its subordinates' termination"). Shuning uchun birinchi uch aylanish shu soniya ichida ketma-ket yuradi, keyingilari faqat tirik qolsa (virtual Macʼda koʻrilgan, 2026-12-31).
 
 ## Ilova menyusi (`Sources/Cubeam/MenuWords.swift`)
 - macOS oʻzi qoʻshadigan menyularni (Tahrir, Yashirish, Chiqish, oyna oʻlchamlari) Mac tilida beradi, oʻzbekchasi esa umuman yoʻq. `MenuWords` ularni Cubeam tiliga oʻgiradi: `action` boʻyicha yoki AppKitʼning oʻz soʻzi (`MenuCommands`) boʻyicha topadi. macOS yangi band qoʻshsa yoki nomini almashtirsa, qayta yuradi.
