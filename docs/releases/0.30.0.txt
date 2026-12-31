@@ -1,0 +1,8 @@
+Yordamçida OpenAI va Gemini hozirça yöq, kaliti siz öçirmaguningizça Keychainʼda qoladi
+Öçirilgan ilova içidagi xizmat işlab tursa, aytiladi
+Yiğma papkada tayyor reliz bölsa, qatorida aytiladi
+Yordamçi savolni tuşunmasa, buni oçiq aytadi
+Yordamçi zaxira nusxalarni taklif qilmaydi
+Yordamçi bir oy içida işlatilgan yiğma papkani taklif qilmaydi
+Yöli yozilgan papka aynan öşa joydan topiladi
+Hajm aytilmagan savolga AI özidan maqsad qöymaydi
