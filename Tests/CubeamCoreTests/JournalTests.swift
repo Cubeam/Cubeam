@@ -255,7 +255,7 @@ import Testing
     @MainActor @Test func aHangIsWrittenWithItsPlace() async throws {
         let m = try Mac(), watch = HangWatch(m.journal, every: 0.5) { usleep(2_500_000); return MainStack.names($0) }
         // This one never looks before it is over.
-        let other = try Mac(), late = HangWatch(other.journal, every: 60)
+        let other = try Mac(), late = HangWatch(other.journal, every: 3600)
         // The loop of the test itself has to come round once before and once after.
         try await Task.sleep(for: .milliseconds(200))
         usleep(3_600_000)
