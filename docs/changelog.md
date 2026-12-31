@@ -6,7 +6,7 @@
 - Tekshiruv paytida boshqa oynada ishlansa ham, tekshiruv sekinlashmaydi. Oldin oynasi oldinda turmagan Cubeamʼni macOS sekinlashtirardi va ilovalarni oʻqish 10 daqiqadan oshishi mumkin edi.
 - Fayli juda koʻp ilova tezroq oʻqiladi: sinovda 48 soniya oʻrniga 12.
 - Discord oʻchirilganda qoldigʻi ham butunlay ketadi. Oldin yuklab olingan dastur papkasidan 59 MB qolib ketardi.
-- Ilova ketgan, lekin yordamchi dasturi qoldiqlar ichidan hali ishlab turgan boʻlsa, Cubeam avval uni odatdagidek yopadi. Oldin Figma qoldigʻi har safar "band" boʻlib joyida qolardi.
+- Ilova ketgan, lekin yordamchi dasturi qoldiqlar ichidan hali ishlab turgan boʻlsa, Cubeam avval uni odatdagidek yopadi (faqat aynan oʻsha joydan ishlayotganini). Oldin Figma qoldigʻi har safar "band" boʻlib joyida qolardi.
 - Oʻchirilgan loyiha nusxasi qaytarilganda "saqlangan fayllari ham" faqat rostdan saqlangan fayl boʻlsa yoziladi.
 - Cubeam oʻzini oʻchirgandan keyin boʻsh sozlama fayli ham qolmaydi.
 

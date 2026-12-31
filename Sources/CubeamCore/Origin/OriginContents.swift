@@ -83,7 +83,7 @@ public struct OriginContents: Sendable {
 
     // MARK: Reading
 
-    private struct Reader {
+    fileprivate struct Reader {
         let owner: Owner, home: String, isPlace: Bool, known: Set<String>
         var asksWhose = true
 
@@ -327,15 +327,18 @@ enum Gallery {
         else { return false }
         return isListed && isUntouched(folder)
     }
+    /// What a program wrote about its own work: no talk, no name somebody typed, no part of a database, whose newest entries lie in a file of the same ending.
+    static func isPlainLog(_ path: String, among names: [String]) -> Bool { path.lowercased().hasSuffix(".log") && !OriginContents.Reader.isDatabase(Set(names)) && !HandMade.isNamed((path as NSString).lastPathComponent) && !OriginContents.Reader.isTalk(path) }
     /// Nothing in it was changed after it had been unpacked. A log beside the code grows with every start (Discord), and no hand wrote it.
     static func isUntouched(_ folder: String) -> Bool {
         var st = stat(), queue = [folder]
         guard lstat(folder, &st) == 0 else { return false }
         let unpacked = Double(st.st_birthtimespec.tv_sec) + 3600
         while let f = queue.popLast() {
-            for n in (try? FileManager.default.contentsOfDirectory(atPath: f)) ?? [] where n != ".DS_Store" {
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: f)) ?? []
+            for n in names where n != ".DS_Store" {
                 guard lstat(f + "/" + n, &st) == 0 else { return false }
-                if st.st_mode & S_IFMT == S_IFDIR { queue.append(f + "/" + n) } else if !n.hasSuffix(".log"), Double(st.st_mtimespec.tv_sec) > unpacked { return false }
+                if st.st_mode & S_IFMT == S_IFDIR { queue.append(f + "/" + n) } else if Double(st.st_mtimespec.tv_sec) > unpacked, !isPlainLog(f + "/" + n, among: names) { return false }
             }
         }
         return true

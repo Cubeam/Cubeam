@@ -182,7 +182,8 @@ enum InnerData {
     static func isOfParts(_ folder: String, by came: Double = .infinity) -> Bool {
         var queue = [folder], count = 0, st = stat()
         while let f = queue.popLast() {
-            for n in (try? FileManager.default.contentsOfDirectory(atPath: f)) ?? [] where n != ".DS_Store" {
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: f)) ?? []
+            for n in names where n != ".DS_Store" {
                 if n == ".git" { return false }
                 let p = f + "/" + n
                 guard lstat(p, &st) == 0 else { return false }
@@ -191,6 +192,7 @@ enum InnerData {
                 if st.st_mode & S_IFMT == S_IFDIR { if n.hasSuffix(".app") || n.hasSuffix(".framework") { count += 1 } else { queue.append(p) }; continue }
                 count += 1
                 if Double(st.st_mtimespec.tv_sec) > came || !parts.contains((n.lowercased() as NSString).pathExtension) || OriginWitness.isSecret(p, n) { return false }
+                if n.lowercased().hasSuffix(".log"), !Gallery.isPlainLog(p, among: names) { return false }
             }
         }
         return count > 1
