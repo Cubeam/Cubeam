@@ -1,6 +1,7 @@
 # Tarix
 
 ## Keyingi versiya
+- Oʻchirilgan ilovaning ichidagi fondagi xizmat hali ishlab tursa, natija sahifasida ochiq aytiladi. Bunday xizmatni faqat ilovaning oʻzi oʻchira oladi, Cubeam uni toʻxtatmaydi. Oldin bu haqda hech narsa yozilmasdi.
 - Yordamchi hozircha faqat Claude kaliti bilan ishlaydi. OpenAI va Gemini haqiqiy kalit bilan sinalmagani uchun berkitildi; oldin ulangan kaliti Macʼda qoladi, sahifada va sozlamalarda shu yoziladi va uni oʻchirsa boʻladi.
 - Yordamchining Claude bilan ishlashi haqiqiy kalitda ikki marta sinaldi (157 javob), "sinovda" belgisi olinadi (saytda, versiya chiqqanda).
 - AI javobidagi eski harflar ("uchun", "köçirish") yangi alifboga oʻtkaziladi. Nom, yoʻl va qoʻshtirnoq ichi oʻzgarmaydi.

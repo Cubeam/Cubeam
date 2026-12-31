@@ -143,6 +143,7 @@ extension Journal {
     func went(_ r: Removed, in w: Workspace) {
         var d = Deed(r.moves.isEmpty ? .erased : .trashed, r.item, places: r.moves.isEmpty ? r.item.places : r.moves.map(\.from.path), in: w, why: r.why)
         if r.stillRuns { d.details = (d.details ?? []) + ["service still runs"] }
+        if r.innerRuns { d.details = (d.details ?? []) + ["service inside still runs"] }
         write(d)
         guard let left = r.refused else { return }
         stayed(.trashed, left.item, left.trouble ?? Deed.Trouble(code: left.code, words: left.reason, numbers: []), in: w)
