@@ -46,8 +46,9 @@ enum FinishedText {
         return (out.hasMadeRoom ? tr("Endi \(Format.size(out.after)) böş") : tr("\(Format.size(out.erased)) öçdi"), lines.joined(separator: "\n"))
     }
 
-    static func back(_ names: [String]) -> Words {
-        (names.count == 1 ? tr("\(names[0]) qaytdi") : tr("\(names.count) ta worktree qaytdi"), tr("Öz joyida turibdi, saqlangan fayllari ham"))
+    /// Files are spoken of only when some were kept: one that was erased as being nowhere else does not come back.
+    static func back(_ names: [String], withFiles: Bool) -> Words {
+        (names.count == 1 ? tr("\(names[0]) qaytdi") : tr("\(names.count) ta worktree qaytdi"), withFiles ? tr("Öz joyida turibdi, saqlangan fayllari ham") : tr("Öz joyida turibdi"))
     }
 
     // MARK: One worktree

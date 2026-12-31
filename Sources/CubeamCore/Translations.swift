@@ -2199,6 +2199,14 @@ Içida repozitoriy bor, körib çiqing
 Внутри репозиторий, проверьте
 Has a repository inside, please check
 
+Içida qoralamalar bor, körib çiqing
+Внутри черновики, проверьте
+Has drafts inside, please check
+
+Kutubxona va yiğma, qoralamalar qoladi
+Библиотеки и сборки, черновики останутся
+Libraries and builds, the drafts stay
+
 Suhbat davom etayotgan bölişi mumkin
 Чат может ещё идти
 The chat may still be going on
@@ -5338,6 +5346,10 @@ Endi %@ böş
 Öz joyida turibdi, saqlangan fayllari ham
 Стоит на прежнем месте, вместе с сохранёнными файлами
 In its old place, with its kept files
+
+Öz joyida turibdi
+Стоит на прежнем месте
+In its old place
 
 merge bölgan
 слит

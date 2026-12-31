@@ -112,7 +112,7 @@ enum FinishedDebug {
         case .onlyHere(let one): let w = FinishedText.onlyHere(one); return "\(w.title) / \(w.line)"
         case .busy(let isBack): return isBack ? "bringing back" : "cleaning"
         case .done(let out): let w = FinishedText.done(out); return "\(w.title) / \(w.line) \(out.failed)"
-        case .back(let names): let w = FinishedText.back(names); return "\(w.title) / \(w.line)"
+        case .back(let names, let withFiles): let w = FinishedText.back(names, withFiles: withFiles); return "\(w.title) / \(w.line)"
         case .trouble(_, let why): return "trouble: \(why)"
         case .left: return "an app in the Trash"
         case nil: return "nothing"
@@ -163,7 +163,7 @@ enum FinishedDebug {
             ("joy-4-tez", .room(.fast(lost: gb(6)), free: gb(19), low), false), ("joy-5-tang", .room(.tight, free: gb(4.6), offer(three, shared: 0.9, cache: 7.5)), false),
             ("joy-6-keyin", .done(made), false), ("joy-7-held", .done(held), false),
             ("pr-1", .ask([work("login-fix", 128, .sent, 3.6)]), false), ("pr-2-three", .ask(three), false), ("pr-3-merge", .ask([three[0]]), false), ("pr-4-fayl", .onlyHere(alone), false),
-            ("pr-5-band", .busy(isBack: false), false), ("pr-6-qaytdi", .back(["login-fix"]), false), ("pr-7-uzun", .ask([work("zealous-hopper-81adc9-mobile-onboarding", 128, .sent, 3.6)]), false)]
+            ("pr-5-band", .busy(isBack: false), false), ("pr-6-qaytdi", .back(["login-fix"], withFiles: true), false), ("pr-7-uzun", .ask([work("zealous-hopper-81adc9-mobile-onboarding", 128, .sent, 3.6)]), false)]
         for look in ["light", "dark"] {
             let appearance = NSAppearance(named: look == "light" ? .aqua : .darkAqua)!, ground = look == "light" ? Color(hex: 0xa2bbe8) : Color(hex: 0x26355a)
             func shoot(_ name: String, _ view: some View, _ width: CGFloat) { Self.shoot("\(folder)/\(name)-\(look).png", view, width, appearance) }

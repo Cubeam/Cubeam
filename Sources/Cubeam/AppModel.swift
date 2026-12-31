@@ -902,6 +902,11 @@ final class AppModel {
         Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
     }
 
+    /// Where each open program lies: one a gone app left behind is closed only there.
+    nonisolated static func runningPlaces() -> [String: Set<String>] {
+        NSWorkspace.shared.runningApplications.reduce(into: [:]) { if let id = $1.bundleIdentifier?.lowercased(), let p = $1.bundleURL?.path { $0[id, default: []].insert(p) } }
+    }
+
     // MARK: Open apps
 
     /// Inner names of the programs that run at this moment, in small letters. Asked of macOS, never kept with a list.
@@ -937,21 +942,23 @@ final class AppModel {
 
     /// Closes what has to go, as ⌘Q does. When one of them asks about unsaved work, its window comes to the front, and there is a minute to answer. Those that stay open are told by name.
     private func close(for items: [CleanItem], _ meter: EraseMeter) async -> Set<String> {
-        let names = Closing.needed(for: items, running: Self.runningApps())
+        let behind = Closing.leftBehind(items, at: Self.runningPlaces(), in: workspace), apps = Closing.needed(for: items, running: Self.runningApps())
+        // Without the helpers of an app that is here again.
+        let names = apps.merging(Closing.needed(for: items, running: Set(behind.keys), at: behind)) { a, _ in a }, only = behind.filter { apps[$0.key] == nil }
         guard !names.isEmpty else { return [] }
         meter.wait(for: names.values.sorted())
         defer { meter.goOn(at: Self.uptime) }
         let left = await Closing(ask: { id in
-            await MainActor.run { for a in Self.copies(of: id) { a.terminate() } }
+            await MainActor.run { for a in Self.copies(of: id, at: only[id]) { a.terminate() } }
         }, late: { left in
             meter.wait(for: left.compactMap { names[$0] }.sorted(), isLate: true)
             await MainActor.run {
                 // Only from the hand of somebody who is looking at Cubeam.
-                guard NSApp.isActive, let first = left.sorted().lazy.compactMap({ Self.copies(of: $0).first }).first else { return }
+                guard NSApp.isActive, let first = left.sorted().lazy.compactMap({ Self.copies(of: $0, at: only[$0]).first }).first else { return }
                 NSApp.yieldActivation(to: first)
                 first.activate()
             }
-        }, running: { Self.runningApps() }).close(Set(names.keys), in: workspace, isStopped: { meter.wasStopped })
+        }, running: { Self.runningApps().filter { id in only[id.lowercased()].map { !Self.copies(of: id.lowercased(), at: $0).isEmpty } ?? true } }).close(Set(names.keys), in: workspace, isStopped: { meter.wasStopped })
         for (id, name) in names.sorted(by: { $0.value < $1.value }) { Journal.ended(name, app: id, left.contains(id) ? .notClosed : nil) }
         return left
     }
@@ -959,8 +966,9 @@ final class AppModel {
     nonisolated static let closingHelpers = Closing(ask: { place in
         await MainActor.run { for pid in Closing.programs(at: place) { NSRunningApplication(processIdentifier: pid)?.terminate() } }
     }, running: { Closing.places() })
-    private static func copies(of id: String) -> [NSRunningApplication] {
-        let all = NSWorkspace.shared.runningApplications.filter { $0.bundleIdentifier?.lowercased() == id && $0.processIdentifier != getpid() }
+    /// `places`: only those that run from there.
+    nonisolated private static func copies(of id: String, at places: Set<String>? = nil) -> [NSRunningApplication] {
+        let all = NSWorkspace.shared.runningApplications.filter { a in a.bundleIdentifier?.lowercased() == id && a.processIdentifier != getpid() && (places.map { a.bundleURL.map(\.path).map($0.contains) == true } ?? true) }
         #if DEBUG
         // A pretend Mac may have an app of the same name as a real one, and that one is somebody's.
         if let root = ProcessInfo.processInfo.environment["CUBEAM_SANDBOX"] { return all.filter { $0.bundleURL?.resolvingSymlinksInPath().path.hasPrefix(URL(filePath: root).resolvingSymlinksInPath().path + "/") == true } }
@@ -1052,6 +1060,9 @@ final class AppModel {
 
     private func fill(_ section: Section, reportingTo model: SectionModel) async throws {
         let target = self[section], workspace = workspace, running = Self.runningApps()
+        // Somebody waits for this list and works in another window meanwhile. An app that is not in front macOS slows down many times over. The Mac may still fall asleep.
+        let claim = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Reading")
+        defer { ProcessInfo.processInfo.endActivity(claim) }
         func counter() -> ProgressHandler {
             let share = Share()
             return { p in
@@ -1398,7 +1409,7 @@ final class AppModel {
         clean(section, all, again: false, forGood: CleanPlan(all).makesRoom)
     }
     /// The only questions left before that press: somebody's open app would be closed, macOS will want a password, or something goes past the Trash that nothing brings back.
-    func asksFirst(_ items: [CleanItem]) -> Bool { CleanPlan(items).needsLook || !Closing.needed(for: items, running: openApps).isEmpty }
+    func asksFirst(_ items: [CleanItem]) -> Bool { CleanPlan(items).needsLook || !Closing.needed(for: items, running: openApps, at: Self.runningPlaces()).isEmpty }
 
     private func clean(_ section: Section, _ asked: [CleanItem], again: Bool, forGood: Bool = false) {
         let model = self[section], items = CleanItem.inOrder(CleanItem.once(asked)), asking = items.filter(\.asksPassword)

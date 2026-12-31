@@ -106,12 +106,13 @@ import SwiftUI
         while getppid() == parent { usleep(100_000) }
         guard !FileManager.default.fileExists(atPath: app.path) else { exit(0) }
         Task.detached(priority: .userInitiated) {
-            // macOS writes some of it down a moment after a program has ended.
-            for _ in 0..<3 {
+            // macOS writes some of it down a moment after a program has ended. It also ends what a program left running about a second after it, so the first rounds follow each other closely.
+            for (round, pause) in [0.2, 0.2, 0.3, 2, 2].enumerated() {
                 let left = await OwnTraces.clear(id, app: app, in: w)
                 if !left.isEmpty { NSLog("Cubeam leaving: \(left.count) left") }
-                OwnTraces.forgetSettings(id, app: app, in: w)
-                try? await Task.sleep(for: .seconds(2))
+                // Forgetting them leaves an empty file behind a moment later. The other rounds only take that away.
+                if round == 0 || round == 3 { OwnTraces.forgetSettings(id, app: app, in: w) }
+                try? await Task.sleep(for: .seconds(pause))
             }
             exit(0)
         }

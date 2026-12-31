@@ -4,7 +4,7 @@ import Foundation
 
 /// What AI coding agents leave behind, apart from their worktrees, which `WorktreeScanner` judges.
 ///
-/// Ticked beforehand: caches, versions a newer one replaced, and temporary files no chat touched for days.
+/// Ticked beforehand: caches, versions a newer one replaced, and temporary files no chat touched for days, unless somebody may have written them (`HandWritten`).
 /// Left to the person: chats, the logs of helper agents, models. Never listed at all: sign-ins, settings, memory, plans,
 /// skills, plugins, and the databases in which Cursor and Codex keep the list of their chats.
 ///
@@ -15,6 +15,8 @@ public struct AgentScanner: Sendable {
 
     /// What tells an old version from a cache.
     static let replaced: Phrase = "Eski versiya, yangisi mavjud"
+    static let drafts: Phrase = "Içida qoralamalar bor, körib çiqing"
+    static let rebuilt: Phrase = "Kutubxona va yiğma, qoralamalar qoladi"
     /// Days without a change. Claude Code itself keeps terminal chats for 30 days, but those of its Mac app for ever.
     static let oldChat = 30.0, oldHelper = 7.0, oldScratch = 3.0, freshScratch = 1.0
     /// Projects with less than this share one row.
@@ -122,6 +124,8 @@ public struct AgentScanner: Sendable {
         case .cache: programs.flatMap(\.patterns)
         case .ollama: [ollamaManifests, ollamaBlobs]
         case .machine: ["\(machine)/*", "\(machine)/.*.origin"]
+        // At any depth inside a temporary folder, so `allows` looks at them itself.
+        case .rebuilt: []
         }
     }
 
@@ -146,6 +150,12 @@ public struct AgentScanner: Sendable {
     }
 
     static func allows(_ url: URL, _ sort: Pieces.Sort, in w: Workspace) -> Bool {
+        if sort == .rebuilt {
+            // Never directly in the folder of a chat: its own date would change, and the rest would seem to be in use.
+            guard let path = relative(url, to: w.temporary), case let steps = path.split(separator: "/"), steps.count > 4, Pattern.fits(steps.prefix(3).joined(separator: "/"), claudeScratch) else { return false }
+            var st = stat()
+            return lstat(url.path, &st) != 0 || HandWritten.isRebuilt(url.path, isFolder: st.st_mode & S_IFMT == S_IFDIR)
+        }
         guard let path = relative(url, to: sort == .scratch ? w.temporary : w.home), patterns(sort).contains(where: { Pattern.fits(path, $0) }) else { return false }
         return sort != .machine || !machineKeeps.contains(url.lastPathComponent)
     }
@@ -236,7 +246,7 @@ public struct AgentScanner: Sendable {
 
     /// What belongs to one chat.
     private struct Unit { var row: String, name: String, folder: String, chat: String?, paths: [String] = [], witnesses: [String] = [] }
-    private struct Judged: Sendable { var row: String, name: String, folder: String, pieces: [Pieces.Piece], newest: Date, hasRepository: Bool }
+    private struct Judged: Sendable { var row: String, name: String, folder: String, pieces: [Pieces.Piece], newest: Date, hasRepository: Bool, hasDrafts = false, rebuilt: [Pieces.Piece] = [] }
 
     private func units(_ sort: Pieces.Sort, _ names: [String: Project]) -> [Unit] {
         var out: [String: Unit] = [:]
@@ -272,14 +282,14 @@ public struct AgentScanner: Sendable {
                 unit.folder = (path as NSString).deletingLastPathComponent
                 add(path, key: path, unit)
             }
-        case .cache, .ollama, .machine: break
+        case .cache, .ollama, .machine, .rebuilt: break
         }
         return Array(out.values)
     }
 
     /// Measures the chats and leaves out those that are open now or changed lately.
     private func judge(_ units: [Unit], _ sort: Pieces.Sort, _ live: Set<String>, _ meter: ProgressMeter?) async throws -> [Judged] {
-        let least = switch sort { case .chats: Self.oldChat; case .helpers: Self.oldHelper; default: Self.freshScratch }
+        let least = switch sort { case .chats: Self.oldChat; case .helpers: Self.oldHelper; case .rebuilt: Self.oldScratch; default: Self.freshScratch }
         // The quick look comes first: most chats are ruled out by one date.
         let possible = units.filter { u in !(u.chat.map(live.contains) ?? false) && (u.paths + u.witnesses).allSatisfy { Self.age(Self.changed($0)) > least } }
         let open = OpenFiles.now()
@@ -299,30 +309,42 @@ public struct AgentScanner: Sendable {
     }
 
     private func rows(_ sort: Pieces.Sort, _ names: [String: Project], _ live: Set<String>, _ meter: ProgressMeter) async throws -> [CleanItem] {
-        let judged = try await judge(units(sort, names), sort, live, meter)
+        var judged = try await judge(units(sort, names), sort, live, meter)
         guard sort == .scratch else { return group(judged, sort, .review, meter) }
-        // Temporary files nobody touched for days go first. A repository among them may hold work, so it waits for the person.
-        let plain = judged.filter { !$0.hasRepository }, isOld: (Judged) -> Bool = { Self.age($0.newest) > Self.oldScratch }
-        return group(plain.filter(isOld), sort, .safe, meter) + group(plain.filter { !isOld($0) }, sort, .review, meter)
-            + group(judged.filter(\.hasRepository), sort, .review, meter)
+        judged = try await concurrentMap(judged) { j in
+            var j = j
+            j.hasDrafts = try !j.hasRepository && j.pieces.contains { try HandWritten.mayBe(in: $0.path) }
+            // What stays for the person still holds things that are only downloaded or built. They go without it.
+            if j.hasRepository || j.hasDrafts, Self.age(j.newest) > Self.oldScratch { j.rebuilt = try j.pieces.flatMap { try HandWritten.rebuilt(in: $0.path) }.map { .init(path: $0, size: try TreeWalker.measure(URL(filePath: $0)).size) }.filter { $0.size >= Self.smallest } }
+            return j
+        }
+        // Temporary files nobody touched for days go first. A repository, notes or code among them may be work, so they wait for the person.
+        let plain = judged.filter { !$0.hasRepository && !$0.hasDrafts }, isOld: (Judged) -> Bool = { Self.age($0.newest) > Self.oldScratch }
+        let parts = judged.filter { !$0.rebuilt.isEmpty }.map { Judged(row: $0.row, name: $0.name, folder: $0.folder, pieces: $0.rebuilt, newest: $0.newest, hasRepository: false) }
+        return group(parts, .rebuilt, .safe, meter) + group(plain.filter(isOld), sort, .safe, meter) + group(plain.filter { !isOld($0) }, sort, .review, meter)
+            + group(judged.filter(\.hasRepository), sort, .review, meter) + group(judged.filter(\.hasDrafts), sort, .review, meter)
     }
 
+    private static let tickedScratch = "/agents/\(Pieces.Sort.scratch.rawValue)/\(Verdict.safe)/"
+
     private func group(_ judged: [Judged], _ sort: Pieces.Sort, _ verdict: Verdict, _ meter: ProgressMeter) -> [CleanItem] {
-        func size(_ j: [Judged]) -> Int64 { j.reduce(0) { $0 + $1.pieces.reduce(0) { $0 + $1.size } } }
+        // What has a row of its own is not counted again.
+        func size(_ j: [Judged]) -> Int64 { j.reduce(0) { $0 + max(0, $1.pieces.reduce(0) { $0 + $1.size } - $1.rebuilt.reduce(0) { $0 + $1.size }) } }
         func row(_ id: String, _ name: String, _ all: [Judged]) -> CleanItem {
             let count = all.count, newest = all.map(\.newest).max() ?? .distantPast
             let note: Phrase = switch sort {
             case .chats: "\(count) ta suhbat, qayta tiklab bölmaydi"
             case .helpers: "\(count) ta suhbatniki, suhbatlar saqlanadi"
-            default: verdict == .safe ? "\(count) ta suhbatniki, 3 kun işlatilmagan" : all.contains(where: \.hasRepository) ? "Içida repozitoriy bor, körib çiqing" : "Suhbat davom etayotgan bölişi mumkin"
+            case .rebuilt: Self.rebuilt
+            default: verdict == .safe ? "\(count) ta suhbatniki, 3 kun işlatilmagan" : all.contains(where: \.hasRepository) ? "Içida repozitoriy bor, körib çiqing" : all.contains(where: \.hasDrafts) ? Self.drafts : "Suhbat davom etayotgan bölişi mumkin"
             }
             let title = switch sort { case .chats: Self.chats; case .helpers: Self.helpers; default: Self.scratch }
-            return item(URL(filePath: all.max { size([$0]) < size([$1]) }!.folder), .pieces(Pieces(sort, id: "/agents/\(sort.rawValue)/\(verdict)\(all.contains(where: \.hasRepository) ? "/repository" : "")/\(id)", all.flatMap(\.pieces))),
+            return item(URL(filePath: all.max { size([$0]) < size([$1]) }!.folder), .pieces(Pieces(sort, id: "/agents/\(sort.rawValue)/\(verdict)\(all.contains(where: \.hasRepository) ? "/repository" : all.contains(where: \.hasDrafts) ? "/drafts" : "")/\(id)", all.flatMap(\.pieces))),
                         name, title, note, size(all), newest, verdict, meter)
         }
         let projects = Dictionary(grouping: judged, by: \.row)
         // Whatever needs a look of its own is never put together with others.
-        let small = judged.contains(where: \.hasRepository) ? [:] : projects.filter { size($0.value) < Self.smallProject }
+        let small = judged.contains { $0.hasRepository || $0.hasDrafts } ? [:] : projects.filter { size($0.value) < Self.smallProject }
         var out = projects.filter { small.count < 2 || small[$0.key] == nil }.map { row($0.key, $0.value[0].name, $0.value) }
         if small.count >= 2 { out.append(row("*", tr("Boşqa \(small.count) ta loyiha"), small.values.flatMap { $0 })) }
         return out.filter { $0.size >= Self.smallest }
@@ -438,8 +460,20 @@ public struct AgentScanner: Sendable {
         switch pieces.sort {
         case .chats, .helpers, .scratch:
             let wanted = Set(left.map(\.path)), units = units(pieces.sort, [:]).filter { !wanted.isDisjoint(with: $0.paths) }
-            let valid = Set(try await judge(units, pieces.sort, liveSessions(), nil).flatMap { $0.pieces.map(\.path) })
-            left.removeAll { !valid.contains($0.path) }
+            let judged = try await judge(units, pieces.sort, liveSessions(), nil), valid = Set(judged.flatMap { $0.pieces.map(\.path) })
+            // Measured again: a part of it may have gone in the meantime.
+            let now = Dictionary(judged.flatMap(\.pieces).map { ($0.path, $0) }) { a, _ in a }
+            left = left.filter { valid.contains($0.path) }.map { now[$0.path] ?? $0 }
+            // The person never saw a reason to look at what the program ticked by itself, so work found in it now stays.
+            if pieces.id.hasPrefix(Self.tickedScratch), !left.isEmpty {
+                let nested = Set(judged.filter(\.hasRepository).flatMap { $0.pieces.map(\.path) })
+                left = try left.filter { try !nested.contains($0.path) && !HandWritten.mayBe(in: $0.path) }
+                if left.isEmpty { throw SafetyError.changedSinceScan(Self.drafts) }
+            }
+        case .rebuilt:
+            let units = units(.scratch, [:]).filter { u in left.contains { p in u.paths.contains { p.path.hasPrefix($0 + "/") } } }
+            let there = Set(try await judge(units, .rebuilt, liveSessions(), nil).flatMap { try $0.pieces.flatMap { try HandWritten.rebuilt(in: $0.path) } })
+            left.removeAll { !there.contains($0.path) }
         case .cache, .machine:
             if isOpen(Self.owners(of: pieces)) { throw SafetyError.appIsRunning }
             let open = OpenFiles.now()
@@ -460,7 +494,7 @@ public struct AgentScanner: Sendable {
 
 /// Many files of one sort that make one row and go together.
 public struct Pieces: Sendable, Equatable, Codable {
-    public enum Sort: String, Sendable, Codable { case chats, helpers, scratch, cache, ollama, machine }
+    public enum Sort: String, Sendable, Codable { case chats, helpers, scratch, rebuilt, cache, ollama, machine }
     struct Piece: Sendable, Equatable, Codable { var path: String, size: Int64 }
     public let sort: Sort
     public let id: String

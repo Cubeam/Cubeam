@@ -254,7 +254,7 @@ import Testing
     /// On a Mac with too much to do the names of the place may come only after the hang. Then the row waits for them.
     @MainActor @Test func aHangIsWrittenWithItsPlace() async throws {
         let m = try Mac(), watch = HangWatch(m.journal, every: 0.5) { usleep(2_500_000); return MainStack.names($0) }
-        // This one never looks before it is over.
+        // This one never looks before it is over, not even when a busy Mac needs minutes for this test.
         let other = try Mac(), late = HangWatch(other.journal, every: 3600)
         // The loop of the test itself has to come round once before and once after.
         try await Task.sleep(for: .milliseconds(200))

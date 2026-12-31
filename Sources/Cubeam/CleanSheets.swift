@@ -243,7 +243,7 @@ struct PlanSheet: View {
         let items = rows.filter(isOn).map(\.item), byID = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0) }), all = CleanPlan(rows.map(\.item))
         ListSheet(title: title(items), stops: { [all.lost, all.erased, all.trashed].flatMap(SheetRow.order).map { KeyRow($0.id) } }, press: { id in if let r = byID[id] { toggle(r) } }, close: cancel) {
             // Nobody's app disappears from the screen without a word.
-            let open = Closing.needed(for: items, running: app.openApps)
+            let open = Closing.needed(for: items, running: app.openApps, at: AppModel.runningPlaces())
             if let name = open.values.first {
                 Label(open.count == 1 ? tr("\(name) hozir oçiq, avval yopiladi") : tr("\(open.count) ta ilova hozir oçiq, avval yopiladi"), systemImage: "power")
             }

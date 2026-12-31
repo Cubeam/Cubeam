@@ -36,9 +36,12 @@ public struct OriginContents: Sendable {
         /// Places another program was proved to own.
         var guests: Set<String> = []
         /// `packages`: those that put the program here. A gone program has neither a team nor a package, only its inner names.
-        public init(team: String?, ids: Set<String>, packages: Set<String> = []) { self.team = team; self.ids = ids; packaged = packages.isEmpty ? [:] : Packages.contents(of: packages) }
+        public init(team: String?, ids: Set<String>, packages: Set<String> = []) { self.team = team; self.ids = ids; packaged = packages.isEmpty ? [:] : Packages.contents(of: packages)
+            isCourier = ids.contains { i in i.contains("fileprovider") || i.hasSuffix(".fpext") || Self.couriers.contains(where: i.contains) }
+        }
         /// Keeps files that also lie on a server. In its store may be the only copy of one that was not sent yet, whatever the folder is called.
-        var isCourier: Bool { ids.contains { i in i.contains("fileprovider") || i.hasSuffix(".fpext") || Self.couriers.contains(where: i.contains) } }
+        /// Asked about every single file, so it is found out once: it took most of the time of a reading.
+        let isCourier: Bool
         private static let couriers = ["drivefs", "dropbox", "onedrive", "nextcloud", "owncloud", "seafile", "megasync", "yandex.disk", "pcloud", "syncthing", "resilio", "box.desktop"]
         func isNamed(_ id: String) -> Bool { ids.contains { id == $0 || id.hasPrefix($0 + ".") } }
         /// Lies inside the program itself, or is signed by its maker.
@@ -84,7 +87,7 @@ public struct OriginContents: Sendable {
 
     // MARK: Reading
 
-    private struct Reader {
+    fileprivate struct Reader {
         let owner: Owner, home: String, isPlace: Bool, known: Set<String>
         var asksWhose = true
 
@@ -340,15 +343,18 @@ enum Gallery {
         else { return false }
         return isListed && isUntouched(folder)
     }
-    /// Nothing in it was changed after it had been unpacked.
+    /// What a program wrote about its own work: no talk, no name somebody typed, no part of a database, whose newest entries lie in a file of the same ending.
+    static func isPlainLog(_ path: String, among names: [String]) -> Bool { path.lowercased().hasSuffix(".log") && !OriginContents.Reader.isDatabase(Set(names)) && !HandMade.isNamed((path as NSString).lastPathComponent) && !OriginContents.Reader.isTalk(path) }
+    /// Nothing in it was changed after it had been unpacked. A log beside the code grows with every start (Discord), and no hand wrote it.
     static func isUntouched(_ folder: String) -> Bool {
         var st = stat(), queue = [folder]
         guard lstat(folder, &st) == 0 else { return false }
         let unpacked = Double(st.st_birthtimespec.tv_sec) + 3600
         while let f = queue.popLast() {
-            for n in (try? FileManager.default.contentsOfDirectory(atPath: f)) ?? [] where n != ".DS_Store" {
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: f)) ?? []
+            for n in names where n != ".DS_Store" {
                 guard lstat(f + "/" + n, &st) == 0 else { return false }
-                if st.st_mode & S_IFMT == S_IFDIR { queue.append(f + "/" + n) } else if Double(st.st_mtimespec.tv_sec) > unpacked { return false }
+                if st.st_mode & S_IFMT == S_IFDIR { queue.append(f + "/" + n) } else if Double(st.st_mtimespec.tv_sec) > unpacked, !isPlainLog(f + "/" + n, among: names) { return false }
             }
         }
         return true

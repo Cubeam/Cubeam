@@ -125,7 +125,7 @@ struct ConfirmSheet: View {
                 Label(tr("Öçiriş uçun macOS paroli kerak"), systemImage: "lock").font(.ui(.body)).foregroundStyle(.soft).padding(.top, 6)
             }
             // Nobody's app disappears from the screen without a word.
-            let open = Closing.needed(for: items, running: app.openApps)
+            let open = Closing.needed(for: items, running: app.openApps, at: AppModel.runningPlaces())
             if let name = open.values.first {
                 Label(open.count == 1 ? tr("\(name) hozir oçiq, avval yopiladi") : tr("\(open.count) ta ilova hozir oçiq, avval yopiladi"), systemImage: "power").font(.ui(.body)).foregroundStyle(.soft).padding(.top, 6)
             }
