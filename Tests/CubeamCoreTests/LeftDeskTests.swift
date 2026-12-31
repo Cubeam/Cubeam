@@ -33,13 +33,13 @@ import Testing
             try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": id, "CFBundleName": name, "CFBundleExecutable": name, "CFBundleVersion": version], format: .xml, options: 0).write(to: c.appending(path: "Info.plist"))
             return url
         }
-        static let kinds = ["Library/Caches/ID/Cache.db", "Library/HTTPStorages/ID/httpstorages.sqlite", "Library/Saved Application State/ID.savedState/windows.plist", "Library/Logs/ID/a.txt"]
+        static let kinds = ["Library/Caches/ID/Cache.db", "Library/Saved Application State/ID.savedState/windows.plist", "Library/Logs/ID/a.txt"]
         /// What such an app leaves, about two megabytes.
         func leave(_ id: String) throws { for (n, k) in Self.kinds.enumerated() { try s.file(k.replacing("ID", with: id), bytes: n == 0 ? 2_000_000 : 100) } }
         func files(_ id: String) -> Int { Self.kinds.count { s.exists(s.workspace.home.appending(path: $0.replacing("ID", with: id))) } }
 
         func watch() -> AppWatch { AppWatch(s.workspace) { [heard] in heard.add($0) } }
-        func desk(running: Set<String> = [], copies: [String] = []) -> LeftDesk { LeftDesk(s.workspace, id: LeftDeskTests.cube, runningApps: { running }, copies: { _ in copies }, now: { [clock] in clock.now }) }
+        func desk(running: Set<String> = [], copies: [String] = [], closing: Closing? = nil) -> LeftDesk { LeftDesk(s.workspace, id: LeftDeskTests.cube, runningApps: { running }, copies: { _ in copies }, now: { [clock] in clock.now }, closing: closing, patience: .milliseconds(300)) }
         func move(_ a: URL, _ b: URL) throws { try s.fm.moveItem(at: a, to: b) }
         /// Thrown away as Finder does it, seen, and a minute later.
         func thrown(_ apps: URL..., wait: Double = 61) async throws -> [ThrownApp] {
@@ -221,6 +221,69 @@ import Testing
         _ = await t.desk().move(t.order(look.offers))
         #expect(t.files(Self.id) == 0 && t.s.exists(work))
         #expect(try #require(offer.inner).item != offer.files?.item && t.s.exists(t.s.workspace.home.appending(path: place + "/Local Storage/leveldb/CURRENT")))
+    }
+
+    /// An app made with Electron, thrown away: whoever puts it in again is still signed in.
+    @Test func signInsStayUnlessTheyAreTicked() async throws {
+        let t = try Town(), a = try t.app("Fakestudio", Self.id), w = t.watch(), place = "Library/Application Support/\(Self.id)"
+        defer { w.stop() }
+        let signIns = [place + "/Cookies", place + "/Cookies-journal", place + "/Network/Cookies", "Library/HTTPStorages/\(Self.id)/httpstorages.sqlite", "Library/HTTPStorages/\(Self.id).binarycookies", "Library/Cookies/\(Self.id).binarycookies"]
+        let rest = [place + "/Local State", place + "/Preferences", place + "/GPUCache/data_0", place + "/Network/TransportSecurity", "Library/Caches/\(Self.id)/Cache.db"]
+        for x in signIns { try t.s.file(x, bytes: 5000) }
+        for x in rest { try t.s.file(x, bytes: 700_000) }
+        func there(_ all: [String]) -> Int { all.count { t.s.exists(t.s.workspace.home.appending(path: $0)) } }
+        let look = try await t.desk().look(try await t.thrown(a)), offer = try #require(look.offers.first), inner = try #require(offer.inner)
+        let out = await t.desk().move(t.order(look.offers))
+        #expect(out.stayed == 0 && there(rest) == 0 && there(signIns) == signIns.count)
+        let more = await t.desk().move(LeftOrder(apps: [offer.app], items: [inner.item]))
+        #expect(more.stayed == 0 && there(signIns) == 0)
+        let back = t.desk().bringBack([offer.app.mark])
+        #expect(!back.isPartial && there(signIns) == signIns.count && there(rest) == rest.count)
+    }
+    /// Programs that run, by their place, and what was asked of them.
+    final class Helpers: @unchecked Sendable {
+        private let lock = NSLock()
+        private var open: Set<String>, heard: [String] = []
+        let stubborn: Bool, then: @Sendable () -> Void
+        init(_ open: [URL], stubborn: Bool = false, then: @escaping @Sendable () -> Void = {}) { self.open = Set(open.map { SafetyGuard.canonical($0).path }); self.stubborn = stubborn; self.then = then }
+        var asked: [String] { lock.withLock { heard } }
+        var closing: Closing {
+            Closing(ask: { place in
+                self.lock.withLock { self.heard.append(place); if !self.stubborn { self.open = self.open.filter { $0.lowercased() != place } } }
+                self.then()
+            }, running: { self.lock.withLock { self.open } })
+        }
+    }
+    /// Found on the virtual Mac on 2026-12-31: `FigmaAgent.app` lies among the leftovers, outlives the app and starts at every login.
+    @Test(arguments: [false, true]) func aHelperThatStillRunsIsClosedFirst(isStubborn: Bool) async throws {
+        let t = try Town(), a = try t.app("Fakestudio", Self.id), b = try t.app("Other", Self.other), w = t.watch(), support = t.s.workspace.library.appending(path: "Application Support")
+        defer { w.stop() }
+        try t.leave(Self.id); try t.leave(Self.other)
+        // The same helper works for an app that stays, and a third one lies in what was not ticked.
+        let agent = try t.app("Fakeagent", Self.id + ".agent", in: t.s.workspace.library.appending(path: "Caches/\(Self.id)")), twin = try t.app("Fakeagent", Self.id + ".agent", in: support.appending(path: "org.thirdmaker.third"))
+        let unticked = try t.app("Fakeagent", Self.other + ".agent", in: t.s.workspace.library.appending(path: "Caches/\(Self.other)"))
+        let gone = try await t.thrown(a, b), look = try await t.desk().look(gone), helpers = Helpers([agent, twin, unticked], stubborn: isStubborn)
+        let mine = try #require(look.offers.first { $0.app.id == Self.id }?.files), others = try #require(look.offers.first { $0.app.id == Self.other })
+        #expect(await t.desk(closing: helpers.closing).move(LeftOrder(apps: gone, items: ["yoʻq"])).apps.isEmpty && helpers.asked.isEmpty)
+        var out = await t.desk(closing: helpers.closing).move(LeftOrder(apps: gone, items: [mine.item]))
+        #expect(helpers.asked == [SafetyGuard.canonical(t.s.workspace.library.appending(path: "Caches/\(Self.id)/Fakeagent.app")).path.lowercased()])
+        #expect(t.s.exists(agent) == isStubborn && t.s.exists(twin) && t.s.exists(unticked))
+        #expect(isStubborn ? out.apps.isEmpty && out.stayed == mine.places && out.why == SafetyError.notClosed.localizedDescription : out.stayed == 0 && out.apps.map(\.id) == [Self.id])
+        // The row of the other app goes on without it.
+        guard isStubborn else { return }
+        out = await t.desk(closing: Helpers([agent], stubborn: true).closing).move(LeftOrder(apps: gone, items: [mine.item, others.files!.item]))
+        #expect(out.apps.map(\.id) == [Self.other] && out.stayed == mine.places && t.s.exists(agent) && !t.s.exists(unticked))
+    }
+    /// While a helper was closing the app was put back.
+    @Test func afterTheClosingAllIsAskedOnceMore() async throws {
+        let t = try Town(), a = try t.app("Fakestudio", Self.id), w = t.watch()
+        defer { w.stop() }
+        try t.leave(Self.id)
+        let agent = try t.app("Fakeagent", Self.id + ".agent", in: t.s.workspace.library.appending(path: "Caches/\(Self.id)"))
+        let gone = try await t.thrown(a), look = try await t.desk().look(gone), bin = URL(filePath: gone[0].to)
+        let helpers = Helpers([agent]) { try? FileManager.default.moveItem(at: bin, to: a) }
+        let out = await t.desk(closing: helpers.closing).move(t.order(look.offers))
+        #expect(helpers.asked.count == 1 && out.apps.isEmpty && out.stayed > 0 && t.files(Self.id) == Town.kinds.count && t.s.exists(agent))
     }
 
     // MARK: The way back

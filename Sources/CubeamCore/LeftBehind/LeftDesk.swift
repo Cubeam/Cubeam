@@ -68,13 +68,17 @@ public struct LeftDesk: Sendable {
     /// All places macOS knows an app of this inner name in.
     let copies: @Sendable (String) -> [String]
     let now: @Sendable () -> Date
+    /// Asks programs that run out of the leftovers to quit. It is given places, not inner names.
+    let closing: Closing?
+    /// They have no window with a question on it, so there is nothing to wait a minute for.
+    let patience: Duration
 
-    public init(_ w: Workspace, id: String, fullAccess: Bool = true, runningApps: @escaping @Sendable () -> Set<String>) {
+    public init(_ w: Workspace, id: String, fullAccess: Bool = true, runningApps: @escaping @Sendable () -> Set<String>, closing: Closing? = nil) {
         let isLive = w.trashOverride == nil
-        self.init(w, id: id, fullAccess: fullAccess, runningApps: runningApps, copies: { isLive ? Self.known($0) : [] }, now: { Date.now })
+        self.init(w, id: id, fullAccess: fullAccess, runningApps: runningApps, copies: { isLive ? Self.known($0) : [] }, now: { Date.now }, closing: closing)
     }
-    init(_ w: Workspace, id: String, fullAccess: Bool = true, runningApps: @escaping @Sendable () -> Set<String>, copies: @escaping @Sendable (String) -> [String], now: @escaping @Sendable () -> Date) {
-        workspace = w; self.id = id; self.fullAccess = fullAccess; self.runningApps = runningApps; self.copies = copies; self.now = now
+    init(_ w: Workspace, id: String, fullAccess: Bool = true, runningApps: @escaping @Sendable () -> Set<String>, copies: @escaping @Sendable (String) -> [String], now: @escaping @Sendable () -> Date, closing: Closing? = nil, patience: Duration = .seconds(10)) {
+        workspace = w; self.id = id; self.fullAccess = fullAccess; self.runningApps = runningApps; self.copies = copies; self.now = now; self.closing = closing; self.patience = patience
     }
 
     // MARK: The conditions
@@ -192,6 +196,10 @@ public struct LeftDesk: Sendable {
             guard let line = offered.first(where: { $0.app.mark == app.mark && $0.app.id == app.id }) else { out.why = tr("Amal yakunlanmadi. Qayta urinib köring"); continue }
             var isMoved = false
             for item in line.items where order.items.contains(item.id) {
+                if let no = refusal(app) { out.stayed += item.places.count; out.why = Self.words(no); continue }
+                let stubborn = await closing?.closeHelpers(in: item, workspace, patience: patience) ?? []
+                guard stubborn.isEmpty else { out.stayed += item.places.count; out.why = SafetyError.notClosed.localizedDescription; continue }
+                // That took its time, and the app may be back by now.
                 if let no = refusal(app) { out.stayed += item.places.count; out.why = Self.words(no); continue }
                 do {
                     let r = try await remover.moveToTrash(item)

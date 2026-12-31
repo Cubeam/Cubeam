@@ -11,13 +11,17 @@ public struct OriginContents: Sendable {
         case cache, log, temporary, settings, session, launcher, ownCode, ownPackage, gallery, empty, cacheByName
         /// The program's own memory: the profile of a browser engine, a database for itself, what it noted down, and parts that were added to it.
         case profile, innerBase, innerState, delivered
+        /// Cookies and whatever else holds a sign-in. macOS or the engine of a browser says so, which proves whose it is as well as a cache does, but only the person can sign in again.
+        case signIn
         /// Of another program, which stays.
         case guest
         /// Signs of the person's own.
         case handMade, document, database, repository, secret, licence
         case none
-        var isProof: Bool { [.cache, .log, .temporary, .settings, .session, .launcher, .ownCode, .ownPackage, .gallery, .empty, .cacheByName].contains(self) }
-        var isInner: Bool { [.profile, .innerBase, .innerState, .delivered].contains(self) }
+        var isProof: Bool { [.cache, .log, .temporary, .settings, .session, .launcher, .ownCode, .ownPackage, .gallery, .empty, .cacheByName, .signIn].contains(self) }
+        var isInner: Bool { [.signIn, .profile, .innerBase, .innerState, .delivered].contains(self) }
+        /// What a file is when its place or its engine has given the reason.
+        var kind: Kind { isInner ? .inner : .renewable }
         /// An app that stays does not miss it: no sign-in, no setting and nothing saved is lost with it. The rest comes back only for one that is put in anew.
         var goesAlone: Bool { [.cache, .log, .temporary].contains(self) }
     }
@@ -154,11 +158,11 @@ public struct OriginContents: Sendable {
             var pieces: [Piece] = [], bare: Int64 = 0, bareCount = 0
             for (n, isFolder) in inside.sorted(by: { $0.name < $1.name }) {
                 let p = path + "/" + n
-                let own = given != nil && given != .profile ? nil : isEngine ? Self.engineReason(n) : isGecko ? InnerData.geckoReason(n) : nil
+                let own = holdsSignIns(n, given) ? .signIn : given != nil && given != .profile ? nil : isEngine ? Self.engineReason(n) : isGecko ? InnerData.geckoReason(n) : nil
                 // Whatever macOS lends for one of them is given back with it, or a profile of a browser alone holds hundreds of megabytes until its end.
                 if isFolder { pieces += autoreleasepool { folder(p, own ?? purpose(of: p, given), level + 1, isClosed) }; continue }
                 // The engine leaves an empty file beside a database that is gone by now: its name says whose it is.
-                if own != nil, stats[n]!.st_mode & S_IFMT == S_IFREG, stats[n]!.st_size == 0 { pieces.append(Piece(path: p, kind: own == .profile ? .inner : .renewable, reason: own!, bytes: 0, files: 1)); continue }
+                if own != nil, stats[n]!.st_mode & S_IFMT == S_IFREG, stats[n]!.st_size == 0 { pieces.append(Piece(path: p, kind: own!.kind, reason: own!, bytes: 0, files: 1)); continue }
                 if let x = autoreleasepool(invoking: { file(p, stats[n]!, own ?? given, isClosed, isInDatabase: isDatabase) }) { pieces.append(x) } else { bare += Int64(stats[n]!.st_blocks) * 512; bareCount += 1 }
             }
             // A project somebody can go on with. While something of it stays, all of it does: without its libraries, its lock file and its empty files it would not build.
@@ -193,7 +197,7 @@ public struct OriginContents: Sendable {
             if owner.guests.contains(path) || !owner.strangers.isEmpty && Marks.origin(path).map(owner.strangers.contains) == true || asksWhose && InnerData.isGuest(path, owner) { return say(.unknown, .guest) }
             if given == .log, Self.isTalk(path) { return say(.unknown, .none) }
             if InnerData.isWallet(name) { return say(.work, .secret) }
-            if let given { return given == .settings ? settings(path, st, say) : say(given == .profile ? .inner : .renewable, given) }
+            if let given { return given == .settings ? settings(path, st, say) : say(given.kind, given) }
             // Inside a database a file called .log holds the newest entries.
             if isInDatabase { return !isClosed && InnerData.isMemory((path as NSString).deletingLastPathComponent, home: home, owner) ? say(.inner, .innerBase) : say(.unknown, .none) }
             // One with a name somebody typed is a record of something, not of the program.
@@ -214,13 +218,23 @@ public struct OriginContents: Sendable {
 
         /// What the engine of a browser makes anew in the folder `above`, when `path` leads through it.
         private func engines(_ path: String, in above: String, _ given: Reason?) -> Reason? {
-            guard given == nil || given == .profile, let n = path.dropFirst(above.count + 1).split(separator: "/").first.map(String.init) else { return given }
+            guard let n = path.dropFirst(above.count + 1).split(separator: "/").first.map(String.init) else { return given }
+            if holdsSignIns(n, given) { return .signIn }
+            guard given == nil || given == .profile else { return given }
             if InnerData.isGeckoPlace(above), known.contains(above) || InnerData.isGecko(Set((try? FileManager.default.contentsOfDirectory(atPath: above)) ?? [])) { return InnerData.geckoReason(n) }
             guard let own = Self.engineReason(n) else { return given }
             return known.contains(above) || Self.isEngine(Set((try? FileManager.default.contentsOfDirectory(atPath: above)) ?? [])) ? own : given
         }
-        /// Sign-ins and the window as it was lie next to real caches there.
-        private static func engineReason(_ name: String) -> Reason? { engineCaches.contains(name) ? .cache : engineOwn.contains(name) || InnerData.isComponent(name) ? .session : InnerData.isStore(name) ? .profile : nil }
+        /// The window as it was lies next to real caches there, and so do the sign-ins.
+        private static func engineReason(_ name: String) -> Reason? { signIns.contains(name) ? .signIn : engineCaches.contains(name) ? .cache : engineOwn.contains(name) || InnerData.isComponent(name) ? .session : InnerData.isStore(name) ? .profile : nil }
+        /// Sign-ins inside a folder that is already known to be something else: `Network` of an engine, and engines some programs let work among their caches.
+        private func holdsSignIns(_ name: String, _ given: Reason?) -> Bool {
+            switch given {
+            case .session: Self.signIns.contains(name)
+            case .cache, .temporary, .cacheByName: Self.signIns.contains(name) || name.hasSuffix(".binarycookies") || ["Login Data", "Web Data", "Account Web Data"].contains { name == $0 || name.hasPrefix($0 + "-") || name.hasPrefix($0 + " For Account") }
+            default: false
+            }
+        }
         static func isEngine(_ names: Set<String>) -> Bool { names.intersection(engine).count >= 2 || names.intersection(engineStores).count >= 3 || names.contains("Local State") && !names.isDisjoint(with: ["Crashpad", "Default", "BrowserMetrics", "ShaderCache", "GrShaderCache"]) }
         static func isDatabase(_ names: Set<String>) -> Bool { names.contains("CURRENT") && names.contains { $0.hasPrefix("MANIFEST-") } }
 
@@ -237,7 +251,8 @@ public struct OriginContents: Sendable {
                 switch name {
                 case "Caches": return .cache
                 case "Logs": return .log
-                case "HTTPStorages", "Saved Application State", "Cookies": return .session
+                case "HTTPStorages", "Cookies": return .signIn
+                case "Saved Application State": return .session
                 case "Preferences", "SyncedPreferences": return .settings
                 case "LaunchAgents", "LaunchDaemons": return .launcher
                 default: break
@@ -269,9 +284,10 @@ public struct OriginContents: Sendable {
         static let engineStores: Set<String> = ["History", "Login Data", "Web Data", "Favicons", "Top Sites", "Shortcuts", "Network Action Predictor", "Affiliation Database", "Account Web Data"]
         /// Pictures, pages and compiled code that the engine fetches or makes once more. What a page itself has put aside (`CacheStorage`) is not among them.
         static let engineCaches: Set<String> = ["Cache", "Code Cache", "GPUCache", "ShaderCache", "GrShaderCache", "GraphiteDawnCache", "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache", "CachedData", "component_crx_cache", "extensions_crx_cache"]
-        static let engineOwn: Set<String> = ["Session Storage", "Network Persistent State", "TransportSecurity", "Trust Tokens", "Trust Tokens-journal", "Reporting and NEL", "Reporting and NEL-journal", "SharedStorage", "SharedStorage-wal", "DIPS", "DIPS-wal", "Shared Dictionary",
+        static let signIns: Set<String> = ["Cookies", "Cookies-journal", "Trust Tokens", "Trust Tokens-journal"]
+        static let engineOwn: Set<String> = ["Session Storage", "Network Persistent State", "TransportSecurity", "Reporting and NEL", "Reporting and NEL-journal", "SharedStorage", "SharedStorage-wal", "DIPS", "DIPS-wal", "Shared Dictionary",
             "blob_storage", "VideoDecodeStats", "GCM Store", "shared_proto_db", "Site Characteristics Database", "Segmentation Platform", "Safe Browsing", "Safe Browsing Network", "SafetyTips", "ZxcvbnData", "hyphen-data", "WidevineCdm", "Subresource Filter", "CertificateRevocation",
-            "OriginTrials", "FileTypePolicies", "MEIPreload", "Crowd Deny", "TrustTokenKeyCommitments", "Cookies", "Cookies-journal", "QuotaManager", "QuotaManager-journal", "Local State", "Preferences", "Secure Preferences", "Variations", "Last Version", "Last Browser", "First Run",
+            "OriginTrials", "FileTypePolicies", "MEIPreload", "Crowd Deny", "TrustTokenKeyCommitments", "QuotaManager", "QuotaManager-journal", "Local State", "Preferences", "Secure Preferences", "Variations", "Last Version", "Last Browser", "First Run",
             "SingletonLock", "SingletonCookie", "SingletonSocket", "PKIMetadata", "SSLErrorAssistant", "OptimizationHints", "OnDeviceHeadSuggestModel", "AutofillStates", "component_crx_cache", "BrowserMetrics", "Network", "heavy_ad_intervention_opt_out.db", "PersistentOriginTrials", "WasmTtsEngine", "LOG", "LOG.old", "LOCK", "README"]
 
         private func isPassing(_ given: Reason?) -> Bool { given == .cache || given == .temporary || given == .log }

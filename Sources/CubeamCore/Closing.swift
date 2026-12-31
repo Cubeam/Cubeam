@@ -46,6 +46,27 @@ public struct Closing: Sendable {
     }
 }
 
+/// Programs told apart by the place they run from. An inner name may be borne by a copy that belongs to an app which stays.
+/// Asked of the system itself: a program without a run loop, as the one that works for the menu bar, hears nothing from AppKit about who has ended.
+extension Closing {
+    /// The apps that run, by their folder.
+    public static func places() -> Set<String> { Set(Programs.now().all.compactMap { place(of: $0.name) }) }
+    /// Everything that runs out of this one.
+    public static func programs(at place: String) -> [pid_t] { Programs.now().all.filter { Self.place(of: $0.name)?.lowercased() == place.lowercased() }.map(\.pid) }
+    static func place(of program: String) -> String? { program.range(of: ".app/").map { String(program[..<$0.lowerBound]) + ".app" } }
+
+    /// Closes what runs out of the things that are to go (Figma's agent, which macOS starts at every login), and nothing else. Those that are still open in the end.
+    func closeHelpers(in item: CleanItem, _ workspace: Workspace, patience: Duration) async -> Set<String> {
+        let going = item.places.map { SafetyGuard.canonical(URL(filePath: $0)).path.lowercased() }
+        let open = running().filter { p in going.contains { p.lowercased().isAt($0) } }
+        guard !open.isEmpty else { return [] }
+        let names = open.map { (place: $0.lowercased(), name: (($0 as NSString).lastPathComponent as NSString).deletingPathExtension, id: AppScanner.bundleID(URL(filePath: $0))) }
+        let left = await close(Set(names.map(\.place)), in: workspace, patience: patience)
+        for n in names { Journal.ended(n.name, app: n.id, left.contains(n.place) ? .notClosed : nil) }
+        return left
+    }
+}
+
 extension CleanItem {
     /// The app this is, or belongs to. nil for what a gone app left and for everything that is no part of an app.
     public var appID: String? {

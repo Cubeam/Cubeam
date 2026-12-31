@@ -71,7 +71,7 @@ struct LeftView: View {
     @ViewBuilder private func rows(_ all: [LeftOffer]) -> some View {
         if all.count == 1, let o = all.first {
             if let f = o.files { row(f, tr("Vaqtinça fayl va sozlamalar"), tr("\(f.places) ta joyda")) }
-            if let i = o.inner { row(i, tr("Içki maʼlumoti"), tr("Yozişmalar, tarix, profil")) }
+            if let i = o.inner { row(i, tr("Içki maʼlumoti"), tr("Kiriş, yozişmalar, tarix")) }
             ForEach(o.staying, id: \.why) { s in OfferRow(isLocked: true, name: LeftText.staying(s), detail: tr("Joyida qoladi"), size: s.size) }
         } else {
             ForEach(all) { o in if let f = o.files { row(f, o.app.name, tr("\(f.places) ta joyda")) } }

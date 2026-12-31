@@ -41,7 +41,7 @@ enum LeftWords {
                 exit(0)
             }
             func ask<T: Decodable>(_ t: T.Type) -> T { if let v = try? JSONDecoder().decode(t, from: data) { v } else { exit(1) } }
-            let desk = LeftDesk(FinishedWords.workspace(), id: BarControl.mainID, fullAccess: AppModel.hasFullAccess(), runningApps: { AppModel.runningApps() })
+            let desk = LeftDesk(FinishedWords.workspace(), id: BarControl.mainID, fullAccess: AppModel.hasFullAccess(), runningApps: { AppModel.runningApps() }, closing: AppModel.closingHelpers)
             #if DEBUG
             // Only looks and tells, for a trial on a Mac somebody works on.
             if word != .look, ProcessInfo.processInfo.environment["CUBEAM_SANDBOX"] == nil { exit(1) }

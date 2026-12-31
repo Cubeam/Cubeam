@@ -278,12 +278,16 @@ extension Trace {
     @Test func whatAGoneAppLeftIsOneRow() async throws {
         let s = try town(isHere: false), kept = Self.persons.map(\.path) + Self.neighbours, before = contents(s, kept + Self.programs)
         let app = try #require(try await apps(s).first { $0.bundleID == Self.id })
-        #expect(app.isGone && app.leftovers.isEmpty && app.app.verdict == .review && !app.app.preselected && app.places >= 6 && app.app.name == "Fakestudio", "\(app.app.name)")
+        // One row, and its sign-ins in the one that is never ticked for the person.
+        let signIns = try #require(app.leftovers.first), kind = "Library/HTTPStorages/"
+        #expect(app.isGone && app.leftovers.count == 1 && signIns.needsOwnTick && app.parts == [app.app] && signIns.places == [s.workspace.home.path + "/" + kind + Self.id] && app.app.verdict == .review && !app.app.preselected && app.places >= 6 && app.app.name == "Fakestudio", "\(app.app.name)")
         let went = try await s.remover().moveToTrash(app.app)
         #expect(went.refused == nil && contents(s, kept).allSatisfy { before[$0.key] == $0.value })
+        for x in Self.programs { #expect(s.exists(s.workspace.home.appending(path: x)) == x.hasPrefix(kind), "\(x)") }
+        let last = try await s.remover().moveToTrash(signIns)
         for x in Self.programs { #expect(!s.exists(s.workspace.home.appending(path: x)), "left behind: \(x)") }
         #expect(try await !apps(s).contains { $0.bundleID == Self.id })
-        try s.remover().putBack(went)
+        try s.remover().putBack(last); try s.remover().putBack(went)
         #expect(contents(s, kept + Self.programs) == before)
         // Put in again between the list and the click: it wants its files.
         try self.app(s, "Fakestudio", Self.id)
@@ -411,11 +415,11 @@ extension Trace {
             #expect(o.whose == whose && !o.proof.isEmpty && size == Finding.sum(a.look) && a.safe.isEmpty, "\(q): \(o)")
             return (o, share, a.look)
         }
-        // All of a cache.
-        let cache = "~/Library/HTTPStorages/\(Self.id)", folder = "~/Library/Application Support/\(Self.id)"
+        // Sign-ins are for the person to tick, never for the assistant to propose.
+        let signIns = "~/Library/HTTPStorages/\(Self.id)", folder = "~/Library/Application Support/\(Self.id)"
         let settings = try ask("~/Library/Preferences/\(Self.id).plist nimaniki, öçirsam böladimi?")
         #expect(settings.1 == (isHere ? .none : .whole(nil)) && settings.2.isEmpty == isHere)
-        #expect(try ask("\(cache) kimniki?").1 == (isHere ? .none : .whole(nil)))
+        #expect(try ask("\(signIns) kimniki?").1 == .none)
         // Of a folder with the person's work in it only the rest is offered, and nothing from elsewhere.
         let (_, share, some) = try ask("«\(folder)» nimaniki, öçirsam böladimi?"), offered = some.flatMap(\.places)
         #expect(share == .some && !offered.isEmpty && offered.allSatisfy { $0.hasPrefix(s.workspace.home.path + folder.dropFirst() + "/") }, "\(share) \(offered)")

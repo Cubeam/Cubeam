@@ -955,6 +955,10 @@ final class AppModel {
         for (id, name) in names.sorted(by: { $0.value < $1.value }) { Journal.ended(name, app: id, left.contains(id) ? .notClosed : nil) }
         return left
     }
+    /// The same for what a gone app left running: as ⌘Q does it, by its place and never by its inner name alone.
+    nonisolated static let closingHelpers = Closing(ask: { place in
+        await MainActor.run { for pid in Closing.programs(at: place) { NSRunningApplication(processIdentifier: pid)?.terminate() } }
+    }, running: { Closing.places() })
     private static func copies(of id: String) -> [NSRunningApplication] {
         let all = NSWorkspace.shared.runningApplications.filter { $0.bundleIdentifier?.lowercased() == id && $0.processIdentifier != getpid() }
         #if DEBUG

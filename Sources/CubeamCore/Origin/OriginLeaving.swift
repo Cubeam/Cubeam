@@ -32,7 +32,7 @@ public struct Trace: Sendable, Equatable, Codable {
     func confirm(_ url: URL, of owner: OriginContents.Owner, in w: Workspace, isAlone: Bool = false) throws {
         let now = OriginContents.read(url.path, owner: owner, home: w.home.path, isPlace: false, engines: engines ?? []).pieces
         if isAlone, !now.allSatisfy(\.reason.goesAlone) { throw SafetyError.changedSinceScan(Self.onlyWithItsApp) }
-        guard !now.isEmpty, now.allSatisfy({ $0.kind == .renewable || sort == .inner && $0.kind == .inner }) else { throw SafetyError.changedSinceScan("Içida qayta tiklab bölmaydigan fayllar bor") }
+        guard !now.isEmpty, now.allSatisfy({ $0.kind == .renewable || sort == .inner && $0.kind == .inner || sort == .guarded && !isGone && $0.reason == .signIn }) else { throw SafetyError.changedSinceScan("Içida qayta tiklab bölmaydigan fayllar bor") }
     }
     /// What has to go together or stay together: a database, and the files beside it with its newest entries.
     var sets: [[Part]] {
@@ -178,11 +178,11 @@ public struct OriginLeaving: Sendable {
         (Trace.Sort.allCases.compactMap { sort in item(goes.filter { $0.reason.sort == sort }, sort, sort.title.text) } + [guarded()].compactMap { $0 }).sorted { $0.size > $1.size }
     }
     /// What lies in folders only an administrator may change: launchers that start with the Mac, helpers, updaters. macOS asks for the password when they go.
-    /// Its memory in such a place stays: nobody would look for that in this row.
-    public func guarded() -> CleanItem? { item(goes.filter { $0.kind == .renewable }, .guarded, Trace.Sort.guarded.title.text) }
+    /// Its memory in such a place stays: nobody would look for that in this row. The sign-ins of an app that goes now go with it.
+    public func guarded() -> CleanItem? { item(goes.filter { $0.kind == .renewable || !isGone && $0.reason == .signIn }, .guarded, Trace.Sort.guarded.title.text) }
     /// All of it as one row, for a program that is not here any more.
     public var whole: CleanItem? { item(goes.filter { $0.reason.sort != .inner }, .all, name) }
-    /// The memory of one that is not here any more. Somebody may want to put the program in again and find it: so it is never ticked with the rest.
+    /// The memory of one that is not here any more, and its sign-ins. Somebody may want to put the program in again and find it: so it is never ticked with the rest.
     public var memory: CleanItem? { item(goes.filter { $0.reason.sort == .inner }, .inner, Trace.Sort.inner.title.text) }
     private func item(_ pieces: [OriginContents.Piece], _ sort: Trace.Sort, _ title: String) -> CleanItem? {
         let parts = pieces.filter { Self.isLocked($0.path) == (sort == .guarded) }.sorted { ($1.bytes, $0.path) < ($0.bytes, $1.path) }.map { Trace.Part(path: $0.path, size: $0.bytes) }
@@ -227,7 +227,7 @@ extension OriginContents.Reason {
         case .log: .logs
         case .ownCode, .ownPackage, .gallery: .code
         case .cache, .temporary: .files
-        case .profile, .innerBase, .innerState, .delivered: .inner
+        case .signIn, .profile, .innerBase, .innerState, .delivered: .inner
         default: .state
         }
     }
@@ -238,8 +238,8 @@ extension Trace.Sort {
         case .settings: "Ilova sozlamalari"
         case .logs: "Iş yozuvlari"
         case .code: "Ilovaning öz qismlari"
-        case .state: "Kiriş va holat yozuvlari"
-        case .inner: "Içki maʼlumoti: yozişmalar, tarix, profil"
+        case .state: "Holat yozuvlari"
+        case .inner: "Içki maʼlumoti: kiriş, yozişmalar, tarix"
         case .guarded: "Himoyalangan qismlari"
         case .files, .all: "Vaqtinça fayllar"
         }

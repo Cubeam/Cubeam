@@ -2091,13 +2091,13 @@ Vaqtinça fayllar
 Временные файлы
 Temporary files
 
-Kiriş va holat yozuvlari
-Данные входа и состояния
-Sign-ins and state
+Holat yozuvlari
+Данные состояния
+Saved state
 
-Içki maʼlumoti: yozişmalar, tarix, profil
-Внутренние данные: переписка, история, профиль
-Its own data: chats, history, profile
+Içki maʼlumoti: kiriş, yozişmalar, tarix
+Внутренние данные: вход, переписка, история
+Its own data: sign-ins, chats, history
 
 Ilova öçirilgan, içki maʼlumotlari qolgan
 Приложение удалено, внутренние данные остались
@@ -6871,9 +6871,9 @@ Içki maʼlumoti
 Внутренние данные
 Inner data
 
-Yozişmalar, tarix, profil
-Чаты, история, профиль
-Messages, history, profile
+Kiriş, yozişmalar, tarix
+Вход, чаты, история
+Sign-ins, messages, history
 
 Loyiha va hujjatlar
 Проекты и документы
