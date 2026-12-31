@@ -4,7 +4,7 @@ import Foundation
 
 /// What AI coding agents leave behind, apart from their worktrees, which `WorktreeScanner` judges.
 ///
-/// Ticked beforehand: caches, versions a newer one replaced, and temporary files no chat touched for days.
+/// Ticked beforehand: caches, versions a newer one replaced, and temporary files no chat touched for days, unless somebody may have written them (`HandWritten`).
 /// Left to the person: chats, the logs of helper agents, models. Never listed at all: sign-ins, settings, memory, plans,
 /// skills, plugins, and the databases in which Cursor and Codex keep the list of their chats.
 ///
@@ -15,6 +15,7 @@ public struct AgentScanner: Sendable {
 
     /// What tells an old version from a cache.
     static let replaced: Phrase = "Eski versiya, yangisi mavjud"
+    static let drafts: Phrase = "Içida qoralamalar bor, körib çiqing"
     /// Days without a change. Claude Code itself keeps terminal chats for 30 days, but those of its Mac app for ever.
     static let oldChat = 30.0, oldHelper = 7.0, oldScratch = 3.0, freshScratch = 1.0
     /// Projects with less than this share one row.
@@ -236,7 +237,7 @@ public struct AgentScanner: Sendable {
 
     /// What belongs to one chat.
     private struct Unit { var row: String, name: String, folder: String, chat: String?, paths: [String] = [], witnesses: [String] = [] }
-    private struct Judged: Sendable { var row: String, name: String, folder: String, pieces: [Pieces.Piece], newest: Date, hasRepository: Bool }
+    private struct Judged: Sendable { var row: String, name: String, folder: String, pieces: [Pieces.Piece], newest: Date, hasRepository: Bool, hasDrafts = false }
 
     private func units(_ sort: Pieces.Sort, _ names: [String: Project]) -> [Unit] {
         var out: [String: Unit] = [:]
@@ -299,13 +300,20 @@ public struct AgentScanner: Sendable {
     }
 
     private func rows(_ sort: Pieces.Sort, _ names: [String: Project], _ live: Set<String>, _ meter: ProgressMeter) async throws -> [CleanItem] {
-        let judged = try await judge(units(sort, names), sort, live, meter)
+        var judged = try await judge(units(sort, names), sort, live, meter)
         guard sort == .scratch else { return group(judged, sort, .review, meter) }
-        // Temporary files nobody touched for days go first. A repository among them may hold work, so it waits for the person.
-        let plain = judged.filter { !$0.hasRepository }, isOld: (Judged) -> Bool = { Self.age($0.newest) > Self.oldScratch }
+        judged = try await concurrentMap(judged) { j in
+            var j = j
+            j.hasDrafts = try !j.hasRepository && j.pieces.contains { try HandWritten.mayBe(in: $0.path) }
+            return j
+        }
+        // Temporary files nobody touched for days go first. A repository, notes or code among them may be work, so they wait for the person.
+        let plain = judged.filter { !$0.hasRepository && !$0.hasDrafts }, isOld: (Judged) -> Bool = { Self.age($0.newest) > Self.oldScratch }
         return group(plain.filter(isOld), sort, .safe, meter) + group(plain.filter { !isOld($0) }, sort, .review, meter)
-            + group(judged.filter(\.hasRepository), sort, .review, meter)
+            + group(judged.filter(\.hasRepository), sort, .review, meter) + group(judged.filter(\.hasDrafts), sort, .review, meter)
     }
+
+    private static let tickedScratch = "/agents/\(Pieces.Sort.scratch.rawValue)/\(Verdict.safe)/"
 
     private func group(_ judged: [Judged], _ sort: Pieces.Sort, _ verdict: Verdict, _ meter: ProgressMeter) -> [CleanItem] {
         func size(_ j: [Judged]) -> Int64 { j.reduce(0) { $0 + $1.pieces.reduce(0) { $0 + $1.size } } }
@@ -314,15 +322,15 @@ public struct AgentScanner: Sendable {
             let note: Phrase = switch sort {
             case .chats: "\(count) ta suhbat, qayta tiklab bölmaydi"
             case .helpers: "\(count) ta suhbatniki, suhbatlar saqlanadi"
-            default: verdict == .safe ? "\(count) ta suhbatniki, 3 kun işlatilmagan" : all.contains(where: \.hasRepository) ? "Içida repozitoriy bor, körib çiqing" : "Suhbat davom etayotgan bölişi mumkin"
+            default: verdict == .safe ? "\(count) ta suhbatniki, 3 kun işlatilmagan" : all.contains(where: \.hasRepository) ? "Içida repozitoriy bor, körib çiqing" : all.contains(where: \.hasDrafts) ? Self.drafts : "Suhbat davom etayotgan bölişi mumkin"
             }
             let title = switch sort { case .chats: Self.chats; case .helpers: Self.helpers; default: Self.scratch }
-            return item(URL(filePath: all.max { size([$0]) < size([$1]) }!.folder), .pieces(Pieces(sort, id: "/agents/\(sort.rawValue)/\(verdict)\(all.contains(where: \.hasRepository) ? "/repository" : "")/\(id)", all.flatMap(\.pieces))),
+            return item(URL(filePath: all.max { size([$0]) < size([$1]) }!.folder), .pieces(Pieces(sort, id: "/agents/\(sort.rawValue)/\(verdict)\(all.contains(where: \.hasRepository) ? "/repository" : all.contains(where: \.hasDrafts) ? "/drafts" : "")/\(id)", all.flatMap(\.pieces))),
                         name, title, note, size(all), newest, verdict, meter)
         }
         let projects = Dictionary(grouping: judged, by: \.row)
         // Whatever needs a look of its own is never put together with others.
-        let small = judged.contains(where: \.hasRepository) ? [:] : projects.filter { size($0.value) < Self.smallProject }
+        let small = judged.contains { $0.hasRepository || $0.hasDrafts } ? [:] : projects.filter { size($0.value) < Self.smallProject }
         var out = projects.filter { small.count < 2 || small[$0.key] == nil }.map { row($0.key, $0.value[0].name, $0.value) }
         if small.count >= 2 { out.append(row("*", tr("Boşqa \(small.count) ta loyiha"), small.values.flatMap { $0 })) }
         return out.filter { $0.size >= Self.smallest }
@@ -438,8 +446,14 @@ public struct AgentScanner: Sendable {
         switch pieces.sort {
         case .chats, .helpers, .scratch:
             let wanted = Set(left.map(\.path)), units = units(pieces.sort, [:]).filter { !wanted.isDisjoint(with: $0.paths) }
-            let valid = Set(try await judge(units, pieces.sort, liveSessions(), nil).flatMap { $0.pieces.map(\.path) })
+            let judged = try await judge(units, pieces.sort, liveSessions(), nil), valid = Set(judged.flatMap { $0.pieces.map(\.path) })
             left.removeAll { !valid.contains($0.path) }
+            // The person never saw a reason to look at what the program ticked by itself, so work found in it now stays.
+            if pieces.id.hasPrefix(Self.tickedScratch), !left.isEmpty {
+                let nested = Set(judged.filter(\.hasRepository).flatMap { $0.pieces.map(\.path) })
+                left = try left.filter { try !nested.contains($0.path) && !HandWritten.mayBe(in: $0.path) }
+                if left.isEmpty { throw SafetyError.changedSinceScan(Self.drafts) }
+            }
         case .cache, .machine:
             if isOpen(Self.owners(of: pieces)) { throw SafetyError.appIsRunning }
             let open = OpenFiles.now()

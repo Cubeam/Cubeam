@@ -2199,6 +2199,10 @@ Içida repozitoriy bor, körib çiqing
 Внутри репозиторий, проверьте
 Has a repository inside, please check
 
+Içida qoralamalar bor, körib çiqing
+Внутри черновики, проверьте
+Has drafts inside, please check
+
 Suhbat davom etayotgan bölişi mumkin
 Чат может ещё идти
 The chat may still be going on
