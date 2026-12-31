@@ -1,0 +1,8 @@
+When you trash an app, its leftover files are offered too
+An app’s background service now stops when the app goes
+Sign-ins of a removed app are no longer ticked for you
+Notes and scripts in temporary folders are not ticked for you
+Apps with very many files are checked much faster
+Removing Discord also clears the parts it downloaded
+Figma’s helper is closed before its files are moved
+Removing Cubeam leaves no empty settings file behind
