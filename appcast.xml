@@ -4,37 +4,40 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
   <channel>
     <title>Cubeam</title>
     <item>
-      <title>0.27.0</title>
-      <pubDate>Wed, 30 Dec 2026 19:56:52 +0000</pubDate>
-      <sparkle:version>0.27.0</sparkle:version>
-      <sparkle:shortVersionString>0.27.0</sparkle:shortVersionString>
+      <title>0.28.0</title>
+      <pubDate>Thu, 31 Dec 2026 05:37:07 +0000</pubDate>
+      <sparkle:version>0.28.0</sparkle:version>
+      <sparkle:shortVersionString>0.28.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
       <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-      <description sparkle:format="plain-text"><![CDATA[Disk ölçanayotganda har papkaning kubi ösib boradi
-Disk sahifasida qölda tanlanadigan hajm ham körinadi
-Ilovaning vaqtinça faylidan “Ilovalar” bölimiga ötiladi
-“Töxtatiş” bosilsa, oldingi disk xaritasi qaytadi
-Oxirgi kunlarda diskda qança joy egallangani körsatiladi
-VoiceOver tugma va qatorning nomi, holatini aytadi
-Tab bilan yurilganda tugma ramka bilan körinadi]]></description>
-      <notes-ru><![CDATA[Пока диск измеряется, куб каждой папки растёт
-На странице диска виден и объём для выбора вручную
-Из временных файлов приложения можно перейти в «Приложения»
-«Остановить» возвращает прежнюю карту диска
-Показано, сколько места занято на диске за последние дни
-VoiceOver называет кнопки и строки и их состояние
-При переходе по Tab кнопка выделяется рамкой]]></notes-ru>
-      <notes-en><![CDATA[Each folder’s cube grows while the disk is being measured
-The disk page also shows how much you can select by hand
-An app’s temporary files lead straight to Apps
-“Stop” brings the previous disk map back
-See how much disk space was taken up in recent days
-VoiceOver tells the name and state of buttons and rows
-Moving with Tab puts a frame around the button]]></notes-en>
-      <enclosure url="https://github.com/Cubeam/Cubeam/releases/download/v0.27.0/Cubeam.zip" type="application/octet-stream" sparkle:edSignature="deIEr3BP9rr2T8Z6NgZ9fS7b24Y2zWj6/PsV2b5aW7v7Dq70kZOr7zSJ7hwJFyz5ic4UxKzWQ0VkEhVV5RUQAg==" length="29928417"></enclosure>
+      <description sparkle:format="plain-text"><![CDATA[Minglab mayda faylni tozalaş daqiqalab çözilmaydi
+“Töxtatiş” vaqtinça faylni öçirişni darhol töxtatadi
+Savatdan qaytgan loyiha nusxasini git yana taniydi
+Qulflangan fayl köçmasa, haqiqiy sababi aytiladi
+Disk sahifasida böşaydigan hajm sababsiz yöqolmaydi
+Ilovalarni tekşiriş xotirani kamroq band qiladi
+VoiceOver sahifa oçilganda va iş tugaganda jim qolmaydi
+Oyna qotsa, “Işlar jurnali”ga joyi ham yoziladi]]></description>
+      <notes-ru><![CDATA[Очистка тысяч мелких файлов больше не занимает минуты
+«Остановить» сразу прерывает удаление временных файлов
+Копию проекта из Корзины git снова узнаёт
+Если файл защищён, названа настоящая причина
+Объём для очистки больше не пропадает со страницы диска
+Проверка приложений занимает меньше памяти
+VoiceOver не молчит, когда открыта страница и окончена работа
+Если окно зависло, «Журнал действий» укажет место]]></notes-ru>
+      <notes-en><![CDATA[Cleaning thousands of small files no longer takes minutes
+“Stop” halts the erasing of temporary files at once
+Git knows a project copy again after it leaves the Trash
+A locked file that stays put is given its real reason
+The space you can free no longer vanishes from the disk page
+Checking apps takes up less memory
+VoiceOver speaks when a page opens and when work is done
+If the window freezes, the activity journal notes where]]></notes-en>
+      <enclosure url="https://github.com/Cubeam/Cubeam/releases/download/v0.28.0/Cubeam.zip" type="application/octet-stream" sparkle:edSignature="VK6GHl6rgVRzvGzlgCMo1oLtcvj3QO/FUYDzOQT/VmhqMT4j16jxw+h4btmKvh9YxkT+4z+THGE+hTridMIWDA==" length="30189821"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: hAnO79wTK730llN43IG8COyaZ0+wjgMRbA8FX9T9C6ZQxs3Uw7Mew/gRDQiH0chFnMO1Fy4sGLoVpsMmMVi2Ag==
-length: 2616
+edSignature: nqGv6nuKxlqTcY6m+N0AFoP9dhlNGtDyR/FzhcwzimbTFZGpuFloPBcLM8fDxK28op8E1c+idrq2Ki8SqY9DAw==
+length: 2836
 -->
