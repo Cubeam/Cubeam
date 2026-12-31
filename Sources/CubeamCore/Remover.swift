@@ -6,7 +6,9 @@ public struct Removed: Sendable, Equatable {
         public let from: URL, to: URL
         /// Which file that is. nil when macOS does not let the app look into the Trash.
         let mark: FileMark?
-        init(from: URL, to: URL, mark: FileMark?) { self.from = from; self.to = to; self.mark = mark }
+        /// The person has stopped the erasing in the middle of it: half of a cache, which is of no use in its place.
+        var isCut = false
+        init(from: URL, to: URL, mark: FileMark?, isCut: Bool = false) { self.from = from; self.to = to; self.mark = mark; self.isCut = isCut }
         init(from: URL, to: URL) { self.init(from: from, to: to, mark: FileMark(to)) }
         /// By path: the same folder may be written with a slash at the end or without.
         public static func == (a: Self, b: Self) -> Bool { a.from.path == b.from.path && a.to.path == b.to.path && a.mark == b.mark }
@@ -68,6 +70,8 @@ public struct Removed: Sendable, Equatable {
     /// Told beforehand: only Finder erases it, after the password.
     public var isForFinder: Bool { moves.contains(where: \.isClosed) }
     public var hasNoPlace: Bool { moves.contains(where: \.hasNoPlace) }
+    /// Nothing but what is left of a cache whose erasing was stopped.
+    var isCut: Bool { !moves.isEmpty && moves.allSatisfy(\.isCut) }
     /// Seen in the Trash with its own eyes, so there is really something to erase.
     public var isThere: Bool { moves.contains(where: \.isThere) }
 }
@@ -85,8 +89,8 @@ public struct RemovalFailure: Sendable, Equatable {
     public init(item: CleanItem, _ error: any Error) {
         let isForeign = SafetyError.isForeign(error), known = isForeign ? SafetyError.of(error) : error as? SafetyError
         let canRetry = switch known {
-        case .changedSinceScan, .protectedPlace, .outsideAllowedArea, .notAWorktree, .missing, .placeTaken, .lockedPlace, .readOnly, .noTrash: false
-        case .appIsRunning, .notClosed, .noPermission, .noPassword, .toolFailed, .inUse, .noRoom, .macOSFailed, nil: true
+        case .changedSinceScan, .protectedPlace, .outsideAllowedArea, .notAWorktree, .missing, .placeTaken, .lockedPlace, .readOnly, .noTrash, .halfErased: false
+        case .appIsRunning, .notClosed, .noPermission, .fileLocked, .noPassword, .toolFailed, .inUse, .noRoom, .macOSFailed, nil: true
         }
         self.init(item: item, reason: (known ?? error).localizedDescription, canRetry: canRetry)
         code = known?.code ?? "other"
@@ -173,7 +177,9 @@ public struct Remover: Sendable {
         // The list may be some days old, and the app open by now.
         case .junk:
             if JunkScanner.isOpen(item.url, runningApps()) { throw SafetyError.appIsRunning }
-            if await OpenFiles.isWorkedOn(item.url) { throw SafetyError.inUse }
+            // A look at every open file of the Mac takes far longer than the move itself, and there may be thousands of these.
+            // Only half a second old: inside a folder somebody may begin to write without the folder itself changing.
+            if OpenFiles.recent(for: item.url, within: 0.5).workOn(item.url), await OpenFiles.isWorkedOn(item.url) { throw SafetyError.inUse }
             // Something has come in since, or the list was made before anybody looked inside. Whoever was told of it and ticked it has decided.
             if item.verdict == .safe, let stranger = JunkScanner.stranger(in: item.url) { throw SafetyError.changedSinceScan(stranger) }
         case .largeFile: if OpenFiles.recent(for: item.url).workOn(item.url) { throw SafetyError.inUse }
@@ -265,25 +271,60 @@ public struct Remover: Sendable {
         return there
     }
 
-    /// Back to where it was, all of it or nothing. What stands there now is never replaced.
-    public func putBack(_ removed: Removed) throws {
+    /// What did not come back of a thing that did.
+    public struct CameBack: Sendable, Equatable {
+        /// Places of parts that somebody has erased from the Trash meanwhile.
+        public var lost: [String] = []
+        /// What goes on lying in the Trash: older ones from the same place, or a part whose erasing was stopped halfway.
+        public var left: Removed?
+        /// A worktree whose record git would not take back. Its files are all there.
+        public var hasNoGit = false
+    }
+    /// The same of many that came back, by name.
+    public struct CameBackAll: Sendable {
+        var lost: [String] = [], strange: [String] = [], older: [String] = []
+        /// What goes on lying in the Trash.
+        public private(set) var left: [Removed] = []
+        public init() {}
+        public mutating func add(_ r: Removed, _ came: CameBack) {
+            if !came.lost.isEmpty { lost.append(came.lost.count == 1 ? (came.lost[0] as NSString).lastPathComponent : r.item.fullName) }
+            if came.hasNoGit { strange.append(r.item.fullName) }
+            if let rest = came.left { left.append(rest); older.append(r.item.fullName) }
+        }
+        /// nil when all of it is as it was. The gravest first: what is lost is told before what only lies elsewhere.
+        public var words: Phrase? {
+            func names(_ all: [String]) -> String { all.prefix(3).joined(separator: ", ") + (all.count > 3 ? " +\(all.count - 3)" : "") }
+            if !lost.isEmpty { return "Savatda yöq edi, qaytmadi: \(names(lost))" }
+            if !strange.isEmpty { return "Fayllari joyida, lekin git tanimaydi: \(names(strange))" }
+            return older.isEmpty ? nil : "Savatda yana bir nusxasi qoldi: \(names(older))"
+        }
+    }
+
+    /// Back to where it was: all of it that still lies in the Trash, or nothing. What stands there now is never replaced.
+    /// Of two that were taken from one place the newest comes back, and the older stays in the Trash.
+    @discardableResult public func putBack(_ removed: Removed) throws -> CameBack {
         let heard = Undertone()
-        do { try Undertone.$now.withValue(heard) { try bring(removed) } } catch {
+        do {
+            let (came, back) = try Undertone.$now.withValue(heard) { try bring(removed) }
+            workspace.journal?.write(Deed(.returned, removed.item, places: came.map(\.from.path), in: workspace))
+            return back
+        } catch {
             workspace.journal?.failed(.returned, removed.item, error, heard: heard.numbers, in: workspace)
             throw error
         }
-        workspace.journal?.write(Deed(.returned, removed.item, places: removed.moves.map(\.from.path), in: workspace))
     }
-    private func bring(_ removed: Removed) throws {
+    private func bring(_ removed: Removed) throws -> ([Removed.Move], CameBack) {
         // The frozen copy stands for a project; the freezer has its own way back.
         if case .project = removed.item.kind { throw SafetyError.protectedPlace }
         guard !removed.moves.isEmpty else { throw SafetyError.missing }
         Self.erasing.lock()
         defer { Self.erasing.unlock() }
         let fm = FileManager.default
-        for m in removed.moves {
-            guard isInTrash(SafetyGuard.canonical(m.to)) else { throw SafetyError.outsideAllowedArea }
-            guard !m.isGone else { throw SafetyError.missing }
+        for m in removed.moves { guard isInTrash(SafetyGuard.canonical(m.to)) else { throw SafetyError.outsideAllowedArea } }
+        let there = removed.moves.filter { !$0.isGone }, whole = Self.newest(there.filter { !$0.isCut })
+        guard !there.isEmpty else { throw SafetyError.missing }
+        guard !whole.isEmpty else { throw SafetyError.halfErased }
+        for m in whole {
             guard !m.hasNoPlace else { throw SafetyError.lockedPlace }
             guard Self.isGone(m.from) else { throw SafetyError.placeTaken }
             // Finder can put it back, after the password.
@@ -292,7 +333,7 @@ public struct Remover: Sendable {
         }
         var done: [Removed.Move] = []
         do {
-            for m in removed.moves {
+            for m in whole {
                 try fm.createDirectory(at: m.from.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try fm.moveItem(at: m.to, to: m.from)
                 done.append(m)
@@ -302,13 +343,44 @@ public struct Remover: Sendable {
             Undertone.now?.hear(error)
             throw SafetyError.of(error)
         }
+        let records = GitRecords(in: workspace), places = Set(there.map(\.from.path))
+        var back = CameBack()
+        // Each by its mark: one from an earlier start is not known as a worktree any more.
+        for m in whole { if let mark = m.mark, records.bring(mark, to: m.from, git) == false { back.hasNoGit = true } }
+        for m in removed.moves where !places.contains(m.from.path) && !back.lost.contains(m.from.path) { back.lost.append(m.from.path) }
+        let rest = there.filter { !whole.contains($0) }
+        if !rest.isEmpty {
+            var item = removed.item
+            item.size = rest.reduce(0) { $0 + ((try? TreeWalker.measure($1.to).size) ?? 0) }
+            back.left = Removed(item: item, moves: rest, why: removed.why)
+        }
+        return (whole, back)
+    }
+    /// One for each place, the one that came to the Trash last. macOS notes when a thing came into the folder it lies in.
+    private static func newest(_ moves: [Removed.Move]) -> [Removed.Move] {
+        var out: [Removed.Move] = [], at: [String: Int] = [:]
+        func came(_ m: Removed.Move) -> Date? { try? URL(filePath: m.to.path).resourceValues(forKeys: [.addedToDirectoryDateKey]).addedToDirectoryDate }
+        for m in moves {
+            guard let i = at[m.from.path] else { at[m.from.path] = out.count; out.append(m); continue }
+            // Where macOS does not say, the one that was written down later.
+            if let a = came(out[i]), let b = came(m), a > b { continue }
+            out[i] = m
+        }
+        return out
     }
 
-    /// Once nobody can take it back here any more. Git keeps its record of a worktree until then, so that one put back works as before,
-    /// and for good when something in it was at stake.
+    /// Once the page with its result is closed. Until then git's record of a worktree stays where it was; from here on it is kept aside (`GitRecords`),
+    /// so that the branch and the place are free and the worktree still works as before when it is put back. One in which something was at stake keeps its record in git.
     public func settle(_ removed: Removed) {
+        guard removed.needsSettling, case .worktree(let repository) = removed.item.kind, let git else { return }
+        for m in removed.moves { _ = GitRecords(in: workspace).take(m, of: repository, git) }
+    }
+    /// It has left the Trash for good, and git's record of it has no use any more.
+    private func forget(_ removed: Removed) {
+        var wasKept = false
+        for m in removed.moves { if let mark = m.mark, GitRecords(in: workspace).drop(mark) { wasKept = true } }
         // `git worktree remove` deletes what stands at that place, so there must be nothing.
-        guard removed.needsSettling, case .worktree(let repository) = removed.item.kind, Self.isGone(removed.item.url) else { return }
+        guard !wasKept, removed.needsSettling, case .worktree(let repository) = removed.item.kind, Self.isGone(removed.item.url) else { return }
         _ = try? git?.run(["worktree", "remove", removed.item.url.path], in: repository)
     }
 
@@ -369,6 +441,9 @@ public struct Remover: Sendable {
         do { return try await quietly(item) } catch {
             let why = SafetyError.of(error)
             Undertone.now?.hear(error)
+            // Locked in Finder by the person. macOS says "not allowed" of that too, and no permission in the settings would help.
+            var st = stat()
+            if why == .noPermission, lstat(item.path, &st) == 0, st.st_flags & UInt32(UF_IMMUTABLE) != 0 { throw SafetyError.fileLocked }
             // "No such file" can be said of the Trash too. Only what is really gone counts as gone.
             guard why == .missing, !Self.isGone(item) else { throw why }
             throw SafetyError.macOSFailed((error as NSError).code)
@@ -405,11 +480,23 @@ public struct Remover: Sendable {
         return lstat(url.path, &st) != 0 && errno == ENOENT
     }
 
+    /// The person has stopped the erasing in the middle of a cache.
+    public struct Stopped: Error {
+        /// What still lies in the Trash of it, and how much has gone.
+        public let left: Removed, erased: Int64
+    }
+
     /// Permanently erases things this app itself moved to the Trash. What is gone already, emptied in Finder say, is no failure.
-    public func erase(_ removed: Removed, _ meter: EraseMeter? = nil) throws {
+    /// `stops`: a cache may be left half erased when the person stops the meter, and then `Stopped` is thrown. Everything else is finished first, whatever is asked for here.
+    public func erase(_ removed: Removed, _ meter: EraseMeter? = nil, stops: Bool = false) throws {
         do {
             // What somebody else has erased is not told as a deed of Cubeam.
-            guard try wipe(removed, meter) else { return }
+            guard try wipe(removed, meter, stops: stops && meter != nil && (removed.isCut || comesBack(moved: removed))) else { return }
+        } catch let stop as Stopped {
+            var item = removed.item
+            item.size = stop.erased
+            if stop.erased > 0 { workspace.journal?.write(Deed(.erased, item, places: removed.moves.map(\.from.path), in: workspace, why: removed.why)) }
+            throw stop
         } catch {
             workspace.journal?.failed(.erased, removed.item, error, in: workspace)
             throw error
@@ -417,13 +504,13 @@ public struct Remover: Sendable {
         workspace.journal?.write(Deed(.erased, removed.item, places: removed.moves.map(\.from.path), in: workspace, why: removed.why))
     }
     /// false when nothing of it was there any more.
-    private func wipe(_ removed: Removed, _ meter: EraseMeter?) throws -> Bool {
+    private func wipe(_ removed: Removed, _ meter: EraseMeter?, stops: Bool) throws -> Bool {
         // One at a time: a second run would trip over what the first is just taking away.
         Self.erasing.lock()
         defer { Self.erasing.unlock() }
         if removed.isGone {
             if case .simulator(let id) = removed.item.kind { workspace.tools.forget(simulator: id) }
-            settle(removed)
+            forget(removed)
             return false
         }
         // From here on the frozen copy is the only one: the folder in the Trash must still be the one that was frozen, and the copy is read through once more.
@@ -432,10 +519,18 @@ public struct Remover: Sendable {
             try Freezer(workspace).confirm(frozen, standsFor: removed.item.url)
             try Freezer(workspace).confirm(original: trashed, of: frozen)
         }
-        for m in removed.moves where !m.isAnother { try erase(m.to, meter) }
+        for (n, m) in removed.moves.enumerated() where !m.isAnother {
+            do { try erase(m.to, meter, stops: stops) } catch let stop as Eraser.Stopped {
+                var rest = Array(removed.moves[n...]), item = removed.item
+                if stop.hasBegun { rest[0].isCut = true }
+                let erased = min(meter?.current ?? 0, item.size)
+                item.size -= erased
+                throw Stopped(left: Removed(item: item, moves: rest, why: removed.why), erased: erased)
+            }
+        }
         // Until now the simulator could be put back, so Xcode kept its record.
         if case .simulator(let id) = removed.item.kind { workspace.tools.forget(simulator: id) }
-        settle(removed)
+        forget(removed)
         return true
     }
 
@@ -451,14 +546,14 @@ public struct Remover: Sendable {
         return [folder, folder.deletingLastPathComponent()].contains { $0.lastPathComponent == ".Trash" } || url.path.contains("/.Trashes/")
     }
 
-    private func erase(_ trashed: URL, _ meter: EraseMeter?) throws {
+    private func erase(_ trashed: URL, _ meter: EraseMeter?, stops: Bool) throws {
         let url = SafetyGuard.canonical(trashed)
         guard isInTrash(url) else { throw SafetyError.outsideAllowedArea }
-        do { try Eraser.remove(url, meter) } catch {
+        do { try Eraser.remove(url, meter, stops: stops) } catch let stop as Eraser.Stopped { throw stop } catch {
             if Self.isGone(url) { return }
             // Folders closed to writing and locked files, as caches and projects have them.
             Freezer.unlock(url)
-            do { try Eraser.remove(url, meter) } catch { if !Self.isGone(url) { throw error } }
+            do { try Eraser.remove(url, meter, stops: stops) } catch { if !Self.isGone(url) { throw error } }
         }
     }
 }

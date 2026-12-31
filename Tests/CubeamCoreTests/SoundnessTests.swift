@@ -133,6 +133,27 @@ import Testing
         #expect(failure.reason == r.why.localizedDescription && SafetyError.words(error) == failure.reason)
     }
 
+    /// The tick "locked" in Finder. No permission in the settings would help there.
+    @Test func aLockedFileIsCalledLocked() async throws {
+        let s = try Sandbox(), film = try s.file("Movies/film.mov"), row = item(film.path, .largeFile)
+        chflags(film.path, UInt32(UF_IMMUTABLE))
+        await #expect(throws: SafetyError.fileLocked) { try await s.remover().moveToTrash(row) }
+        #expect(s.exists(film) && RemovalFailure(item: row, SafetyError.fileLocked).canRetry)
+        chflags(film.path, 0)
+        #expect(s.exists(try await s.remover().moveToTrash(row).trashed))
+    }
+
+    /// Many caches go with one look at the open files. Somebody who began to write after that look is still noticed.
+    @Test func anOldLookAtTheOpenFilesIsNotTrusted() async throws {
+        let s = try Sandbox(), file = try s.file("Library/Caches/dastur/ichi/a.db"), row = item(s.workspace.library.path + "/Caches/dastur", .junk)
+        OpenFiles.anew()
+        let program = try FileHandle(forUpdating: file)
+        try await Task.sleep(for: .milliseconds(600))
+        await #expect(throws: SafetyError.inUse) { try await s.remover().moveToTrash(row) }
+        try program.close()
+        #expect(s.exists(file))
+    }
+
     @Test func onlyWhatWasRefusedIsCalledRefused() async throws {
         let s = try Sandbox(), film = try s.file("Movies/film.mov"), row = item(film.path, .largeFile), folder = film.deletingLastPathComponent()
         chmod(folder.path, 0o555)
