@@ -3671,6 +3671,10 @@ Fondagi xizmati hali işlayapti. Mac qayta yoqilganda töxtaydi
 Фоновая служба ещё работает. Она остановится после перезагрузки Mac
 Its background service is still running. It stops when the Mac restarts
 
+Fondagi xizmati hali işlayapti. Savat böşatilib, Mac qayta yoqilsa, töxtaydi
+Фоновая служба ещё работает. Она остановится, если очистить Корзину и перезагрузить Mac
+Its background service is still running. It stops once the Trash is emptied and the Mac restarts
+
 %@ tasining bir qismi öçirilgan, şuning uçun qaytarilmadi. Kerak bölganda qayta yaratiladi
 Не возвращено, потому что часть уже удалена: %1. При необходимости создаётся заново
 %1 {1:was|were} partly erased already, so {1:it was|they were} not put back. Made again when needed

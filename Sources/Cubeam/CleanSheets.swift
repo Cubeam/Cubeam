@@ -67,7 +67,7 @@ struct TrashLine: View {
         switch above {
         case .service:
             VStack(spacing: 4) {
-                Text(tr("Fondagi xizmati hali işlayapti. Mac qayta yoqilganda töxtaydi")).font(.ui(.body)).foregroundStyle(CubeInk.soft)
+                Text(o.hasInnerService ? tr("Fondagi xizmati hali işlayapti. Savat böşatilib, Mac qayta yoqilsa, töxtaydi") : tr("Fondagi xizmati hali işlayapti. Mac qayta yoqilganda töxtaydi")).font(.ui(.body)).foregroundStyle(CubeInk.soft)
                 if !o.stayed.isEmpty { StayedLine(stayed: o.stayed) }
             }
         case .offer: WatchOffer()

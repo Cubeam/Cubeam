@@ -43,6 +43,8 @@ public struct Removed: Sendable, Equatable {
     public let why: Why
     /// A service of it has not ended. Its launch file is gone, so it does with the next start of the Mac.
     public internal(set) var stillRuns = false
+    /// One that lies inside the app runs on out of the Trash (`InnerService`).
+    public internal(set) var innerRuns = false
     /// A launch file for all of the Mac is among it.
     public var hasService: Bool { moves.contains { $0.from.path.hasPrefix("/Library/LaunchDaemons/") || $0.from.path.hasPrefix("/Library/LaunchAgents/") } }
     /// Why it went, and whether the person ticked it themselves. Kept beside the thing: one that is read back from the list of the Trash knows neither any more.
@@ -107,6 +109,8 @@ public struct Remover: Sendable {
     let workspace: Workspace
     let git: Git?
     let runningApps: @Sendable () -> Set<String>
+    /// Where the programs of this Mac run from.
+    var programs: @Sendable () -> [String] = InnerService.programs
 
     public init(_ workspace: Workspace, git: Git?, runningApps: @escaping @Sendable () -> Set<String>) {
         self.workspace = workspace
@@ -149,6 +153,7 @@ public struct Remover: Sendable {
             try confirmInside(item)
         case .application(let id):
             if runningApps().contains(id) { throw SafetyError.appIsRunning }
+            return await telling(Removed(item: item, trashed: try await trash(item.url)))
         case .trace(let trace):
             return try await trash(item, trace, isAlone: try staysAlone(trace))
         case .developer:
@@ -262,7 +267,7 @@ public struct Remover: Sendable {
             (refusal, running) = (answer.error, answer.running)
             if let refusal { Undertone.now?.hear(refusal) }
         }
-        return items.indices.map { n in
+        var out = items.indices.map { n -> Result<Removed, any Error> in
             let item = items[n], went = ready[n].filter { moved[$0.path] != nil }, stayed = left[n] + ready[n].filter { moved[$0.path] == nil && !Self.isGone(URL(filePath: $0.path)) }
             let reason = went.count < ready[n].count ? Asking.why(refusal) : why[n]
             guard !went.isEmpty else { return .failure(reason ?? SafetyError.missing) }
@@ -272,6 +277,14 @@ public struct Remover: Sendable {
             r.stillRuns = went.contains { running.contains($0.path) }
             return .success(r)
         }
+        for n in out.indices where isApp(items[n]) != nil { if case .success(let r) = out[n] { out[n] = .success(await telling(r)) } }
+        return out
+    }
+    /// An app that has gone, and whether a service inside it runs on.
+    private func telling(_ r: Removed) async -> Removed {
+        var r = r
+        for m in r.moves where !r.innerRuns { r.innerRuns = await InnerService.runs(in: m.to, programs: programs) }
+        return r
     }
 
     /// The last look at what has to go together: which of it is still there. Throws when any of it may not go now.

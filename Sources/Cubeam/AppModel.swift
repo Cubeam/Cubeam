@@ -105,7 +105,9 @@ struct Outcome: Equatable {
     /// Of what is really away, what programs make anew.
     var growsBack: Int64 { removed.reduce(0) { ($1.trashed == nil || gone.contains($1.item.id)) && [.caches, .logs, .scratch].contains(Reason.of($1.item)) ? $0 + $1.item.size : $0 } }
     /// A service of an app that went runs on until the Mac is started anew.
-    var hasService: Bool { removed.contains(where: \.stillRuns) }
+    var hasService: Bool { removed.contains { $0.stillRuns || $0.innerRuns } }
+    /// It lies inside the app, so it is surely over only when the app has left the Trash too.
+    var hasInnerService: Bool { removed.contains(where: \.innerRuns) }
     /// What can still be taken back.
     var trashed: [Removed] { removed.filter { $0.trashed != nil && !gone.contains($0.item.id) } }
 }
