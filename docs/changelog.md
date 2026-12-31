@@ -1,5 +1,12 @@
 # Tarix
 
+## Keyingi versiya
+- Yordamchi savolni notoʻgʻri tushunib, begona narsani koʻrsatmaydi. Oldin "tizim fayllarini oʻchirib joy och" degan savolga "tizim och" degan narsani qidirardi. Endi ishonchi komil boʻlmasa, savolni AIʼga beradi, kalit boʻlmasa, tushunmaganini ochiq aytadi.
+- Yordamchi zaxira nusxani va uning ichidagi narsani hech qachon taklif qilmaydi, AI taklif qilsa ham rejaga kirmaydi.
+- AIʼga papka papka deb aytiladi (oldin 51 GB papka "bitta fayl" deb borardi), "qotvotti" kabi soʻzlashuvdagi savolda Mac yuklamasi ham yuboriladi.
+- Yordamchi disk oxirgi kunlarda qancha oʻsganini faqat savol shu haqda boʻlganda aytadi.
+- "macOS yangilanmayapti, joy yoʻq deyapti" degan savol joy yetarli boʻlsa ham AIʼga boradi: demak, sabab joy emas.
+
 ## 0.29.0 (2026-12-31)
 - Ilova Savatga tashlansa, bir daqiqadan keyin menyu qatori ostida kichik oyna chiqadi: undan qancha fayl qolgani va ularni ham Savatga koʻchirish tugmasi. Ichki maʼlumoti alohida, belgilanmagan qatorda, loyiha va hujjatlar joyida qoladi. Koʻchirilgani "Qaytariş" bilan qaytadi, ilovaning oʻzi Savatdan olinsa, fayllari ham oʻzi qaytadi.
 - "Qoldiriş" shu ilova haqida boshqa soʻramaydi, "Boşqa taklif qilinmasin" taklifni butunlay oʻchiradi. Sozlamalarda qayta yoqiladi. Menyu qatori yoki toʻliq disk ruxsati boʻlmasa, oyna chiqmaydi.

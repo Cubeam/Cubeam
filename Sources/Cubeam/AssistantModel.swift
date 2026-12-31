@@ -168,8 +168,7 @@ final class AssistantModel {
         trouble = nil
         let wish = Wish.of(q)?.after(self.wish, q)
         // What they are about to do is for a head that knows the world, and so is what a thing is: Cubeam can only weigh it.
-        // Where there is room enough already, nobody has to think.
-        let isDeep = Wish.wantsWords(q) || Wish.wantsThought(q) && !(wish.map { $0.goal(on: app?.disk) != nil && $0.lists(disk: app?.disk).isEmpty } ?? false)
+        let isDeep = Wish.isDeep(q, wish, disk: app?.disk, followsAI: plan?.isOwn == false)
         if let wish, provider == nil || !isDeep { answer(wish) } else if provider != nil { askAI(q) } else { paid = nil; show(.unknown()) }
     }
     /// Also for what Cubeam has answered already, when the person wants to hear more.
@@ -188,7 +187,8 @@ final class AssistantModel {
     var aim: RoomGoal? { Wish.of(asked)?.goal(on: app?.disk) }
 
     /// From Cubeam's own figures. Only the lists this very question needs are read.
-    private func answer(_ wish: Wish) {
+    /// `isLast`: the AI has just failed, so it is not asked again.
+    private func answer(_ wish: Wish, isLast: Bool = false) {
         guard let app else { return }
         task?.cancel()
         stage = .gather
@@ -225,8 +225,8 @@ final class AssistantModel {
                 found = await look(s)
             }
             guard !Task.isCancelled else { return }
-            // Not on any list of Cubeam's: the AI may still know what it is. Whose a folder is it can only guess.
-            if case .notFound = found.kind, provider != nil { if case .whose = wish {} else { askAI(); return } }
+            // Not on any list of Cubeam's, or not surely what was meant: the AI may still know. Whose a folder is it can only guess.
+            if !isLast, found.isLost, provider != nil { if case .whose = wish {} else { askAI(); return } }
             paid = nil
             self.wish = wish
             show(found.plan(isTraced: app.history.isTraced))
@@ -403,7 +403,7 @@ final class AssistantModel {
         trouble = p
         troubleIsKey = isKey
         // Nobody is left without an answer: Cubeam has one of its own, only a plainer one.
-        if Wish.wantsThought(asked), let wish = Wish.of(asked) { answer(wish); return }
+        if Wish.wantsThought(asked), let wish = Wish.of(asked) { answer(wish, isLast: true); return }
         question = asked
         // A plan that is already on screen stays there.
         stage = plan == nil ? .ask : .plan

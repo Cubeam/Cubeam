@@ -84,10 +84,10 @@ public struct Choice: Sendable {
         var out = s.items.compactMap { i -> Choice? in
             let reason = Reason.of(i)
             // Whatever is meant to lie untouched, like a backup, is never brought up.
-            guard i.verdict == .review, i.size >= 50_000_000, reason != .phones, let ease = reason.map(ease) ?? idle(i, now) else { return nil }
+            guard i.verdict == .review, i.size >= 50_000_000, !Backups.holds(i), let ease = reason.map(ease) ?? idle(i, now) else { return nil }
             return Choice(items: [i], reason: reason, size: i.size, ease: ease)
         }
-        for a in s.apps where !s.running.contains(where: { $0.lowercased() == a.bundleID.lowercased() }) {
+        for a in s.apps where !Backups.holds(a) && !s.running.contains(where: { $0.lowercased() == a.bundleID.lowercased() }) {
             // The memory of an app that is gone is never proposed: somebody may put the app in again and look for it.
             // Nor what macOS asks the password for: that belongs to the page of apps, where it is told beforehand.
             let rows = a.parts.filter { !$0.asksPassword }
@@ -105,15 +105,13 @@ public struct Choice: Sendable {
     }
 
     /// No list calls it needless, yet it is large and nobody has touched it for weeks: something fetched or filmed once.
-    /// Whatever is meant to lie untouched, like a backup, is never brought up.
     private static func idle(_ i: CleanItem, _ now: Date) -> Double? {
         guard i.kind == .largeFile, i.size >= 1_000_000_000, let used = i.lastUsed else { return nil }
-        let days = now.timeIntervalSince(used) / 86_400, path = i.url.path.lowercased()
-        guard days >= 30, days < 3650, fetched.contains(i.url.pathExtension.lowercased()), !kept.contains(where: path.contains) else { return nil }
+        let days = now.timeIntervalSince(used) / 86_400
+        guard days >= 30, days < 3650, fetched.contains(i.url.pathExtension.lowercased()) else { return nil }
         return isTakeout(i.url) ? 2.5 : 1 + min(1, days / 365)
     }
     private static let fetched: Set<String> = ["zip", "7z", "rar", "dmg", "iso", "xip", "pkg", "ipsw", "mov", "mp4", "m4v", "mkv", "avi", "webm"]
-    private static let kept = ["backup", "bekap", "zaxira", "zahira", "bak/", "архив", "резерв", "бэкап", "бекап"]
     static func isTakeout(_ url: URL) -> Bool { url.lastPathComponent.lowercased().prefixMatch(of: /takeout-[0-9]{8}t[0-9]{6}z/) != nil }
 }
 

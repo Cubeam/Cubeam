@@ -4,6 +4,8 @@ import Foundation
 extension Finding {
     /// It could not say much, so whoever knows more may be asked.
     var isOpen: Bool { switch kind { case .notFound: true; case .may(.yours, _, _): look.isEmpty; default: false } }
+    /// Nothing by that name, or only something that may be meant.
+    public var isLost: Bool { switch kind { case .notFound, .unclear: true; default: false } }
     /// What an answer still rests on without having been read.
     public enum Missing: Sendable, Equatable {
         /// Whose every folder is.

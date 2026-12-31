@@ -4479,6 +4479,22 @@ Javob uçun avval diskni tekşiriş kerak
 Для ответа сначала нужно проверить диск
 The disk must be scanned first
 
+Savol tuşunilmadi
+Вопрос не понят
+The question was not understood
+
+Fayl, papka yoki ilova nomini aniq yozing.
+Напишите точное название файла, папки или программы.
+Write the exact name of the file, folder or app.
+
+Bu zaxira nusxa: %@
+Это резервная копия: %1
+This is a backup: %1
+
+Yagona nusxa bölişi mumkin, şuning uçun öçiriş taklif qilinmaydi.
+Она может быть единственной, поэтому удаление не предлагается.
+It may be the only copy, so deleting it is not suggested.
+
 Bu savolga javob yöq
 Ответа на этот вопрос нет
 There is no answer to this question

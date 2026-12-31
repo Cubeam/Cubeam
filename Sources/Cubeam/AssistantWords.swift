@@ -101,6 +101,10 @@ import Foundation
             p.answer = tr("“\(name)” topilmadi")
             p.detail = tr("Nomini tekşiring yoki “Disk orbitasi” sahifasidan izlang.")
             p.isUnsure = true
+        case .unclear:
+            p.answer = tr("Savol tuşunilmadi")
+            p.detail = tr("Fayl, papka yoki ilova nomini aniq yozing.")
+            p.isUnsure = true
         }
     }
 
@@ -160,6 +164,10 @@ import Foundation
             p.isUnsure = true
             p.answer = tr("Şaxsiy fayllar aniqlandi")
             p.detail = [size > 0 ? tr("«\(called)» \(much) joy egallagan.") : nil, Format.ago(used).map { tr("Oxirgi marta \($0) oçilgan.") }, tr("Öçiriş uçun tasdiq kerak.")].compactMap(\.self).joined(separator: " ")
+        case .backup:
+            p.isUnsure = true
+            p.answer = tr("Bu zaxira nusxa: \(much)")
+            p.detail = tr("Yagona nusxa bölişi mumkin, şuning uçun öçiriş taklif qilinmaydi.")
         case .nameless:
             p.isUnsure = true
             p.answer = tr("Papka aniqlanmadi")
