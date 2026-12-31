@@ -65,7 +65,11 @@ struct TrashLine: View {
     /// Above the button.
     @ViewBuilder var line: some View {
         switch above {
-        case .service: Text(tr("Fondagi xizmati hali işlayapti. Mac qayta yoqilganda töxtaydi")).font(.ui(.body)).foregroundStyle(CubeInk.soft)
+        case .service:
+            VStack(spacing: 4) {
+                Text(tr("Fondagi xizmati hali işlayapti. Mac qayta yoqilganda töxtaydi")).font(.ui(.body)).foregroundStyle(CubeInk.soft)
+                if !o.stayed.isEmpty { StayedLine(stayed: o.stayed) }
+            }
         case .offer: WatchOffer()
         case .stayed: StayedLine(stayed: o.stayed)
         case nil:

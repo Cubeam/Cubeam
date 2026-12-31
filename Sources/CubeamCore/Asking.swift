@@ -15,22 +15,21 @@ public struct Asking: Sendable {
     /// from the inside out and from within, so that nobody can slip another folder in between.
     /// Into the Trash Cubeam takes them itself: macOS lets an app erase there only what the app has put there (tried on 2026-12-28).
     /// A service whose launch file has moved is stopped too, or it would run on out of the Trash until the Mac is started anew (seen with two VPNs on 2026-12-31).
-    /// Its name is read where only the administrator can write, before the move. It is let go of and never switched off by name, so put back it starts again with the Mac.
+    /// Its name is read before the move, and only out of a file nobody but the administrator can write. It is let go of and never switched off by name, so put back it starts again with the Mac.
     /// Said in the end: the launch files of those that have not ended after 25 seconds. macOS itself gives a service 20.
     static let carrier = #"""
     hall="$1" mark="$2" uid="$3" jobs="" tab="$(printf '\t')"; shift 3
     cd -P "$hall" && [ "$(/usr/bin/stat -f %d:%i .)" = "$mark" ] || exit 1
     while [ $# -ge 3 ]; do
-        if [ "$(/usr/bin/stat -f %d:%i "$1")" = "$2" ] && [ "${2%%:*}" = "${mark%%:*}" ] && [ ! -e "./$3" ] && [ ! -L "./$3" ]; then
-            job="" label=""
-            case "$1" in
-                /Library/LaunchDaemons/*/* | /Library/LaunchAgents/*/*) ;;
-                /Library/LaunchDaemons/*.plist) job="system" ;;
-                /Library/LaunchAgents/*.plist) job="gui/$uid" ;;
-            esac
-            [ -z "$job" ] || [ -L "$1" ] || label="$(/usr/bin/plutil -extract Label raw -o - "$1" 2>/dev/null)" || label=""
-            case "$label" in */* | com.apple.* | *[[:space:]]*) label="" ;; esac
-            /bin/mv -n "$1" "./$3" || { shift 3; continue; }
+        job="" label=""
+        case "$1" in
+            /Library/LaunchDaemons/*/* | /Library/LaunchAgents/*/*) ;;
+            /Library/LaunchDaemons/*.plist) job="system" ;;
+            /Library/LaunchAgents/*.plist) job="gui/$uid" ;;
+        esac
+        [ -z "$job" ] || [ -z "$(/usr/bin/find "$1" -maxdepth 0 -type f -user 0 ! -perm +022 2>/dev/null)" ] || label="$(/usr/bin/plutil -extract Label raw -o - "$1" 2>/dev/null)" || label=""
+        case "$label" in */* | com.apple.* | *[[:cntrl:]]*) label="" ;; esac
+        if [ "$(/usr/bin/stat -f %d:%i "$1")" = "$2" ] && [ "${2%%:*}" = "${mark%%:*}" ] && [ ! -e "./$3" ] && [ ! -L "./$3" ] && /bin/mv -nh "$1" "./$3" && [ "$(/usr/bin/stat -f %d:%i "./$3")" = "$2" ]; then
             [ -z "$label" ] || jobs="$jobs$job/$label$tab$1
     "
             ( cd -P "./$3" 2>/dev/null && [ "$(/usr/bin/stat -f %d:%i .)" = "$2" ] && /usr/bin/find -x -d . -type d -exec /usr/sbin/chown -h "$uid" {} + )
@@ -42,7 +41,7 @@ public struct Asking: Sendable {
     look() { ! /bin/launchctl print "$job" >/dev/null 2>&1 || printf '%s\n' "$from"; }
     each stop
     n=0
-    while still="$(each look)"; [ -n "$still" ] && [ $n -lt 50 ]; do sleep 0.5; n=$((n + 1)); done
+    while still="$(each look)"; [ -n "$still" ] && [ $n -lt 50 ]; do /bin/sleep 0.5; n=$((n + 1)); done
     [ -z "$still" ] || printf '%s\n' "$still"
     exit 0
     """#
@@ -160,6 +159,8 @@ public struct Asking: Sendable {
     typealias Told = (code: Int?, lines: [String])
     static func run(_ tool: String, _ arguments: [String]) -> Told {
         let p = Process(), out = Pipe(), err = Pipe()
+        // Nothing of what another program may have set for the session reaches the command: a `PATH` or a function of the shell in it would run as the administrator.
+        p.environment = ProcessInfo.processInfo.environment.filter { ["HOME", "USER", "TMPDIR", "__CF_USER_TEXT_ENCODING"].contains($0.key) }.merging(["PATH": "/usr/bin:/bin:/usr/sbin:/sbin"]) { $1 }
         p.executableURL = URL(filePath: tool); p.arguments = arguments
         p.standardOutput = out; p.standardError = err; p.standardInput = FileHandle.nullDevice
         guard (try? p.run()) != nil else { return (Int(errAEEventFailed), []) }
