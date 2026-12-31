@@ -1,0 +1,8 @@
+Cleaning thousands of small files no longer takes minutes
+“Stop” halts the erasing of temporary files at once
+Git knows a project copy again after it leaves the Trash
+A locked file that stays put is given its real reason
+The space you can free no longer vanishes from the disk page
+Checking apps takes up less memory
+VoiceOver speaks when a page opens and when work is done
+If the window freezes, the activity journal notes where
