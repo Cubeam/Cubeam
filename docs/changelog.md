@@ -1,6 +1,11 @@
 # Tarix
 
 ## Keyingi versiya
+- Yordamchi hozircha faqat Claude kaliti bilan ishlaydi. OpenAI va Gemini haqiqiy kalit bilan sinalmagani uchun berkitildi; oldin ulangan kaliti Macʼda qoladi, sahifada va sozlamalarda shu yoziladi va uni oʻchirsa boʻladi.
+- Yordamchining Claude bilan ishlashi haqiqiy kalitda ikki marta sinaldi (157 javob), "sinovda" belgisi olinadi (saytda, versiya chiqqanda).
+- AI javobidagi eski harflar ("uchun", "köçirish") yangi alifboga oʻtkaziladi. Nom, yoʻl va qoʻshtirnoq ichi oʻzgarmaydi.
+- "Disk toʻldi" degan savolga AI oʻzidan "150 GB kerak" degan maqsad qoʻya olmaydi.
+- "Uni keyin oʻchirsam boʻladimi" kabi savolda AIʼga suhbatda oxirgi marta nomi aytilgan narsa eslatiladi.
 - Loyihaning yigʻma papkasida (`build`, Unityʼda `Library`) tayyor reliz yoki saqlangan fayl boʻlsa, qatorda shu yoziladi va yordamchi uni taklif qilmaydi. Savatga koʻchirishdan oldin ichiga yana qaraladi. Oldin papka faqat nomidan tanilardi va reliz u bilan birga, aytilmasdan ketishi mumkin edi.
 - Yordamchi oxirgi 30 kunda ishlatilgan yigʻma papkani taklif qilmaydi.
 - Yoʻl bilan soʻralgan papka ("mening_app/build oʻchirsam boʻladimi") aynan shu joydan topiladi. Oldin nomidagi "app" soʻzi tufayli begona ilova koʻrsatilishi mumkin edi.

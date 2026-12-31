@@ -118,6 +118,21 @@ public enum Wish: Sendable, Equatable {
         // Where there is room enough already nobody has to think, unless it fails all the same: then the room is not why.
         return !(wish.goal(on: disk) != nil && wish.lists(disk: disk).isEmpty) || Ear(sentence).fails
     }
+    /// Whether an amount can follow from it: a figure, a plan, something to put there. "The disk is full" says none of these,
+    /// and "leave my videos alone" after it still says none. `earlier`: what was asked before in this conversation.
+    public static func takesGoal(_ sentence: String, after earlier: [String] = []) -> Bool {
+        func told(_ s: String) -> Bool? {
+            let e = Ear(s)
+            if e.amount != nil || e.tellsMore { return true }
+            return switch of(s) { case .need(.some): true; case .need(nil), .room, .grew, .holders, .files, .apps, .projects: false; default: nil }
+        }
+        return earlier.contains { told($0) == true } || told(sentence) ?? !earlier.contains { told($0) == false }
+    }
+    /// One thing meant and not named: "uni keyin o'chirsam bo'ladimi". Several are "ularni", and those the AI may have listed itself.
+    public static func pointsBack(_ sentence: String) -> Bool {
+        let e = Ear(sentence)
+        return e.has(["uni", "buni", "shuni", "ego", "eyo", "yego", "it"]) && e.name.isEmpty
+    }
     /// What grew lately bears on it. Otherwise the AI is not told, and does not tell.
     public static func isAboutGrowth(_ sentence: String) -> Bool {
         let e = Ear(sentence)
