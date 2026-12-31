@@ -12,7 +12,7 @@ enum JournalStart {
         guard isOwn else { return }
         let words = Set(CommandLine.arguments)
         let part: Deed.Part = !words.isDisjoint(with: [Watch.argument, DiaryWork.argument, FinishedWords.argument]) ? .background
-            : BarControl.isHelper || !words.isDisjoint(with: [QuickWords.argument, BackgroundWords.argument, "--bar-login"]) ? .panel : .window
+            : BarControl.isHelper || !words.isDisjoint(with: [QuickWords.argument, BackgroundWords.argument, LeftWords.argument, "--bar-login"]) ? .panel : .window
         Journal.here = Journal(in: FinishedWords.workspace(), id: BarControl.mainID, part: part, version: Updates.version)
     }
 

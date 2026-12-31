@@ -148,13 +148,14 @@ import ServiceManagement
             guard let bin = Bin.look(in: .live) else { exit(1) }
             // And how much of it this app moved there itself.
             let quick = QuickClean.waiting(in: .live, id: mainID).reduce(0) { $0 + $1.item.size }
-            let ours = TrashLedger.load(TrashLedger.file(in: .live, id: mainID)).reduce(0) { $0 + $1.item.size } + quick
+            let ours = (TrashLedger.load(TrashLedger.file(in: .live, id: mainID)) + LeftDesk.waiting(in: .live, id: mainID)).reduce(0) { $0 + $1.item.size } + quick
             print(bin.size, ours, quick, bin.isEmpty ? 0 : 1)
             exit(0)
         }
         if a.contains(DiaryWork.argument) { DiaryWork.keepAndQuit() }
         if let i = a.firstIndex(of: QuickWords.argument) { QuickWords.answerAndQuit(Array(a[(i + 1)...])) }
         if let i = a.firstIndex(of: BackgroundWords.argument) { BackgroundWords.answerAndQuit(Array(a[(i + 1)...])) }
+        if let i = a.firstIndex(of: LeftWords.argument) { LeftWords.answerAndQuit(Array(a[(i + 1)...])) }
         if let i = a.firstIndex(of: FinishedWords.argument) { FinishedWords.answerAndQuit(Array(a[(i + 1)...])) }
         guard let i = a.firstIndex(of: "--bar-login"), a.count > i + 1 else { return }
         if a[i + 1] == "look" { readLogin(); exit(0) }

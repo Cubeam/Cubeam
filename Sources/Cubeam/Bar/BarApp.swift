@@ -12,6 +12,8 @@ final class BarApp: NSObject, NSApplicationDelegate {
     private var clicks: Any?
     /// Finished worktrees and space that runs short; see `FinishedGuard`.
     let finished = FinishedGuard()
+    /// Apps in the Trash and what they left. In the same small window, one question after the other.
+    private(set) lazy var left = LeftGuard(finished)
     private var small: FinishedPanel?
     private var charge: ChargePanel?
 
@@ -73,8 +75,9 @@ final class BarApp: NSObject, NSApplicationDelegate {
         BarControl.hasFailed = { [weak self] why in self?.model.say(tr("Cubeam oçilmadi"), why, .trouble) }
         draw()
         model.rest()
+        left.reload()
         DistributedNotificationCenter.default().addObserver(forName: BarControl.changed, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.model.readSettings(); self?.panel?.wear(); self?.small?.wear(); self?.finished.reload(); self?.draw() }
+            MainActor.assumeIsolated { self?.model.readSettings(); self?.panel?.wear(); self?.small?.wear(); self?.finished.reload(); self?.left.reload(); self?.draw() }
         }
         #if DEBUG
         BarDebug.tryOut(self, item)
@@ -116,7 +119,7 @@ final class BarApp: NSObject, NSApplicationDelegate {
     private func showSmall() {
         guard small == nil, let at = place(CGSize(width: FinishedPanel.width, height: 1))?.corner else { return }
         hideCharge()
-        let small = FinishedPanel(finished)
+        let small = FinishedPanel(finished, left)
         self.small = small
         small.appear(under: at)
     }

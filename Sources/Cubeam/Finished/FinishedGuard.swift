@@ -16,9 +16,12 @@ final class FinishedGuard {
         case done(FinishedOutcome)
         case back([String])
         case trouble(isBack: Bool, String)
+        /// About an app in the Trash. There is one window and one line of questions, so the two kinds never stand in each other's way; see `LeftGuard`.
+        case left(LeftScene)
 
-        var isQuestion: Bool { switch self { case .room, .ask, .onlyHere: true; default: false } }
-        var isBusy: Bool { if case .busy = self { true } else { false } }
+        var isQuestion: Bool { switch self { case .room, .ask, .onlyHere, .left(.ask): true; default: false } }
+        var isBusy: Bool { switch self { case .busy, .left(.busy): true; default: false } }
+        var isLeft: Bool { if case .left = self { true } else { false } }
     }
 
     private(set) var scene: Scene?
@@ -111,9 +114,9 @@ final class FinishedGuard {
     private func isWanted(_ s: Scene) -> Bool { switch s { case .room: store.tellsRoom; case .ask: store.asks; default: true } }
 
     private func stop() {
-        guard events != nil || scene != nil else { return }
-        events = nil; watched = []; works = [:]; next = [:]; due = [:]; queue = []
-        if scene?.isBusy != true { close(scene: nil) }
+        guard events != nil || scene.map({ !$0.isLeft }) == true || queue.contains(where: { !$0.isLeft }) else { return }
+        events = nil; watched = []; works = [:]; next = [:]; due = [:]; queue.removeAll { !$0.isLeft }
+        if let scene, !scene.isLeft, !scene.isBusy { close(scene: nil) }
     }
 
     private func follow(_ now: Date) {
@@ -288,10 +291,46 @@ final class FinishedGuard {
             guard !isShown, scene?.isBusy != true else { emptyUntil = .now.addingTimeInterval(60); return }
             rule.said(word, free: free)
             store.rule = rule
-            if let s = scene, case .ask = s { queue.insert(s, at: 0) }
+            if let s = scene { if case .ask = s { queue.insert(s, at: 0) } else if s.isLeft { queue.append(s) } }
             open(.room(word, free: free, offer), isShown: true)
         }
     }
+
+    // MARK: Apps in the Trash
+
+    /// One of those came in while something else was in the window.
+    @ObservationIgnored private var unseen = false
+    /// A word about an app in the Trash. Whoever is reading something else reads on, and this comes after it.
+    func put(_ s: LeftScene) {
+        switch (scene, s) {
+        // What came of an answer takes the place of the question, and so does the question itself when there is more to ask about.
+        case (nil, _), (.left, .busy), (.left, .done), (.left, .undone), (.left, .trouble), (.left(.ask), .ask), (.left(.done), .returned):
+            if case .ask = s { dropQuestions() }
+            open(.left(s), isShown: true)
+        // A question nobody answered gives way and comes again later.
+        case (let old?, _) where !isShown && old.isQuestion:
+            if case .ask = s { dropQuestions() }
+            queue.insert(old, at: 0)
+            open(.left(s), isShown: true)
+        default:
+            if case .ask = s { dropQuestions() }
+            queue.append(.left(s))
+            unseen = true
+        }
+    }
+    /// The new one speaks of the same apps too.
+    private func dropQuestions() { queue.removeAll { if case .left(.ask) = $0 { true } else { false } } }
+    /// The apps a question is open about, shown or not.
+    var askedLeft: [LeftOffer] { ([scene].compactMap(\.self) + queue).flatMap { s -> [LeftOffer] in if case .left(.ask(let o)) = s { o } else { [] } } }
+    /// Those of them that are not in the Trash any more, or that somebody has put in again.
+    func forget(_ isOver: (LeftOffer) -> Bool) {
+        queue = queue.compactMap { s in if case .left(.ask(let o)) = s { let rest = o.filter { !isOver($0) }; return rest.isEmpty ? nil : .left(.ask(rest)) } else { return s } }
+        guard case .left(.ask(let o)) = scene else { return }
+        let rest = o.filter { !isOver($0) }
+        if rest.isEmpty { close(scene: nil) } else if rest.count < o.count { scene = .left(.ask(rest)); chosen.formIntersection(rest.flatMap { [$0.files, $0.inner].compactMap { $0?.item } }) }
+    }
+    /// The question was answered.
+    func leave() { close(scene: nil) }
 
     // MARK: The window
 
@@ -300,8 +339,11 @@ final class FinishedGuard {
         switch s {
         case .room(_, _, let o): chosen = o.chosen; withCaches = !o.caches.isEmpty
         case .ask(let w): chosen = Set(w.map(\.path))
+        // What comes back by itself is ticked, the memory of an app never.
+        case .left(.ask(let o)): chosen = Set(o.compactMap { $0.files?.item })
         default: break
         }
+        if s.isLeft { unseen = false }
         scene = s
         if isShown { appear() } else { changed?() }
     }
@@ -329,7 +371,10 @@ final class FinishedGuard {
     /// Nobody answered. The question stays with the icon, a result is over.
     func putAside() {
         guard isShown, let scene else { return }
-        if scene.isQuestion { isShown = false; leaving?.cancel(); hide?(); changed?() } else { close(scene: nil) }
+        guard scene.isQuestion else { return close(scene: nil) }
+        // Nobody has seen the next one yet, and this one can wait behind it.
+        if let i = queue.firstIndex(where: { unseen && $0.isLeft }) { unseen = false; let next = queue.remove(at: i); queue.append(scene); return open(next, isShown: true) }
+        isShown = false; leaving?.cancel(); hide?(); changed?()
     }
     /// The icon was clicked while a question waits.
     func bringBack() { if isWaiting { appear() } }

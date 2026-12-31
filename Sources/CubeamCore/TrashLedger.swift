@@ -2,10 +2,10 @@ import Darwin
 import Foundation
 
 /// Which file it is, whatever its name: another one that took the same name in the Trash has another mark.
-public struct FileMark: Sendable, Equatable, Codable {
+public struct FileMark: Sendable, Equatable, Hashable, Codable {
     let node: UInt64, born: Int64
 
-    init?(_ url: URL) {
+    public init?(_ url: URL) {
         var st = stat()
         guard lstat(url.path, &st) == 0 else { return nil }
         node = UInt64(st.st_ino)

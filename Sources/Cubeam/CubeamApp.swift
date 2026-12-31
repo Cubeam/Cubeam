@@ -34,6 +34,7 @@ enum Start {
         if let word = ProcessInfo.processInfo.environment["CUBEAM_WATCH"] { return Watch.trial(word) }
         #endif
         #if DEBUG
+        if let play = LeftDebug.play { MainActor.assumeIsolated { LeftDebug.run(play) } }
         if let play = FinishedDebug.play { MainActor.assumeIsolated { FinishedDebug.run(play) } }
         if let folder = JournalDebug.folder { MainActor.assumeIsolated { JournalDebug.draw(into: folder) } }
         #endif

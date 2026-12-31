@@ -78,7 +78,7 @@ extension AppPicture where Other == EmptyView {
         return .nothing
     }
 
-    nonisolated private static func draw(_ icon: NSImage, _ side: Int) -> CGImage? {
+    nonisolated static func draw(_ icon: NSImage, _ side: Int) -> CGImage? {
         guard let c = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return nil }
         c.interpolationQuality = .high
         let before = NSGraphicsContext.current

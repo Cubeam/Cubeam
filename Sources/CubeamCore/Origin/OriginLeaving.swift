@@ -63,6 +63,7 @@ public struct Staying: Sendable, Equatable, Codable {
     public let why: Why, size: Int64
     /// The largest of these, to show in Finder.
     public let path: String
+    public init(why: Why, size: Int64, path: String) { self.why = why; self.size = size; self.path = path }
     /// Below this nobody misses the room, and every app would have such a line.
     static let least: Int64 = 10_000_000
 }

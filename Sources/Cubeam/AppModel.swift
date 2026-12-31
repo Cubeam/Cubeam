@@ -789,7 +789,7 @@ final class AppModel {
     private func keepLedger() {
         ledger = TrashLedger.merged(ledger.filter { !$0.isGone })
         // The panel has a list of its own of what it moved, so that neither of the two writes over the other.
-        let there = TrashLedger.merged(ledger.filter(\.isThere) + QuickClean.waiting(in: workspace, id: BarControl.mainID))
+        let there = TrashLedger.merged(ledger.filter(\.isThere) + QuickClean.waiting(in: workspace, id: BarControl.mainID) + LeftDesk.waiting(in: workspace, id: BarControl.mainID))
         if waiting != there { withAnimation(.easeInOut(duration: 0.3)) { waiting = there } }
         let open = sections.values.filter { $0.section != .freezer && $0.phase == .done }.flatMap(\.outcome.trashed)
         TrashLedger.save(ledger + open, to: TrashLedger.file(in: workspace, id: BarControl.mainID))

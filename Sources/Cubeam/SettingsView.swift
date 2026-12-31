@@ -36,6 +36,7 @@ struct SettingsView: View {
     #if DEBUG
     /// For pictures.
     static var generalPage: some View { VStack(spacing: 14) { General() }.padding(20).frame(width: 520).fixedSize(horizontal: false, vertical: true) }
+    static var menuBarPage: some View { VStack(spacing: 14) { MenuBar() }.padding(20).frame(width: 520).fixedSize(horizontal: false, vertical: true) }
     static var worktreesPage: some View { VStack(spacing: 14) { Worktrees() }.padding(20).frame(width: 520).fixedSize(horizontal: false, vertical: true) }
     #endif
 
@@ -334,10 +335,12 @@ private struct MenuBar: View {
     @State private var isWanted = BarStore().wanted
     @State private var startsAtLogin = BarStore().startsAtLogin
     @State private var beside = BarStore().beside
+    @State private var offersLeft = LeftStore().isOn
     @State private var isRefused = false
     private func look() {
         let store = BarStore()
         (isWanted, startsAtLogin, beside) = (store.wanted, store.startsAtLogin, store.beside)
+        offersLeft = LeftStore().isOn
     }
 
     var body: some View {
@@ -351,6 +354,8 @@ private struct MenuBar: View {
                     Task { isRefused = await !BarControl.setLoginHere(on); look() }
                 }))
                 if isRefused { Text(tr("macOS ruxsat bermadi. Tizim sozlamalarida Kiriş obyektlari bölimidan yoqiş kerak")).font(.ui(.note)).foregroundStyle(Warn()).padding(14) }
+                SwitchRow(symbol: "trash", title: tr("Öçirilgan ilova qoldiğini taklif qiliş"), isOn: Binding(get: { offersLeft }, set: { LeftStore().isOn = $0; look(); BarControl.tellChanged() }),
+                          help: tr("Ilova Savatga taşlanganda undan qolgan fayllarni ham Savatga köçiriş taklif qilinadi"))
             }
         }
         .animation(.snappy(duration: 0.25), value: isWanted)

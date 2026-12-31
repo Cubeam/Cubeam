@@ -1,5 +1,9 @@
 # Tarix
 
+## Keyingi versiya
+- Ilova Savatga tashlansa, bir daqiqadan keyin menyu qatori ostida kichik oyna chiqadi: undan qancha fayl qolgani va ularni ham Savatga koʻchirish tugmasi. Ichki maʼlumoti alohida, belgilanmagan qatorda, loyiha va hujjatlar joyida qoladi. Koʻchirilgani "Qaytariş" bilan qaytadi, ilovaning oʻzi Savatdan olinsa, fayllari ham oʻzi qaytadi.
+- "Qoldiriş" shu ilova haqida boshqa soʻramaydi, "Boşqa taklif qilinmasin" taklifni butunlay oʻchiradi. Sozlamalarda qayta yoqiladi. Menyu qatori yoki toʻliq disk ruxsati boʻlmasa, oyna chiqmaydi.
+
 ## 0.28.0 (2026-12-31)
 - Oyna uzoq qotib qolsa, jurnalga dasturning qayerida toʻxtagani ham yoziladi. Oldin Mac juda band boʻlganda joyi yozilmay qolardi va qatordan buni bilib boʻlmasdi. Joyi aniqlanmasa, bu ochiq aytiladi.
 - Boʻlimga kirganda va bosh sahifaga qaytganda kub kamroq toʻxtab qoladi: yangi sahifa bir zumda emas, hali koʻrinmay turganida boʻlak-boʻlak yasaladi. Koʻrinishi va tezligi oʻzgarmadi.
