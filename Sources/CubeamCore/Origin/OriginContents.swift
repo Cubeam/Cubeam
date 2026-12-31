@@ -32,9 +32,12 @@ public struct OriginContents: Sendable {
         /// Places another program was proved to own.
         var guests: Set<String> = []
         /// `packages`: those that put the program here. A gone program has neither a team nor a package, only its inner names.
-        public init(team: String?, ids: Set<String>, packages: Set<String> = []) { self.team = team; self.ids = ids; packaged = packages.isEmpty ? [:] : Packages.contents(of: packages) }
+        public init(team: String?, ids: Set<String>, packages: Set<String> = []) { self.team = team; self.ids = ids; packaged = packages.isEmpty ? [:] : Packages.contents(of: packages)
+            isCourier = ids.contains { i in i.contains("fileprovider") || i.hasSuffix(".fpext") || Self.couriers.contains(where: i.contains) }
+        }
         /// Keeps files that also lie on a server. In its store may be the only copy of one that was not sent yet, whatever the folder is called.
-        var isCourier: Bool { ids.contains { i in i.contains("fileprovider") || i.hasSuffix(".fpext") || Self.couriers.contains(where: i.contains) } }
+        /// Asked about every single file, so it is found out once: it took most of the time of a reading.
+        let isCourier: Bool
         private static let couriers = ["drivefs", "dropbox", "onedrive", "nextcloud", "owncloud", "seafile", "megasync", "yandex.disk", "pcloud", "syncthing", "resilio", "box.desktop"]
         func isNamed(_ id: String) -> Bool { ids.contains { id == $0 || id.hasPrefix($0 + ".") } }
         /// Lies inside the program itself, or is signed by its maker.
