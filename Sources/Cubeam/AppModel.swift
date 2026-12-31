@@ -104,6 +104,8 @@ struct Outcome: Equatable {
     var back = 0
     /// Of what is really away, what programs make anew.
     var growsBack: Int64 { removed.reduce(0) { ($1.trashed == nil || gone.contains($1.item.id)) && [.caches, .logs, .scratch].contains(Reason.of($1.item)) ? $0 + $1.item.size : $0 } }
+    /// A service of an app that went runs on until the Mac is started anew.
+    var hasService: Bool { removed.contains(where: \.stillRuns) }
     /// What can still be taken back.
     var trashed: [Removed] { removed.filter { $0.trashed != nil && !gone.contains($0.item.id) } }
 }
@@ -841,7 +843,7 @@ final class AppModel {
     }
     /// What came of a way back.
     struct GivenBack {
-        var failed: [(id: String, reason: SafetyError)] = []
+        var failed: [(id: String, reason: SafetyError, isService: Bool)] = []
         var came = Remover.CameBackAll()
         var isWhole: Bool { failed.isEmpty && came.words == nil }
         @MainActor func words(_ count: Int) -> Phrase {
@@ -857,7 +859,7 @@ final class AppModel {
             let turn = isOld ? QuickClean.turn(in: workspace, id: BarControl.mainID) : nil
             defer { turn?.end() }
             var out = GivenBack()
-            for r in removed.reversed() { do { out.came.add(r, try remover.putBack(r)) } catch { out.failed.append((r.item.id, .of(error))) } }
+            for r in removed.reversed() { do { out.came.add(r, try remover.putBack(r)) } catch { out.failed.append((r.item.id, .of(error), r.hasService)) } }
             return out
         }.value
     }
@@ -1597,8 +1599,10 @@ final class AppModel {
             await tell(given.words(back.count), on: model, for: given.isWhole ? 6 : 20)
         }
     }
-    private static func whyLost(_ failed: [(id: String, reason: SafetyError)]) -> Phrase {
-        failed.contains { $0.reason == .lockedPlace }
+    private static func whyLost(_ failed: [(id: String, reason: SafetyError, isService: Bool)]) -> Phrase {
+        failed.contains { $0.reason == .lockedPlace && $0.isService }
+            ? "\(failed.count) tasi himoyalangan joydan olingan. Finderʼda avvalgi papkasiga sudrab qaytarilsa, xizmat Mac qayta yoqilganda işlaydi"
+            : failed.contains { $0.reason == .lockedPlace }
             ? "\(failed.count) tasi himoyalangan joydan olingan. Finderʼda Savatdan avvalgi papkasiga sudrab qaytariş kerak"
             : failed.allSatisfy { $0.reason == .placeTaken }
             ? "\(failed.count) tasi Savatda qoldi. Örnida yangi fayl bor"

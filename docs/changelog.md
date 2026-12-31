@@ -13,6 +13,7 @@
 - Ilova ketgan, lekin yordamchi dasturi qoldiqlar ichidan hali ishlab turgan boʻlsa, Cubeam avval uni odatdagidek yopadi (faqat aynan oʻsha joydan ishlayotganini), kichik oynada ham. Yopilmasa, sababi aytiladi. Oldin Figma qoldigʻi har safar "band" boʻlib joyida qolardi.
 - Oʻchirilgan loyiha nusxasi qaytarilganda "saqlangan fayllari ham" faqat rostdan saqlangan fayl boʻlsa yoziladi.
 - Cubeam oʻzini oʻchirgandan keyin boʻsh sozlama fayli ham qolmaydi.
+- Ilova oʻchirilganda uning Mac bilan birga yonadigan fondagi xizmati ham oʻsha bitta parol bilan toʻxtaydi. Oldin Mullvad va WARP kabi VPN xizmati Mac qayta yoqilguncha ishlab turardi. Toʻxtamasa, natija sahifasida ochiq aytiladi.
 
 ## 0.28.0 (2026-12-31)
 - Oyna uzoq qotib qolsa, jurnalga dasturning qayerida toʻxtagani ham yoziladi. Oldin Mac juda band boʻlganda joyi yozilmay qolardi va qatordan buni bilib boʻlmasdi. Joyi aniqlanmasa, bu ochiq aytiladi.
