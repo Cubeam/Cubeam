@@ -141,7 +141,9 @@ extension Journal {
 extension Journal {
     /// What has gone to the Trash, or past it when its own program has erased it. What of it had to stay gets a line of its own.
     func went(_ r: Removed, in w: Workspace) {
-        write(Deed(r.moves.isEmpty ? .erased : .trashed, r.item, places: r.moves.isEmpty ? r.item.places : r.moves.map(\.from.path), in: w, why: r.why))
+        var d = Deed(r.moves.isEmpty ? .erased : .trashed, r.item, places: r.moves.isEmpty ? r.item.places : r.moves.map(\.from.path), in: w, why: r.why)
+        if r.stillRuns { d.details = (d.details ?? []) + ["service still runs"] }
+        write(d)
         guard let left = r.refused else { return }
         stayed(.trashed, left.item, left.trouble ?? Deed.Trouble(code: left.code, words: left.reason, numbers: []), in: w)
     }

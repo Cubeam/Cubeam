@@ -41,6 +41,10 @@ public struct Removed: Sendable, Equatable {
     /// Of what a program left in many places, those that could not go, and why. The rest has gone.
     public let refused: RemovalFailure?
     public let why: Why
+    /// A service of it has not ended. Its launch file is gone, so it does with the next start of the Mac.
+    public internal(set) var stillRuns = false
+    /// A launch file for all of the Mac is among it.
+    public var hasService: Bool { moves.contains { $0.from.path.hasPrefix("/Library/LaunchDaemons/") || $0.from.path.hasPrefix("/Library/LaunchAgents/") } }
     /// Why it went, and whether the person ticked it themselves. Kept beside the thing: one that is read back from the list of the Trash knows neither any more.
     public struct Why: Sendable, Equatable {
         public let reason: Reason?, isByHand: Bool
@@ -239,7 +243,7 @@ public struct Remover: Sendable {
             } catch { reason = error }
             ready.append(go); left.append(stay); why.append(reason)
         }
-        var moved: [String: URL] = [:], refusal: (any Error)?
+        var moved: [String: URL] = [:], refusal: (any Error)?, running: Set<String> = []
         let all = ready.joined().map { URL(filePath: $0.path) }
         // What goes without a password after all is no reason to ask for one.
         for url in all { if let to = try? await quietly(url) { moved[url.path] = to } }
@@ -247,7 +251,7 @@ public struct Remover: Sendable {
         if !rest.isEmpty {
             let answer = await workspace.asking.move(rest)
             for (from, to) in answer.moved { moved[from.path] = to }
-            refusal = answer.error
+            (refusal, running) = (answer.error, answer.running)
             if let refusal { Undertone.now?.hear(refusal) }
         }
         return items.indices.map { n in
@@ -256,7 +260,9 @@ public struct Remover: Sendable {
             guard !went.isEmpty else { return .failure(reason ?? SafetyError.missing) }
             let moves = went.map { Removed.Move(from: URL(filePath: $0.path), to: moved[$0.path]!) }
             guard case .trace(let trace) = item.kind else { return .success(Removed(item: item, moves: moves)) }
-            return .success(Removed(item: item.with(went, of: trace), moves: moves, refused: stayed.isEmpty ? nil : reason.map { RemovalFailure(item: item.with(stayed, of: trace), $0) }))
+            var r = Removed(item: item.with(went, of: trace), moves: moves, refused: stayed.isEmpty ? nil : reason.map { RemovalFailure(item: item.with(stayed, of: trace), $0) })
+            r.stillRuns = went.contains { running.contains($0.path) }
+            return .success(r)
         }
     }
 

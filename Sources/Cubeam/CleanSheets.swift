@@ -44,10 +44,11 @@ struct TrashLine: View {
 
     private var trash: Int64 { CleanPlan.sum(o.trashed.map(\.item)) }
     /// A place above the button that something else needs more than the Trash does.
-    private enum Above { case offer, stayed }
+    private enum Above { case service, offer, stayed }
     private var above: Above? {
         // What went wrong comes first.
         if model.notice != nil { return nil }
+        if o.hasService { return .service }
         if watch.hasOffer, o.failures.isEmpty, o.removed.contains(where: { if case .worktree = $0.item.kind { true } else { false } }) { return .offer }
         return o.stayed.isEmpty ? nil : .stayed
     }
@@ -64,6 +65,7 @@ struct TrashLine: View {
     /// Above the button.
     @ViewBuilder var line: some View {
         switch above {
+        case .service: Text(tr("Fondagi xizmati hali işlayapti. Mac qayta yoqilganda töxtaydi")).font(.ui(.body)).foregroundStyle(CubeInk.soft)
         case .offer: WatchOffer()
         case .stayed: StayedLine(stayed: o.stayed)
         case nil:
