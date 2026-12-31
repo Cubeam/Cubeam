@@ -1,6 +1,6 @@
 # Tarix
 
-## Keyingi versiya
+## 0.29.0 (2026-12-31)
 - Ilova Savatga tashlansa, bir daqiqadan keyin menyu qatori ostida kichik oyna chiqadi: undan qancha fayl qolgani va ularni ham Savatga koʻchirish tugmasi. Ichki maʼlumoti alohida, belgilanmagan qatorda, loyiha va hujjatlar joyida qoladi. Koʻchirilgani "Qaytariş" bilan qaytadi, ilovaning oʻzi Savatdan olinsa, fayllari ham oʻzi qaytadi.
 - "Qoldiriş" shu ilova haqida boshqa soʻramaydi, "Boşqa taklif qilinmasin" taklifni butunlay oʻchiradi. Sozlamalarda qayta yoqiladi. Menyu qatori yoki toʻliq disk ruxsati boʻlmasa, oyna chiqmaydi.
 - Oʻchirilgan ilovaning kirish yozuvlari endi belgilanmagan "Içki maʼlumoti" qatorida, kichik oynada ham, "Ilovalar" sahifasida ham. Oldin ular vaqtincha fayllar bilan birga ketardi va ilova qayta oʻrnatilsa, hisobga yangidan kirish kerak boʻlardi.
