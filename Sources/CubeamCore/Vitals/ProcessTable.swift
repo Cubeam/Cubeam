@@ -208,7 +208,7 @@ enum Shell {
         guard (try? p.run()) != nil else { return nil }
         leash?.hold(p)
         let late = DispatchWorkItem { p.terminate() }
-        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + limit, execute: late)
+        TimeLimit.queue.asyncAfter(deadline: .now() + limit, execute: late)
         let data = (try? out.fileHandleForReading.readToEnd()) ?? Data()
         p.waitUntilExit()
         late.cancel()

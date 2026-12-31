@@ -107,6 +107,17 @@ import Testing
         #expect(await DiskDiary.alone(lock) { true } == true)
     }
 
+    /// The limit of a program has to act when everybody else waits. Else one that hangs is waited for to its end, and its silence is taken for an answer.
+    @Test func theLimitHoldsWhenEverybodyWaits() {
+        let hold = DispatchSemaphore(value: 0), queues = [DispatchQueue.global(), .global(qos: .utility)], many = 100
+        for q in queues { for _ in 0..<many { q.async { hold.wait() } } }
+        defer { for _ in 0..<queues.count * many { hold.signal() } }
+        let sleep = URL(filePath: "/bin/sleep")
+        #expect(throws: Command.Failure.self) { try Command.run(sleep, ["8"], timeout: 1) }
+        #expect(!Command.succeeds(sleep, ["8"], environment: [:], timeout: 1))
+        #expect(Shell.run(sleep.path, ["8"], limit: 1) == nil)
+    }
+
     /// The other name keeps every byte of it.
     @Test func aSecondNameIsNoRoom() async throws {
         let s = try Sandbox(), film = try s.file("Movies/film.mov", bytes: Int(LargeFileScanner.minimum) + 1)
