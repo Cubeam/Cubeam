@@ -1048,6 +1048,9 @@ final class AppModel {
 
     private func fill(_ section: Section, reportingTo model: SectionModel) async throws {
         let target = self[section], workspace = workspace, running = Self.runningApps()
+        // Somebody waits for this list and works in another window meanwhile. An app that is not in front macOS slows down many times over. The Mac may still fall asleep.
+        let claim = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Reading")
+        defer { ProcessInfo.processInfo.endActivity(claim) }
         func counter() -> ProgressHandler {
             let share = Share()
             return { p in

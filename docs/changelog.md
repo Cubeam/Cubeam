@@ -1,5 +1,9 @@
 # Tarix
 
+## Keyingi versiya
+- Tekshiruv paytida boshqa oynada ishlansa ham, tekshiruv sekinlashmaydi. Oldin oynasi oldinda turmagan Cubeamʼni macOS sekinlashtirardi va ilovalarni oʻqish 10 daqiqadan oshishi mumkin edi.
+- Fayli juda koʻp ilova tezroq oʻqiladi: sinovda 48 soniya oʻrniga 12.
+
 ## 0.28.0 (2026-12-31)
 - Oyna uzoq qotib qolsa, jurnalga dasturning qayerida toʻxtagani ham yoziladi. Oldin Mac juda band boʻlganda joyi yozilmay qolardi va qatordan buni bilib boʻlmasdi. Joyi aniqlanmasa, bu ochiq aytiladi.
 - Boʻlimga kirganda va bosh sahifaga qaytganda kub kamroq toʻxtab qoladi: yangi sahifa bir zumda emas, hali koʻrinmay turganida boʻlak-boʻlak yasaladi. Koʻrinishi va tezligi oʻzgarmadi.
