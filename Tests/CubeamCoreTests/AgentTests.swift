@@ -96,8 +96,8 @@ extension Sandbox {
 
     @Test func temporaryFilesGoOnlyWhenForgotten() async throws {
         let s = try Sandbox()
-        let forgotten = try s.old("-p/\(one)/scratchpad/a", days: 5, in: s.temp), lately = try s.old("-q/\(two)/scratchpad/a", days: 2, in: s.temp)
-        let today = try s.old("-q/\(three)/scratchpad/a", days: 0.1, in: s.temp)
+        let forgotten = try s.old("-p/\(one)/scratchpad/a.png", days: 5, in: s.temp), lately = try s.old("-q/\(two)/scratchpad/a.png", days: 2, in: s.temp)
+        let today = try s.old("-q/\(three)/scratchpad/a.png", days: 0.1, in: s.temp)
         try s.old("-r/\(one)/scratchpad/clone/a", days: 9, in: s.temp); try s.old("-r/\(one)/scratchpad/clone/.git/HEAD", days: 9, bytes: 10, in: s.temp)
         let items = try await s.scanAgents()
         #expect(items.count == 3 && items.allSatisfy { $0.group == AgentScanner.scratch })
@@ -105,6 +105,44 @@ extension Sandbox {
         #expect(items.first { $0.url.lastPathComponent == "-r" }?.note == "Içida repozitoriy bor, körib çiqing")
         for item in items where item.preselected { _ = try await s.remover().moveToTrash(item) }
         #expect(!s.exists(forgotten) && s.exists(lately) && s.exists(today))
+    }
+
+    /// Notes and scripts exist nowhere else. What programs put out by themselves goes on being ticked.
+    @Test func whatSomebodyMayHaveWrittenIsNotTicked() async throws {
+        let written = ["reja.md", "olch.py", "b.diff", "hisobot.html", "sxema.svg", "data.json", "yozuv", "zip/eski.zip", "build/a.swift", "vendor/a.php", "tahrir.ts"]
+        let made = ["a.png", "b.MP4", "build.log", "web/node_modules/x/index.js", "web/node_modules/x/README.md", "x/.build/debug/a.swift", "DerivedData/a.json",
+                    "Dokon.app/Contents/Info.plist", "env/lib/python3.13/site-packages/a.py", ".DS_Store"]
+        let all = try Sandbox()
+        for (n, path) in (written + made).enumerated() {
+            try all.file("\(n)/scratchpad/surat.png", bytes: 40); try all.file("\(n)/scratchpad/\(path)", bytes: 40)
+            #expect(try HandWritten.mayBe(in: all.workspace.home.appending(path: "\(n)").path) == (n < written.count), "\(path)")
+        }
+        // Each chat is judged by itself, and what the person ticks goes.
+        let s = try Sandbox(), note = try s.old("-p/\(one)/scratchpad/reja.md", days: 5, in: s.temp), picture = try s.old("-p/\(two)/scratchpad/a.png", days: 5, in: s.temp)
+        let items = try await s.scanAgents(), drafts = try #require(items.first { !$0.preselected })
+        #expect(items.count == 2 && drafts.note == AgentScanner.drafts && Reason.of(drafts) == nil)
+        for item in items where item.preselected { _ = try await s.remover().moveToTrash(item) }
+        #expect(s.exists(note) && !s.exists(picture))
+        _ = try await s.remover().moveToTrash(drafts)
+        #expect(!s.exists(note))
+    }
+
+    @Test func aNoteThatCameAfterTheScanStays() async throws {
+        let s = try Sandbox(), picture = try s.old("-p/\(one)/scratchpad/a.png", days: 5, in: s.temp)
+        let item = try #require(try await s.scanAgents().first)
+        #expect(item.preselected)
+        let note = try s.old("-p/\(one)/scratchpad/reja.md", days: 5, bytes: 40, in: s.temp)
+        await #expect(throws: SafetyError.changedSinceScan(AgentScanner.drafts)) { try await s.remover().moveToTrash(item) }
+        #expect(s.exists(note) && s.exists(picture))
+    }
+
+    /// A folder that does not open tells nothing.
+    @Test func aClosedFolderIsNotTicked() async throws {
+        let s = try Sandbox(), inside = try s.old("-p/\(one)/scratchpad/yopiq/a.png", days: 5, bytes: 40, in: s.temp), folder = inside.deletingLastPathComponent().path
+        try s.old("-p/\(one)/scratchpad/a.png", days: 5, in: s.temp)
+        try s.fm.setAttributes([.posixPermissions: 0], ofItemAtPath: folder)
+        defer { try? s.fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder) }
+        #expect(try await s.scanAgents().first?.preselected == false)
     }
 
     @Test func onlyVersionsNobodyUsesAreOffered() async throws {
