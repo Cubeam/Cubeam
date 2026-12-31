@@ -5339,6 +5339,10 @@ Endi %@ böş
 Стоит на прежнем месте, вместе с сохранёнными файлами
 In its old place, with its kept files
 
+Öz joyida turibdi
+Стоит на прежнем месте
+In its old place
+
 merge bölgan
 слит
 merged

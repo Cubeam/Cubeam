@@ -107,10 +107,11 @@ import SwiftUI
         guard !FileManager.default.fileExists(atPath: app.path) else { exit(0) }
         Task.detached(priority: .userInitiated) {
             // macOS writes some of it down a moment after a program has ended.
-            for _ in 0..<3 {
+            for round in 1...4 {
                 let left = await OwnTraces.clear(id, app: app, in: w)
                 if !left.isEmpty { NSLog("Cubeam leaving: \(left.count) left") }
-                OwnTraces.forgetSettings(id, app: app, in: w)
+                // Forgetting them leaves an empty file behind a moment later. The last rounds only take that away.
+                if round < 3 { OwnTraces.forgetSettings(id, app: app, in: w) }
                 try? await Task.sleep(for: .seconds(2))
             }
             exit(0)
