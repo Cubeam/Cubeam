@@ -4,40 +4,40 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
   <channel>
     <title>Cubeam</title>
     <item>
-      <title>0.29.0</title>
-      <pubDate>Thu, 31 Dec 2026 14:36:00 +0000</pubDate>
-      <sparkle:version>0.29.0</sparkle:version>
-      <sparkle:shortVersionString>0.29.0</sparkle:shortVersionString>
+      <title>0.30.0</title>
+      <pubDate>Thu, 31 Dec 2026 20:09:56 +0000</pubDate>
+      <sparkle:version>0.30.0</sparkle:version>
+      <sparkle:shortVersionString>0.30.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
       <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-      <description sparkle:format="plain-text"><![CDATA[Ilova Savatga taşlansa, qolgan fayllari ham taklif qilinadi
-Öçirilgan ilovaning fondagi xizmati ham töxtaydi
-Ilova öçirilganda kiriş yozuvlari özi belgilanmaydi
-Vaqtinça papkadagi eslatma va skriptlar özi belgilanmaydi
-Fayli juda köp ilovalar ança tez tekşiriladi
-Discord öçirilganda yuklab olgan qismlari ham ketadi
-Figma öçirilganda işlab turgan yordamçisi avval yopiladi
-Cubeam öçirilgandan keyin böş sozlama fayli ham qolmaydi]]></description>
-      <notes-ru><![CDATA[Приложение в Корзине: предлагается убрать и его файлы
-Вместе с приложением останавливается и его фоновая служба
-Данные входа удалённого приложения не отмечаются сами
-Заметки и скрипты во временных папках не отмечаются сами
-Приложения с множеством файлов проверяются гораздо быстрее
-Вместе с Discord уходят и загруженные им части
-Перед удалением файлов Figma закрывается её помощник
-После удаления Cubeam не остаётся и пустого файла настроек]]></notes-ru>
-      <notes-en><![CDATA[When you trash an app, its leftover files are offered too
-An app’s background service now stops when the app goes
-Sign-ins of a removed app are no longer ticked for you
-Notes and scripts in temporary folders are not ticked for you
-Apps with very many files are checked much faster
-Removing Discord also clears the parts it downloaded
-Figma’s helper is closed before its files are moved
-Removing Cubeam leaves no empty settings file behind]]></notes-en>
-      <enclosure url="https://github.com/Cubeam/Cubeam/releases/download/v0.29.0/Cubeam.zip" type="application/octet-stream" sparkle:edSignature="Cgnx5X+iW0QaZrG0hm0D433QVUHQDJM1AtUaqlZnbvh8w+nANLiqwXqdc37bqQRYZEMG0POfqfw9QS7iX+XpCA==" length="30664449"></enclosure>
+      <description sparkle:format="plain-text"><![CDATA[Yordamçida OpenAI va Gemini hozirça yöq, kaliti siz öçirmaguningizça Keychainʼda qoladi
+Öçirilgan ilova içidagi xizmat işlab tursa, aytiladi
+Yiğma papkada tayyor reliz bölsa, qatorida aytiladi
+Yordamçi savolni tuşunmasa, buni oçiq aytadi
+Yordamçi zaxira nusxalarni taklif qilmaydi
+Yordamçi bir oy içida işlatilgan yiğma papkani taklif qilmaydi
+Yöli yozilgan papka aynan öşa joydan topiladi
+Hajm aytilmagan savolga AI özidan maqsad qöymaydi]]></description>
+      <notes-ru><![CDATA[OpenAI и Gemini в помощнике пока отключены, ключ хранится в Связке ключей, пока вы его не удалите
+Сообщается, если служба внутри удалённого приложения ещё работает
+Готовый релиз в папке сборки указан в её строке
+Если вопрос непонятен, помощник прямо говорит об этом
+Помощник не предлагает удалять резервные копии
+Помощник не предлагает папки сборки, нужные в последний месяц
+Папка, указанная путём, находится точно в этом месте
+ИИ не назначает объём сам, если вы его не указали]]></notes-ru>
+      <notes-en><![CDATA[OpenAI and Gemini are off in the assistant for now, keys stay in the Keychain until you remove them
+You are told when a service inside a removed app still runs
+A finished release in a build folder is named in its row
+The assistant says so when it does not understand
+The assistant never suggests backups
+The assistant skips build folders used in the last month
+A folder asked about by its path is found in that very place
+The AI sets no space goal that you did not name]]></notes-en>
+      <enclosure url="https://github.com/Cubeam/Cubeam/releases/download/v0.30.0/Cubeam.zip" type="application/octet-stream" sparkle:edSignature="Qz9LrWwL7775Jc9XaPMw8jumSx0oK8t6/u7GVH6K+Nt/WvMF8zGUcfpogM4b+brX7N53XPfVsj9zvxX0h+HABw==" length="30775818"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: WoDmS+yiIa/CWbSLEAg/aZFD0+2YF0QyUE8WBu9hR949I//ZFNXOykan21LlHSHT/fatxkm7CDDKepMXU/e6CA==
-length: 2922
+edSignature: aS2tSF1VgSQfb5QXRP/cFCxQQMDp7AW4Nebkc2iREASvI6BuBj+JGoJZteceOIanIqWLNvVY1A8106TpHy8ZCw==
+length: 3022
 -->
