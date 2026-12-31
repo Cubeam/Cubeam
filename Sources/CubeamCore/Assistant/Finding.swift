@@ -430,10 +430,13 @@ public struct Finding: Sendable {
         switch (lead.verdict, Reason.of(lead)) {
         case (.safe, let r?): f = said(.yes(r), sum(alike)); f.safe = alike
         case (_, let r?): f = said(.careful(r), sum(alike)); f.look = alike
+        // Told, and nothing to tick: only the page itself, where the row says the same, lets them.
+        case (_, nil) where lead.inside != nil: f = said(lead.inside.map { .noted($0.words) } ?? .careful(.builds), sum(alike))
         // Cubeam knows what it is and says so, but not whether it is still wanted.
         case (_, nil) where lead.kind.isMadeByTools && !lead.note.text.isEmpty: f = said(.noted(lead.note), sum(alike)); f.look = alike.count <= 12 ? alike : [lead]
         default: f = said(.yours(alike.compactMap(\.lastUsed).max()), sum(alike)); f.look = alike.count <= 12 ? alike : []
         }
+        f.look.removeAll { $0.inside != nil }
         if alike.count > 1 { f.bars = top(alike) }
         // A backup is weighed and named, but there is nothing to tick.
         if (f.safe + f.look).contains(where: Backups.holds) { (f.kind, f.safe, f.look) = (.may(.backup, name: called, size: sum(alike)), [], []) }

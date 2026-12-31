@@ -88,7 +88,7 @@ public struct Plan: Sendable, Equatable {
                 for id in ids {
                     guard case .items(let all)? = targets[id] else { continue }
                     found += 1
-                    for i in all where i.verdict != .blocked && !Backups.holds(i) {
+                    for i in all where i.verdict != .blocked && !Backups.holds(i) && i.inside == nil {
                         if let parent = i.parentID { if whole.contains(parent) { continue }; partly.insert(parent) } else {
                             if partly.contains(i.id) { continue }
                             whole.insert(i.id)

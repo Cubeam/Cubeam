@@ -129,6 +129,11 @@ public struct Remover: Sendable {
             throw error
         }
     }
+    /// The list may be days old. Whoever was told what lies in a build folder and ticked it has decided; of anything else they do not know.
+    private func confirmInside(_ item: CleanItem) throws {
+        if let now = try BuildInside.look(in: item.url, home: workspace.home, git: git), now != item.inside { throw SafetyError.changedSinceScan(now.words) }
+    }
+
     private func move(_ item: CleanItem) async throws -> Removed {
         try SafetyGuard(workspace).check(item)
         switch item.kind {
@@ -141,6 +146,7 @@ public struct Remover: Sendable {
         case .buildCache(let worktree):
             guard let git else { throw SafetyError.notAWorktree }
             try WorktreeScanner(workspace, git: git).confirmCache(item.url, in: worktree)
+            try confirmInside(item)
         case .application(let id):
             if runningApps().contains(id) { throw SafetyError.appIsRunning }
         case .trace(let trace):
@@ -186,7 +192,9 @@ public struct Remover: Sendable {
             if OpenFiles.recent(for: item.url, within: 0.5).workOn(item.url), await OpenFiles.isWorkedOn(item.url) { throw SafetyError.inUse }
             // Something has come in since, or the list was made before anybody looked inside. Whoever was told of it and ticked it has decided.
             if item.verdict == .safe, let stranger = JunkScanner.stranger(in: item.url) { throw SafetyError.changedSinceScan(stranger) }
-        case .largeFile: if OpenFiles.recent(for: item.url).workOn(item.url) { throw SafetyError.inUse }
+        case .largeFile:
+            if OpenFiles.recent(for: item.url).workOn(item.url) { throw SafetyError.inUse }
+            try confirmInside(item)
         }
 
         return Removed(item: item, trashed: try await trash(item.url))

@@ -37,22 +37,24 @@ public struct LargeFileScanner: Sendable {
         let meter = ProgressMeter(progress)
         let top = (try? FileManager.default.contentsOfDirectory(at: workspace.home, includingPropertiesForKeys: nil)) ?? []
         let starts = top.filter { !$0.lastPathComponent.hasPrefix(".") && $0.lastPathComponent != "Library" && !Workspace.freezerNames.contains($0.lastPathComponent) }
-        let now = Date(), spent = Installers(workspace)
+        let now = Date(), spent = Installers(workspace), git = Git.locate()
         let found = try await concurrentMap(starts) { start -> [CleanItem] in
             var items: [CleanItem] = []
             var bundles: [URL] = []
             let tools = ToolParts(home: workspace.home)
-            func add(_ url: URL, size: Int64, used: Date) {
+            func add(_ url: URL, size: Int64, used: Date, inside: BuildInside? = nil) {
                 guard size >= Self.minimum, !tools.holds(url) else { return }
                 let idle = now.timeIntervalSince(used)
                 let isBuilt = ToolParts.isBuildFolder(url)
                 let group = isBuilt ? Self.builds : spent.isSpent(url) ? Self.installers : idle > Self.recordingAfter && Recording.isOne(url, home: workspace.home) ? Self.recordings : idle > Self.oldAfter ? Self.old : Self.recent
                 meter.note(path: url.path, bytes: size, items: 1)
-                items.append(CleanItem(
+                var item = CleanItem(
                     url: url, kind: .largeFile, name: isBuilt ? url.pathComponents.suffix(2).joined(separator: "/") : url.lastPathComponent,
                     group: group,
                     note: .plain(url.deletingLastPathComponent().path.replacingOccurrences(of: workspace.home.path, with: "~")),
-                    size: size, lastUsed: used, verdict: .review))
+                    size: size, lastUsed: used, verdict: .review)
+                item.inside = inside
+                items.append(item)
             }
             try TreeWalker.walk(start) { e in
                 if e.name.hasPrefix(".") { return .skipChildren }
@@ -70,7 +72,8 @@ public struct LargeFileScanner: Sendable {
             }
             for b in bundles {
                 let m = try TreeWalker.measure(b)
-                add(b, size: m.size, used: LastUse.date(b.path, modified: m.newest, accessed: m.newest))
+                add(b, size: m.size, used: LastUse.date(b.path, modified: m.newest, accessed: m.newest),
+                    inside: m.size < Self.minimum ? nil : try BuildInside.look(in: b, home: workspace.home, git: git))
             }
             return items
         }

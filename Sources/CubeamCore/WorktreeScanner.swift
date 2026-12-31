@@ -49,11 +49,13 @@ public struct WorktreeScanner: Sendable {
             // only the person knows, so it is never ticked here nor called safe.
             if state.verdict == .review {
                 let caches = try state.caches.map { ($0, try TreeWalker.measure($0).size) }.filter { $0.1 >= Self.smallestCache }
-                rows += caches.sorted { $0.1 > $1.1 }.map { folder, size in
-                    CleanItem(url: folder, kind: .buildCache(worktree: url),
+                rows += try caches.sorted { $0.1 > $1.1 }.map { folder, size in
+                    var row = CleanItem(url: folder, kind: .buildCache(worktree: url),
                               name: String(folder.path.dropFirst(url.path.count + 1)), group: .plain(repo.lastPathComponent),
                               note: "Işi tugamagan nusxaga kerak: \(repo.lastPathComponent)", size: size, lastUsed: used,
                               verdict: .review)
+                    row.inside = try BuildInside.look(in: folder, home: workspace.home, git: git)
+                    return row
                 }
             }
             return rows

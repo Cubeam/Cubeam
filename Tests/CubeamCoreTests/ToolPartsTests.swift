@@ -113,6 +113,68 @@ import Testing
         #expect(!s.exists(one.url) && s.exists(removed.trashed) && s.exists(home.appending(path: "Projects/app/pubspec.yaml")))
     }
 
+    /// A build comes back, the release that went out and what somebody saved there do not.
+    @Test func whatNoBuildBringsBackIsFoundInABuildFolder() throws {
+        let s = try Sandbox(), home = s.workspace.home
+        func look(_ name: String, _ files: [String]) throws -> BuildInside? {
+            try s.file("Projects/\(name)/pubspec.yaml")
+            for f in files { try s.file("Projects/\(name)/build/\(f)") }
+            return try BuildInside.look(in: home.appending(path: "Projects/\(name)/build"), home: home, git: s.git)
+        }
+        #expect(try look("toza", ["app/outputs/flutter-apk/app-debug.apk", "app/a.so", "cache.dill", "log.txt", "belgi/a.png", "x/mapping.txt"]) == nil)
+        for (n, f) in ["Dars-1.1.0+7.aab", "ios/ipa/Dars.ipa", "ios/archive/Runner.xcarchive/Info.plist", "app/outputs/flutter-apk/app-release.apk", "app/outputs/mapping/release/mapping.txt"].enumerated() {
+            #expect(try look("reliz\(n)", [f]) == .release, "\(f)")
+        }
+        #expect(try look("film", ["namoyiş.mov"]) == .work)
+        #expect(try look("eslatma", ["reja.md"]) == .work)
+        // A folder that does not open may hold anything.
+        try s.file("Projects/yopiq/build/ichki/a.so")
+        let closed = home.appending(path: "Projects/yopiq/build/ichki").path
+        try s.fm.setAttributes([.posixPermissions: 0], ofItemAtPath: closed)
+        defer { try? s.fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: closed) }
+        #expect(try look("yopiq", []) == .unread)
+        // Unity's own folder, and one that is no build folder at all.
+        try s.file("Projects/oyin/ProjectSettings/ProjectVersion.txt"); try s.file("Projects/oyin/Temp/__Backupscenes/0.backup")
+        #expect(try BuildInside.look(in: home.appending(path: "Projects/oyin/Temp"), home: home, git: s.git) == .scene)
+        #expect(try BuildInside.look(in: home.appending(path: "Projects/oyin"), home: home, git: s.git) == nil)
+    }
+
+    @Test func gitSaysWhatInABuildFolderIsWork() throws {
+        let s = try Sandbox(), home = s.workspace.home, repo = try s.repository(), build = repo.appending(path: "app/build")
+        func look(_ git: Git?) throws -> BuildInside? { try BuildInside.look(in: build, home: home, git: git) }
+        try s.file("app/pubspec.yaml", in: repo); try s.file("app/build/a.so", in: repo)
+        #expect(try look(s.git) == .work)
+        try Data("build/\n".utf8).write(to: repo.appending(path: ".gitignore"))
+        #expect(try look(s.git) == nil)
+        // Nobody to ask.
+        #expect(try look(nil) == .unread)
+        try s.git.run(["add", "-f", "app/build/a.so"], in: repo)
+        #expect(try look(s.git) == .work)
+    }
+
+    @Test func aReleaseIsToldNeverProposedAndLookedForAgain() async throws {
+        let s = try Sandbox(), big = Int(LargeFileScanner.minimum) + 1
+        for n in ["eski", "yangi", "reliz"] { try s.file("Projects/\(n)/pubspec.yaml"); try s.file("Projects/\(n)/build/a.so", bytes: big) }
+        try s.file("Projects/reliz/build/Dars.aab")
+        var items = try await LargeFileScanner(s.workspace).scan { _ in }
+        func at(_ n: String) throws -> Int { try #require(items.firstIndex { $0.url.path.contains("/\(n)/") }) }
+        let old = try at("eski"), new = try at("yangi"), release = try at("reliz")
+        #expect(items[release].inside == .release && Reason.of(items[release]) == nil && items[old].inside == nil)
+        let now = Date()
+        for i in items.indices { items[i].lastUsed = now.addingTimeInterval(-60 * 86_400) }
+        items[new].lastUsed = now.addingTimeInterval(-3 * 86_400)
+        var source = Finding.Source(home: s.workspace.home); source.items = items
+        #expect(Choice.of(source, now: now).flatMap(\.items).map(\.id) == [items[old].id])
+
+        // Came in after the list was made.
+        try s.file("Projects/eski/build/Dars.ipa")
+        await #expect(throws: SafetyError.changedSinceScan(BuildInside.release.words)) { try await s.remover().moveToTrash(items[old]) }
+        #expect(s.exists(items[old].url))
+        // Told and ticked by hand, it goes.
+        _ = try await s.remover().moveToTrash(items[release])
+        #expect(!s.exists(items[release].url))
+    }
+
     /// Two versions of one tool hold many equal files, and each needs its own.
     @Test func equalPartsOfToolsAreNoCopies() async throws {
         let s = try Sandbox()
