@@ -2,6 +2,7 @@
 
 ## Keyingi versiya
 - Claudeʼning vaqtinchalik papkasida eslatma, skript yoki boshqa qoralama boʻlsa, u oʻzi belgilanmaydi, qatorda "Içida qoralamalar bor, körib çiqing" deb yoziladi. Oldin 3 kun tegilmagan papka ichida nima borligidan qatʼi nazar belgilanardi. Faqat surat, jurnal, yigʻma va yuklangan kutubxonadan iborat papka hozirgidek belgilanadi.
+- Qoralamalar bor papkaning ichidagi yuklangan kutubxona va yigʻmalar alohida qatorda turadi va oʻzi belgilanadi: "Kutubxona va yiğma, qoralamalar qoladi". Suhbat 3 kun jim turgan boʻlsa, ular Savatga boradi, papkaning qolgani joyida qoladi.
 - Tekshiruv paytida boshqa oynada ishlansa ham, tekshiruv sekinlashmaydi. Oldin oynasi oldinda turmagan Cubeamʼni macOS sekinlashtirardi va ilovalarni oʻqish 10 daqiqadan oshishi mumkin edi.
 - Fayli juda koʻp ilova tezroq oʻqiladi: sinovda 48 soniya oʻrniga 12.
 

@@ -66,7 +66,9 @@ real=$(cd $h && pwd -P)
 for i in 1 2 3; do chat $real/Projects/dokon 45 9000000 21000000; done; chat $real/Projects/dokon/.claude/worktrees/eski-ish 60 7000000 18000000
 for i in 1 2; do chat $real/Projects/bozor 12 4000000 34000000; done; chat $real/Projects/taqvim 38 26000000 5000000
 mkdir -p $c/${${:-$real/Projects/dokon}//[^A-Za-z0-9]/-}/memory; print eslatma > $c/${${:-$real/Projects/dokon}//[^A-Za-z0-9]/-}/memory/MEMORY.md
-for i in 5:58 2:23; do fill $tmp/${${:-$real/Projects/dokon}//[^A-Za-z0-9]/-}/$(uuidgen | tr A-Z a-z)/scratchpad/x ${i#*:}000000; aged $tmp/*/*(om[1]) ${i%:*}; done
+for i in 5:58 2:23; do fill $tmp/${${:-$real/Projects/dokon}//[^A-Za-z0-9]/-}/$(uuidgen | tr A-Z a-z)/scratchpad/x.png ${i#*:}000000; aged $tmp/*/*(om[1]) ${i%:*}; done
+# Notes beside a library and an app
+s=$tmp/${${:-$real/Projects/bozor}//[^A-Za-z0-9]/-}/$(uuidgen | tr A-Z a-z)/scratchpad; fill $s/reja.md 1500000; fill $s/sayt/node_modules/x 37000000; fill $s/Bozor.app/Contents/x 46000000; print x > $s/Bozor.app/Contents/Info.plist; aged ${s:h:h} 6
 for v in 2.1.310:24 2.1.332:25 2.1.346:26; do fill $h/.local/share/claude/versions/${v%:*} ${v#*:}000000; done; aged $h/.local/share/claude 20
 fill "$q/Claude/Cache/x" 33000000; fill "$q/Cursor/CachedData/x" 41000000; fill "$q/Cursor/User/globalStorage/state.vscdb" 5000000; fill "$q/Windsurf/Cache/x" 12000000
 fill "$q/Claude/vm_bundles/claudevm.bundle/rootfs.img" 84000000; fill "$q/Claude/vm_bundles/claudevm.bundle/sessiondata.img" 3000000
