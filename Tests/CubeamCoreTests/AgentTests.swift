@@ -127,6 +127,50 @@ extension Sandbox {
         #expect(!s.exists(note))
     }
 
+    /// The big things around a draft go without it, and come back to where they were.
+    @Test func librariesAndBuildsGoAndTheDraftsStay() async throws {
+        let s = try Sandbox(), root = "-p/\(one)/scratchpad"
+        func put(_ path: String, _ bytes: Int = 1_200_000) throws -> URL { try s.old("\(root)/\(path)", days: 5, bytes: bytes, in: s.temp) }
+        let go = try [put("sayt/node_modules/x/index.js"), put("Dokon.app/Contents/MacOS/a"), put("Dokon.app/Contents/Info.plist", 40), put("sinov.apk"), put("nusxa/.build/a")]
+        let stay = try [put("reja.md"), put("surat.png"), put("narsa.app/yozuv.md"), put("build/a.swift"), put("eski.xcarchive/a"), put("x.zip"), put("nusxa/Kutubxona.framework/a"), put("nusxa/.git/HEAD", 40), put("nusxa/a.apk")]
+        // As it lies in the folder of a chat, its date would change with it.
+        let direct = try s.old("-q/\(two)/node_modules/a", days: 5, in: s.temp)
+        try s.old("-q/\(two)/scratchpad/a.md", days: 5, in: s.temp)
+        let items = try await s.scanAgents(), item = try #require(items.first { $0.preselected }), rest = try #require(items.first { !$0.preselected && $0.url == item.url })
+        #expect(items.count { $0.preselected } == 1 && item.note == AgentScanner.rebuilt && item.places.count == 4 && Reason.of(item) == .scratch && !item.comesBack)
+        // Nothing is counted twice.
+        let whole = try TreeWalker.measure(s.temp.appending(path: "-p/\(one)")).size
+        #expect(item.size + rest.size == whole)
+
+        let gone = try await s.remover().moveToTrash(item)
+        #expect(!go.contains(where: s.exists) && stay.allSatisfy(s.exists) && s.exists(direct))
+        let after = try await s.scanAgents()
+        #expect(after.allSatisfy { !$0.preselected })
+        // Ticked by hand, the rest goes as well, with only what is left of it counted.
+        let last = try await s.remover().moveToTrash(rest)
+        #expect(last.item.size == rest.size && !stay.contains(where: s.exists))
+        try s.remover().putBack(last); try s.remover().putBack(gone)
+        #expect((go + stay).allSatisfy(s.exists))
+    }
+
+    @Test func librariesOfAChatThatGoesOnStay() async throws {
+        let s = try Sandbox(), note = try s.old("-p/\(one)/scratchpad/reja.md", days: 5, in: s.temp), library = try s.old("-p/\(one)/scratchpad/node_modules/a", days: 5, in: s.temp)
+        let item = try #require(try await s.scanAgents().first { $0.preselected })
+        try s.touch(note, days: 2)
+        await #expect(throws: SafetyError.inUse) { try await s.remover().moveToTrash(item) }
+        let now = try await s.scanAgents()
+        #expect(now.allSatisfy { !$0.preselected })
+        try s.touch(note, days: 5)
+        try s.old(".claude/sessions/1.json", days: 0, text: "{\"pid\":\(getpid()),\"sessionId\":\"\(one)\"}")
+        await #expect(throws: SafetyError.inUse) { try await s.remover().moveToTrash(item) }
+        #expect(s.exists(library))
+        // The gate takes nothing else, whatever a list says.
+        let g = SafetyGuard(s.workspace)
+        for bad in [note.path, note.deletingLastPathComponent().path, "/private/tmp/node_modules", s.workspace.home.path + "/Projects/a/b/c/node_modules"] {
+            #expect(throws: SafetyError.self) { try g.check(CleanItem(url: note, kind: .pieces(Pieces(.rebuilt, id: "x", [.init(path: bad, size: 1)])), name: "", group: "", size: 1, verdict: .safe)) }
+        }
+    }
+
     @Test func aNoteThatCameAfterTheScanStays() async throws {
         let s = try Sandbox(), picture = try s.old("-p/\(one)/scratchpad/a.png", days: 5, in: s.temp)
         let item = try #require(try await s.scanAgents().first)
