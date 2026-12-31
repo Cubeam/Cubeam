@@ -200,9 +200,9 @@ Mac nega sekin?
 Почему Mac тормозит?
 Why is my Mac slow?
 
-Köp savolga Cubeam özi, kalitsiz va internetsiz javob beradi. Murakkabi uçun öz Claude, OpenAI yoki Gemini kalitingizni ulaysiz, bu qismi hali sinovda. AIʼga faqat papka va ilovalarning nomi, hajmi, sanasi va holati boradi, röyxatni yuborişdan oldin körasiz.
-На многие вопросы Cubeam отвечает сам, без ключа и интернета. Для сложных подключается ваш ключ Claude, OpenAI или Gemini, эта часть пока пробная. ИИ получает только названия, размеры, даты и состояние папок и приложений, список вы видите до отправки.
-Cubeam answers many questions itself, with no key and no internet. For harder ones you connect your own Claude, OpenAI or Gemini key, and that part is still on trial. The AI is sent only the names, sizes, dates and state of folders and apps, and you see the list before it goes.
+Köp savolga Cubeam özi, kalitsiz va internetsiz javob beradi. Murakkabi uçun öz Claude kalitingizni ulaysiz. AIʼga papka va ilovalarning nomi, hajmi, sanasi, holati hamda Mac yuklamasi boradi, röyxatni yuborişdan oldin körasiz.
+На многие вопросы Cubeam отвечает сам, без ключа и интернета. Для сложных подключается ваш ключ Claude. ИИ получает названия, размеры, даты и состояние папок и приложений, а также нагрузку Mac, список вы видите до отправки.
+Cubeam answers many questions itself, with no key and no internet. For harder ones you connect your own Claude key. The AI is sent the names, sizes, dates and state of folders and apps, and how busy the Mac is, and you see the list before it goes.
 
 Mac nega sekinlaşdi?
 Почему Mac стал медленным?
@@ -870,9 +870,9 @@ Fayllaringiz Macʼda qoladi. Internetga nima, qaçon va nima uçun yuborilişi �
 Ваши файлы остаются на Mac. Здесь написано, что, когда и зачем отправляется в интернет.
 Your files stay on your Mac. This page says what is sent to the internet, when and why.
 
-2026-yil 30-dekabr, beşinçi tahrir. Cubeam 0.21.0 va undan yangi versiyalar uçun.
-30 декабря 2026 года, пятая редакция. Для Cubeam 0.21.0 и новее.
-30 December 2026, fifth edition. For Cubeam 0.21.0 and later.
+2027-yil 1-yanvar, yettinçi tahrir. Cubeam 0.21.0 va undan yangi versiyalar uçun.
+1 января 2027 года, седьмая редакция. Для Cubeam 0.21.0 и новее.
+1 January 2027, seventh edition. For Cubeam 0.21.0 and later.
 
 Savol bölsa
 Если есть вопросы
@@ -1010,9 +1010,9 @@ tekşiriş va tozalaş natijasi: soni, hajmi, davomiyligi, oçilmagan papkalar, 
 результат проверки и очистки: количество, размер, длительность, папки, которые не открылись, свободное место на диске;
 the result of checks and clean-ups: the number, the size, how long it took, folders that did not open, free space on the disk;
 
-Cubeam versiyasi, qança xotira olgani, qaçon oçilgani, yangilangani, yopilgani, osilib qolgani yoki kutilmaganda töxtagani;
-версия Cubeam, сколько памяти он занимал, когда запускался, обновлялся, закрывался, зависал или неожиданно прерывался;
-the version of Cubeam, how much memory it used, when it was started, updated, closed, did not respond or stopped unexpectedly;
+Cubeam versiyasi, qança xotira olgani, qaçon oçilgani, yangilangani, yopilgani, osilib qolgani yoki kutilmaganda töxtagani, macOS hisobotining raqami va Cubeam kodidagi joyi bilan;
+версия Cubeam, сколько памяти он занимал, когда запускался, обновлялся, закрывался, зависал или неожиданно прерывался, с номером отчёта macOS и местом в коде самого Cubeam;
+the version of Cubeam, how much memory it used, when it was started, updated, closed, did not respond or stopped unexpectedly, with macOS’s report number and the place in Cubeam’s own code;
 
 Mac modeli, çipi, xotirasi, disk hajmi, macOS versiyasi, Cubeam tili va töliq disk ruxsati bor-yöqligi.
 модель Mac, чип, память, размер диска, версия macOS, язык Cubeam и наличие полного доступа к диску.
@@ -1086,9 +1086,9 @@ AI yordamçi
 ИИ-помощник
 The AI assistant
 
-Kalitsiz javoblar Macʼning özida tayyorlanadi. Öz kalitingizni ulasangiz, savolingiz, papka va ilovalarning nomi, hajmi, sanasi va holati Anthropic, OpenAI yoki Googleʼga yuboriladi. Röyxat yuborişdan oldin körsatiladi, kalit faqat Macʼda saqlanadi.
-Ответы без ключа готовятся на самом Mac. Если подключить свой ключ, ваш вопрос, названия папок и приложений, их размер, даты и состояние отправляются в Anthropic, OpenAI или Google. Список показывается до отправки, ключ хранится только на Mac.
-Answers without a key are made on the Mac itself. If you connect your own key, your question and the names, sizes, dates and state of folders and apps are sent to Anthropic, OpenAI or Google. The list is shown before it is sent, and the key is kept only on the Mac.
+Kalitsiz javoblar Macʼning özida tayyorlanadi. Öz kalitingizni ulasangiz, savolingiz, papka va ilovalarning nomi, hajmi, sanasi va holati Anthropicʼga yuboriladi, savol Macʼning işlaşi haqida bölsa, protsessor, xotira va batareya holati ham. 0.29.0 va undan eski versiyalarda OpenAI yoki Google kaliti ulangan bölsa, maʼlumot öşa xizmatga boradi. Röyxat yuborişdan oldin körsatiladi, kalit faqat Macʼda saqlanadi.
+Ответы без ключа готовятся на самом Mac. Если подключить свой ключ, ваш вопрос, названия папок и приложений, их размер, даты и состояние отправляются в Anthropic, а если вопрос о работе самого Mac, то и состояние процессора, памяти и батареи. В версии 0.29.0 и более ранних с ключом OpenAI или Google данные уходят в этот сервис. Список показывается до отправки, ключ хранится только на Mac.
+Answers without a key are made on the Mac itself. If you connect your own key, your question and the names, sizes, dates and state of folders and apps are sent to Anthropic, and for a question about how the Mac itself is running, so is the state of its processor, memory and battery. In version 0.29.0 and earlier, with an OpenAI or Google key, the data goes to that service. The list is shown before it is sent, and the key is kept only on the Mac.
 
 Dasturçi loyihalari
 Проекты разработчика
