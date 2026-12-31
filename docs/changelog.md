@@ -1,6 +1,7 @@
 # Tarix
 
 ## Keyingi versiya
+- Javob bermagan yordamchi dasturni (git, docker va boshqalar) kutish chegarasi endi doim ishlaydi. Oldin umumiy navbat kutayotgan ishlar bilan toʻlib qolsa, chegara ishlamas va jim qolgan Docker "konteyner yoʻq" deb tushunilishi mumkin edi.
 
 ## 0.30.0 (2027-01-01)
 - Saytda AIʼga nima yuborilishi toʻliq yozildi: Mac sekinligi soʻralsa, protsessor, xotira, batareya holati va ishlab turgan dasturlar ham boradi. Oldin "faqat papka va ilovalar" deyilgan edi.

@@ -1,5 +1,8 @@
 import Foundation
 
+/// Where a program that takes too long is ended. The queues all share have no thread to spare when enough work in them waits, and then no limit would act.
+enum TimeLimit { static let queue = DispatchQueue(label: "app.limit", qos: .userInitiated) }
+
 /// Runs another program and waits for its answer, never longer than `timeout`.
 enum Command {
     struct Failure: Error { let status: Int32 }
@@ -18,7 +21,7 @@ enum Command {
         process.standardInput = FileHandle.nullDevice
         try process.run()
         let killer = DispatchWorkItem { if process.isRunning { process.terminate() } }
-        DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: killer)
+        TimeLimit.queue.asyncAfter(deadline: .now() + timeout, execute: killer)
         let data = out.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
         killer.cancel()
@@ -37,7 +40,7 @@ enum Command {
         process.standardInput = FileHandle.nullDevice
         guard (try? process.run()) != nil else { return false }
         let killer = DispatchWorkItem { if process.isRunning { process.terminate() } }
-        DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: killer)
+        TimeLimit.queue.asyncAfter(deadline: .now() + timeout, execute: killer)
         process.waitUntilExit()
         killer.cancel()
         return process.terminationStatus == 0
