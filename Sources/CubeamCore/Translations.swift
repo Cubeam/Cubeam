@@ -2203,6 +2203,10 @@ Içida qoralamalar bor, körib çiqing
 Внутри черновики, проверьте
 Has drafts inside, please check
 
+Kutubxona va yiğma, qoralamalar qoladi
+Библиотеки и сборки, черновики останутся
+Libraries and builds, the drafts stay
+
 Suhbat davom etayotgan bölişi mumkin
 Чат может ещё идти
 The chat may still be going on
