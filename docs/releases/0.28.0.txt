@@ -1,0 +1,8 @@
+Minglab mayda faylni tozalaş daqiqalab çözilmaydi
+“Töxtatiş” vaqtinça faylni öçirişni darhol töxtatadi
+Savatdan qaytgan loyiha nusxasini git yana taniydi
+Qulflangan fayl köçmasa, haqiqiy sababi aytiladi
+Disk sahifasida böşaydigan hajm sababsiz yöqolmaydi
+Ilovalarni tekşiriş xotirani kamroq band qiladi
+VoiceOver sahifa oçilganda va iş tugaganda jim qolmaydi
+Oyna qotsa, “Işlar jurnali”ga joyi ham yoziladi

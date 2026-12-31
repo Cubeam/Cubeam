@@ -1,6 +1,7 @@
 # Tarix
 
 ## Keyingi versiya
+- Oyna uzoq qotib qolsa, jurnalga dasturning qayerida toʻxtagani ham yoziladi. Oldin Mac juda band boʻlganda joyi yozilmay qolardi va qatordan buni bilib boʻlmasdi. Joyi aniqlanmasa, bu ochiq aytiladi.
 - Boʻlimga kirganda va bosh sahifaga qaytganda kub kamroq toʻxtab qoladi: yangi sahifa bir zumda emas, hali koʻrinmay turganida boʻlak-boʻlak yasaladi. Koʻrinishi va tezligi oʻzgarmadi.
 - Ilovalarni tekshirish kamroq xotira oladi. Oldin oʻqilgan narsalarning vaqtincha maʼlumoti tekshiruv oxirigacha ushlab turilardi va dastur bir necha yuz megabaytga oʻsib ketardi. Topiladigan narsalar oʻzgarmadi.
 - Savatdan qaytarilgan loyiha nusxasini git yana taniydi, natija sahifasi yopilgan va ilova qayta ochilgan boʻlsa ham. Oldin "Tayyor" bosilgandan keyin gitʼdagi yozuvi oʻchardi va papka oddiy papka boʻlib qaytardi. Nusxa Savatda turganda uning branchʼi ham, joyi ham boʻsh: yangisini ochish mumkin.

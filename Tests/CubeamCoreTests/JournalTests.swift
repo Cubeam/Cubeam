@@ -251,22 +251,28 @@ import Testing
         #expect(lost.map { $0.details?.contains("Mac restarted since") } == [true, false])
         #expect(m.journal.deeds().filter { $0.act == .started && $0.details?.last == "macOS 27.3.0" }.count == 2)
     }
+    /// On a Mac with too much to do the names of the place may come only after the hang. Then the row waits for them.
     @MainActor @Test func aHangIsWrittenWithItsPlace() async throws {
-        let m = try Mac(), watch = HangWatch(m.journal, every: 0.5)
+        let m = try Mac(), watch = HangWatch(m.journal, every: 0.5) { usleep(2_500_000); return MainStack.names($0) }
+        // This one never looks before it is over.
+        let other = try Mac(), late = HangWatch(other.journal, every: 60)
         // The loop of the test itself has to come round once before and once after.
         try await Task.sleep(for: .milliseconds(200))
         usleep(3_600_000)
         try await Task.sleep(for: .milliseconds(200))
-        for _ in 0..<40 where m.acts.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
-        withExtendedLifetime(watch) {}
+        for _ in 0..<200 where m.acts.isEmpty || other.acts.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
+        withExtendedLifetime((watch, late)) {}
         let d = try #require(m.journal.deeds().first)
         #expect(d.act == .hung && d.isTrouble && d.details?[1] == "over" && ["3s", "4s", "5s"].contains(d.details?.first), "\(String(describing: d.details))")
         #expect(d.details?.contains { $0.contains("+") } == true, "\(String(describing: d.details))")
+        #expect(Date.now.timeIntervalSince(d.at) > 2, "the row tells when it hung, not when the names were found")
+        let blind = try #require(other.journal.deeds().first), sent = JournalText([blind]).text
+        #expect(sent.contains("place unknown: seen too late"), "\(sent)")
     }
     @MainActor @Test func thePlaceOfTheMainThreadIsReadFromAnother() {
         let main = mach_thread_self(), done = DispatchSemaphore(value: 0)
         nonisolated(unsafe) var frames: [String] = []
-        Thread { usleep(100_000); frames = MainStack.frames(of: main); done.signal() }.start()
+        Thread { usleep(100_000); frames = MainStack.names(MainStack.addresses(of: main)); done.signal() }.start()
         done.wait()
         #expect(frames.count > 2 && frames.allSatisfy { $0.contains("+") && JournalText.plain($0) != nil }, "\(frames)")
     }
