@@ -122,8 +122,8 @@ private struct ConnectView: View {
             }
             .padding(.top, 26)
             VStack(spacing: 0) {
-                ForEach(AIProvider.allCases) { p in
-                    if p != AIProvider.allCases.first { Rectangle().fill(CubeInk.soft).opacity(0.18).frame(height: 1).padding(.leading, 46) }
+                ForEach(AIProvider.offered) { p in
+                    if p != AIProvider.offered.first { Rectangle().fill(CubeInk.soft).opacity(0.18).frame(height: 1).padding(.leading, 46) }
                     ProviderRow(provider: p, isMatch: a.pastedOwner == p)
                 }
             }
@@ -167,6 +167,8 @@ private struct ConnectView: View {
             if let trouble = a.trouble { Trouble(text: trouble) } else {
                 switch a.pastedKind {
                 case .empty: note(tr("Kalit faqat şu Macʼda saqlanadi"), symbol: "lock")
+                case .key(let p) where !p.isOffered, .admin(let p) where !p.isOffered: onlyThese
+                case .unknown where AIProvider.offered.count == 1: onlyThese
                 case .key(let p):
                     // What it costs and what becomes of the words is said in full before anything is sent.
                     VStack(alignment: .leading, spacing: 4) {
@@ -177,7 +179,7 @@ private struct ConnectView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         note(tr("Kalit xizmatini tanlang"), symbol: "questionmark.circle")
                         HStack(spacing: 6) {
-                            ForEach(AIProvider.allCases) { p in
+                            ForEach(AIProvider.offered) { p in
                                 Button(p.name) { a.owner = p }
                                     .buttonStyle(QuietButtonStyle())
                                     .overlay { Capsule().strokeBorder(CubeInk.mark, lineWidth: 1.5).opacity(a.owner == p ? 1 : 0) }
@@ -193,6 +195,10 @@ private struct ConnectView: View {
         }
         .frame(minHeight: 34, alignment: .topLeading)
         .animation(.easeOut(duration: 0.2), value: a.pastedKind)
+    }
+    private var onlyThese: some View {
+        let names = AIProvider.offered.map(\.name).joined(separator: ", ")
+        return Trouble(text: "Hozirça faqat \(names) kaliti qabul qilinadi.")
     }
     private func note(_ s: String, symbol: String? = nil, isGood: Bool = false) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -317,6 +323,7 @@ private struct AskView: View {
                         .transition(.opacity.animation(.easeOut(duration: 0.2)))
                 }
                 Group { if a.provider == nil { ConnectLine() } else { ModelLine() } }.padding(.top, 24)
+                ForEach(a.resting) { p in RestingLine(provider: p) }
             }
             Spacer(minLength: 20)
         }
@@ -349,6 +356,21 @@ private struct ConnectLine: View {
             Button(tr("AI ulaş")) { app.assistant.addKey() }.buttonStyle(.words).font(.ui(.note, .medium))
         }
         .lineLimit(1)
+    }
+}
+
+/// A key given before, of an AI that is not used for now. Nothing of theirs stops without a word.
+private struct RestingLine: View {
+    let provider: AIProvider
+    @State private var parting: AIProvider?
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(tr("\(provider.name) vaqtinça işlatilmaydi")).font(.ui(.note)).foregroundStyle(.soft)
+            Button(tr("Kalitni öçiriş…")) { parting = provider }.buttonStyle(.words).font(.ui(.note, .medium))
+        }
+        .lineLimit(1)
+        .padding(.top, 8)
+        .modifier(PartingKey(provider: $parting))
     }
 }
 

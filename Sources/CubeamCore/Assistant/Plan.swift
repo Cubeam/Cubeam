@@ -139,9 +139,10 @@ public struct Plan: Sendable, Equatable {
 
     /// The AI thinks, Cubeam counts. Its goal may be higher than `aim`, what they need by the figures, but never lower,
     /// and where its choice does not add up to it, what is missing is put beside it. `turnedDown`: proposed before in this conversation.
-    public func weighed(_ aim: RoomGoal?, _ s: Finding.Source, without turnedDown: Set<String> = [], now: Date = .now) -> Plan {
+    /// `takesGoal`: they said something from which an amount can follow. Without that the AI's figure is made up, and only Cubeam's own counts.
+    public func weighed(_ aim: RoomGoal?, _ s: Finding.Source, without turnedDown: Set<String> = [], takesGoal: Bool = true, now: Date = .now) -> Plan {
         var plan = self
-        plan.goal = aim?.atLeast(goal) ?? goal
+        plan.goal = takesGoal ? aim?.atLeast(goal) ?? goal : aim
         plan.isForGood = plan.goal != nil
         guard let goal = plan.goal else { return plan }
         let more = Finding.more(for: goal, beside: steps.flatMap(\.items), without: turnedDown, s, now: now)
@@ -178,6 +179,7 @@ public struct Plan: Sendable, Equatable {
             // "Google'da", "Mac-da"
             let mark = "\u{02BC}"
             t = t.replacing(/(\p{L})['’‘ʻ](?=\p{L})/) { String($0.1) + mark }.replacing(/\b(Mac|Google|iCloud|Xcode|Docker)-(?=(da|dan|ga|ni|ning|dagi)\b)/) { String($0.1) + mark }
+            t = UzbekSpelling.mend(t)
         }
         return MacFacts.tidy(t, limit: limit)
     }
