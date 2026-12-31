@@ -23,8 +23,9 @@ final class AssistantModel {
     private var section: SectionModel { app![.assistant] }
 
     init() {
-        let known = AIProvider.allCases.filter(Self.keys.has)
+        let known = AIProvider.offered.filter(Self.keys.has)
         connected = known
+        resting = AIProvider.allCases.filter { !$0.isOffered && Self.keys.has($0) }
         let last = UserDefaults.standard.string(forKey: "ai.provider").flatMap(AIProvider.init)
         let p = last.flatMap { known.contains($0) ? $0 : nil } ?? known.first
         provider = p
@@ -38,6 +39,8 @@ final class AssistantModel {
     // MARK: The key
 
     private(set) var connected: [AIProvider]
+    /// Their key is here and is not used for now. It is said openly, and goes only when the person removes it.
+    private(set) var resting: [AIProvider]
     private(set) var provider: AIProvider?
     private(set) var model: AIModel
     /// Only until it is checked and put into the Keychain.
@@ -47,7 +50,7 @@ final class AssistantModel {
     private(set) var isChecking = false
 
     var pastedKind: PastedKey { PastedKey(pasted) }
-    var pastedOwner: AIProvider? { switch pastedKind { case .key(let p): p; case .unknown: owner; default: nil } }
+    var pastedOwner: AIProvider? { switch pastedKind { case .key(let p) where p.isOffered: p; case .unknown: owner; default: nil } }
 
     func connect() {
         guard let p = pastedOwner, !isChecking else { return }
@@ -62,7 +65,7 @@ final class AssistantModel {
             guard Self.keys.save(key, for: p) else { trouble = "macOS kalitni Keychainʼga yozişga ruxsat bermadi."; return }
             pasted = ""
             owner = nil
-            connected = AIProvider.allCases.filter { connected.contains($0) || $0 == p }
+            connected = AIProvider.offered.filter { connected.contains($0) || $0 == p }
             use(p)
             stage = .ask
             focus += 1
@@ -99,6 +102,12 @@ final class AssistantModel {
         section.phase = plan == nil ? .intro : .results
     }
     func forget(_ p: AIProvider) {
+        // Nothing on the screen came from it.
+        if resting.contains(p) {
+            Self.keys.remove(p)
+            resting.removeAll { $0 == p }
+            return
+        }
         stop()
         Self.keys.remove(p)
         connected.removeAll { $0 == p }
@@ -370,7 +379,7 @@ final class AssistantModel {
             guard !stopped else { return }
             if let failure { fail(failure.text(provider), isKey: failure.isAboutKey); return }
             guard let read = Plan.read(text, offer: offer, disk: app?.disk) else { fail(AIFailure.garbled.text(provider), isKey: false); return }
-            let plan = app.map { read.weighed(aim, source($0), without: proposed) } ?? read
+            let plan = app.map { read.weighed(aim, source($0), without: proposed, takesGoal: Wish.takesGoal(asked, after: turns.map(\.question))) } ?? read
             paid = cost
             wish = plan.goal.map { .need($0.want) }
             show(plan)

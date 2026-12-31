@@ -539,4 +539,38 @@ private func item(_ path: String, _ kind: CleanItem.Kind = .junk, group: Phrase 
         #expect(old.count == 3 && old[0].hasPrefix(#"- asked "q4""#) && old[0].hasSuffix(#", you proposed "s""#) && old[0].count { $0 == "x" } == 400)
         #expect(m.contains("Today is 2026-12-25.") && m.contains("ö ğ ş ç"))
     }
+
+    /// "It" is what they spoke of themselves, not what the answer listed beside it.
+    @Test func itPointsAtWhatTheyNamed() {
+        let earlier = [Asked(question: "Xcode qancha joy olyapti?", answer: "30 GB", steps: ["Eski simulyatorlar"]), Asked(question: "uni hozir o'chirsam nima bo'ladi", answer: "Qayta yuklanadi", steps: [])]
+        func says(_ q: String, _ e: [Asked]) -> Bool { AIAsk.message(question: q, earlier: e, rows: [], language: .uz, today: now).contains(#"spoke of in "Xcode qancha joy olyapti?""#) }
+        #expect(says("uni keyin o'chirsam bo'ladimi", earlier) && says("can I delete it later", earlier))
+        #expect(!says("simulyatorlarni o'chirsam bo'ladimi", earlier) && !says("ularni o'chirsam bo'ladimi", earlier) && !says("uni o'chirsam bo'ladimi", []))
+    }
+
+    /// Only an amount or a plan of theirs makes room for the AI's own figure.
+    @Test func noGoalIsMadeUp() throws {
+        for q in ["Disk to'ldi", "диск забит, что можно удалить", "joy qayerga ketdi", "my disk is full"] { #expect(!Wish.takesGoal(q), "\(q)") }
+        for q in ["50 GB kerak", "Ertaga 4 soat 4K video suratga olaman", "yangi o'yin o'rnatmoqchiman", "i'm editing a 2 hour 4k wedding video this weekend, will it fit"] { #expect(Wish.takesGoal(q), "\(q)") }
+        #expect(!Wish.takesGoal("videolarimga tegma", after: ["Disk to'ldi"]) && Wish.takesGoal("videolarimga tegma", after: ["100 GB film yuklab olmoqchiman"]))
+        let disk = DiskSpace(total: 1_000_000_000_000, free: 30_000_000_000), aim = Wish.need(nil).goal(on: disk)
+        let p = try #require(Plan.read(#"{"goal_gb":150,"headline":"Disk deyarli töla","answer":"A","steps":[],"next":[]}"#, offer: [], disk: disk)), s = Finding.Source(home: URL(filePath: "/Users/x"))
+        #expect(p.weighed(aim, s, takesGoal: false).goal == aim && p.weighed(nil, s, takesGoal: false).goal == nil && p.weighed(aim, s).goal?.whole == 150_000_000_000)
+    }
+
+    /// Words the AI really wrote on 2026-12-31, and what must stay as it was.
+    @Test func oldLettersAreMended() {
+        for (old, new) in [
+            ("Tekşirish uchun qöşimcha joy", "Tekşiriş uçun qöşimça joy"), ("ançа ulush", "ança uluş"), ("Qancha joy boladi. Boyiça", "Qança joy böladi. Böyiça"), ("soatlar ichida, ochiş", "soatlar içida, oçiş"),
+            ("Oldin köpaytirish, keyin öçirish", "Oldin köpaytiriş, keyin öçiriş"),
+        ] { #expect(UzbekSpelling.mend(old) == new) }
+        for same in [
+            "Chrome va Keychain", "ChatGPT, Photoshop, Sketch, GitHub", "~/Projects/ish/uchun.txt", "«uchun» papkasi", "\u{201C}ochiq ish\u{201D} nusxasi", "git push, npm run watch, flash, cache, branch", "oldin.sh skripti", "ol, oçiq, bor, kod", "Маша",
+        ] { #expect(UzbekSpelling.mend(same) == same) }
+    }
+
+    /// Only Claude has been tried with a real key. The others keep working underneath, for the day they are opened.
+    @Test func onlyClaudeIsOffered() {
+        #expect(AIProvider.offered == [.claude] && AIProvider.allCases.filter { !$0.isOffered } == [.openai, .gemini])
+    }
 }

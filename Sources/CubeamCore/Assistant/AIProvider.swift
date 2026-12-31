@@ -6,6 +6,16 @@ public enum AIProvider: String, CaseIterable, Sendable, Identifiable {
     case claude, openai, gemini
     public var id: String { rawValue }
 
+    /// Whose keys are taken and used. The others wait, code and all, until each has been tried with a real key; adding one here is all it takes.
+    /// A key given before stays in the Keychain and is told of, and only the person removes it.
+    public static let offered: [AIProvider] = {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["CUBEAM_AI_ALL"] != nil { return allCases }
+        #endif
+        return [.claude]
+    }()
+    public var isOffered: Bool { Self.offered.contains(self) }
+
     public var name: String { switch self { case .claude: "Claude"; case .openai: "OpenAI"; case .gemini: "Gemini" } }
     public var company: String { switch self { case .claude: "Anthropic"; case .openai: "OpenAI"; case .gemini: "Google" } }
 

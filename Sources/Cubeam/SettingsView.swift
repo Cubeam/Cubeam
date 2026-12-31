@@ -670,11 +670,11 @@ private struct Keys: View {
             .frame(maxHeight: .infinity)
         }
         Card {
-            ForEach(AIProvider.allCases) { p in
-                let isOn = app.assistant.connected.contains(p)
-                Row(symbol: isOn ? "key.fill" : "key", title: p.name, isOn: isOn, help: tr("Murakkab savollar uçun Claude, OpenAI yoki Gemini kaliti kerak"), note: isOn ? "" : ProviderRow.short(p)) {
-                    if isOn {
-                        Given(text: tr("Ulangan"))
+            ForEach(AIProvider.offered + app.assistant.resting) { p in
+                let isOn = app.assistant.connected.contains(p), rests = app.assistant.resting.contains(p)
+                Row(symbol: isOn ? "key.fill" : "key", title: p.name, isOn: isOn, help: rests ? tr("Kalit Macʼda qoladi, savollar yuborilmaydi") : tr("Murakkab savollar uçun \(p.name) kaliti kerak"), note: isOn ? "" : rests ? tr("Vaqtinça işlatilmaydi") : ProviderRow.short(p)) {
+                    if isOn || rests {
+                        if isOn { Given(text: tr("Ulangan")) }
                         Button { parting = p } label: { Image(systemName: "trash") }.help(tr("Kalitni öçiriş…")).accessibilityLabel("\(p.name), \(tr("Kalitni öçiriş…"))").accessibilityHint(Text(verbatim: ""))
                     } else {
                         // Whoever has no key yet cannot connect anything.

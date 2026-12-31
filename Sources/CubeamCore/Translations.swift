@@ -3267,9 +3267,25 @@ Kalitni öçiriş…
 Удалить ключ…
 Delete the key…
 
-Murakkab savollar uçun Claude, OpenAI yoki Gemini kaliti kerak
-Для сложных вопросов нужен ключ Claude, OpenAI или Gemini
-Complex questions need a Claude, OpenAI or Gemini key
+Murakkab savollar uçun %@ kaliti kerak
+Для сложных вопросов нужен ключ %1
+Complex questions need a %1 key
+
+Hozirça faqat %@ kaliti qabul qilinadi.
+Пока принимается только ключ %1.
+For now only a %1 key is accepted.
+
+%@ vaqtinça işlatilmaydi
+%1 временно не используется
+%1 is not used for now
+
+Vaqtinça işlatilmaydi
+Временно не используется
+Not used for now
+
+Kalit Macʼda qoladi, savollar yuborilmaydi
+Ключ остаётся на Mac, вопросы не отправляются
+The key stays on the Mac, no questions are sent
 
 Keyingi bölim:
 Следующий раздел:
