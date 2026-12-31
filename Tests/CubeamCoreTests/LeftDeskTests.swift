@@ -11,9 +11,9 @@ import Testing
         private var all: [AppWatch.News] = []
         func add(_ n: AppWatch.News) { lock.withLock { all.append(n) } }
         func take<T>(_ what: (AppWatch.News) -> [T]) -> [T] { lock.withLock { all.flatMap(what) } }
-        /// Until something of the kind was told, at most ten seconds.
-        func wait<T>(_ count: Int = 1, _ what: (AppWatch.News) -> [T]) async -> [T] {
-            for _ in 0..<200 where take(what).count < count { try? await Task.sleep(for: .milliseconds(50)) }
+        /// Until something of the kind was told, at most ten seconds or so many.
+        func wait<T>(_ count: Int = 1, seconds: Int = 10, _ what: (AppWatch.News) -> [T]) async -> [T] {
+            for _ in 0..<seconds * 20 where take(what).count < count { try? await Task.sleep(for: .milliseconds(50)) }
             return take(what)
         }
     }
@@ -100,7 +100,8 @@ import Testing
         try? await Task.sleep(for: .seconds(1))
         #expect(w.here.isEmpty)
         _ = try t.app("Fakestudio", Self.id)
-        #expect(await t.heard.wait { $0.came }.map(\.id) == [Self.id])
+        // It is looked at again after 6 s, 12, 24 and so on up to 192. A test that a busy Mac holds up misses the first of these.
+        #expect(await t.heard.wait(seconds: 200) { $0.came }.map(\.id) == [Self.id])
     }
 
     // MARK: Offering it
