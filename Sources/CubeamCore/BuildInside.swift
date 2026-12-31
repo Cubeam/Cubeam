@@ -25,12 +25,13 @@ public enum BuildInside: String, Codable, Sendable {
     /// nil: all of it is made again by the next build. Anything that gets in the way of the look counts as a find.
     static func look(in folder: URL, home: URL, git: Git?) throws -> BuildInside? {
         guard ToolParts.isBuildFolder(folder) else { return nil }
-        let unread = Unread()
+        // Unity builds a phone app here on the way, and always puts the finished one where the person said, outside this folder.
+        let halfway = folder.path + "/Bee/", unread = Unread()
         var found: BuildInside?
         do {
             try Unread.$now.withValue(unread) {
                 try TreeWalker.walk(folder) { e in
-                    if isRelease(e) { found = .release; return .stop }
+                    if isRelease(e), folder.lastPathComponent != "Library" || !e.path.hasPrefix(halfway) { found = .release; return .stop }
                     if e.name == "__Backupscenes", e.isDirectory { found = found ?? .scene; return .skipChildren }
                     if e.level == 1, e.isRegularFile, isByHand(e.name) { found = .work }
                     return .go

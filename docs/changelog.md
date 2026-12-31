@@ -3,6 +3,7 @@
 ## Keyingi versiya
 - Loyihaning yigʻma papkasida (`build`, Unityʼda `Library`) tayyor reliz yoki saqlangan fayl boʻlsa, qatorda shu yoziladi va yordamchi uni taklif qilmaydi. Savatga koʻchirishdan oldin ichiga yana qaraladi. Oldin papka faqat nomidan tanilardi va reliz u bilan birga, aytilmasdan ketishi mumkin edi.
 - Yordamchi oxirgi 30 kunda ishlatilgan yigʻma papkani taklif qilmaydi.
+- Yoʻl bilan soʻralgan papka ("mening_app/build oʻchirsam boʻladimi") aynan shu joydan topiladi. Oldin nomidagi "app" soʻzi tufayli begona ilova koʻrsatilishi mumkin edi.
 - Yordamchi savolni notoʻgʻri tushunib, begona narsani koʻrsatmaydi. Oldin "tizim fayllarini oʻchirib joy och" degan savolga "tizim och" degan narsani qidirardi. Endi ishonchi komil boʻlmasa, savolni AIʼga beradi, kalit boʻlmasa, tushunmaganini ochiq aytadi.
 - Yordamchi zaxira nusxani va uning ichidagi narsani hech qachon taklif qilmaydi, AI taklif qilsa ham rejaga kirmaydi.
 - AIʼga papka papka deb aytiladi (oldin 51 GB papka "bitta fayl" deb borardi), "qotvotti" kabi soʻzlashuvdagi savolda Mac yuklamasi ham yuboriladi.

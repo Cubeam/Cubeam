@@ -136,6 +136,9 @@ import Testing
         // Unity's own folder, and one that is no build folder at all.
         try s.file("Projects/oyin/ProjectSettings/ProjectVersion.txt"); try s.file("Projects/oyin/Temp/__Backupscenes/0.backup")
         #expect(try BuildInside.look(in: home.appending(path: "Projects/oyin/Temp"), home: home, git: s.git) == .scene)
+        // On the way to the finished app, which Unity puts elsewhere.
+        try s.file("Projects/oyin/Library/Bee/Android/launcher-release.apk")
+        #expect(try BuildInside.look(in: home.appending(path: "Projects/oyin/Library"), home: home, git: s.git) == nil)
         #expect(try BuildInside.look(in: home.appending(path: "Projects/oyin"), home: home, git: s.git) == nil)
     }
 
@@ -165,6 +168,11 @@ import Testing
         items[new].lastUsed = now.addingTimeInterval(-3 * 86_400)
         var source = Finding.Source(home: s.workspace.home); source.items = items
         #expect(Choice.of(source, now: now).flatMap(\.items).map(\.id) == [items[old].id])
+
+        // Asked about by its place, it is what lies there and nothing else, and what is in it is said.
+        #expect(Finding.may("reliz/build", source, now).kind == .may(.noted(BuildInside.release.words), name: "reliz/build", size: items[release].size))
+        #expect(Finding.may("reliz/build", source, now).look.isEmpty && Finding.may("eski/build", source, now).look.map(\.id) == [items[old].id])
+        #expect(Finding.may("begona_mobile_app/build", source, now).kind == .unclear("begona_mobile_app/build"))
 
         // Came in after the list was made.
         try s.file("Projects/eski/build/Dars.ipa")
