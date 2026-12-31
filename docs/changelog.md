@@ -1,9 +1,12 @@
 # Tarix
 
 ## Keyingi versiya
+
+## 0.30.0 (2027-01-01)
+- Saytda AIʼga nima yuborilishi toʻliq yozildi: Mac sekinligi soʻralsa, protsessor, xotira, batareya holati va ishlab turgan dasturlar ham boradi. Oldin "faqat papka va ilovalar" deyilgan edi.
 - Oʻchirilgan ilovaning ichidagi fondagi xizmat hali ishlab tursa, natija sahifasida ochiq aytiladi. Bunday xizmatni faqat ilovaning oʻzi oʻchira oladi, Cubeam uni toʻxtatmaydi. Oldin bu haqda hech narsa yozilmasdi.
 - Yordamchi hozircha faqat Claude kaliti bilan ishlaydi. OpenAI va Gemini haqiqiy kalit bilan sinalmagani uchun berkitildi; oldin ulangan kaliti Macʼda qoladi, sahifada va sozlamalarda shu yoziladi va uni oʻchirsa boʻladi.
-- Yordamchining Claude bilan ishlashi haqiqiy kalitda ikki marta sinaldi (157 javob), "sinovda" belgisi olinadi (saytda, versiya chiqqanda).
+- Yordamchining Claude bilan ishlashi haqiqiy kalitda ikki marta sinaldi (157 javob), saytdagi "sinovda" belgisi olindi.
 - AI javobidagi eski harflar ("uchun", "köçirish") yangi alifboga oʻtkaziladi. Nom, yoʻl va qoʻshtirnoq ichi oʻzgarmaydi.
 - "Disk toʻldi" degan savolga AI oʻzidan "150 GB kerak" degan maqsad qoʻya olmaydi.
 - "Uni keyin oʻchirsam boʻladimi" kabi savolda AIʼga suhbatda oxirgi marta nomi aytilgan narsa eslatiladi.
