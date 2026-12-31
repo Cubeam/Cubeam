@@ -1,6 +1,6 @@
 # Tarix
 
-## Keyingi versiya
+## 0.28.0 (2026-12-31)
 - Oyna uzoq qotib qolsa, jurnalga dasturning qayerida toʻxtagani ham yoziladi. Oldin Mac juda band boʻlganda joyi yozilmay qolardi va qatordan buni bilib boʻlmasdi. Joyi aniqlanmasa, bu ochiq aytiladi.
 - Boʻlimga kirganda va bosh sahifaga qaytganda kub kamroq toʻxtab qoladi: yangi sahifa bir zumda emas, hali koʻrinmay turganida boʻlak-boʻlak yasaladi. Koʻrinishi va tezligi oʻzgarmadi.
 - Ilovalarni tekshirish kamroq xotira oladi. Oldin oʻqilgan narsalarning vaqtincha maʼlumoti tekshiruv oxirigacha ushlab turilardi va dastur bir necha yuz megabaytga oʻsib ketardi. Topiladigan narsalar oʻzgarmadi.
