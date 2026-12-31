@@ -50,8 +50,8 @@ import Testing
             asked.note(urls)
             switch person {
             case .agrees: return await agrees.move(urls)
-            case .declines: return ([:], NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError))
-            case .onlyApps: return (await agrees.move(urls.filter { $0.pathExtension == "app" }).moved, NSError(domain: NSCocoaErrorDomain, code: NSFileWriteNoPermissionError))
+            case .declines: return ([:], NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError), [])
+            case .onlyApps: return (await agrees.move(urls.filter { $0.pathExtension == "app" }).moved, NSError(domain: NSCocoaErrorDomain, code: NSFileWriteNoPermissionError), [])
             }
         }
         return Remover(w, git: nil, runningApps: { running })
@@ -144,7 +144,7 @@ import Testing
         try s.fm.createDirectory(at: trash, withIntermediateDirectories: true); try Data("mine".utf8).write(to: trash.appending(path: "x.plist"))
         let link = s.root.appending(path: "f"); try s.fm.createSymbolicLink(at: link, withDestinationURL: from[0].deletingLastPathComponent()); urls.append(link)
         let marks = urls.map { FileMark($0) }
-        let (moved, error) = await Asking.carry(urls, through: hall, to: trash) { told in
+        let (moved, error, _) = await Asking.carry(urls, through: hall, to: trash) { told in
             // While the window stood open, another file came to that place.
             try? FileManager.default.removeItem(at: from[4]); try? FileManager.default.createDirectory(at: from[4], withIntermediateDirectories: true)
             return Asking.run("/bin/sh", ["-c", Asking.carrier, "cubeam"] + told)
@@ -157,10 +157,10 @@ import Testing
         #expect(!s.exists(hall) && !s.exists(hall.appending(path: "hacked")))
         #expect(!s.exists(s.root.appending(path: "hacked")) && !s.exists(trash.appending(path: "hacked")))
         // Refused: nothing is said to have moved, though the Trash has things of those names.
-        let again = try s.file("a/x.plist"), no = await Asking.carry([again], through: hall, to: trash) { _ in -128 }
+        let again = try s.file("a/x.plist"), no = await Asking.carry([again], through: hall, to: trash) { _ in (-128, []) }
         #expect(no.moved.isEmpty && Asking.why(no.error) == .noPassword && s.exists(again))
         // Somebody else took it away meanwhile. What lies in the Trash under its name is not it.
-        let lost = await Asking.carry([again], through: hall, to: trash) { _ in try? FileManager.default.removeItem(at: again); try? Data("other".utf8).write(to: trash.appending(path: "x 4.plist")); return nil }
+        let lost = await Asking.carry([again], through: hall, to: trash) { _ in try? FileManager.default.removeItem(at: again); try? Data("other".utf8).write(to: trash.appending(path: "x 4.plist")); return (nil, []) }
         #expect(lost.moved.isEmpty)
         // Cut short between the two moves: next time it goes on into the Trash.
         try s.fm.createDirectory(at: hall, withIntermediateDirectories: true); try Data("left".utf8).write(to: hall.appending(path: "x.plist"))
@@ -168,13 +168,46 @@ import Testing
         #expect(try String(contentsOf: trash.appending(path: "x 5.plist"), encoding: .utf8) == "left" && !s.exists(hall))
         #expect(Asking.sweep(hall, to: trash).isEmpty)
     }
+    /// What another program has set for the whole session is not run as the administrator.
+    @Test func theCommandGetsNothingOfTheSession() {
+        let got = Asking.surroundings(["PATH": "/tmp/x:/bin", "HOME": "/Users/a", "BASH_FUNC_sleep%%": "() { :; }", "ENV": "/tmp/x"])
+        #expect(got == ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": "/Users/a"])
+    }
+
+    /// The same command with folders and a `launchctl` of the test. It is told of each service by a file, and one of them never ends.
+    @Test func aServiceStopsWithItsLaunchFile() async throws {
+        let s = try Sandbox(), trash = s.root.appending(path: "The Trash"), hall = s.root.appending(path: "hall"), loaded = s.root.appending(path: "loaded"), said = s.root.appending(path: "said"), tool = s.root.appending(path: "launchctl")
+        for f in [trash, loaded] { try s.fm.createDirectory(at: f, withIntermediateDirectories: true) }
+        try Data("#!/bin/sh\nf=\"\(loaded.path)/${2##*/}\"\n[ \"$1\" = print ] && exec /bin/test -e \"$f\"\necho \"$1 $2\" >> \"\(said.path)\"\ncase \"$2\" in *.stubborn) ;; *) rm \"$f\" ;; esac\n".utf8).write(to: tool)
+        chmod(tool.path, 0o755)
+        func launch(_ path: String, _ label: String) throws -> URL {
+            try Data().write(to: loaded.appending(path: label))
+            let url = try s.file(path)
+            try PropertyListSerialization.data(fromPropertyList: ["Label": label, "ProgramArguments": ["/bin/x"]], format: .xml, options: 0).write(to: url)
+            return url
+        }
+        let daemon = try launch("Library/LaunchDaemons/one two.plist", "uz.sinov.daemon"), agent = try launch("Library/LaunchAgents/agent.plist", "uz.sinov.agent"), stubborn = try launch("Library/LaunchDaemons/s.plist", "uz.sinov.stubborn")
+        // Of somebody else, of macOS, and a file with a name in it that starts nothing.
+        let other = try launch("Library/LaunchDaemons/other.plist", "uz.other"), apple = try launch("Library/LaunchDaemons/apple.plist", "com.apple.x"), plain = try launch("Library/Caches/plain.plist", "uz.plain"), loose = try launch("Library/LaunchDaemons/loose.plist", "uz.loose"), swapped = try launch("Library/LaunchDaemons/swapped.plist", "uz.swapped")
+        // Anybody may write in it, so the name in it is worth nothing.
+        chmod(loose.path, 0o666)
+        let carrier = Asking.carrier.replacingOccurrences(of: "/bin/launchctl", with: "'\(tool.path)'").replacingOccurrences(of: "/Library/Launch", with: s.workspace.home.path + "/Library/Launch").replacingOccurrences(of: "-lt 50", with: "-lt 12").replacingOccurrences(of: "-user 0", with: "-user \(getuid())")
+        let (moved, error, running) = await Asking.carry([daemon, agent, stubborn, apple, plain, loose, swapped], through: hall, to: trash) { told in
+            // Another file stands in its place now, so it does not move and its service goes on.
+            let was = swapped.path + ".was"; rename(swapped.path, was); try? FileManager.default.copyItem(atPath: was, toPath: swapped.path)
+            return Asking.run("/bin/sh", ["-c", carrier, "cubeam"] + told)
+        }
+        #expect(error == nil && Set(moved.keys) == [daemon, agent, stubborn, apple, plain, loose] && running == [stubborn.path])
+        #expect(try Set(String(contentsOf: said, encoding: .utf8).split(separator: "\n").map(String.init)) == ["bootout system/uz.sinov.daemon", "bootout gui/\(getuid())/uz.sinov.agent", "bootout system/uz.sinov.stubborn"])
+        #expect(try Set(s.fm.contentsOfDirectory(atPath: loaded.path)) == ["uz.sinov.stubborn", "uz.other", "com.apple.x", "uz.plain", "uz.loose", "uz.swapped"] && s.exists(other))
+    }
     /// On 28 December 2026 three apps stood between their place and the Trash for good: macOS had let the administrator move them and not give them away, and what is somebody else's cannot be moved out of its folder.
     /// An app that is closed to writing stands here for one of these.
     @Test func whatIsStillTheAdministratorsArrivesToo() async throws {
         let s = try Sandbox(), trash = s.root.appending(path: "The Trash"), hall = s.root.appending(path: "uz.chinni.sinov.moving"), big = s.workspace.home.appending(path: "c/Katta.app")
         try s.fm.createDirectory(at: trash, withIntermediateDirectories: true)
         try s.file("c/Katta.app/Contents/Info.plist"); let list = try s.file("a/x.plist"), marks = [FileMark(big), FileMark(list)]
-        let (moved, error) = await Asking.carry([big, list], through: hall, to: trash) { told in
+        let (moved, error, _) = await Asking.carry([big, list], through: hall, to: trash) { told in
             let code = Asking.run("/bin/sh", ["-c", Asking.carrier, "cubeam"] + told)
             chmod(hall.path + "/Katta.app", 0o555)
             return code

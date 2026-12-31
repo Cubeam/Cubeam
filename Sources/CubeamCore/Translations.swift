@@ -3647,6 +3647,14 @@ Tanlangan fayllardan %@ tasi öçirilgan yoki özgargan
 Взято из защищённого места: %1. Верните через Finder, перетащив из Корзины в прежнюю папку
 %1 came from a protected place. In Finder, drag {1:it|them} from the Trash back to the old folder
 
+%@ tasi himoyalangan joydan olingan. Finderʼda avvalgi papkasiga sudrab qaytarilsa, xizmat Mac qayta yoqilganda işlaydi
+Взято из защищённого места: %1. Верните через Finder в прежнюю папку, служба заработает после перезагрузки Mac
+%1 came from a protected place. In Finder, drag {1:it|them} back to the old folder, and the service starts when the Mac restarts
+
+Fondagi xizmati hali işlayapti. Mac qayta yoqilganda töxtaydi
+Фоновая служба ещё работает. Она остановится после перезагрузки Mac
+Its background service is still running. It stops when the Mac restarts
+
 %@ tasining bir qismi öçirilgan, şuning uçun qaytarilmadi. Kerak bölganda qayta yaratiladi
 Не возвращено, потому что часть уже удалена: %1. При необходимости создаётся заново
 %1 {1:was|were} partly erased already, so {1:it was|they were} not put back. Made again when needed
