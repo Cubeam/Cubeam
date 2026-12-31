@@ -327,7 +327,7 @@ enum Gallery {
         else { return false }
         return isListed && isUntouched(folder)
     }
-    /// Nothing in it was changed after it had been unpacked.
+    /// Nothing in it was changed after it had been unpacked. A log beside the code grows with every start (Discord), and no hand wrote it.
     static func isUntouched(_ folder: String) -> Bool {
         var st = stat(), queue = [folder]
         guard lstat(folder, &st) == 0 else { return false }
@@ -335,7 +335,7 @@ enum Gallery {
         while let f = queue.popLast() {
             for n in (try? FileManager.default.contentsOfDirectory(atPath: f)) ?? [] where n != ".DS_Store" {
                 guard lstat(f + "/" + n, &st) == 0 else { return false }
-                if st.st_mode & S_IFMT == S_IFDIR { queue.append(f + "/" + n) } else if Double(st.st_mtimespec.tv_sec) > unpacked { return false }
+                if st.st_mode & S_IFMT == S_IFDIR { queue.append(f + "/" + n) } else if !n.hasSuffix(".log"), Double(st.st_mtimespec.tv_sec) > unpacked { return false }
             }
         }
         return true

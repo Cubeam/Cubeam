@@ -163,7 +163,7 @@ enum InnerData {
 
     // MARK: What was delivered
 
-    private static let parts: Set<String> = ["", "js", "mjs", "cjs", "jsx", "ts", "tsx", "json", "map", "css", "scss", "sass", "less", "vue", "svelte", "html", "htm", "wasm", "node", "dylib", "asar", "md", "txt", "toml", "yml", "yaml", "plist", "strings", "scm", "svg", "png", "ico", "icns", "gif", "jpg", "jpeg", "webp", "woff", "woff2", "ttf", "otf", "lock", "xml", "xcu", "py", "pyc", "lua", "crx", "pak", "dat", "bin", "fingerprint", "tflite", "cur", "properties"]
+    private static let parts: Set<String> = ["", "js", "mjs", "cjs", "jsx", "ts", "tsx", "json", "map", "css", "scss", "sass", "less", "vue", "svelte", "html", "htm", "wasm", "node", "dylib", "asar", "md", "txt", "toml", "yml", "yaml", "plist", "strings", "scm", "svg", "png", "ico", "icns", "gif", "jpg", "jpeg", "webp", "woff", "woff2", "ttf", "otf", "lock", "xml", "xcu", "py", "pyc", "lua", "crx", "pak", "dat", "bin", "fingerprint", "tflite", "kef", "cur", "properties", "log"]
     /// Its paper says where everybody can take it from.
     static func isPublished(_ folder: String, _ names: Set<String>) -> Bool {
         for n in ["package.json", "manifest.json", "Info.json"] where names.contains(n) {

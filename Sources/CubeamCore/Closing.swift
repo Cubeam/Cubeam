@@ -17,6 +17,7 @@ public struct Closing: Sendable {
     public static func needed(for items: [CleanItem], running: Set<String>) -> [String: String] {
         let open = Set(running.map { $0.lowercased() })
         return items.reduce(into: [:]) { out, i in
+            if case .trace(let t) = i.kind, t.isGone { for id in t.helpers(open) { out[id] = i.group.text } }
             guard let id = i.appID, open.contains(id) else { return }
             if case .application = i.kind { out[id] = i.name } else if out[id] == nil { out[id] = i.group.text }
         }
@@ -43,6 +44,16 @@ public struct Closing: Sendable {
             try? await Task.sleep(for: .milliseconds(200))
         }
         return left
+    }
+}
+
+extension Trace {
+    /// Programs a gone app left behind that still run, out of its own leftovers: macOS starts them at every login (Figma's agent), and "later" would never come.
+    /// Only the one that lies there counts: the same helper may work for an app that stays.
+    func helpers(_ open: Set<String>) -> [String] {
+        let ids = Set(ids.map { $0.lowercased() }).intersection(open)
+        guard !ids.isEmpty else { return [] }
+        return parts.filter { $0.path.hasSuffix(".app") }.compactMap { AppScanner.bundleID(URL(filePath: $0.path))?.lowercased() }.filter(ids.contains)
     }
 }
 

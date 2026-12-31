@@ -159,6 +159,9 @@ import Testing
         let s = try Sandbox(), home = s.workspace.home.path, release = "\(home)/\(Self.place)/app-0.0.429", core = release + "/modules/core-1/core/index.js"
         try put(s, "\(Self.place)/app-0.0.429/modules/core-1/core/index.js", "main()"); try put(s, "\(Self.place)/app-0.0.429/modules/voice-1/voice/package.json", "{}")
         let code = release + "/modules/voice-1/voice/voice.node"; try s.fm.copyItem(atPath: "/usr/bin/true", toPath: code)
+        // Discord's voice brings its models along and writes a log beside them at every start.
+        try put(s, "\(Self.place)/app-0.0.429/modules/voice-1/voice/noise.kef", "KRISP"); try put(s, "\(Self.place)/app-0.0.429/modules/voice-1/voice/voice.log", "started")
+        try s.fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: 3 * Self.day)], ofItemAtPath: release + "/modules/voice-1/voice/voice.log")
         func kinds(_ id: String) -> [OriginContents.Kind] { OriginContents.read(release, owner: .init(team: nil, ids: [id]), home: home).pieces.map(\.kind) }
         #expect(kinds("com.apple.true") == [.renewable] && kinds(Self.id) != [.renewable])
         try s.fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: 3 * Self.day)], ofItemAtPath: core); #expect(kinds("com.apple.true") != [.renewable])
