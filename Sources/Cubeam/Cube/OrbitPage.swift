@@ -13,8 +13,11 @@ struct OrbitPage: View {
         ZStack {
             if isRising {
                 OrbitCounting(at: at, middle: frame.middle.x, wide: left - 40).transition(.after)
-            } else { title.frame(width: left - 40).position(x: frame.middle.x, y: at.title).transition(.after) }
-            foot.opacity(isRising ? 0 : 1).allowsHitTesting(!isRising).accessibilityHidden(isRising).font(.ui(at.isSmall ? .note : .body)).foregroundStyle(CubeInk.soft).multilineTextAlignment(.center)
+            } else {
+                // Before the list and its heads, as on the other pages.
+                title.frame(width: left - 40).position(x: frame.middle.x, y: at.title).transition(.after).accessibilitySortPriority(1)
+            }
+            foot.opacity(isRising ? 0 : 1).allowsHitTesting(!isRising).accessibilityHidden(true, isEnabled: isRising).font(.ui(at.isSmall ? .note : .body)).foregroundStyle(CubeInk.soft).multilineTextAlignment(.center)
                 .frame(width: left - 48, height: frame.foot + 14, alignment: .bottom).position(x: frame.middle.x, y: at.size.height - (at.isSmall ? 12 : 20) - (frame.foot + 14) / 2)
             VStack(spacing: 0) {
                 heads
@@ -23,7 +26,7 @@ struct OrbitPage: View {
                     // It waits behind, so that whoever stops the reading finds it as it was.
                     OrbitLists(touch: touch, keyed: keyed)
                         .opacity(isRising ? 0 : 1).animation(isRising ? .easeIn(duration: 0.14) : .easeOut(duration: 0.22).delay(0.16), value: isRising)
-                        .allowsHitTesting(!isRising).accessibilityHidden(isRising)
+                        .allowsHitTesting(!isRising).accessibilityHidden(true, isEnabled: isRising)
                 }
                 if !isRising, let picked = app.map.picked { OrbitPicked(thing: picked).transition(.opacity) }
             }
@@ -105,7 +108,7 @@ struct OrbitPage: View {
                 Columns(part: .disk, sections: [.map])
                     .overlay(alignment: .top) {
                         if !app.isRising { Button { touch.isFinding = true; hasField = true } label: { Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .medium)).foregroundStyle(CubeInk.soft).frame(width: 30, height: 20).contentShape(Rectangle()) }
-                            .buttonStyle(.plain).keyboardShortcut("f", modifiers: .command).help(tr("Qidiruv")).accessibilityLabel(tr("Qidiruv")) }
+                            .buttonStyle(.plain).keyboardShortcut("f", modifiers: .command).help(tr("Qidiruv")).accessibilityLabel(tr("Qidiruv")).accessibilityHint(Text(verbatim: "")) }
                     }
             }
         }
@@ -225,6 +228,7 @@ private struct OrbitCounted: View {
         .contentTransition(.identity)
         .geometryGroup()
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isStaticText)
         .accessibilityLabel(MapText.name(t))
         .accessibilityValue(Format.size(t.size) + ", " + line)
     }
@@ -245,7 +249,7 @@ private struct OrbitLists: View {
                 OrbitRows(folder: folder.id, isOpen: isOpen, touch: touch, keyed: isOpen ? keyed : nil)
                     .opacity(isOpen ? 1 : 0)
                     .allowsHitTesting(isOpen)
-                    .accessibilityHidden(!isOpen)
+                    .accessibilityHidden(true, isEnabled: !isOpen)
                     .transition(.opacity)
             }
         }
@@ -385,9 +389,9 @@ private struct OrbitPicked: View {
     @Environment(AppModel.self) private var app
     var body: some View {
         // Who has really found something in it knows better than who would look there.
-        let c = app.map.found(in: thing).flatMap { max($0.size, $0.byHand) >= MapModel.worth ? $0 : nil } ?? app.keeper(of: thing) ?? MapModel.cleaner(of: thing, in: app.workspace), about = MapText.about(thing)
+        let c = app.map.found(in: thing).flatMap { max($0.size, $0.byHand) >= MapModel.worth ? $0 : nil } ?? app.keeper(of: thing) ?? MapModel.cleaner(of: thing, in: app.workspace)
         VStack(spacing: 12) {
-            Text(c.map { $0.isAll ? MapText.cleanIn($0.section.title) : about ?? ($0.byHand >= MapModel.worth ? MapText.cleanIn($0.section.title, part: $0.size, byHand: $0.byHand) : MapText.cleanIn($0.section.title, part: $0.size)) } ?? about ?? MapText.placed(MapText.name(thing), thing, home: app.workspace.home.path))
+            Text(words(c))
                 .font(.ui(.note)).foregroundStyle(CubeInk.soft).multilineTextAlignment(.center).lineLimit(3).truncationMode(.middle).fixedSize(horizontal: false, vertical: true)
             // One above the other where the words have no room beside each other.
             ViewThatFits(in: .horizontal) {
@@ -398,6 +402,15 @@ private struct OrbitPicked: View {
         .padding(.horizontal, 10)
         .padding(.bottom, 20)
         .padding(.top, 8)
+        // It comes below the list, out of sight of whoever stands on a row.
+        .onChange(of: thing.id, initial: true) {
+            let name = MapText.name(thing), about = words(c)
+            Spoken.say(about.hasPrefix(name) ? about : Spoken.joined([name, about]))
+        }
+    }
+    private func words(_ c: MapModel.Cleaner?) -> String {
+        let about = MapText.about(thing)
+        return c.map { $0.isAll ? MapText.cleanIn($0.section.title) : about ?? ($0.byHand >= MapModel.worth ? MapText.cleanIn($0.section.title, part: $0.size, byHand: $0.byHand) : MapText.cleanIn($0.section.title, part: $0.size)) } ?? about ?? MapText.placed(MapText.name(thing), thing, home: app.workspace.home.path)
     }
     @ViewBuilder private var reveal: some View {
         if !thing.paths.isEmpty { Button(MapText.reveal) { thing.reveal() }.buttonStyle(CubeButtonStyle(isQuiet: true)).keyboardShortcut("r", modifiers: [.command, .shift]) }

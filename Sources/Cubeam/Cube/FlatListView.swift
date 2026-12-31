@@ -104,7 +104,7 @@ struct FlatListView: View {
         .environment(\.isAtRest, !isOpen)
         .opacity(isOpen ? 1 : 0.35)
         .allowsHitTesting(isOpen)
-        .accessibilityHidden(!isOpen)
+        .accessibilityHidden(true, isEnabled: !isOpen)
         .modifier(Looks(sections: app.lists(part)))
         .task {
             while grown < Self.screenful {
@@ -329,8 +329,7 @@ private struct GoneRow: View {
         .onHover { hovering = $0 }
         .onTapGesture { model.toggle(apps) }
         .oneRow(Self.id) { if canFold { Button(UnfoldButton.name(isOpen)) { model.unfold(Self.id, !isOpen) } } }
-        .accessibilityAddTraits(on == apps.count ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction { model.toggle(apps) }
+        .tickRow(on == 0 ? false : on == apps.count ? true : nil) { model.toggle(apps) }
         .padding(.top, 2)
     }
 }
@@ -358,8 +357,7 @@ private struct GoneLine: View {
             .onTapGesture { model.toggle(app) }
             .contextMenu { RowMenu(model: model, item: app.app) }
             .oneRow(app.id) { if hasMore { Button(UnfoldButton.name(isOpen)) { model.unfold(app.id, !isOpen) } } }
-            .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-            .accessibilityAction { model.toggle(app) }
+            .tickRow(on) { model.toggle(app) }
             if isOpen {
                 ForEach(app.leftovers) { LeftoverRow(model: model, item: $0, inset: 87) }
                 StayingRows(app: app, inset: 87)

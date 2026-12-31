@@ -261,7 +261,7 @@ struct PileSheet: View {
                 } label: {
                     SheetRow(name: project.name, detail: Self.state(project.works), size: p.sizes.freed(project.works.map(\.path))) { SquareTick(isOn: isOn) } end: {}
                 }
-                .buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(isOn ? .isSelected : []).help(project.path)
+                .buttonStyle(.plain).accessibilityElement(children: .combine).tickRow(isOn) { if isOn { finished.pile?.chosen.remove(project.path) } else { finished.pile?.chosen.insert(project.path) } }.help(project.path)
             }
         }
         .disabled(p.isBusy)

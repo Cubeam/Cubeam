@@ -313,7 +313,7 @@ struct DayGrid: View {
                         .overlay { if isChosen == true, c.days?.count == 1 { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Ink.text, lineWidth: 2) } else if over == d, !isOff { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Ink.soft, lineWidth: 1.5) } }
                         .overlay(alignment: .bottom) { if d == today { Circle().fill(Ink.text).frame(width: 4, height: 4).padding(.bottom, 3) } }
                         .opacity(isOff ? 0.45 : isChosen == false ? 0.42 : 1)
-                        .accessibilityLabel("\(BarText.date(d)): \(BarText.traffic(uses[d] ?? 0))").accessibilityHidden(isOff)
+                        .accessibilityLabel("\(BarText.date(d)): \(BarText.traffic(uses[d] ?? 0))").accessibilityHidden(true, isEnabled: isOff)
                         .accessibilityAddTraits(isChosen == true ? [.isButton, .isSelected] : .isButton).accessibilityAction { choose() }
                         .place("day-\(d)", corner: 10, gap: 2, run: isOff ? nil : choose)
                         .offset(x: Double(i % 7) * step, y: Double(i / 7) * 34)

@@ -265,7 +265,7 @@ private struct OfferRow: View {
 
     var body: some View {
         if let toggle, let isOn {
-            Button(action: toggle) { row }.buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(isOn ? .isSelected : [])
+            Button(action: toggle) { row }.buttonStyle(.plain).accessibilityElement(children: .combine).tickRow(isOn, press: toggle)
         } else { row.accessibilityElement(children: .combine) }
     }
     private var row: some View {

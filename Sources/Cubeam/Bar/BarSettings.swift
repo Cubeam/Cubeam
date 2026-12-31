@@ -79,7 +79,7 @@ private struct CardTile: View {
             .background(isOn ? Ink.chosen : hovering ? .over : .cell, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).contentShape(Rectangle())
         }
         .buttonStyle(.plain).allowsHitTesting(!isLocked).pointed($hovering).place("card-\(card.rawValue)", corner: 11, gap: 1, run: isLocked ? nil : { model.turn(card) })
-        .accessibilityLabel(BarText.name(card)).accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityLabel(BarText.name(card)).tickRow(isOn, enabled: !isLocked) { model.turn(card) }
     }
 }
 /// As in the menu bar, with the figure of this moment.

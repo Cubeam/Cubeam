@@ -239,7 +239,7 @@ private struct ByHandRows: View {
                     Text(BarText.name(r)).font(.panelText).paint(.text).truncationMode(.middle)
                     Spacer(minLength: 4)
                     Text(Format.size(r.size)).font(.panelText).paint(.soft).fixedSize()
-                    WordButton(title: tr("Oçiş"), id: "open-\(r.id)") { BarControl.openMain(r.place.rawValue) }
+                    WordButton(title: tr("Oçiş"), id: "open-\(r.id)", about: BarText.name(r)) { BarControl.openMain(r.place.rawValue) }
                 }
                 .line(34)
             }
@@ -254,7 +254,7 @@ private struct AccessRow: View {
             Sign(name: "key", box: 20, size: 13).paint(.soft)
             Text(tr("Töliq disk ruxsati yöq")).font(.panelText).paint(.text).minimumScaleFactor(0.8)
             Spacer(minLength: 4)
-            WordButton(title: tr("Oçiş"), id: "access") { BarControl.openMain("access") }
+            WordButton(title: tr("Oçiş"), id: "access", about: tr("Töliq disk ruxsati yöq")) { BarControl.openMain("access") }
         }
         .line(34)
     }

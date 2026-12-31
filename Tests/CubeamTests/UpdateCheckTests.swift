@@ -4,6 +4,13 @@ import Testing
 
 /// "Yangilanişni tekşiriş" has to end in words on the page, however quick or slow the answer is.
 @MainActor @Suite struct UpdateCheckTests {
+    #if DEBUG
+    /// A copy to try things with may only ask this Mac. One that asked the real server was replaced by the real Cubeam.
+    @Test(arguments: [("https://cubeam.app/appcast.xml", false), ("http://127.0.0.1:9/appcast.xml", true), ("http://localhost:8000/a.xml", true), ("https://localhost.cubeam.app/a.xml", false), ("", false)])
+    func aTrialCopyAsksNobody(_ feed: String, _ may: Bool) { #expect(Updates.mayAsk(feed) == may) }
+    @Test func aCopyWithoutAFeedAsksNobody() { #expect(!Updates.mayAsk(nil)) }
+    #endif
+
     /// Both sides of the time a look stays on the page (`Updates.glance`).
     @Test(arguments: [0.02, 1.3]) func saysThatNothingIsNew(_ seconds: Double) async {
         let updates = Updates(), sparkle = PretendSparkle(updates, .nothingNew, after: seconds)
@@ -49,12 +56,24 @@ import Testing
         #expect(updates.stage == .upToDate && updates.isShown && sparkle.looks == 2)
     }
 
+    /// The answer comes when the page has been closed already: it stays closed, and the next look is a new one.
+    @Test func canLookAgainAfterALateAnswer() async {
+        let updates = Updates(), sparkle = PretendSparkle(updates, .nothingNew, after: 0.6)
+        updates.check()
+        updates.cancel()
+        await until { sparkle.ended == 1 }
+        #expect(sparkle.ended == 1 && !sparkle.sessionInProgress && !updates.isShown)
+        updates.check()
+        await until { updates.stage == .upToDate && sparkle.ended == 2 }
+        #expect(updates.stage == .upToDate && updates.isShown && sparkle.looks == 2)
+    }
+
     /// Longer than the page takes to close and to forget what was on it.
     private func rest() async { try? await Task.sleep(for: .seconds(0.6)) }
     /// A busy Mac takes its time, so this waits for the thing itself. What did not come is told by the check after it.
+    /// It counts its own turns and not the clock: another test may hold the main thread for ten seconds on a slow Mac, and in that time the page could not have moved either.
     private func until(_ isSo: () -> Bool) async {
-        let end = Updates.now + 10
-        while !isSo(), Updates.now < end { try? await Task.sleep(for: .milliseconds(20)) }
+        for _ in 0..<500 where !isSo() { try? await Task.sleep(for: .milliseconds(20)) }
     }
 }
 

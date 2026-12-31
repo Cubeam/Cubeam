@@ -120,8 +120,9 @@ private struct HistoryDays: View {
             withAnimation(.snappy(duration: 0.25)) { model.picked = model.picked == day ? nil : day }
         })
         .accessibilityElement()
+        .accessibilityAddTraits(.isStaticText)
         .accessibilityLabel(tr("Diskning oxirgi \(Ribbon.days) kuni"))
-        .accessibilityValue((model.picked.flatMap { ribbon[$0] } ?? ribbon.peak).map { "\(HistoryText.name($0.day)): \(HistoryText.added($0.added)), \(HistoryText.removed($0.removed))" } ?? "")
+        .accessibilityValue((model.picked.flatMap { ribbon[$0] } ?? ribbon.peak).map(HistoryText.spoken) ?? "")
         .accessibilityAdjustableAction { model.step($0 == .increment ? 1 : -1) }
     }
 
@@ -261,9 +262,9 @@ private struct HistoryRow: View {
             if let cleaner {
                 Button(cleaner.title) { open(cleaner) }
                     .buttonStyle(CubeLinkStyle()).font(.ui(.note)).fixedSize()
-                    .help(MapText.cleanIn(cleaner.title))
+                    .help(MapText.cleanIn(cleaner.title)).accessibilityHidden(true)
             }
-            if let place, !place.isEmpty { RevealButton(url: URL(filePath: place.home(app.workspace))) }
+            if let place, !place.isEmpty { RevealButton(url: URL(filePath: place.home(app.workspace))).accessibilityHidden(true) }
             VStack(alignment: .trailing, spacing: 1) {
                 if sum.added > 0 { Text(HistoryText.added(sum.added)).font(.ui(.body, .medium, digits: true)) }
                 if sum.removed > 0 {
@@ -283,8 +284,9 @@ private struct HistoryRow: View {
         .onDisappear { if model.lit == sum.owner { model.lit = nil } }
         .animation(.easeOut(duration: 0.15), value: hovering)
         .accessibilityElement(children: .combine)
-        .accessibilityAction(named: cleaner?.title ?? tr("Finderʼda körsatiş")) {
-            if let cleaner { open(cleaner) } else if let place { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: place.home(app.workspace))]) }
+        .accessibilityActions {
+            if let cleaner { Button(MapText.cleanIn(cleaner.title)) { open(cleaner) } }
+            if let place, !place.isEmpty { Button(tr("Finderʼda körsatiş")) { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: place.home(app.workspace))]) } }
         }
     }
 

@@ -71,6 +71,7 @@ struct CubeRoom: View {
         .ignoresSafeArea()
         .background { SwipeBack { if ![.home, .welcome, .update].contains(app.page) { app.goBack() } }.accessibilityHidden(true) }
         .modifier(FollowedByMusic())
+        .modifier(SpokenPage())
         .onChange(of: page) {
             isFirst = false
             touch.forget()
