@@ -78,10 +78,12 @@ public struct MacFacts: Sendable, Equatable {
         }
         func sum(_ items: [CleanItem]) -> Int64 { Finding.sum(items) }
 
+        // What grew is told only to a question it bears on, or it turns up in every answer.
+        let tellsGrowth = s.question.isEmpty || Wish.isAboutGrowth(s.question)
         if let d = s.disk {
             var says = ["\(Self.gb(d.free)) free of \(Self.gb(d.total))", "the Mac should keep \(Self.gb(RoomGoal.reserve(of: d.total))) of it for itself"]
-            if let p = s.forecast.pace { says.append(p.isWhole ? "\(Self.gb(p.bytes)) taken up in the last \(p.days) days" : "\(Self.gb(p.perDay)) taken up on an ordinary day") }
-            if case .fills(let days, _) = s.forecast { says.append("at this pace full in about \(days) days") } else if s.forecast.pace != nil { says.append("too early to say when it is full") }
+            if tellsGrowth, let p = s.forecast.pace { says.append(p.isWhole ? "\(Self.gb(p.bytes)) taken up in the last \(p.days) days" : "\(Self.gb(p.perDay)) taken up on an ordinary day") }
+            if !tellsGrowth {} else if case .fills(let days, _) = s.forecast { says.append("at this pace full in about \(days) days") } else if s.forecast.pace != nil { says.append("too early to say when it is full") }
             rows.append(Row(id: "disk", topic: .disk, label: "Diskdagi böş joy", place: nil, size: d.free, used: nil, target: .nothing, says: says))
         }
 
@@ -95,6 +97,10 @@ public struct MacFacts: Sendable, Equatable {
             case .worktree:
                 let name = Self.tidy(i.name), of = Self.tidy(i.group.key)
                 (label, place, what) = (.plain(name), of, ["git worktree \(Self.quoted(name)) of \(Self.quoted(of))"])
+            // A folder of builds stands on the list of large files as one thing, and one file it is not.
+            case .largeFile where i.group == LargeFileScanner.builds && isFolder(i.url):
+                let folder = Self.folder(i.url, home: home)
+                (label, place, what) = (.plain(folder), nil, ["folder \(Self.quoted(folder)) with all in it", Self.tidy(i.group.text(in: .en))])
             case .largeFile, .copy:
                 let type = Self.type(i.url), folder = Self.folder(i.url.deletingLastPathComponent(), home: home)
                 (label, place, what) = (type.isEmpty ? "Bitta fayl" : "\(".\(type)") fayl", folder, ["one \(type.isEmpty ? "" : ".\(type) ")file in \(Self.quoted(folder))"])
@@ -105,13 +111,15 @@ public struct MacFacts: Sendable, Equatable {
                 let name = Self.tidy(isNamed ? i.name : i.kind == .agent ? Self.without(i.url.lastPathComponent, in: i.name) : "")
                 (label, place, what) = (name.isEmpty ? "Bitta fayl" : .plain(name), Self.tidy(i.group.text), [topic == .agents ? "left by AI agents: \(kind)" : kind, name.isEmpty ? "" : Self.quoted(name)])
             }
+            // Told of, because they may ask about it. Pointed at it cannot be.
+            if Backups.holds(i) { return Row(id: id, topic: topic, label: label, place: place, size: i.size, used: i.lastUsed, target: .nothing, says: what + [Self.gb(i.size), "a backup", "cannot be pointed at"]) }
             return Row(id: id, topic: topic, label: label, place: place, size: i.size, used: i.lastUsed, target: .items([i]),
                        says: what + [Self.gb(i.size), unused(i.lastUsed), i.verdict == .safe ? "safe" : "look", why, i.skipsTrash ? "no trash" : ""])
         }
         func row(_ a: InstalledApp, _ topic: Topic, _ id: String) -> Row {
-            let name = Self.tidy(a.app.name)
-            return Row(id: id, topic: topic, label: .plain(name), place: nil, size: a.total, used: a.app.lastUsed, target: .items(a.parts),
-                       says: [a.isGone ? "what the removed app \(Self.quoted(name)) left" : "app \(Self.quoted(name)) with its data", Self.gb(a.total), unused(a.opened ?? a.app.lastUsed), "look"])
+            let name = Self.tidy(a.app.name), isKept = Backups.holds(a)
+            return Row(id: id, topic: topic, label: .plain(name), place: nil, size: a.total, used: a.app.lastUsed, target: isKept ? .nothing : .items(a.parts),
+                       says: [a.isGone ? "what the removed app \(Self.quoted(name)) left" : "app \(Self.quoted(name)) with its data", Self.gb(a.total), unused(a.opened ?? a.app.lastUsed), isKept ? "holds a backup, cannot be pointed at" : "look"])
         }
 
         // A copy of a phone is for the person to decide about, so no plan can point at one.
@@ -127,11 +135,11 @@ public struct MacFacts: Sendable, Equatable {
             }
         }
 
-        holders(s, home, now, isFolder)
+        holders(s, home, now, isFolder, tellsGrowth)
 
         /// What may go without a thought is one sum. Of what needs a look the largest are named and the rest is one more sum.
         func list(_ topic: Topic, _ mark: String, _ about: String, _ items: [CleanItem]) {
-            let open = items.filter { $0.verdict != .blocked && $0.size > 0 && !told.contains($0.id) }.sorted { $0.size > $1.size }
+            let open = items.filter { $0.verdict != .blocked && $0.size > 0 && !told.contains($0.id) && !Backups.holds($0) }.sorted { $0.size > $1.size }
             let safe = open.filter { $0.verdict == .safe }, look = open.filter { $0.verdict == .review }
             if !safe.isEmpty {
                 rows.append(Row(id: "\(mark)_safe", topic: topic, label: "Bexatar tozalanadigani", place: nil, size: sum(safe), used: nil, target: .items(safe), says: [about, "\(safe.count) together", Self.gb(sum(safe)), "safe"]))
@@ -164,9 +172,9 @@ public struct MacFacts: Sendable, Equatable {
     }
 
     /// Who holds the disk and who grew, from the diary. Without one, the folders of the map.
-    private mutating func holders(_ s: Source, _ home: String, _ now: Date, _ isFolder: (URL) -> Bool) {
+    private mutating func holders(_ s: Source, _ home: String, _ now: Date, _ isFolder: (URL) -> Bool, _ tellsGrowth: Bool) {
         let owners = s.diary.owners.filter { $0.size >= 500_000_000 && $0.owner != .small && $0.owner != .shared }
-        let grown = Dictionary(DiskDiary.sums(s.diary.measured(last: 7, today: DiskHistory.day(now))).map { ($0.owner, $0.net) }, uniquingKeysWith: { a, _ in a })
+        let grown = !tellsGrowth ? [:] : Dictionary(DiskDiary.sums(s.diary.measured(last: 7, today: DiskHistory.day(now))).map { ($0.owner, $0.net) }, uniquingKeysWith: { a, _ in a })
         let growers = Set(owners.filter { (grown[$0.owner] ?? 0) >= 1_000_000_000 }.sorted { grown[$0.owner]! > grown[$1.owner]! }.prefix(4).map(\.owner))
         for (n, o) in owners.enumerated().filter({ $0.offset < Self.most.holders || growers.contains($0.element.owner) }).map(\.element).enumerated() {
             let label: Phrase, name: String
@@ -176,7 +184,7 @@ public struct MacFacts: Sendable, Equatable {
                 let url = URL(filePath: path.hasPrefix("~") ? home + path.dropFirst() : path), folder = Self.folder(url, home: home)
                 // One large file in the home folder can be an owner too, and its name stays here.
                 guard isFolder(url) else { continue }
-                (label, name) = (.plain(folder), "folder " + Self.quoted(folder))
+                (label, name) = (.plain(folder), "\(Backups.holds(url.path) ? "backup folder" : "folder") " + Self.quoted(folder))
             case .worktrees: (label, name) = ("Loyiha nusxalari", "git worktrees of AI agents")
             case .backups: (label, name) = ("iPhone nusxalari", "iPhone backups")
             case .photos: (label, name) = ("Fotolar", "Photos library")
@@ -283,9 +291,9 @@ public struct MacFacts: Sendable, Equatable {
     public static func scope(of question: String) -> (space: Bool, load: Bool) {
         let words = SmartQuery.fold(question).split { !$0.isLetter }.map(String.init)
         func has(_ starts: [String], _ whole: Set<String> = []) -> Bool { words.contains { w in whole.contains(w) || starts.contains { w.hasPrefix($0) } } }
-        let load = has(["sekin", "qizi", "qizib", "qotib", "qotyap", "osil", "batare", "quvvat", "tezla", "tezroq", "protsessor", "operativ", "ventilyator", "shovqin",
+        let load = has(["sekin", "qizi", "qizib", "osil", "batare", "quvvat", "tezla", "tezroq", "protsessor", "operativ", "ventilyator", "shovqin",
                         "medlen", "tormoz", "gree", "goryac", "batar", "zavis", "protses", "bistre", "uskor", "shumit", "zaryad",
-                        "slow", "heat", "batter", "freez", "stuck", "faster", "speed", "beachball", "overheat"], ["lag", "lags", "hot", "fan", "fans", "ram", "cpu", "swap"])
+                        "slow", "heat", "batter", "freez", "stuck", "faster", "speed", "beachball", "overheat"] + SmartQuery.stuck, ["lag", "lags", "hot", "fan", "fans", "ram", "cpu", "swap"])
         let space = has(["joy", "disk", "toz", "supur", "och", "olib", "fayl", "worktree", "papka", "ilova", "kesh", "katta", "eski", "video", "rasm",
                          "mest", "ocis", "udal", "papk", "prilojen", "kes", "star", "bols", "foto",
                          "space", "clean", "delet", "remov", "stor", "file", "folder", "app", "cache", "old", "large", "big", "photo"], ["gb", "gigabayt", "free"])

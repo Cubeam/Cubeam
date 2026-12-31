@@ -90,6 +90,11 @@ public struct SmartQuery: Sendable, Equatable {
         return all + (all + (1...2).filter { w.count > $0 + 3 }.map { String(w.dropLast($0)) }).compactMap { heard[$0] }
     }
 
+    /// `f` says enough of `w` to look for names that begin with it. Three letters left of a longer word begin too many.
+    static func isSure(_ f: String, of w: String) -> Bool { f == w || !w.hasPrefix(f) || f.count >= 4 }
+    /// "It hangs", as it is written and as it is said. The search does not need it, the assistant asks it in two places.
+    static let stuck = ["qotib", "qotip", "qotyap", "qotyot", "qotvo", "qotop", "qotay", "qotdi", "qotgan", "qotish"]
+
     static func synonyms(_ w: String) -> [String] {
         let all = Set(forms(w))
         return meanings.filter { !$0.isDisjoint(with: all) }.flatMap { $0.subtracting(all) }

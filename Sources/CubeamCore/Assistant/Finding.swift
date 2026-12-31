@@ -32,6 +32,8 @@ public struct Finding: Sendable {
         case unread
         /// Nothing by that name.
         case notFound(String)
+        /// Something was found by a part of the words only, so it may not be what they meant. That is said, and nothing is guessed.
+        case unclear(String)
     }
     public enum Share: Sendable, Equatable {
         /// All of it. The reason is the list's own, where it is not the judge who proved it.
@@ -56,6 +58,8 @@ public struct Finding: Sendable {
         case system
         /// Something of their own. Nobody but them can say what it is worth.
         case yours(Date?)
+        /// It may be the only copy there is.
+        case backup
         /// They pointed at something without naming it.
         case nameless
     }
@@ -104,7 +108,7 @@ public struct Finding: Sendable {
         case .enough: ["Eng köp joyni nima egallagan?"]
         case .frees: ["Eng köp joyni nima egallagan?", "Qaysi ilovalar menga kerak emas?"]
         case .which(_, let paths): paths.prefix(3).map { "«\($0)» nimaniki?" }
-        case .may(.system, _, _), .may(.nameless, _, _), .may(.no, _, _), .may(.yours, _, _), .notFound, .trash, .whose, .shelf: ["Nimani tozalasa böladi?"]
+        case .may(.system, _, _), .may(.nameless, _, _), .may(.no, _, _), .may(.backup, _, _), .may(.yours, _, _), .notFound, .unclear, .trash, .whose, .shelf: ["Nimani tozalasa böladi?"]
         case .may, .copies: ["Nimani tozalasa böladi?", "Joy qayerga ketdi?"]
         case .apps, .projects: ["Nimani tozalasa böladi?", "Eng katta fayllar qaysi?"]
         case .hello, .abilities, .unread: Array(Self.examples.prefix(3))
@@ -164,13 +168,14 @@ public struct Finding: Sendable {
         case .much(let name): return much(name, s, now)
         case .need(let goal): return need(goal, s, now)
         case .may(let name):
-            let f = may(name, s, now)
+            var f = may(name, s, now)
+            if case .may(.yours, let called, let size) = f.kind, size > 0, Backups.holds(name) { (f.kind, f.look) = (.may(.backup, name: called, size: size), []); return f }
             // The lists do not know it, but the judge may.
             return f.isOpen ? whose(name, s, now) ?? f : f
         case .whose(let name): return whose(name, s, now) ?? may(name, s, now)
         case .apps: return idle(s, now)
         case .projects:
-            let done = s.items.filter { Reason.of($0) == .finished }
+            let done = s.items.filter { Reason.of($0) == .finished && !Backups.holds($0) }
             var f = Finding(.projects(done.count, sum(done)))
             f.safe = done
             f.bars = top(done)
@@ -264,8 +269,8 @@ public struct Finding: Sendable {
             f.act = .open(MacFacts.Topic.map.rawValue)
             return f
         }
-        let index = SearchIndex(items: s.items, apps: s.apps, home: s.home), hits = index.search(index.query(name)).filter(\.isNamed)
-        guard let first = hits.first else { return Finding(.notFound(name)) }
+        let index = SearchIndex(items: s.items, apps: s.apps, home: s.home), query = index.query(name), all = index.search(query).filter(\.isNamed), hits = all.filter { bears($0, query, s.home) }
+        guard let first = hits.first else { return Finding(all.isEmpty ? .notFound(name) : .unclear(name)) }
         if let app = first.app {
             var f = Finding(.much(.name(app.app.name), app.total, grown: 0))
             f.act = .open(MacFacts.Topic.apps.rawValue)
@@ -279,6 +284,7 @@ public struct Finding: Sendable {
     /// Whose name was said: "telegramni" is Telegram, "xrom" is Google Chrome, "rasmlarim" are the photos.
     static func owner(_ name: String, _ diary: DiskDiary) -> (DiskOwner, Int64)? {
         let forms = SmartQuery.spellings(SmartQuery.fold(name)).filter { $0.count >= 3 }
+        guard !forms.isEmpty else { return nil }
         func title(_ o: DiskOwner) -> [String] {
             switch o {
             case .program(let n): [n]
@@ -296,8 +302,9 @@ public struct Finding: Sendable {
         var best: (owner: DiskOwner, size: Int64, rank: Int)?
         for (owner, size) in diary.owners where size > 0 {
             for t in title(owner).map({ SmartQuery.fold($0) }) {
-                // The word itself, then its beginning, then a later word of the name.
-                guard let rank = forms.contains(t) ? 2 : forms.contains(where: { t.hasPrefix($0) }) ? 1 : forms.contains(where: { t.contains(" " + $0) }) ? 0 : nil else { continue }
+                // The word itself, then its beginning, then a later word of the name. What an ending was cut off from is no beginning when little is left: "keyin" is not Keynote.
+                let sure = forms.filter { SmartQuery.isSure($0, of: forms[0]) }
+                guard let rank = forms.contains(t) ? 2 : sure.contains(where: { t.hasPrefix($0) }) ? 1 : sure.contains(where: { t.contains(" " + $0) }) ? 0 : nil else { continue }
                 if best.map({ rank > $0.rank }) ?? true { best = (owner, size, rank) }
             }
         }
@@ -312,7 +319,7 @@ public struct Finding: Sendable {
         if let goal, free >= goal.whole { return Finding(.enough(goal, free: free)) }
         // A program goes on writing into its cache, so while it is open that room does not come free.
         let caches = s.items.filter { $0.kind == .junk && s.isOpen($0) && $0.size > 0 }, open = Set(caches.map(\.id))
-        let safe = s.items.filter { $0.verdict == .safe && $0.size > 0 && !open.contains($0.id) }, ready = sum(safe)
+        let safe = s.items.filter { $0.verdict == .safe && $0.size > 0 && !open.contains($0.id) && !Backups.holds($0) }, ready = sum(safe)
         let all = Choice.of(s, now: now)
         // Without a figure to reach, the largest few.
         let taken = goal.map { Choice.fewest(all, for: $0.whole - free - ready) } ?? Array(all.prefix(6)), more = Choice.sum(taken)
@@ -339,7 +346,7 @@ public struct Finding: Sendable {
         return DiskDiary.sums(s.diary.measured(last: 7, today: DiskHistory.day(now))).filter { $0.net >= least && !own.contains($0.owner) }.max { $0.net < $1.net }.map { Bar(.owner($0.owner), .grown($0.net)) }
     }
     private static func idle(_ s: Source, _ now: Date) -> Finding {
-        let old = s.apps.filter { !$0.isGone && Reason.of($0, now: now) != nil }.sorted { $0.total > $1.total }
+        let old = s.apps.filter { !$0.isGone && Reason.of($0, now: now) != nil && !Backups.holds($0) }.sorted { $0.total > $1.total }
         var f = Finding(.apps(old.count, old.reduce(0) { $0 + $1.total }))
         f.look = old.flatMap { [$0.app] + $0.leftovers }
         f.bars = (old.isEmpty ? s.apps.sorted { $0.total > $1.total } : old).prefix(4).map { Bar(.name($0.app.name), .size($0.total)) }
@@ -354,7 +361,7 @@ public struct Finding: Sendable {
     /// Parts of macOS people come upon and wonder about.
     static func isSystem(_ name: String) -> Bool {
         let own: Set<String> = ["library", "kutubxona", "system", "sistema", "sistemu", "tizim", "macos", "usr", "bin", "sbin", "private", "var", "etc", "preboot", "kernel_task", "windowserver", "launchd", "mds_stores", "com.apple"]
-        return SmartQuery.forms(SmartQuery.fold(name)).contains { own.contains($0) || $0.hasPrefix("com.apple.") }
+        return SmartQuery.forms(SmartQuery.fold(name)).contains { own.contains($0) || $0.hasPrefix("com.apple.") || $0.hasPrefix("sistemn") && !$0.contains(" ") }
     }
 
     static func may(_ name: String, _ s: Source, _ now: Date) -> Finding {
@@ -363,7 +370,8 @@ public struct Finding: Sendable {
         if isTrash(name) { return Finding(.trash(s.bin)) }
         if isSystem(name) { return said(.system) }
         let index = SearchIndex(items: s.items, apps: s.apps, home: s.home), query = index.query(name)
-        let hits = index.ignored(query).isEmpty ? index.search(query) : []
+        let ignored = index.ignored(query), all = ignored.isEmpty ? index.search(query) : [], hits = all.filter { bears($0, query, s.home) }
+        let words = query.parts.count { if case .text = $0.rule { true } else { false } }
         // "Xcode keşi" has another name on the disk. What Xcode keeps for itself is meant, wherever it lies.
         if !hits.contains(where: \.isNamed), let kind = query.parts.first(where: { if case .topic = $0.rule { true } else { false } }), query.parts.contains(where: { if case .text = $0.rule { true } else { false } }) {
             let whose = query.parts.compactMap { if case .text(let w) = $0.rule { w } else { nil } }
@@ -399,7 +407,7 @@ public struct Finding: Sendable {
                 f.act = .open(MacFacts.Topic.map.rawValue)
                 return f
             }
-            guard !hits.isEmpty else { return Finding(.notFound(name)) }
+            guard !hits.isEmpty else { return Finding(all.isEmpty && (ignored.isEmpty || ignored.count == words) ? .notFound(name) : .unclear(name)) }
             var f = said(.yours(nil), sum(hits.map(\.item)))
             f.bars = top(hits.map(\.item))
             return f
@@ -427,7 +435,20 @@ public struct Finding: Sendable {
         default: f = said(.yours(alike.compactMap(\.lastUsed).max()), sum(alike)); f.look = alike.count <= 12 ? alike : []
         }
         if alike.count > 1 { f.bars = top(alike) }
+        // A backup is weighed and named, but there is nothing to tick.
+        if (f.safe + f.look).contains(where: Backups.holds) { (f.kind, f.safe, f.look) = (.may(.backup, name: called, size: sum(alike)), [], []) }
         return f
+    }
+    /// Every word they said stands in its name or in its place. The search also reads remarks, and "Tizimi örnatilmagan, oçilmaydi" is no name.
+    private static func bears(_ hit: SearchIndex.Hit, _ query: SmartQuery, _ home: URL) -> Bool {
+        let i = hit.item, path = i.url.path.hasPrefix(home.path) ? String(i.url.path.dropFirst(home.path.count)) : i.url.path
+        let said = SmartQuery.fold([i.name, path, hit.app?.bundleID ?? ""].joined(separator: " ")), parts = said.split { !$0.isLetter && !$0.isNumber }
+        return query.parts.allSatisfy { p in
+            guard case .text(let w) = p.rule else { return true }
+            let forms = SmartQuery.spellings(w)
+            return w.count >= 4 && said.contains(w) || forms.contains { f in parts.contains { $0 == f } || SmartQuery.isSure(f, of: w) && parts.contains { $0.hasPrefix(f) } }
+                || SmartQuery.synonyms(w).contains { s in parts.contains { $0.hasPrefix(s) } }
+        }
     }
 }
 

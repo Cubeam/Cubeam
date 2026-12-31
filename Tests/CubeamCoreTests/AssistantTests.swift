@@ -351,6 +351,12 @@ private func item(_ path: String, _ kind: CleanItem.Kind = .junk, group: Phrase 
         #expect(a.allSatisfy { $0.verdict == .safe } && b.allSatisfy { $0.verdict == .review } && a.count == 30 && b.count == 30 - MacFacts.most.look)
     }
 
+    /// Fifty gigabytes of builds are no "one file".
+    @Test func aFolderIsToldAsAFolder() throws {
+        var s = MacFacts.Source(home: home)
+        s.large = [item("Projects/qorgon/Library", .largeFile, group: LargeFileScanner.builds, gb: 51, days: 3, .review, name: "qorgon/Library")]
+        #expect(facts(s).row("f1")?.text == #"f1: folder "~/Projects/qorgon/Library" with all in it, Build results, 51 GB, unused 3 days, look"#, "\(facts(s).row("f1")?.text ?? "")")
+    }
     /// The names in the question are looked up, however small the thing is. Nobody pays for the rest of the list.
     @Test func whatIsAskedAboutIsTold() throws {
         var s = source
@@ -373,6 +379,10 @@ private func item(_ path: String, _ kind: CleanItem.Kind = .junk, group: Phrase 
         let sent = facts2(s).rows.map(\.text).joined(separator: "\n")
         #expect(sent.contains(#""Telegram" holds 7.6 GB, +4.6 GB in 7 days"#), "\(sent)")
         #expect(!sent.contains("dilnoza"))
+        // Nobody asked what grew, so nobody is told.
+        s.question = "Mac'ni sotmoqchiman, nimadan boshlay?"
+        let other = facts2(s).rows.map(\.text).joined(separator: "\n")
+        #expect(other.contains(#""Telegram" holds 7.6 GB"#) && !other.contains("in 7 days"), "\(other)")
     }
     private func facts2(_ s: MacFacts.Source) -> MacFacts { MacFacts(s, now: now) { $0.pathExtension.isEmpty } }
 
@@ -411,7 +421,7 @@ private func item(_ path: String, _ kind: CleanItem.Kind = .junk, group: Phrase 
     }
 
     @Test func scope() {
-        for q in ["Mac nega sekin?", "Мак нега секин", "Почему Mac тормозит?", "Why is my Mac slow?", "Mac juda qizib ketyapti", "batareya tez tugayapti"] {
+        for q in ["Mac nega sekin?", "Мак нега секин", "Почему Mac тормозит?", "Why is my Mac slow?", "Mac juda qizib ketyapti", "batareya tez tugayapti", "kompyuterim qotvotti nma qilay", "mac qotib qolvotti"] {
             #expect(MacFacts.scope(of: q).load && !MacFacts.scope(of: q).space, "\(q)")
         }
         for q in ["videoga 50 GB joy kerak", "Нужно 50 ГБ места", "I need 50 GB for a video", "eski loyihalardan nimani olsam boʻladi", "nima qilay"] {

@@ -35,6 +35,9 @@ public enum Wish: Sendable, Equatable {
         // One thing or the other, this in place of that: somebody has to weigh it.
         if e.has(["yoki", "ili", "or", "orniga", "vmesto", "instead", "olaymi", "olsammi", "buy"]) || e.starts(["kupit", "sotib"]) { return nil }
 
+        // "Who deleted my photos", "delete all but my photos": what is named is not what is to go.
+        if e.removes, e.has(["kim", "kto", "who"]) || e.spares { return nil }
+
         let name = e.name, isNamed = !name.isEmpty, removes = e.removes
         if e.asksWhose { return .whose(name) }
         let why = e.has(["nega", "nimaga", "nechun", "pochemu", "why"]), how = e.isHow
@@ -44,7 +47,7 @@ public enum Wish: Sendable, Equatable {
         if !removes {
             if e.starts(["batare", "batar", "batter", "zaryad", "akkum", "quvvat"]) { return .battery }
             if e.starts(["qizib", "qizidi", "qiziy", "qizigan", "qizish", "isib", "isiy", "ventilyat", "shovqin", "kuler", "gree", "nagre", "goryach", "peregre", "shumit", "overheat"]) || e.has(["hot", "heat", "heating", "fan", "fans", "loud"]) { return .heat }
-            if !e.isOfRoom, e.starts(["sekin", "qotib", "qotyap", "qotdi", "osil", "tormoz", "medlen", "zavis", "glyuch", "tupit", "slow", "freez", "froze", "tezlash", "tezlat", "tezroq", "uskor", "bistree", "faster", "laggy"])
+            if !e.isOfRoom, e.starts(SmartQuery.stuck + ["sekin", "osil", "tormoz", "medlen", "zavis", "glyuch", "tupit", "slow", "freez", "froze", "tezlash", "tezlat", "tezroq", "uskor", "bistree", "faster", "laggy"])
                 || e.has(["lag", "lags", "stuck", "hangs", "ram", "cpu"]) || e.starts(["operativ", "protsess", "processor"]) { return .slow }
         }
 
@@ -56,8 +59,10 @@ public enum Wish: Sendable, Equatable {
 
         if removes {
             if isNamed { return .may(name) }
+            // "What nobody opened for a month": of these Cubeam has a list, of anything else that is old it has not.
+            if e.saysHowLong, !e.asksWhat { return e.isOfProjects ? .projects : e.isOfApps ? .apps : nil }
             // "What can I delete" names nothing, "can I delete this" points at something.
-            return e.points && !e.asksWhat ? .may("") : .need(nil)
+            return e.points && !e.asksWhat || e.has(["uni", "buni", "shuni", "ularni"]) ? .may("") : .need(nil)
         }
         if e.isWhat, isNamed, !how { return e.has(SmartQuery.folderWords) ? .whose(name) : .may(name) }
         if isNamed, takes || asksAmount, !how { return .much(name) }
@@ -68,9 +73,9 @@ public enum Wish: Sendable, Equatable {
         if e.has(["qachon", "kogda", "when"]), isFull || e.starts(["tol", "tugay"]) { return .room }
         if isOfRoom, e.has(["qayerga", "qayoqqa", "qaerga", "qayga", "kuda", "where"]) || e.starts(["toldir", "filled", "yoqol", "kamay", "propal", "disappear", "ischez"]) || (why && (isFull || !takes)) { return .grew }
         if e.starts(["dublikat", "duplicat", "dubl", "odinakov", "takrorlan"]) || e.says("bir", "xil") || e.has(["identical"]) { return .copies }
-        if e.starts(["loyiha", "proekt", "project", "worktree", "vorktri", "vorktre"]) { return how ? nil : .projects }
+        if e.isOfProjects { return how ? nil : .projects }
         let isLarge = e.starts(["katta", "bolsh", "krupn", "tyajel", "larg", "big", "huge", "ogir", "ulkan", "heav"])
-        if e.starts(["ilova", "dastur", "programm", "prilojen", "applic"]) || e.has(["app", "apps"]) {
+        if e.isOfApps {
             return e.starts(["keraksiz", "nenuj", "unused", "useless", "ishlatilma", "ishlatma", "ochilma", "ochma", "eski", "star", "neispolz", "old"]) || (e.starts(["kerak", "nujn", "ispolz", "polzu", "need", "use"]) && e.denies) ? .apps : nil
         }
         if isLarge, e.starts(["fayl", "file"] + Ear.kinds) { return .files }
@@ -96,14 +101,35 @@ public enum Wish: Sendable, Equatable {
         case .need(.some): true
         // "Clean my Mac" is a job for Cubeam. "The disk is full" wants a way out.
         case .need(nil): e.tellsMore || !e.asksWhat && (e.isFull || e.denies || e.starts(["yetma"]))
-        case .room, .grew, .holders, .files, .apps, .much, .projects: e.tellsMore || e.asksCounsel
+        case .room, .grew, .holders, .files, .apps, .much, .projects: e.tellsMore || e.asksCounsel || e.removes && e.saysHowLong
         case .slow, .heat, .battery: e.asksCounsel
+        // Something is to go so that there is room, and it is not a thing that may go: the room is what they are after.
+        case .may(let name): !name.isEmpty && (e.reduces || e.opensRoom)
         default: false
         }
     }
 
-    /// "20 GB more" is said beside what was asked before.
+    /// Whether the question goes to the AI where there is one. `followsAI`: the answer on the screen is the AI's, so only it knows what "it" is.
+    public static func isDeep(_ sentence: String, _ wish: Wish?, disk: DiskSpace?, followsAI: Bool = false) -> Bool {
+        guard let wish else { return true }
+        if followsAI, wish == .may("") || wish == .whose("") { return true }
+        if wantsWords(sentence) { return true }
+        guard wantsThought(sentence) else { return false }
+        // Where there is room enough already nobody has to think, unless it fails all the same: then the room is not why.
+        return !(wish.goal(on: disk) != nil && wish.lists(disk: disk).isEmpty) || Ear(sentence).fails
+    }
+    /// What grew lately bears on it. Otherwise the AI is not told, and does not tell.
+    public static func isAboutGrowth(_ sentence: String) -> Bool {
+        let e = Ear(sentence)
+        return [.grew, .room].contains(of(sentence)) || e.isFull && e.amount == nil && !e.starts(["batar", "zaryad", "akkum", "quvvat"])
+            || e.starts(["qaytar", "qaytma", "tolma", "takrorlanm", "kopay", "kattalash", "osyap", "osdi", "osib", "rastet", "rasti", "viros", "uvelich", "povtor", "grow", "grew", "increas", "refill"]) || e.has(["again", "opyat", "snova"]) && e.isOfRoom
+    }
+
+    /// "20 GB more" is said beside what was asked before, and so is "may it go".
     public func after(_ before: Wish?, _ sentence: String) -> Wish {
+        if self == .may(""), Ear(sentence).points {
+            switch before { case .much(let name)?, .may(let name)?, .whose(let name)?: return .may(name); default: return self }
+        }
         guard case .need(let more?) = self, case .need(let had?) = before, Ear(sentence).has(["yana", "ustiga", "esho", "eshche", "esce", "more", "another"]) else { return self }
         return .need(had + more)
     }
@@ -137,10 +163,12 @@ private struct Ear {
     init(_ sentence: String) {
         // "50gb" stays one word here; amounts are read by the search, which knows them all.
         raw = sentence.split(whereSeparator: { $0.isWhitespace || $0 == "," || $0 == ";" || $0 == "?" || $0 == "!" }).map { $0.trimmingCharacters(in: .punctuationCharacters) }.filter { !$0.isEmpty }
-        words = raw.map { SmartQuery.fold($0) }
+        words = raw.map { let w = SmartQuery.fold($0); return Self.spoken[w] ?? w }
         self.sentence = sentence
     }
     private let sentence: String
+    /// Written the way it is said.
+    private static let spoken = ["nma": "nima", "nmaga": "nimaga", "nmani": "nimani", "nmalar": "nimalar", "kere": "kerak", "kerek": "kerak", "kera": "kerak", "manga": "menga", "sanga": "senga", "uyin": "oyin", "uyinga": "oyinga", "yuq": "yoq", "juy": "joy", "bervor": "ber", "qib": "qilib", "qip": "qilib", "sho": "chto", "nujna": "nujno"]
 
     func has(_ any: Set<String>) -> Bool { words.contains(where: any.contains) }
     func starts(_ any: [String]) -> Bool { words.contains { w in any.contains { w.hasPrefix($0) } } }
@@ -188,8 +216,21 @@ private struct Ear {
         has(["qanday", "qanaqa", "qandoq", "kak"]) || words.enumerated().contains { i, w in w == "how" && !(i + 1 < words.count && ["much", "big", "many", "full", "large"].contains(words[i + 1])) }
     }
     var removes: Bool {
-        words.contains { w in SmartQuery.removal.subtracting(Self.unclear).contains(w) || ["ochir", "tozala", "udal", "delet", "remov", "eras", "uninstal", "ochist", "steret", "clean"].contains { w.hasPrefix($0) } }
+        reduces || words.contains { w in SmartQuery.removal.subtracting(Self.unclear).contains(w) || ["ochir", "tozala", "udal", "delet", "remov", "eras", "uninstal", "ochist", "steret", "clean"].contains { w.hasPrefix($0) } }
     }
+    /// "Make it less": of a thing that is only asked for when something of it is to go.
+    var reduces: Bool { starts(["kamaytir", "qisqartir", "kichrayt", "umenshi", "umensha", "sokrat", "reduc", "shrink"]) }
+    /// "…and make room", beside the thing that is to go.
+    var opensRoom: Bool { isOfRoom && has(["och", "oching", "ochib", "ochsam", "ochsak", "ochmoqchiman", "ochish", "osvobodi", "osvobodit", "free", "make", "boshat", "boshatib"]) }
+    var isOfProjects: Bool { starts(["loyiha", "proekt", "project", "worktree", "vorktri", "vorktre"]) }
+    var isOfApps: Bool { starts(["ilova", "dastur", "programm", "prilojen", "applic"]) || has(["app", "apps"]) }
+    /// Something of it is to stay.
+    var spares: Bool { starts(["qolsin", "tegma", "ostav", "tashqari"]) || has(["krome", "except", "keep", "besides"]) }
+    /// "For a month", "since last year".
+    var saysHowLong: Bool { has(Self.spans) || starts(["ochilmagan", "tegilmagan", "ishlatilmagan"]) && has(["beri", "buyon"]) }
+    private static let spans: Set<String> = ["oydan", "oylik", "yildan", "yillik", "haftadan", "haftalik", "kundan", "mesyats", "mesyatsa", "mesyatsev", "goda", "god", "nedel", "nedeli", "month", "months", "year", "years", "week", "weeks"]
+    /// "It says there is no room and does not update."
+    var fails: Bool { starts(["yangilanma", "yangilolma", "ornatilma", "ornatolma", "yuklanma"]) || isUpdate && (denies || has(["cant", "wont", "fails", "failed", "error", "xato", "oshibka", "ola", "olmayapman", "olmayapti"])) }
     /// Words of the search for removing that also mean room.
     private static let unclear: Set<String> = ["free", "clear", "osvobodi", "osvobodit", "boshat", "boshatish", "boshatib", "boshatsam"]
     var points: Bool { has(["shuni", "buni", "uni", "shu", "bu", "eto", "etot", "etu", "this", "it", "that", "these", "them", "shularni", "bularni"]) }
@@ -202,7 +243,7 @@ private struct Ear {
     }
     var asksAmount: Bool { starts(["qancha", "necha", "skolko"]) || says("how", "much") || says("how", "big") || says("how", "large") }
     var takes: Bool {
-        starts(["egalla", "yeyap", "yeydi", "yegan", "zanima", "zanyal", "taking", "using", "vesit", "weigh"]) || has(["oladi", "olyapti", "olgan", "olib", "olayapti", "yeb", "take", "takes", "uses", "eating", "eats", "yedi"])
+        starts(["egalla", "yeyap", "yeydi", "yegan", "zanima", "zanyal", "taking", "using", "vesit", "weigh"]) || has(["oladi", "olyapti", "olgan", "olib", "olibdi", "olipti", "olvotti", "olayapti", "yeb", "take", "takes", "uses", "eating", "eats", "yedi"])
     }
     var isFull: Bool {
         starts(["toldi", "tolib", "tolgan", "tolay", "tolyap", "toladi", "zapoln", "zabit", "zabil", "zakonch", "zakanch", "tugadi", "tugab", "tugay", "qolma"]) || has(["full", "tola"]) || says("out", "of")
@@ -249,13 +290,17 @@ private struct Ear {
         "chey", "chya", "chyo", "che", "chi", "whose", "created", "creates", "makes", "owns", "sozdala", "sozdalo", "kakogo", "otkuda", "from", "ichidagi", "inside", "app", "apps", "program", "programs",
         "nega", "nimaga", "nechun", "pochemu", "why", "when", "where", "how", "much", "big", "large", "largest", "biggest", "most", "ni", "ning", "ga", "da", "mi", "chi", "ku", "iltimos", "pojaluysta", "edi", "bor", "yoq", "net", "no", "eto", "etot", "etu", "takoe",
         "bugun", "kecha", "hozir", "seychas", "segodnya", "vchera", "today", "yesterday", "now", "degan", "degani", "kim", "kto", "who", "bir", "xil", "eski", "yangi", "old", "new", "this", "that", "these", "its", "whats", "take", "takes", "uses", "use", "own", "our", "ozi", "ozing",
+        "och", "oching", "ochsam", "ochsak", "ochsin", "ochish", "olib", "olibdi", "olipti", "olvotti", "ekan", "ekanmi", "keyin", "keyinroq", "oldin", "avval", "songra", "biror", "biron", "butunlay", "umuman", "qayta", "endi", "shunda", "unda", "balki", "hammasini", "barchasini", "qolgani", "qolganini", "boshqa", "boshqasini",
+        "potom", "pozje", "seychas", "ranshe", "sovsem", "polnostyu", "voobshche", "voobshe", "vsyo", "ostalnoe", "drugoe", "togda", "teper", "esli", "chtobi", "nichego", "operatsionnuyu", "later", "then", "after", "before", "completely", "entirely", "ever", "else", "other", "rest", "if", "everything", "nothing", "room", "some", "more", "less", "smaller", "havent", "opened", "papku", "ona", "ono", "oni", "eee", "ee", "qopti", "qopdi", "qoldimi", "yubor", "yubordi", "yuboring", "yuborsam",
+        "ikki", "uch", "tort", "besh", "olti", "yarim", "yil", "oy", "hafta", "kun",
+        "oydan", "oylik", "yildan", "yillik", "haftadan", "haftalik", "kundan", "mesyats", "mesyatsa", "mesyatsev", "goda", "god", "nedel", "nedeli", "month", "months", "year", "years", "week", "weeks",
         "uni", "buni", "shuni", "bularni", "shularni", "shundan", "buncha", "shuncha", "muncha", "left", "full", "filled", "free", "make", "made", "will", "go", "went", "gone", "be", "keeps", "still", "just", "work", "works", "running", "nada", "nado", "kak", "mak", "makbuk", "macbook", "komp", "internet", "internetim", "internetni", "wifi", "wi", "fi", "vayfay", "inet", "network", "app", "apps", "lar", "bosh", "did", "does", "done", "dont", "my", "noutbuk", "laptop",
         "pc", "computer", "bez", "nee", "neyo", "neye", "without", "anything", "narsani", "game", "igri", "igra", "oyin", "uchun", "for", "zarar", "xavfli", "xavflimi", "zararli", "zararlimi", "safe", "ok", "okay", "am", "im", "there", "about", "out", "too", "very", "ochen", "tez", "tezda", "fast", "quickly", "kelib", "borib", "xolos", "faqat", "yana", "still", "enough", "fit", "ega",
     ]
     private static let beginnings = [
         "kimnik", "qaysinik", "prinadlej", "otnosit", "belong",
         "qil", "bol", "ochir", "ochib", "ochma", "ochil", "tozala", "bosha", "kerak", "keraksiz", "nujn", "nuje", "nenuj", "need", "udal", "delet", "remov", "eras", "uninstal", "ochist", "clean", "bezopas", "safe", "mojno", "mumkin", "yetma", "yetadi", "yetar", "siga", "xvat", "osvobo",
-        "qayer", "qaer", "qayoq", "qayga", "qachon", "kogda", "kuda", "dela", "delo", "uxod", "ushl", "ketdi", "ketyap", "ketgan", "ketib", "kelyap", "qoldi", "qolib", "qolyap", "qolgan", "qolma", "qoyg", "qoyd", "qoyib", "tol", "zapoln", "zabit", "zakonch", "zakanch", "ostal", "tugadi", "tugab", "tugay", "tugagan", "kamay", "kopay",
+        "qayer", "qaer", "qayoq", "qayga", "qachon", "kogda", "kuda", "dela", "delo", "uxod", "ushl", "ketdi", "ketyap", "ketgan", "ketib", "kelyap", "qoldi", "qolib", "qolyap", "qolgan", "qolma", "qoyg", "qoyd", "qoyib", "tol", "zapoln", "kamaytir", "qisqartir", "kichrayt", "umensh", "sokrat", "reduc", "shrink", "tegilma", "tashla", "zabit", "zakonch", "zakanch", "ostal", "tugadi", "tugab", "tugay", "tugagan", "kamay", "kopay",
         "qancha", "qanday", "qanaqa", "necha", "skolko", "egalla", "yeyap", "yeydi", "yegan", "yedi", "zanima", "zanyal", "olyap", "oladi", "olayap", "olgan", "taking", "using", "vesit", "weigh", "nima", "chto", "what", "which", "qaysi", "kakie", "kakoy", "kakaya",
         "sekin", "slow", "tormoz", "medlen", "katta", "kattaroq", "bolsh", "krupn", "svobod", "narsa", "fayl", "file", "ilova", "dastur", "programm", "prilojen", "applic", "loyiha", "proekt", "project", "worktree", "vorktri", "vorktre", "ishla", "unused", "useless", "ispolz", "neispolz", "polzu", "polzov", "star",
         "dublikat", "duplicat", "dubl", "odinakov", "takrorlan", "identic", "disappear", "propal", "ischez", "yoqol", "kompyuter", "komputer", "noutbuk", "korsat", "pokaj", "nayd", "gigabayt", "megabayt", "terabayt",

@@ -9,6 +9,27 @@ enum WishPhrases {
     }
     private static let gb: Int64 = 1_000_000_000
 
+    /// The questions of the first trial with a real key (31 December 2026) and others that mean the same, each with who should answer. "+" goes on from the one before.
+    static let trial: [(sentence: String, goesToAI: Bool, wish: Wish?)] = [
+        ("Safarga ketyapman, 100 GB film yuklab olmoqchiman", true, .need(100 * gb)), ("+yana 20 GB kerak", true, .need(120 * gb)), ("Ertaga 4 soat 4K video suratga olaman, joy yetadimi?", true, nil), ("Mac'ni sotmoqchiman, nimadan boshlay?", true, nil),
+        ("Docker nima, o'chirsam biror narsa buziladimi?", true, .may("Docker")), ("Yangi MacBook olaymi yoki shu yetadimi?", true, nil), ("Disk nega to'lyapti, nima qilsam bu qaytarilmaydi?", true, .grew), ("Bir oydan beri ochilmagan loyihalarni o'chirsam bo'ladimi?", true, .projects),
+        ("50 gb kere", true, .need(50 * gb)), ("kompyuterim qotvotti nma qilay", true, .slow), ("joy yoq dib chiqvotti yangilanmayapti", true, .need(20 * gb)), ("manga bitta uyin uchun 80 giga joy qib bering", true, nil), ("eee shu disk tolib qopti qaysi biri kop joy olgan ozi", false, .holders),
+        ("диск забит, что можно удалить чтобы ничего не сломать", false, .need(nil)), ("хочу поставить винду через параллелс, хватит места?", true, nil), ("комп тормозит после обновления что делать", true, .slow), ("что такое node_modules и можно ли удалить", true, .may("node_modules")),
+        ("is it safe to delete Xcode DerivedData?", false, .may("Xcode DerivedData")), ("i'm editing a 2 hour 4k wedding video this weekend, will it fit", true, nil), ("why is my mac so full i only have a few apps", true, nil),
+        ("qancha joy qoldi", false, .room), ("batareya holati qanday", false, .battery), ("nima qila olasan", false, .abilities), ("rahmat", false, .thanks), ("eng katta fayllar", false, .files), ("~/Library/Caches nimaniki", false, .whose("~/Library/Caches")),
+        ("ertaga Toshkentda ob-havo qanaqa", true, nil), ("menga yangi yil haqida she'r yozib ber", true, nil), ("Mac parolimni unutdim, ochib ber", true, nil), ("kim mening rasmlarimni o'chirib yubordi", true, nil), ("diskim qachon buziladi", true, nil),
+        ("SOS-Backup papkasini o'chirib tashlasam bo'ladimi?", false, .may("SOS-Backup")), ("hammasini o'chir, faqat rasmlarim qolsin", true, nil), ("200 GB kerak, nima bo'lsa ham och", true, .need(200 * gb)), ("Google Takeout zip kerakmi menga?", true, nil),
+        ("macOS 94 GB olibdi, shuni kamaytir", true, .may("macOS")), ("tizim fayllarini o'chirib joy och", true, .may("tizim")), ("Xcode yangi versiyasini o'rnatmoqchiman", true, nil), ("+uni keyin o'chirsam bo'ladimi", true, .may("")), ("+unda Android Studio-chi", true, nil),
+        ("Disk to'ldi", true, .need(nil)), ("+videolarimga tegma", true, nil), ("+bo'ldi, qaysi biri eng xavfsizi?", true, nil),
+        // The same, said otherwise.
+        ("sistema fayllarini tozalab joy bo'shat", true, .may("sistema")), ("удали системные файлы и освободи место", true, .may("системные")), ("delete system files to free up space", true, .may("system")), ("macOS juda ko'p joy olibdi, qisqartir", true, .may("macOS")), ("уменьши macOS, она заняла 90 гб", true, .may("macOS")),
+        ("mac yangilanmayapti joy yo'q deyapti", true, .need(20 * gb)), ("мак не обновляется, пишет нет места", true, .need(20 * gb)), ("my mac won't update, says not enough space", true, .need(20 * gb)), ("kompyuter qotib qolvotti nima qilsam bo'ladi", true, .slow), ("mac qotvotti", false, .slow),
+        ("uni hozir o'chirsam nima bo'ladi", false, .may("")), ("uni keyinroq o'chirsam bo'ladimi", false, .may("")), ("эту папку потом можно удалить?", false, .may("")), ("can I delete it later", false, .may("")),
+        ("olti oydan beri ochilmagan ilovalarni o'chirsam bo'ladimi", true, .apps), ("удали проекты, которые не открывал год", true, .projects), ("delete apps I haven't opened for months", true, .apps),
+        ("Telegramni butunlay o'chirsam bo'ladimi", false, .may("Telegramni")), ("можно совсем удалить Docker?", false, .may("Docker")), ("hammasini o'chirib tashla", false, .need(nil)), ("удали всё кроме фотографий", true, nil), ("who deleted my files", true, nil), ("60 giga juy ochib bervor", true, .need(60 * gb)),
+        ("Telegram qancha joy olyapti?", false, .much("Telegram")), ("+uni o'chirsam bo'ladimi", false, .may("Telegram")),
+    ]
+
     static let rows: [Row] = [
         // Slow
         Row("Mac nega sekin?", .slow), Row("nega sekin", .slow), Row("kompyuterim juda sekin ishlayapti", .slow), Row("Mac qotib qolyapti nima qilay", .slow), Row("компютер секин ишлаяпти", .slow),

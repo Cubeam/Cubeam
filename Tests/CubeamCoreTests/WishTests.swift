@@ -7,6 +7,21 @@ struct WishTests {
     func hearsWhatPeopleMean(_ row: WishPhrases.Row) {
         #expect(Wish.of(row.sentence) == row.wish)
     }
+    @Test func theRightOneAnswers() {
+        let disk = DiskSpace(total: 995_000_000_000, free: 74_000_000_000)
+        var before: Wish?, followsAI = false
+        for t in WishPhrases.trial {
+            let goesOn = t.sentence.hasPrefix("+"), q = goesOn ? String(t.sentence.dropFirst()) : t.sentence
+            if !goesOn { (before, followsAI) = (nil, false) }
+            let wish = Wish.of(q)?.after(before, q)
+            #expect(wish == t.wish && Wish.isDeep(q, wish, disk: disk, followsAI: followsAI) == t.goesToAI, "\(q): \(String(describing: wish))")
+            (before, followsAI) = (wish, t.goesToAI)
+        }
+    }
+    @Test func growthIsToldOnlyWhereItMatters() {
+        for q in ["Disk nega to'lyapti, nima qilsam bu qaytarilmaydi?", "Joy qayerga ketdi?", "why is my mac so full i only have a few apps", "disk yana to'lib qoldi", "qanday qilsam disk qaytib to'lmaydi", "почему диск опять заполнился", "Disk to'ldi"] { #expect(Wish.isAboutGrowth(q), "\(q)") }
+        for q in ["100 GB film yuklab olmoqchiman", "Docker nima, o'chirsam biror narsa buziladimi?", "Mac'ni sotmoqchiman, nimadan boshlay?", "хочу поставить винду через параллелс, хватит места?", "unda Android Studio-chi", "mac yangilanmayapti joy yo'q deyapti", "batareya tez tugayapti", "how do I sell my mac"] { #expect(!Wish.isAboutGrowth(q), "\(q)") }
+    }
 }
 
 /// What is answered, on the pretend Mac of the search and with a pretend diary.
@@ -230,6 +245,41 @@ struct FindingTests {
         }
         // A whole kind is another matter: only what Cubeam knows to be safe is in it.
         #expect(try Self.answer("keşni öçirsam böladimi").safe.count == 4)
+    }
+    /// A word that only a remark carries, a stem of three letters, half of what was said: none of them says what was meant.
+    @Test func aPartOfTheWordsIsSaidToBeUnclear() throws {
+        var s = Self.source()
+        s.items.append(CleanItem(url: URL(filePath: "/Library/Developer/CoreSimulator/Volumes/iOS_24B79"), kind: .simulator(id: "A1"), name: "iOS 27.1", group: "Oçilmaydigan simulyatorlar", note: "Tizimi bu Macʼda örnatilmagan", size: 8 * Self.gb, lastUsed: .now, verdict: .review, preselected: false))
+        s.diary.note(DiskReading(at: .now, total: 245 * Self.gb, free: 40 * Self.gb, roots: ["~/Library/Keynote": .init(owner: .program("Keynote"), size: 3 * Self.gb), "~/Library/Telegram": .init(owner: .program("Telegram"), size: 7 * Self.gb)]), arrivals: [])
+        for name in ["tizimi oçiladi", "örnatilmagan", "Telegram falonchi"] {
+            let f = Finding.of(.may(name), s)
+            #expect(f.kind == .unclear(name) && f.isLost && (f.safe + f.look).isEmpty, "\(name): \(f.kind)")
+        }
+        #expect(Finding.of(.may("keyin"), s).kind == .notFound("keyin"))
+        guard case .may(.yours, _, _) = Finding.of(.may("keynoteni"), s).kind else { Issue.record("Keynote"); return }
+    }
+    /// By its name or by the folder around it, in three languages, whatever the list says of it.
+    @Test func backupsAreNeverProposed() throws {
+        for p in ["/Users/x/SOS-Backup/a.zip", "/Users/x/Zaxira nusxa/2024/a.mov", "/Users/x/Documents/Резервные копии/a.zip", "/Users/x/Бэкап/a.zip", "/Volumes/Disk/Backups.backupdb/a.mov", "/Users/x/my_backup_2024.zip", "/Users/x/Documents/bak/a.zip", "/Users/x/Mac.sparsebundle", "/Users/x/Time Machine/a.zip"] { #expect(Backups.holds(p), "\(p)") }
+        for p in ["/Users/backup/Movies/a.mov", "/Users/x/Bakery/a.mov", "/Users/x/Movies/Kabak.mov", "/Users/x/Projects/dokon"] { #expect(!Backups.holds(p), "\(p)") }
+        var s = Self.source(free: 5)
+        let film = Self.file("eski.zip", 60, days: 300, in: "SOS-Backup/2024"), safe = CleanItem(url: SearchPhrases.home.appending(path: "SOS-Backup/dokon/node_modules"), kind: .developer, name: "node_modules", group: DeveloperScanner.packages, note: "", size: 50 * Self.gb, lastUsed: .now, verdict: .safe, preselected: true)
+        s.items += [film, safe]
+        for q in ["50 GB kerak", "200 GB kerak", "SOS-Backup papkasini o'chirsam bo'ladimi", "nimani o'chirsam bo'ladi", "eski.zip ni o'chirsam bo'ladimi"] {
+            let f = Finding.of(try #require(Wish.of(q)), s)
+            #expect(!(f.safe + f.look + f.others).contains(where: Backups.holds), "\(q)")
+        }
+        guard case .may(.backup, _, _) = Finding.of(.may("eski.zip"), s).kind else { Issue.record("\(Finding.of(.may("eski.zip"), s).kind)"); return }
+        #expect(!Finding.more(for: RoomGoal(want: 300 * Self.gb, reserve: 0), beside: [], s).contains(where: Backups.holds))
+        // The AI sees that it is there, cannot point at it, and would not be followed if it could.
+        var m = MacFacts.Source(home: SearchPhrases.home)
+        m.large = [film]
+        #expect(MacFacts(m).rows.isEmpty)
+        m.question = "eski.zip kerakmi"
+        let row = try #require(MacFacts(m).row("n1"))
+        #expect(row.target == .nothing && row.text.contains("a backup") && !row.text.contains("eski"), "\(row.text)")
+        let forced = MacFacts.Row(id: "f1", topic: .large, label: "Fayl", place: nil, size: film.size, used: nil, target: .items([film, safe]), says: [])
+        #expect(try #require(Plan.read(#"{"answer":"A","steps":[{"kind":"clean","title":"T","why":"W","ids":["f1"]}]}"#, offer: [forced])).steps.isEmpty)
     }
     /// What an open app writes to does not come free by being deleted, so it is not counted, only named.
     @Test func theCacheOfAnOpenAppIsNotPromised() throws {
