@@ -248,7 +248,7 @@ extension BarModel {
             var out = was ?? .init()
             (out.moved, out.back, out.failed, out.name, out.why) = (0, end.count, 0, "", "")
             model.stage = .done(out)
-            if end.failed > 0 { model.say(tr("\(end.failed) tasi qaytarilmadi, Savatda qoldi"), "", .trouble) }
+            if end.failed > 0 { model.say(tr("\(end.failed) tasi qaytarilmadi, Savatda qoldi"), end.why, .trouble) } else if !end.why.isEmpty { model.say(tr("\(end.count) ta fayl joyiga qaytarildi"), end.why, .trouble) }
         }
     }
 

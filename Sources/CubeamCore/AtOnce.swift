@@ -19,11 +19,13 @@ extension CleanItem {
 
 extension Remover {
     /// Erases what has just come to the Trash, by the yes that was given for the way there. false: it is not surely a cache, so it stays in the Trash and can be put back.
+    /// Stopped in the middle, it throws `Stopped`.
     public func eraseAtOnce(_ removed: Removed, _ meter: EraseMeter? = nil) throws -> Bool {
-        guard comesBack(removed.item, removed.moves.map { ($0.from, $0.to) }) else { return false }
-        try erase(removed, meter)
+        guard comesBack(moved: removed) else { return false }
+        try erase(removed, meter, stops: true)
         return true
     }
+    func comesBack(moved removed: Removed) -> Bool { comesBack(removed.item, removed.moves.map { ($0.from, $0.to) }) }
     /// The same look at a thing in its place. Nothing is moved.
     public func comesBack(_ item: CleanItem) -> Bool { comesBack(item, item.places.map { (URL(filePath: $0), URL(filePath: $0)) }) }
 

@@ -69,9 +69,9 @@ struct OpenFiles: Sendable {
     private static let last = Mutex<(at: Date, files: OpenFiles)?>(nil)
     /// Not older than two seconds: asking every program anew for each of a thousand photos would take minutes.
     /// A file that was changed since is asked about anew: whoever writes it may have come just now.
-    static func recent(for url: URL) -> OpenFiles {
+    static func recent(for url: URL, within seconds: TimeInterval = 2) -> OpenFiles {
         var st = stat()
-        if let known = last.withLock({ $0 }), abs(known.at.timeIntervalSinceNow) < 2, lstat(url.path, &st) == 0,
+        if let known = last.withLock({ $0 }), abs(known.at.timeIntervalSinceNow) < seconds, lstat(url.path, &st) == 0,
            Double(st.st_ctimespec.tv_sec) + Double(st.st_ctimespec.tv_nsec) / 1e9 < known.at.timeIntervalSince1970 { return known.files }
         return anew()
     }
