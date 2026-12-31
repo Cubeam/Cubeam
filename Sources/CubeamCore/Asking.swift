@@ -156,11 +156,14 @@ public struct Asking: Sendable {
         return folder.appending(path: to)
     }
     /// The number of the error, nil when all went well, and what the tool has said.
+    /// Nothing of what another program may have set for the session reaches the command: a `PATH` or a function of the shell in it would run as the administrator.
+    static func surroundings(_ all: [String: String]) -> [String: String] {
+        all.filter { ["HOME", "USER", "TMPDIR", "__CF_USER_TEXT_ENCODING"].contains($0.key) }.merging(["PATH": "/usr/bin:/bin:/usr/sbin:/sbin"]) { $1 }
+    }
     typealias Told = (code: Int?, lines: [String])
     static func run(_ tool: String, _ arguments: [String]) -> Told {
         let p = Process(), out = Pipe(), err = Pipe()
-        // Nothing of what another program may have set for the session reaches the command: a `PATH` or a function of the shell in it would run as the administrator.
-        p.environment = ProcessInfo.processInfo.environment.filter { ["HOME", "USER", "TMPDIR", "__CF_USER_TEXT_ENCODING"].contains($0.key) }.merging(["PATH": "/usr/bin:/bin:/usr/sbin:/sbin"]) { $1 }
+        p.environment = surroundings(ProcessInfo.processInfo.environment)
         p.executableURL = URL(filePath: tool); p.arguments = arguments
         p.standardOutput = out; p.standardError = err; p.standardInput = FileHandle.nullDevice
         guard (try? p.run()) != nil else { return (Int(errAEEventFailed), []) }

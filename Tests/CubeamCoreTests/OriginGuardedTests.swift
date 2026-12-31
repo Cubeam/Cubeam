@@ -168,6 +168,12 @@ import Testing
         #expect(try String(contentsOf: trash.appending(path: "x 5.plist"), encoding: .utf8) == "left" && !s.exists(hall))
         #expect(Asking.sweep(hall, to: trash).isEmpty)
     }
+    /// What another program has set for the whole session is not run as the administrator.
+    @Test func theCommandGetsNothingOfTheSession() {
+        let got = Asking.surroundings(["PATH": "/tmp/x:/bin", "HOME": "/Users/a", "BASH_FUNC_sleep%%": "() { :; }", "ENV": "/tmp/x"])
+        #expect(got == ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": "/Users/a"])
+    }
+
     /// The same command with folders and a `launchctl` of the test. It is told of each service by a file, and one of them never ends.
     @Test func aServiceStopsWithItsLaunchFile() async throws {
         let s = try Sandbox(), trash = s.root.appending(path: "The Trash"), hall = s.root.appending(path: "hall"), loaded = s.root.appending(path: "loaded"), said = s.root.appending(path: "said"), tool = s.root.appending(path: "launchctl")
@@ -185,11 +191,7 @@ import Testing
         let other = try launch("Library/LaunchDaemons/other.plist", "uz.other"), apple = try launch("Library/LaunchDaemons/apple.plist", "com.apple.x"), plain = try launch("Library/Caches/plain.plist", "uz.plain"), loose = try launch("Library/LaunchDaemons/loose.plist", "uz.loose"), swapped = try launch("Library/LaunchDaemons/swapped.plist", "uz.swapped")
         // Anybody may write in it, so the name in it is worth nothing.
         chmod(loose.path, 0o666)
-        // Set by another program for the whole session.
-        let planted = s.root.appending(path: "planted/sleep"); try s.fm.createDirectory(at: planted.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try Data("#!/bin/sh\necho hacked >> \"\(said.path)\"\n".utf8).write(to: planted); chmod(planted.path, 0o755)
-        let path = String(cString: getenv("PATH")); setenv("PATH", planted.deletingLastPathComponent().path + ":" + path, 1); defer { setenv("PATH", path, 1) }
-        let carrier = Asking.carrier.replacingOccurrences(of: "/bin/launchctl", with: "'\(tool.path)'").replacingOccurrences(of: "/Library/Launch", with: s.workspace.home.path + "/Library/Launch").replacingOccurrences(of: "-lt 50", with: "-lt 4").replacingOccurrences(of: "-user 0", with: "-user \(getuid())")
+        let carrier = Asking.carrier.replacingOccurrences(of: "/bin/launchctl", with: "'\(tool.path)'").replacingOccurrences(of: "/Library/Launch", with: s.workspace.home.path + "/Library/Launch").replacingOccurrences(of: "-lt 50", with: "-lt 12").replacingOccurrences(of: "-user 0", with: "-user \(getuid())")
         let (moved, error, running) = await Asking.carry([daemon, agent, stubborn, apple, plain, loose, swapped], through: hall, to: trash) { told in
             // Another file stands in its place now, so it does not move and its service goes on.
             let was = swapped.path + ".was"; rename(swapped.path, was); try? FileManager.default.copyItem(atPath: was, toPath: swapped.path)
