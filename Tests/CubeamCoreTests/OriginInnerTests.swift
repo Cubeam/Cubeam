@@ -109,6 +109,31 @@ import Testing
         for r in removed.reversed() { try s.remover().putBack(r) }
         #expect(all.map { s.fm.contents(atPath: s.workspace.home.appending(path: $0).path) } == before)
     }
+    /// Seen on the virtual Mac on 2026-12-31: the empty `Cookies-journal` went with the ticked row and `Cookies` stayed. A database and what SQLite keeps beside it are one thing.
+    @Test(arguments: [true, false]) func aBaseAndItsJournalAreNeverParted(isHere: Bool) async throws {
+        let s = try Sandbox(), p = Self.place
+        let pairs = ["\(p)/Cookies": ["-journal": ""], "\(p)/Trust Tokens": ["-journal": ""], "\(p)/History": ["-journal": ""], "\(p)/Network/Cookies": ["-journal": "yangi", "-wal": "yangi"], "\(p)/Network/Trust Tokens": ["-journal": ""], "\(p)/chatdb.sqlite": ["-wal": "", "-shm": ""], "Library/HTTPStorages/\(Self.id)/httpstorages.sqlite": ["-wal": "yangi", "-shm": ""]]
+        let rest = ["\(p)/Local State", "\(p)/GPUCache/data_0", "\(p)/Network/TransportSecurity", "Library/Caches/\(Self.id)/Cache.db", "Library/Saved Application State/\(Self.id).savedState/windows.plist", "Library/Containers/\(Self.id)/Data/Library/Caches/a/1"], alone = ["\(p)/Reporting and NEL-journal", "\(p)/Network/Reporting and NEL-journal", "\(p)/yolgiz.db-wal"]
+        for (x, beside) in pairs { if !x.hasSuffix("chatdb.sqlite") { try put(s, x, "x") } else { try base(s, x, ["messages", "conversations"]) }; for (end, text) in beside { try put(s, x + end, text) } }
+        for x in rest { try put(s, x, "x") }
+        for x in alone { try put(s, x, "") }
+        try app(s, "Other", "net.othermaker.other")
+        if isHere { try app(s, "Fakestudio", Self.id) }
+        try age(s)
+        let all = pairs.flatMap { x, beside in [x] + beside.keys.map { x + $0 } } + rest + alone, before = all.map { s.fm.contents(atPath: s.workspace.home.appending(path: $0).path) }
+        let app = try #require(try await apps(s).first { $0.bundleID == Self.id }), rows = [app.app] + app.leftovers, places = rows.flatMap(\.places)
+        #expect(Set(places).count == places.count, "told twice: \(places.filter { x in places.count { $0 == x } > 1 }.map { ($0 as NSString).lastPathComponent }.sorted())")
+        func row(_ x: String) -> [String] { rows.filter { i in i.places.contains { s.workspace.home.appending(path: x).path.isAt($0) } }.map(\.id) }
+        for (x, beside) in pairs { for end in beside.keys { #expect(row(x).count == 1 && row(x + end) == row(x), "\(x)\(end)") } }
+        var removed: [Removed] = []
+        for i in app.parts { let r = try await s.remover().moveToTrash(i); #expect(r.refused == nil, "\(i.name) \(r.refused?.item.places ?? [])"); removed.append(r) }
+        for (x, beside) in pairs { for y in [x] + beside.keys.map({ x + $0 }) { #expect(exists(s, y) == !isHere, "\(y)") } }
+        for x in rest + alone { #expect(!exists(s, x), "left behind: \(x)") }
+        if !isHere { let r = try await s.remover().moveToTrash(try #require(app.leftovers.first { !app.parts.contains($0) })); #expect(r.refused == nil, "\(r.refused?.item.places ?? [])"); removed.append(r) }
+        for x in all { #expect(!exists(s, x), "left behind: \(x)") }
+        for r in removed.reversed() { try s.remover().putBack(r) }
+        #expect(all.map { s.fm.contents(atPath: s.workspace.home.appending(path: $0).path) } == before)
+    }
     /// The rest of a gone app went last month. Its memory is told by itself, and pressing the row is the tick of its own.
     @Test func onlyTheMemoryIsLeft() async throws {
         let s = try town(isHere: true), memory = s.root.appending(path: "facts.json")

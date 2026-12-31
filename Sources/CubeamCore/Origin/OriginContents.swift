@@ -94,6 +94,21 @@ public struct OriginContents: Sendable {
         func read(_ path: String) -> [Piece] {
             var st = stat()
             guard lstat(path, &st) == 0 else { return [] }
+            if st.st_mode & S_IFMT == S_IFREG {
+                // Asked about one by one before they go, a database and the files beside it get the same answer as in their folder.
+                let name = (path as NSString).lastPathComponent, folder = (path as NSString).deletingLastPathComponent, isFile = { lstat(folder + "/" + $0, &st) == 0 && st.st_mode & S_IFMT == S_IFREG }
+                let base = Self.base(of: name).flatMap { isFile($0) ? $0 : nil } ?? name, set = [base] + ["-journal", "-wal", "-shm"].map { base + $0 }.filter(isFile)
+                if set.count > 1 {
+                    var all = set.flatMap { alone(folder + "/" + $0) }.filter { $0.reason != .empty }
+                    keepTogether(&all, folder, set) { _ in {} }
+                    if let mine = all.first(where: { $0.path == path }) { return [mine] }
+                }
+            }
+            return alone(path)
+        }
+        private func alone(_ path: String) -> [Piece] {
+            var st = stat()
+            guard lstat(path, &st) == 0 else { return [] }
             // What the folders above it are for holds for it as well.
             var above = path.hasPrefix(home + "/") ? home : "", given: Reason?, isClosed = false
             for part in (path as NSString).deletingLastPathComponent.dropFirst(above.count).split(separator: "/") { above += "/" + part; given = purpose(of: above, given); given = engines(path, in: above, given); if above.count > home.count, !isClosed, !Self.shelves.contains((above as NSString).lastPathComponent) { isClosed = InnerData.isProject(Set((try? FileManager.default.contentsOfDirectory(atPath: above)) ?? [])) } }
@@ -168,13 +183,14 @@ public struct OriginContents: Sendable {
                 if own != nil, stats[n]!.st_mode & S_IFMT == S_IFREG, stats[n]!.st_size == 0 { pieces.append(Piece(path: p, kind: own!.kind, reason: own!, bytes: 0, files: 1)); continue }
                 if let x = autoreleasepool(invoking: { file(p, stats[n]!, own ?? given, isClosed, isInDatabase: isDatabase) }) { pieces.append(x) } else { bare += Int64(stats[n]!.st_blocks) * 512; bareCount += 1 }
             }
+            keepTogether(&pieces, path, inside.filter { !$0.isFolder }.map(\.name)) { n in stats[n].map { $0.st_mode & S_IFMT == S_IFREG && $0.st_size == 0 } == true ? { bareCount -= 1 } : nil }
             // A project somebody can go on with. While something of it stays, all of it does: without its libraries, its lock file and its empty files it would not build.
             if given == nil, InnerData.hasManifest(names), pieces.contains(where: { $0.kind == .work || $0.kind == .unknown }) {
                 let work = pieces.first { $0.kind == .work }
                 return [Piece(path: path, kind: work == nil ? .unknown : .work, reason: work?.reason ?? .none, bytes: pieces.reduce(bare) { $0 + $1.bytes }, files: pieces.reduce(bareCount) { $0 + $1.files })]
             }
             // What holds nothing would be all that is left of the folder.
-            if bareCount > 0, Set(pieces.map(\.kind)) == [.renewable, .inner] { for (n, isFolder) in inside where !isFolder && stats[n]!.st_mode & S_IFMT == S_IFREG && stats[n]!.st_size == 0 { pieces.append(Piece(path: path + "/" + n, kind: .renewable, reason: .empty, bytes: 0, files: 1)) } }
+            if bareCount > 0, Set(pieces.map(\.kind)) == [.renewable, .inner] { let told = Set(pieces.map(\.path)); for (n, isFolder) in inside where !isFolder && stats[n]!.st_mode & S_IFMT == S_IFREG && stats[n]!.st_size == 0 && !told.contains(path + "/" + n) { pieces.append(Piece(path: path + "/" + n, kind: .renewable, reason: .empty, bytes: 0, files: 1)) } }
             // All of one kind: the folder itself is.
             let kinds = Set(pieces.map(\.kind))
             guard kinds.count <= 1 else {
@@ -187,6 +203,25 @@ public struct OriginContents: Sendable {
             var by: [Reason: Int64] = [:]; for p in pieces where isAlone || !p.reason.goesAlone { by[p.reason, default: 0] += p.bytes + 1 }
             let reason = by.max { ($0.value, $1.key.rawValue) < ($1.value, $0.key.rawValue) }?.key ?? (isAlone ? given! : pieces.isEmpty ? .empty : .cacheByName)
             return [Piece(path: path, kind: pieces.first?.kind ?? .renewable, reason: reason, bytes: pieces.reduce(bare) { $0 + $1.bytes }, files: pieces.reduce(bareCount) { $0 + $1.files })]
+        }
+
+        /// What SQLite keeps beside a database: its newest entries. Without them the database is not whole, and without the database they are nothing.
+        private static func base(of name: String) -> String? { ["-journal", "-wal", "-shm"].first { name.count > $0.count && name.hasSuffix($0) }.map { String(name.dropLast($0.count)) } }
+        /// A database and the files beside it get one answer: that of the person's work or of a guest, if one of them is that, or else the database's own.
+        /// `empty`: for a file that holds nothing, what to do when it gets a piece of its own; nil for others.
+        private func keepTogether(_ pieces: inout [Piece], _ folder: String, _ names: [String], _ empty: (String) -> (() -> Void)?) {
+            let here = Set(names); var sets: [String: [String]] = [:]
+            for n in names.sorted() { if let b = Self.base(of: n), here.contains(b) { sets[b, default: [b]].append(n) } }
+            guard !sets.isEmpty else { return }
+            var at = Dictionary(pieces.enumerated().map { ($1.path, $0) }, uniquingKeysWith: { a, _ in a })
+            for (_, set) in sets.sorted(by: { $0.key < $1.key }) {
+                let told = set.compactMap { at[folder + "/" + $0] }.map { pieces[$0] }
+                guard let first = told.first(where: { $0.kind == .work }) ?? told.first(where: { $0.reason == .guest }) ?? told.first else { continue }
+                for n in set {
+                    let p = folder + "/" + n
+                    if let i = at[p] { pieces[i] = Piece(path: p, kind: first.kind, reason: first.reason, bytes: pieces[i].bytes, files: pieces[i].files) } else if let take = empty(n) { take(); at[p] = pieces.count; pieces.append(Piece(path: p, kind: first.kind, reason: first.reason, bytes: 0, files: 1)) }
+                }
+            }
         }
 
         /// nil: it says nothing by itself and goes the way of its folder.
