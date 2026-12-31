@@ -1,0 +1,8 @@
+OpenAI and Gemini are off in the assistant for now, keys stay in the Keychain until you remove them
+You are told when a service inside a removed app still runs
+A finished release in a build folder is named in its row
+The assistant says so when it does not understand
+The assistant never suggests backups
+The assistant skips build folders used in the last month
+A folder asked about by its path is found in that very place
+The AI sets no space goal that you did not name
