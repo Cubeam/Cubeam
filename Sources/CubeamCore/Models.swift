@@ -57,6 +57,8 @@ public struct CleanItem: Identifiable, Sendable, Equatable, Codable {
     public var lastUsed: Date?
     public var verdict: Verdict
     public var preselected: Bool
+    /// What the look into a build folder found that no build brings back. The person is told, and nobody proposes it.
+    public internal(set) var inside: BuildInside?
     /// There while a program uses it: how it stands as soon as that one is closed.
     public internal(set) var whenFree: Standing?
 

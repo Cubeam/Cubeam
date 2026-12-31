@@ -84,7 +84,7 @@ public struct Choice: Sendable {
         var out = s.items.compactMap { i -> Choice? in
             let reason = Reason.of(i)
             // Whatever is meant to lie untouched, like a backup, is never brought up.
-            guard i.verdict == .review, i.size >= 50_000_000, !Backups.holds(i), let ease = reason.map(ease) ?? idle(i, now) else { return nil }
+            guard i.verdict == .review, i.size >= 50_000_000, !Backups.holds(i), i.inside == nil, !isFreshBuild(i, now), let ease = reason.map(ease) ?? idle(i, now) else { return nil }
             return Choice(items: [i], reason: reason, size: i.size, ease: ease)
         }
         for a in s.apps where !Backups.holds(a) && !s.running.contains(where: { $0.lowercased() == a.bundleID.lowercased() }) {
@@ -94,6 +94,11 @@ public struct Choice: Sendable {
             if !rows.isEmpty, let r = Reason.of(a, now: now) { out.append(Choice(items: rows, reason: r, size: Finding.sum(rows), ease: ease(r))) }
         }
         return out.sorted { $0.size > $1.size }
+    }
+    /// To build it all again takes hours, and a project in use needs it tomorrow.
+    private static func isFreshBuild(_ i: CleanItem, _ now: Date) -> Bool {
+        let isBuild = switch i.kind { case .largeFile: i.group == LargeFileScanner.builds; case .buildCache: ToolParts.isBuildFolder(i.url); default: false }
+        return isBuild && now.timeIntervalSince(i.lastUsed ?? now) < 30 * 86_400
     }
     private static func ease(_ r: Reason) -> Double {
         switch r {

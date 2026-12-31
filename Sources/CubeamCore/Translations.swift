@@ -3739,6 +3739,22 @@ Içida hisobga kiriş maʼlumoti bor
 Внутри есть данные для входа в аккаунт
 Holds account sign-in data
 
+Içida tayyor reliz bor
+Внутри есть готовый релиз
+Holds a finished release
+
+Içida saqlangan fayl bor
+Внутри есть сохранённый файл
+Holds a saved file
+
+Içida saqlanmagan sahna nusxasi bor
+Внутри есть копия несохранённой сцены
+Holds a copy of an unsaved scene
+
+Içini töliq tekşirib bölmadi
+Не удалось проверить всё содержимое
+Could not be checked completely
+
 Içida hujjat yoki saqlanmagan fayl bölişi mumkin
 Внутри может быть документ или несохранённый файл
 May hold a document or an unsaved file

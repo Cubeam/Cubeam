@@ -113,6 +113,7 @@ public struct MacFacts: Sendable, Equatable {
             }
             // Told of, because they may ask about it. Pointed at it cannot be.
             if Backups.holds(i) { return Row(id: id, topic: topic, label: label, place: place, size: i.size, used: i.lastUsed, target: .nothing, says: what + [Self.gb(i.size), "a backup", "cannot be pointed at"]) }
+            if let inside = i.inside { return Row(id: id, topic: topic, label: label, place: place, size: i.size, used: i.lastUsed, target: .nothing, says: what + [Self.gb(i.size), Self.tidy(inside.words.text(in: .en)), "cannot be pointed at"]) }
             return Row(id: id, topic: topic, label: label, place: place, size: i.size, used: i.lastUsed, target: .items([i]),
                        says: what + [Self.gb(i.size), unused(i.lastUsed), i.verdict == .safe ? "safe" : "look", why, i.skipsTrash ? "no trash" : ""])
         }

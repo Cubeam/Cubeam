@@ -57,7 +57,8 @@ public enum Reason: String, CaseIterable, Sendable, Codable {
 
     /// nil when it has to stay, or when nobody can say without looking.
     public static func of(_ item: CleanItem) -> Reason? {
-        guard item.verdict != .blocked else { return nil }
+        // With a release or somebody's work in it, no build brings it back.
+        guard item.verdict != .blocked, item.inside == nil else { return nil }
         switch item.kind {
         case .junk: return item.verdict != .safe ? nil : item.group == JunkScanner.logs ? .logs : .caches
         case .largeFile:

@@ -424,10 +424,10 @@ struct NoteLine: View {
     @Environment(\.isQuiet) private var isQuiet
     var body: some View {
         // Large files are always the person's choice, so a warning on every row would say nothing.
-        let warns = !isQuiet && item.verdict != .safe && item.kind != .largeFile && !item.isOfApp
+        let warns = item.inside != nil || !isQuiet && item.verdict != .safe && item.kind != .largeFile && !item.isOfApp
         HStack(spacing: 5) {
             if warns { Image(systemName: "exclamationmark.circle.fill").font(.system(size: 11)).foregroundStyle(Warn()).accessibilityHidden(true) }
-            if case .application = item.kind { Text(tr("Ilovaning özi")) } else { Text(item.note.text) }
+            if case .application = item.kind { Text(tr("Ilovaning özi")) } else { Text([item.inside?.words.text, item.note.text].compactMap { $0 }.joined(separator: ", ")) }
         }
             .font(.ui(.note))
             .foregroundStyle(.soft)

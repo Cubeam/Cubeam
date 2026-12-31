@@ -372,6 +372,12 @@ public struct Finding: Sendable {
         let index = SearchIndex(items: s.items, apps: s.apps, home: s.home), query = index.query(name)
         let ignored = index.ignored(query), all = ignored.isEmpty ? index.search(query) : [], hits = all.filter { bears($0, query, s.home) }
         let words = query.parts.count { if case .text = $0.rule { true } else { false } }
+        // A piece of a path means the thing that lies there. Read as words, "x_app/build" would be about apps.
+        if name.contains("/") {
+            let end = "/" + name.lowercased().split(separator: "/").filter { $0 != "~" }.joined(separator: "/"), there = s.items.filter { $0.url.path.lowercased().hasSuffix(end) }
+            if let lead = there.max(by: { $0.size < $1.size }) { return weigh(there, lead, there.count == 1 ? lead.fullName : name) }
+            if words == 0 { return Finding(.unclear(name)) }
+        }
         // "Xcode keşi" has another name on the disk. What Xcode keeps for itself is meant, wherever it lies.
         if !hits.contains(where: \.isNamed), let kind = query.parts.first(where: { if case .topic = $0.rule { true } else { false } }), query.parts.contains(where: { if case .text = $0.rule { true } else { false } }) {
             let whose = query.parts.compactMap { if case .text(let w) = $0.rule { w } else { nil } }
@@ -408,7 +414,7 @@ public struct Finding: Sendable {
                 return f
             }
             guard !hits.isEmpty else { return Finding(all.isEmpty && (ignored.isEmpty || ignored.count == words) ? .notFound(name) : .unclear(name)) }
-            var f = said(.yours(nil), sum(hits.map(\.item)))
+            var f = said(hits.map(\.item).max { $0.size < $1.size }?.inside.map { .noted($0.words) } ?? .yours(nil), sum(hits.map(\.item)))
             f.bars = top(hits.map(\.item))
             return f
         }
@@ -430,10 +436,13 @@ public struct Finding: Sendable {
         switch (lead.verdict, Reason.of(lead)) {
         case (.safe, let r?): f = said(.yes(r), sum(alike)); f.safe = alike
         case (_, let r?): f = said(.careful(r), sum(alike)); f.look = alike
+        // Told, and nothing to tick: only the page itself, where the row says the same, lets them.
+        case (_, nil) where lead.inside != nil: f = said(lead.inside.map { .noted($0.words) } ?? .careful(.builds), sum(alike))
         // Cubeam knows what it is and says so, but not whether it is still wanted.
         case (_, nil) where lead.kind.isMadeByTools && !lead.note.text.isEmpty: f = said(.noted(lead.note), sum(alike)); f.look = alike.count <= 12 ? alike : [lead]
         default: f = said(.yours(alike.compactMap(\.lastUsed).max()), sum(alike)); f.look = alike.count <= 12 ? alike : []
         }
+        f.look.removeAll { $0.inside != nil }
         if alike.count > 1 { f.bars = top(alike) }
         // A backup is weighed and named, but there is nothing to tick.
         if (f.safe + f.look).contains(where: Backups.holds) { (f.kind, f.safe, f.look) = (.may(.backup, name: called, size: sum(alike)), [], []) }
