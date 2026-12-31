@@ -70,7 +70,7 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/qidiruv-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/en/qidiruv-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/qidiruv-tun.webp">
-    <img src="docs/img/en/qidiruv.webp" width="100%" alt="What shall we find? Write “old videos over 1 GB” in plain words and the cube finds them. The assistant answers many questions without a key, and for harder ones you connect your own Claude, OpenAI or Gemini key.">
+    <img src="docs/img/en/qidiruv.webp" width="100%" alt="What shall we find? Write “old videos over 1 GB” in plain words and the cube finds them. The assistant answers many questions without a key, and for harder ones you connect your own Claude key.">
   </picture>
 </a>
 

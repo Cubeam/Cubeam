@@ -70,7 +70,7 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/qidiruv-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/qidiruv-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/qidiruv-tun.webp">
-    <img src="docs/img/ru/qidiruv.webp" width="100%" alt="Что ищем? Вы пишете обычными словами «старые видео больше 1 ГБ», и куб находит. Помощник на многие вопросы отвечает без ключа, для сложных подключается ваш ключ Claude, OpenAI или Gemini.">
+    <img src="docs/img/ru/qidiruv.webp" width="100%" alt="Что ищем? Вы пишете обычными словами «старые видео больше 1 ГБ», и куб находит. Помощник на многие вопросы отвечает без ключа, для сложных подключается ваш ключ Claude.">
   </picture>
 </a>
 

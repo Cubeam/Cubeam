@@ -70,7 +70,7 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/qidiruv-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/qidiruv-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/qidiruv-tun.webp">
-    <img src="docs/img/qidiruv.webp" width="100%" alt="Nimani qidiramiz? “1 GB dan katta eski videolar” deb oddiy gap bilan yozasiz, kub topib beradi. Yordamçi köp savolga kalitsiz javob beradi, murakkabi uçun öz Claude, OpenAI yoki Gemini kalitingizni ulaysiz.">
+    <img src="docs/img/qidiruv.webp" width="100%" alt="Nimani qidiramiz? “1 GB dan katta eski videolar” deb oddiy gap bilan yozasiz, kub topib beradi. Yordamçi köp savolga kalitsiz javob beradi, murakkabi uçun öz Claude kalitingizni ulaysiz.">
   </picture>
 </a>
 
