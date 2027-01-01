@@ -49,7 +49,7 @@ public struct JunkScanner: Sendable {
     /// Also by a service without a window: it would go on writing in the Trash, and the space would never come free.
     static func isHeld(_ url: URL, _ running: Set<String>, _ open: OpenFiles) -> Bool { isOpen(url, running) || open.workOn(url) }
 
-    public func scan(progress: @escaping ProgressHandler) async throws -> [CleanItem] {
+    public func scan(progress: @escaping ProgressHandler, found: @escaping FoundHandler = { _ in }) async throws -> [CleanItem] {
         let meter = ProgressMeter(progress)
         var jobs: [(URL, Root)] = []
         // Listed under developer junk or AI agents, with an explanation of their own.
@@ -81,7 +81,9 @@ public struct JunkScanner: Sendable {
             let stranger = Self.stranger(in: url), verdict = stranger == nil ? root.verdict : max(root.verdict, .review)
             let item = CleanItem(url: url, kind: .junk, name: names.name(for: name) ?? name, group: root.group, note: stranger ?? root.note,
                                  size: size, lastUsed: measure.newest == .distantPast ? nil : measure.newest, verdict: verdict, preselected: verdict == .safe)
-            return Self.isHeld(url, running, open) ? item.waiting(Self.open) : item
+            let row = Self.isHeld(url, running, open) ? item.waiting(Self.open) : item
+            found([row])
+            return row
         }
         return items.compactMap { $0 }.sorted { $0.size > $1.size }
     }

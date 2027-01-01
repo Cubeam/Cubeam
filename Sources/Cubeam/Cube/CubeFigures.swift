@@ -57,7 +57,7 @@ extension AppModel {
         } else if s == .large {
             let ids = Set(m.items.map(\.id))
             sums.both = self[.copies].groups.flatMap(\.sets).flatMap(\.extras).filter { !ids.contains($0.id) }.reduce(m.found) { $0 + $1.size }
-        } else { sums.strips = strips(m) }
+        } else { sums.strips = Self.strips(m.groups.map(\.items), m.selection, leaving) }
         m.sums = (key, sums)
         return sums
     }
@@ -81,7 +81,8 @@ extension AppModel {
     /// What can go now, written down for the menu bar whenever a check or a cleaning has ended and when the person turns to something else.
     func leaveNote() {
         guard [.found, .trash, .free].contains(cubeStage), let at = lookedAt(.home) else { return }
-        guard noticePanel() else { return }
+        // Half a list would take from the panel what it has.
+        guard awaited.isEmpty, noticePanel() else { return }
         // Everything found, with its ticks. What the panel does not take itself it names, and leads here.
         let told = parts.filter(isTold), all = told.flatMap { self[$0].items }.filter { !leaving.contains($0.id) }
         let on = Set(told.flatMap { self[$0].selected.map(\.id) }), own = CleanItem.once(all.filter(QuickClean.fits)), off = Set(own.lazy.filter { !on.contains($0.id) }.map(\.id))
@@ -98,20 +99,19 @@ extension AppModel {
 
     /// Whether its list is known to the cube: while the Mac is read anew the pieces light up one after another.
     private func isTold(_ s: Section) -> Bool {
-        switch self[.home].phase {
+        if awaited.contains(s) { return false }
         // Its own page may have been opened first.
-        case .intro: self[s].readAt != nil && read.contains(s)
-        case .scanning: self[s].readAt != nil && !isLooking(s) && read.contains(s)
-        default: self[s].readAt != nil
-        }
+        return self[.home].phase == .intro ? self[s].readAt != nil && read.contains(s) : hasLooked(s)
     }
+    /// What the home page knows by now of a part that is still being read.
+    private func arrived(_ s: Section) -> [CleanItem] { awaited.contains(s) ? self[s].arrivals.items.filter { !leaving.contains($0.id) } : [] }
 
     /// Ticked here or in the sections, and not moved yet.
     var pendingSize: Int64 {
-        let told = parts.filter(isTold)
+        let told = parts.filter { awaited.contains($0) || isTold($0) }
         // Only large files and apps can stand in another list too, and nobody but the person ticks those.
-        if leaving.isEmpty, self[.large].selection.isEmpty, self[.apps].selection.isEmpty { return told.reduce(0) { $0 + self[$1].selectedSize } }
-        return CleanItem.once(told.flatMap { self[$0].selected }).reduce(0) { leaving.contains($1.id) ? $0 : $0 + $1.size }
+        if leaving.isEmpty, self[.large].selection.isEmpty, self[.apps].selection.isEmpty { return told.reduce(0) { $0 + (awaited.contains($1) ? self[$1].arrivals.size : self[$1].selectedSize) } }
+        return CleanItem.once(told.flatMap(going)).reduce(0) { leaving.contains($1.id) ? $0 : $0 + $1.size }
     }
     /// Found but not ticked, apart from large files and apps, which nobody calls junk.
     var undecidedSize: Int64 { safeParts.reduce(0) { isTold($1) ? $0 + max(0, self[$1].found - self[$1].selectedSize) : $0 } }
@@ -137,6 +137,13 @@ extension AppModel {
         for p in CubePart.allCases {
             guard let s = p.section, p != .disk, p != .ice else { continue }
             guard !s.isForDevelopers || showsDeveloper else { f.hidden.insert(p); continue }
+            let new = arrived(s)
+            if !new.isEmpty, p != .apps {
+                // Not the whole of it yet, and the light grows with every thing that comes.
+                f.holding.insert(p)
+                f.strips[p] = p == .large ? [.init(gb: gb(SectionModel.total(new)))] : Self.strips(Dictionary(grouping: new, by: \.group).values.map { $0 }, self[s].arrivals.ticked, leaving)
+                continue
+            }
             guard isTold(s) else { continue }
             let sums = sums(s)
             switch p {
@@ -190,11 +197,11 @@ extension AppModel {
     }
 
     /// The ticked things of a section by group, the largest first. What does not fit is one strip.
-    private func strips(_ m: SectionModel) -> [CubeFacts.Strip] {
+    private static func strips(_ groups: [[CleanItem]], _ ticked: Set<String>, _ leaving: Set<String>) -> [CubeFacts.Strip] {
         let gb = { (b: Int64) in Float(Double(b) / 1e9) }
-        let all = m.groups.compactMap { g -> (size: Int64, age: Float)? in
+        let all = groups.compactMap { g -> (size: Int64, age: Float)? in
             var size: Int64 = 0, last = Date.distantPast
-            for i in g.items where m.selection.contains(i.id) && !leaving.contains(i.id) {
+            for i in g where ticked.contains(i.id) && !leaving.contains(i.id) {
                 size += i.size
                 last = max(last, i.lastUsed ?? .distantPast)
             }
@@ -220,6 +227,10 @@ extension AppModel {
         }
         // Another page of this section is at work.
         if m.phase == .cleaning || m.meter != nil { return tr("Jarayon davom etmoqda") }
+        if awaited.contains(s) {
+            let size = p == .large ? SectionModel.total(arrived(s)) : going(s).reduce(0) { leaving.contains($1.id) ? $0 : $0 + $1.size }
+            return size > 0 ? Format.size(size) : tr("Tekşirilmoqda")
+        }
         if cubeStage != .cleaning, isLooking(s) { return tr("Tekşirilmoqda") }
         guard isTold(s) else { return cubeStage == .start || cubeStage == .scanning ? "" : tr("Tekşirilmagan") }
         let sums = sums(s)
@@ -256,6 +267,10 @@ extension AppModel {
             return disk.map { tr("Disk hajmi \(Format.size($0.total))") } ?? ""
         case .ice, .back: return tr("Uzoq vaqt oçilmagan loyihalar siqiladi")
         default: break
+        }
+        if awaited.contains(s) {
+            let count = arrived(s).count { $0.parentID == nil }
+            return count == 0 ? tr("Tekşirilmoqda") : p == .large ? tr("\(count) ta katta fayl") : tr("\(count) ta topildi")
         }
         guard isTold(s) else { return isLooking(s) ? tr("Tekşirilmoqda") : lookedWhen(s) }
         let ticked = m.selection.isEmpty ? "" : ", " + tr("\(Format.size(m.selectedSize)) tanlangan")

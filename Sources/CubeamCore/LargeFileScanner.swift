@@ -33,12 +33,12 @@ public struct LargeFileScanner: Sendable {
     let workspace: Workspace
     public init(_ workspace: Workspace) { self.workspace = workspace }
 
-    public func scan(progress: @escaping ProgressHandler) async throws -> [CleanItem] {
+    public func scan(progress: @escaping ProgressHandler, found: @escaping FoundHandler = { _ in }) async throws -> [CleanItem] {
         let meter = ProgressMeter(progress)
         let top = (try? FileManager.default.contentsOfDirectory(at: workspace.home, includingPropertiesForKeys: nil)) ?? []
         let starts = top.filter { !$0.lastPathComponent.hasPrefix(".") && $0.lastPathComponent != "Library" && !Workspace.freezerNames.contains($0.lastPathComponent) }
         let now = Date(), spent = Installers(workspace), git = Git.locate()
-        let found = try await concurrentMap(starts) { start -> [CleanItem] in
+        let all = try await concurrentMap(starts) { start -> [CleanItem] in
             var items: [CleanItem] = []
             var bundles: [URL] = []
             let tools = ToolParts(home: workspace.home)
@@ -55,6 +55,7 @@ public struct LargeFileScanner: Sendable {
                     size: size, lastUsed: used, verdict: .review)
                 item.inside = inside
                 items.append(item)
+                found([item])
             }
             try TreeWalker.walk(start) { e in
                 if e.name.hasPrefix(".") { return .skipChildren }
@@ -78,6 +79,7 @@ public struct LargeFileScanner: Sendable {
             return items
         }
         let phones = try PhoneBackups.find(in: workspace) { meter.note(path: $0, bytes: $1, items: 1) }
-        return (found.flatMap { $0 } + phones).sorted { $0.size > $1.size }
+        found(phones)
+        return (all.flatMap { $0 } + phones).sorted { $0.size > $1.size }
     }
 }

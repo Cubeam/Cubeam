@@ -1,6 +1,9 @@
 # Tarix
 
 ## Keyingi versiya
+- Bosh sahifadagi tekshiruv jonli: topilgan narsa boʻlim tugashini kutmasdan darhol raqamga, kub nuriga va "Köriş" roʻyxatiga qoʻshiladi. Oldin raqam faqat butun boʻlim oʻqilgach oʻzgarardi.
+- "Tozalaş" birinchi xavfsiz natija bilan yonadi, qolgan boʻlimlar orqada tekshirilaveradi. Oldin eng sekin boʻlim (odatda Ilovalar) kutilardi. Faqat bosish paytida raqamda turgan narsa tozalanadi, keyin topilgani natijadan soʻng koʻrinadi.
+- Toʻxtatilgan tekshiruvda topilgani yoʻqolmaydi, sahifada "Tekşiruv yakunlanmagan" deb yoziladi.
 
 ## 0.31.0 (2027-01-02)
 - Cubeam birinchi marta ochilganda kirish sahnasi koʻrsatiladi: ekrandagi nurdan kub yigʻiladi va ilova oynasiga aylanadi. Istalgan tugma yoki bosish uni darhol tugatadi. Harakatni kamaytirish yoki VoiceOver yoqilgan boʻlsa, chiqmaydi, sekin Macʼda yengilroq chiziladi. Musiqaning avjida kubdan nur otiladi, oxiri esa bosh sahifa ustida oʻzi soʻnadi. Uni keyin Help menyusidagi "Cubeam bilan tanişiş" orqali, yangilaganlar esa bosh sahifadagi shu soʻz orqali koʻradi.

@@ -13,7 +13,7 @@ public struct WorktreeScanner: Sendable {
 
     /// Looks through `repositories`, or through the whole home folder when none are given.
     /// `known` are the pull requests GitHub told of earlier, by project. Nothing is asked here, and what git cannot say alone stays open.
-    public func scan(_ repositories: [URL]? = nil, known: [String: [Pull]] = [:], progress: @escaping ProgressHandler) async throws -> [CleanItem] {
+    public func scan(_ repositories: [URL]? = nil, known: [String: [Pull]] = [:], progress: @escaping ProgressHandler, found: @escaping FoundHandler = { _ in }) async throws -> [CleanItem] {
         let meter = ProgressMeter(progress)
         let repositories = if let repositories { repositories } else { try await findRepositories(meter) }
         let busy = Self.workingDirectories(), needs = LaunchNeeds(workspace)
@@ -58,6 +58,8 @@ public struct WorktreeScanner: Sendable {
                     return row
                 }
             }
+            // With its caches: one without the other would count twice, or not at all.
+            found(rows)
             return rows
         }
         return items.sorted { ($0.first?.size ?? 0) > ($1.first?.size ?? 0) }.flatMap { $0 }

@@ -234,6 +234,8 @@ private struct CubeTitle: View {
                 .frame(height: 20)
         }
         .onChange(of: stage) { old, new in if old.isWork, !new.isWork { Spoken.say(title(m)) } }
+        // The button can be pressed from here on, long before the reading is over.
+        .onChange(of: stage == .scanning && app.pendingSize > 0) { _, isReady in if isReady { Spoken.say(Spoken.joined([title(m), tr("Tekşirilmoqda")]), waits: true) } }
     }
 
     private func title(_ m: SectionModel) -> String {
@@ -270,6 +272,9 @@ private struct CubeTitle: View {
                     let line = m.notice?.text ?? arrived ?? (app.history.forecast.isNear ? String(HistoryText.story(app.history.forecast).dropLast()) : nil)
                     Text(line ?? " ").accessibilityHidden(true, isEnabled: line == nil)
                 }
+            case .scanning where app.pendingSize > 0:
+                // The line above the button tells what the button does.
+                Text(app.survey?.line ?? " ").transaction { $0.animation = nil }
             case .scanning:
                 Text(m.progress.path.isEmpty ? " " : m.progress.path.replacingOccurrences(of: app.workspace.home.path, with: "~")).truncationMode(.middle)
             case .found:
@@ -277,7 +282,12 @@ private struct CubeTitle: View {
                 else if app.pendingSize == 0, app.unlooked.isEmpty, app.undecidedSize > 0 { Text(tr("Öçiriladigan fayllarni tanlaş kerak")) }
                 // The line above the button says what the button does, so what waits in the Trash is told of here.
                 else if app.pendingSize > 0, !app.waiting.isEmpty { TrashLine(size: app.waitingSize) { app.trashSheet = .home } }
-                else {
+                else if app.parts.contains(where: { app[$0].isPartial }) {
+                    HStack(spacing: 12) {
+                        Text(tr("Tekşiruv yakunlanmagan"))
+                        if app.pendingSize > 0 { Button(tr("Qayta tekşiriş")) { app.scan(.home) }.buttonStyle(CubeLinkStyle()) }
+                    }
+                } else {
                     CubeLooked(isLooking: app.isLooking(.home), at: app.lookedAt(.home), canAsk: app.pendingSize > 0) { app.scan(.home) }
                 }
             case .cleaning, .erasing:
@@ -324,6 +334,8 @@ private struct CubeFoot: View {
             line(m).frame(width: 640).position(x: at.middle, y: at.line)
             CubeButtons(at: at, isBesideNotes: isBesideNotes) {
                 if stage == .start, app.lookedAt(.home) != nil { Button(tr("Oxirgi natija")) { app.showLastLook() } }
+                // Beside the other from the first moment on, so that neither ever comes up under a hand that meant the other.
+                if stage == .scanning { Button(tr("Töxtatiş")) { app.cancel(.home) }.keyboardShortcut(.cancelAction) }
             } main: { main(m) } right: { EmptyView() }
             UndoKey(isOn: stage == .trash && !m.outcome.trashed.isEmpty) { app.putBack(.home) }
         }
@@ -334,12 +346,9 @@ private struct CubeFoot: View {
         Group {
             switch stage {
             case .start: Button(tr("Tekşiriş")) { app.scan(.home) }.keyboardShortcut(.defaultAction).disabled(app.isLooking(.home))
-            case .scanning: Button(tr("Töxtatiş")) { app.cancel(.home) }.keyboardShortcut(.cancelAction)
-            case .found:
-                if app.pendingSize > 0 {
-                    // With ⌘: Return alone must not take anything away.
-                    Button(tr("Tozalaş"), action: clean).keyboardShortcut(.return, modifiers: .command)
-                        .preference(key: CleanCommand.Key.self, value: CleanCommand(title: tr("Tozalaş"), id: Self.command, run: clean))
+            case .scanning, .found:
+                if stage == .scanning || app.pendingSize > 0 {
+                    CleanButton(isReady: app.pendingSize > 0, isLooking: stage == .scanning, id: Self.command, clean: clean)
                 } else { Button(tr("Qayta tekşiriş")) { app.scan(.home) } }
             case .cleaning, .erasing: Button(tr("Töxtatiş")) { m.meter?.stop() }.keyboardShortcut(.cancelAction).disabled(m.meter.map { $0.wasStopped || $0.progress.isOver } ?? true)
             case .trash, .asking, .free: Button(tr("Tayyor")) { app.finish(.home) }.keyboardShortcut(.defaultAction)
@@ -354,6 +363,7 @@ private struct CubeFoot: View {
             if let p = m.meter?.progress {
                 CubeProgress(name: p.name, done: p.done)
             }
+        case .scanning where app.pendingSize > 0: PlanLine(plan: app.homePlan, look: look)
         case .scanning: if let survey = app.survey { CubeSurvey(survey: survey) }
         case .found where app.pendingSize > 0: PlanLine(plan: app.homePlan, look: look)
         // What earlier clean-ups left still takes up room.
@@ -362,6 +372,38 @@ private struct CubeFoot: View {
             else if stage == .start, !app.hasChecked { Text(tr("Fayllar mazmuni heç qayerga yuborilmaydi")).font(.ui(.body)).foregroundStyle(CubeInk.soft) }
         case .trash, .asking, .free: ResultLines(app: app, watch: watch, model: m).line
         }
+    }
+}
+
+/// It is there while the Mac is read, and can be pressed as soon as there is something to clean.
+private struct CleanButton: View {
+    let isReady: Bool, isLooking: Bool, id: UUID
+    let clean: @MainActor @Sendable () -> Void
+    @State private var isOn: Bool
+    @State private var isStill = true
+    init(isReady: Bool, isLooking: Bool, id: UUID, clean: @escaping @MainActor @Sendable () -> Void) {
+        (self.isReady, self.isLooking, self.id, self.clean) = (isReady, isLooking, id, clean)
+        _isOn = State(initialValue: isReady && !isLooking)
+    }
+    var body: some View {
+        // With ⌘: Return alone must not take anything away.
+        Button(tr("Tozalaş"), action: clean).keyboardShortcut(.return, modifiers: .command)
+            .disabled(!isOn || !isReady)
+            .allowsHitTesting(isStill)
+            .preference(key: CleanCommand.Key.self, value: isOn && isReady ? CleanCommand(title: tr("Tozalaş"), id: id, run: clean) : nil)
+            // The second click on "Tekşiriş" must not clean what the first one found.
+            .task(id: isReady) {
+                guard isReady else { isOn = false; return }
+                guard !isOn else { return }
+                try? await Task.sleep(for: .seconds(0.8))
+                if !Task.isCancelled { isOn = true }
+            }
+            // The other button goes and this one moves to where it was. Whoever was about to stop does not clean.
+            .onChange(of: isLooking) { _, now in
+                guard !now else { return }
+                isStill = false
+                Task { try? await Task.sleep(for: .seconds(0.7)); isStill = true }
+            }
     }
 }
 

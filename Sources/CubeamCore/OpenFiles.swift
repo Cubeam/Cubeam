@@ -53,7 +53,7 @@ struct OpenFiles: Sendable {
     }
 
     /// A program may open more between the two questions. A list that filled its room is asked for again, or what did not fit would count as closed.
-    private static func descriptors(of pid: pid_t) -> [proc_fdinfo] {
+    fileprivate static func descriptors(of pid: pid_t) -> [proc_fdinfo] {
         let one = MemoryLayout<proc_fdinfo>.size
         var room = Int(proc_pidinfo(pid, PROC_PIDLISTFDS, 0, nil, 0)) / one
         guard room > 0 else { return [] }
@@ -100,5 +100,28 @@ struct OpenFiles: Sendable {
     private static func lead(_ paths: [String], to url: URL) -> Bool {
         let folder = SafetyGuard.canonical(url).path
         return paths.contains { $0 == folder || $0.hasPrefix(folder + "/") }
+    }
+}
+
+/// Cubeam may clean one thing while it reads the rest of the Mac. A folder its own reader stands in looks as if somebody were using it, though the reader is through with it in a moment.
+public enum OwnReading {
+    static func isIn(_ places: [String]) -> Bool {
+        let folders = places.map { SafetyGuard.canonical(URL(filePath: $0)).path }
+        return OpenFiles.descriptors(of: getpid()).contains { fd in
+            guard fd.proc_fdtype == UInt32(PROX_FDTYPE_VNODE) else { return false }
+            var info = vnode_fdinfowithpath()
+            let size = Int32(MemoryLayout<vnode_fdinfowithpath>.size)
+            guard proc_pidfdinfo(getpid(), fd.proc_fd, PROC_PIDFDVNODEPATHINFO, &info, size) == size else { return false }
+            let path = withUnsafeBytes(of: &info.pvip.vip_path) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+            return folders.contains { path == $0 || path.hasPrefix($0 + "/") }
+        }
+    }
+    /// Waits until the reader has left, and tries again should it have come back just then. All the checks before a removal stay as they are.
+    public static func passing<T: Sendable>(_ item: CleanItem, for most: Duration = .seconds(5), _ move: @Sendable () async throws -> T) async throws -> T {
+        let end = ContinuousClock.now + most
+        while true {
+            while isIn(item.places), .now < end { try? await Task.sleep(for: .milliseconds(40)) }
+            do { return try await move() } catch SafetyError.inUse where .now < end && isIn(item.places) {}
+        }
     }
 }

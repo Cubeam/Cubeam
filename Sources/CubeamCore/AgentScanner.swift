@@ -168,10 +168,12 @@ public struct AgentScanner: Sendable {
 
     // MARK: Looking
 
-    public func scan(progress: @escaping ProgressHandler) async throws -> [CleanItem] {
+    public func scan(progress: @escaping ProgressHandler, found: @escaping FoundHandler = { _ in }) async throws -> [CleanItem] {
         let meter = ProgressMeter(progress), names = projectNames(), live = liveSessions()
-        async let folders = folders(meter), programs = programs(meter), models = ollama(meter), machine = coworkMachine(meter)
-        async let chats = rows(.chats, names, live, meter), helpers = rows(.helpers, names, live, meter), scratch = rows(.scratch, names, live, meter)
+        /// A group is told whole: its rows weigh each other.
+        @Sendable func told(_ rows: [CleanItem]) -> [CleanItem] { found(rows); return rows }
+        async let folders = folders(meter, found), programs = programs(meter, found), models = told(ollama(meter)), machine = told(coworkMachine(meter))
+        async let chats = told(rows(.chats, names, live, meter)), helpers = told(rows(.helpers, names, live, meter)), scratch = told(rows(.scratch, names, live, meter))
         return try await (folders + programs + models + machine + chats + helpers + scratch).sorted { $0.size > $1.size }
     }
 
@@ -199,13 +201,15 @@ public struct AgentScanner: Sendable {
         return warning.map { item.waiting($0) } ?? item
     }
 
-    private func folders(_ meter: ProgressMeter) async throws -> [CleanItem] {
+    private func folders(_ meter: ProgressMeter, _ found: @escaping FoundHandler) async throws -> [CleanItem] {
         let jobs = Self.spots.flatMap { spot in unused(list(spot.pattern), of: spot).map { ($0, spot) } }, open = OpenFiles.now()
         return try await concurrentMap(jobs) { path, spot -> CleanItem? in
             let url = URL(filePath: path), measure = try TreeWalker.measure(url)
             guard measure.size >= Self.smallest else { return nil }
-            return item(url, .agent, Self.name(url, spot), spot.group, spot.note, measure.size, measure.newest, spot.verdict,
-                        warning: hold(spot.owners, [path], open), meter)
+            let row = item(url, .agent, Self.name(url, spot), spot.group, spot.note, measure.size, measure.newest, spot.verdict,
+                           warning: hold(spot.owners, [path], open), meter)
+            found([row])
+            return row
         }.compactMap { $0 }
     }
 
@@ -231,14 +235,16 @@ public struct AgentScanner: Sendable {
 
     private static func row(of program: Program) -> String { "/agents/cache/\(program.name)" }
 
-    private func programs(_ meter: ProgressMeter) async throws -> [CleanItem] {
+    private func programs(_ meter: ProgressMeter, _ tell: @escaping FoundHandler) async throws -> [CleanItem] {
         let open = OpenFiles.now()
         return try await concurrentMap(Self.programs) { program -> CleanItem? in
             let found = try program.patterns.flatMap(list).map { ($0, try TreeWalker.measure(URL(filePath: $0))) }
             let size = found.reduce(0) { $0 + $1.1.size }
             guard size >= Self.smallest, let biggest = found.max(by: { $0.1.size < $1.1.size }) else { return nil }
-            return item(URL(filePath: biggest.0), .pieces(Pieces(.cache, id: Self.row(of: program), found.map { .init(path: $0.0, size: $0.1.size) })),
+            let row = item(URL(filePath: biggest.0), .pieces(Pieces(.cache, id: Self.row(of: program), found.map { .init(path: $0.0, size: $0.1.size) })),
                         tr("\(program.name) keşi"), Self.caches, "\(program.name) qayta yaratadi", size, found.map(\.1.newest).max() ?? .distantPast, .safe, warning: hold(program.owners, found.map(\.0), open), meter)
+            tell([row])
+            return row
         }.compactMap { $0 }
     }
 

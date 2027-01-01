@@ -15,6 +15,7 @@ import SwiftUI
         if let i = args.firstIndex(of: "--history") { args.count > i + 1 ? carryOn(URL(filePath: args[i + 1]), seconds: args.count > i + 2 ? Double(args[i + 2]) ?? 60 : 60) : readHistory() }
         if let i = args.firstIndex(of: "--glyphs"), args.count > i + 1 { BarDebug.drawGlyphs(to: URL(filePath: args[i + 1])); exit(0) }
         if args.contains("--inside") { measureInside() }
+        if let i = args.firstIndex(of: "--live"), args.count > i + 1 { timeLook(URL(filePath: args[i + 1])) }
         if args.contains("--names") { nameDisk() }
         if let i = args.firstIndex(of: "--cube"), args.count > i + 1 { CubeDebug.draw(to: URL(filePath: args[i + 1]), args.dropFirst(i + 2).map { $0 }) }
         if let i = args.firstIndex(of: "--intro"), args.count > i + 1 { IntroDebug.run(URL(filePath: args[i + 1]), args.dropFirst(i + 2).map { $0 }) }
@@ -353,6 +354,39 @@ import SwiftUI
         dispatchMain()
     }
 
+    /// Reads the real Mac as the home page does, all parts side by side, and prints when how much was there to clean. Only times and sums, nothing is moved,
+    /// and the memory of whose file is whose is a copy in `folder`.
+    private static func timeLook(_ folder: URL) -> Never {
+        let w = Workspace.live, running = AppModel.runningApps(), began = Date(), memory = folder.appending(path: "origin-\(getpid())")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? FileManager.default.copyItem(at: OriginKeeper.file(in: w, id: BarControl.mainID), to: memory)
+        final class Sum: @unchecked Sendable { let lock = NSLock(); var steps: [(at: Double, size: Int64)] = [], all: Int64 = 0 }
+        let sum = Sum()
+        @Sendable func found(_ items: [CleanItem]) {
+            let size = items.reduce(0) { $0 + ($1.preselected ? $1.size : 0) }
+            sum.lock.withLock { guard size > 0 else { return }; sum.all += size; sum.steps.append((-began.timeIntervalSinceNow, sum.all)) }
+        }
+        @Sendable func end(_ name: String, _ items: [CleanItem]) { print("\(name): \(String(format: "%.1f", -began.timeIntervalSinceNow)) s, \(items.count) rows, ticked \(Format.size(items.reduce(0) { $0 + ($1.preselected ? $1.size : 0) }))"); fflush(stdout) }
+        Task.detached {
+            await withTaskGroup(of: Void.self) { group in
+                group.addTask { end("junk", (try? await JunkScanner(w, runningApps: running, ownBundleID: BarControl.mainID).scan(progress: { _ in }, found: found)) ?? []) }
+                group.addTask { end("developer", (try? await DeveloperScanner(w, runningApps: running).scan(progress: { _ in }, found: found)) ?? []) }
+                group.addTask { end("large", (try? await LargeFileScanner(w).scan(progress: { _ in }, found: found)) ?? []) }
+                group.addTask {
+                    async let traces = AgentScanner(w, runningApps: running).scan(progress: { _ in }, found: found)
+                    var rows: [CleanItem] = []
+                    if let git = Git.locate() { rows = (try? await WorktreeScanner(w, git: git).scan(known: FinishedStore().settledPulls, progress: { _ in }, found: found)) ?? [] }
+                    end("agents", rows + ((try? await traces) ?? []))
+                }
+                group.addTask { end("apps", ((try? await AppScanner(w, runningApps: running, memory: memory, fullAccess: AppModel.hasFullAccess()).scan { _ in }) ?? []).map(\.app)) }
+            }
+            for s in sum.steps where s.at < 3 || s.size == sum.all { print("  \(String(format: "%.2f", s.at)) s  \(Format.size(s.size))") }
+            for mark in [0.25, 0.5, 0.75, 0.9] { if let s = sum.steps.first(where: { Double($0.size) >= mark * Double(sum.all) }) { print("  \(Int(mark * 100))%: \(String(format: "%.1f", s.at)) s") } }
+            exit(0)
+        }
+        dispatchMain()
+    }
+
     /// Reads what agents left in the real home folder and prints the rows. Nothing is moved.
     private static func countAgents() -> Never {
         Task.detached {
@@ -495,6 +529,17 @@ import SwiftUI
         }
         model.scan(section)
         guard step != "scan" else { return }
+        // `home:early` cleans while the rest is still being read, `home:half` stops there. With `CUBEAM_LAG`.
+        if section == .home, step == "early" || step == "half" {
+            while model.pendingSize == 0 { try? await Task.sleep(for: .milliseconds(50)) }
+            try? await Task.sleep(for: .seconds(1.5))
+            guard step == "early" else { return model.cancel(.home) }
+            guard model.workspace.trashOverride != nil else { return }
+            model.cleanUp(.home)
+            while model[.home].phase != .done || model[.home].isErasing { try? await Task.sleep(for: .milliseconds(50)) }
+            try? await Task.sleep(for: .seconds(2))
+            return model.finish(.home)
+        }
         while model[section].phase == .scanning { try? await Task.sleep(for: .milliseconds(50)) }
         // The page of the large files has two lists.
         if section == .large, step != "alone" {
