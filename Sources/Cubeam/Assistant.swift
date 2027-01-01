@@ -116,7 +116,8 @@ private struct ConnectView: View {
             Headline(text: tr("AI kalitini\nulaş"), size: min(42, width * 0.037))
             Text(tr("Murakkab savollar uçun kerak")).font(.ui(.strong)).foregroundStyle(.soft).padding(.top, 10)
             // Known before there is a key, not only before the first question goes out.
-            Text(tr("AI ulansa, unga nom, hajm va sanalar boradi")).font(.ui(.body)).foregroundStyle(.soft).padding(.top, 4)
+            // The same as the privacy page says. Names of files never go.
+            Text(tr("AIʼga savol, papka va ilova nomi, hajmi, sanasi va Mac yuklamasi boradi")).font(.ui(.body)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
             HStack(alignment: .firstTextBaseline) {
                 Step(number: 1, title: tr("Kalit oliş"), isDone: a.pastedOwner != nil)
                 Spacer(minLength: 8)

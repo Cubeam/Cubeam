@@ -2959,9 +2959,9 @@ Fayllar mazmuni heç qayerga yuborilmaydi
 Содержимое файлов никуда не отправляется
 What is in your files is never sent anywhere
 
-AI ulansa, unga nom, hajm va sanalar boradi
-Если подключить ИИ, он получает имена, размеры и даты
-If you connect an AI, it gets names, sizes and dates
+AIʼga savol, papka va ilova nomi, hajmi, sanasi va Mac yuklamasi boradi
+ИИ получает вопрос, названия папок и программ, размеры, даты и нагрузку Mac
+The AI gets the question, folder and app names, sizes, dates and the load of the Mac
 
 Menyu qatoridagi panel
 Панель в строке меню
