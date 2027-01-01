@@ -48,6 +48,53 @@ import simd
         say("tried: \(word)")
     }
 
+    private static var hasCompared = false, hasWatched = false
+    /// In the middle of the film and with its blow: how far the tune is ahead of the picture. Only without a sound: `CUBEAM_MUSIC=mute:alone`.
+    static func compare(_ sound: IntroSound, _ bar: Double, _ target: Double) {
+        guard !hasCompared, bar >= IntroFilm.whole else { return }
+        hasCompared = true
+        say(String(format: "with the blow the tune is %.1f ms ahead of the film, %@", sound.ahead(of: bar * IntroFilm.bar - (target - CACurrentMediaTime())) * 1000, sound.facts))
+    }
+    /// When that picture is really on the screen.
+    static func watch(_ to: any CAMetalDrawable, _ bar: Double, _ target: Double) {
+        guard !hasWatched, bar >= IntroFilm.whole else { return }
+        hasWatched = true
+        to.addPresentedHandler { d in say(d.presentedTime == 0 ? "the picture of the blow was not shown" : String(format: "the picture of the blow is shown %.1f ms after its time", (d.presentedTime - target) * 1000)) }
+    }
+    /// After the hand-over: whether the tune rings on. `tail-off`, `tail-listen`, `tail-dawn`, `tail-away`, `tail-sleep`, `tail-dark`, `tail-close`, `tail-again`, `tail-app`, `tail-press` do that after two seconds.
+    static func follow(_ sound: IntroSound?, _ main: NSWindow, again: @escaping () -> Void) {
+        guard let sound else { return say("no sound") }
+        self.again = again
+        let began = ProcessInfo.processInfo.systemUptime
+        Task { [weak sound] in
+            for i in 1...9 {
+                try? await Task.sleep(for: .seconds(1))
+                guard let sound else { return }
+                say(String(format: "%.1f s after the hand-over the tune is ", ProcessInfo.processInfo.systemUptime - began) + sound.facts)
+                if i == 2 { stop(main) }
+            }
+        }
+    }
+    private static var again: () -> Void = {}, hasStopped = false
+    private static func stop(_ main: NSWindow) {
+        guard let word, word.hasPrefix("tail-"), !hasStopped else { return }
+        hasStopped = true
+        say("tried: \(word)")
+        let space = NSWorkspace.shared.notificationCenter
+        switch word {
+        case "tail-off": Music.shared.isOn = false
+        case "tail-listen": Music.shared.listen()
+        case "tail-dawn": Music.shared.dawn { _ in }
+        case "tail-away": NotificationCenter.default.post(name: NSApplication.didResignActiveNotification, object: NSApp)
+        case "tail-sleep": space.post(name: NSWorkspace.willSleepNotification, object: NSWorkspace.shared)
+        case "tail-dark": space.post(name: NSWorkspace.screensDidSleepNotification, object: NSWorkspace.shared)
+        case "tail-close": main.close()
+        case "tail-again": again()
+        case "tail-press": NSEvent.mouseEvent(with: .leftMouseDown, location: CGPoint(x: 300, y: 200), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: main.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1).map { NSApp.postEvent($0, atStart: true) }
+        default: say("unknown")
+        }
+    }
+
     static func run(_ folder: URL, _ words: [String]) -> Never {
         let size = words.first?.split(separator: "x").compactMap { Int($0) } ?? [], bars = words.dropFirst().first?.split(separator: ",").compactMap { Double($0) } ?? []
         guard size.count == 2, let cube = CubeKit(), let first = CubeRenderer(kit: cube) else { print("no Metal, or no size"); exit(1) }
@@ -87,6 +134,12 @@ import simd
             }
             let s = all.map(\.ms).sorted(), worst = all.max { $0.ms < $1.ms }!
             print(String(format: "%d pictures: middle %.1f ms, 95%% %.1f, worst %.1f at bar %.2f, over 16.6 ms: %d", s.count, s[s.count / 2], s[s.count * 95 / 100], worst.ms, worst.bar, s.filter { $0 > 16.6 }.count))
+            // One picture alone is late for reasons of its own, so the middle one of each stretch tells more.
+            for from in stride(from: 0.0, to: IntroFilm.over, by: 0.25) {
+                let part = all.filter { $0.bar >= from && $0.bar < from + 0.25 }.map(\.ms).sorted()
+                if !part.isEmpty { print(String(format: "%.2f: %.1f, most %.1f", from, part[part.count / 2], part.last!), terminator: "  ") }
+            }
+            print("")
             exit(0)
         }
         for bar in bars {

@@ -110,7 +110,8 @@ import QuartzCore
         watch?.beat()
         if start == 0 {
             start = now
-            sound?.begin()
+            // Waking the loudspeaker may take longer than a picture.
+            DispatchQueue.global(qos: .userInitiated).async { [sound, start] in sound?.begin(start) }
         }
         let dt = last > 0 ? max(0.001, now - last) : 1.0 / 60
         // On a Mac that cannot follow even at the smallest size the glass and the plates go by quickly, without a cut.
@@ -119,6 +120,7 @@ import QuartzCore
         last = now
         #if DEBUG
         if bar > 0.5 { IntroDebug.act(window) }
+        if let sound { IntroDebug.compare(sound, bar, now) }
         if IntroDebug.word == "late" { Thread.sleep(forTimeInterval: 0.03) } else if IntroDebug.slow > 1 { Thread.sleep(forTimeInterval: 0.004 * (IntroDebug.slow - 1) * share * share) }
         #endif
         follow(dt)
@@ -130,6 +132,9 @@ import QuartzCore
         autoreleasepool {
             guard let to = layer.nextDrawable(), let b = renderer.kit.queue.makeCommandBuffer() else { return }
             renderer.draw(min(bar, IntroFilm.over), to: to.texture, with: b)
+            #if DEBUG
+            IntroDebug.watch(to, bar, now)
+            #endif
             b.present(to)
             b.commit()
             pictures += 1

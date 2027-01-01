@@ -47,10 +47,10 @@ import SwiftUI
         watch(own, NSWindow.didEnterFullScreenNotification) { me, w in if w === me.main { me.isFull = true } }
         watch(own, NSWindow.didExitFullScreenNotification) { me, w in if w === me.main { me.isFull = false } }
         // All that takes the screen, or the person, away from it.
-        for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification, NSWorkspace.activeSpaceDidChangeNotification] { watch(space, name) { me, _ in me.end("the screen was left") } }
+        for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification, NSWorkspace.activeSpaceDidChangeNotification] { watch(space, name) { me, _ in me.leave("the screen was left") } }
         watch(own, NSApplication.didChangeScreenParametersNotification) { me, _ in me.end("the screens have changed") }
-        watch(own, NSApplication.didResignActiveNotification) { me, _ in me.end("another app") }
-        watch(own, NSWindow.willCloseNotification) { me, w in if w === me.main { me.end("the window was closed") } }
+        watch(own, NSApplication.didResignActiveNotification) { me, _ in me.leave("another app") }
+        watch(own, NSWindow.willCloseNotification) { me, w in if w === me.main { me.leave("the window was closed") } }
     }
 
     // MARK: When
@@ -99,6 +99,8 @@ import SwiftUI
     private func make(isAsked: Bool) {
         guard let cube = CubeCanvas.kit else { return open() }
         stage = .making
+        // Seen again while the close of the last one still rings.
+        Music.shared.endTail()
         let known = kit, level = Music.shared.isOn && isHeard ? Music.shared.level : 0
         making = Task {
             // The window finds its place first.
@@ -178,7 +180,7 @@ import SwiftUI
     }
     private var isHeard: Bool {
         #if DEBUG
-        if StayBehind.isOn { return false }
+        if StayBehind.isOn { return MusicPlayer.isMute }
         #endif
         return !NSWorkspace.shared.isVoiceOverEnabled
     }
@@ -214,6 +216,11 @@ import SwiftUI
         #endif
         show.leave(0.25)
         self.show = nil
+        // The page is ready from now on, and the close of the tune rings on over it.
+        if let sound = show.sound { Music.shared.ringOut(sound) }
+        #if DEBUG
+        IntroDebug.follow(show.sound, main) { [weak self] in self?.make(isAsked: true) }
+        #endif
         DawnCall.shared.canvas?.wake()
         Task {
             try? await Task.sleep(for: .seconds(0.12))
@@ -223,6 +230,11 @@ import SwiftUI
             }
             if stage == .leaving { stage = .idle }
         }
+    }
+    /// Nobody is there any more: neither for the pictures nor for what still rings after them.
+    private func leave(_ why: String) {
+        Music.shared.endTail()
+        end(why)
     }
     /// At once, and the home page stands there whole.
     private func end(_ why: String) {

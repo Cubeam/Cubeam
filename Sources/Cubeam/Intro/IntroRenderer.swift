@@ -6,7 +6,7 @@ import simd
 /// What it takes to draw the intro. macOS translates the shader the first time, so it is made off the main thread.
 struct IntroKit: @unchecked Sendable {
     let device: MTLDevice, queue: MTLCommandQueue
-    fileprivate let glass, plate, dust, box, shade, bright, small, large, last: MTLRenderPipelineState
+    fileprivate let glass, plate, dust, box, shade, bright, small, large, nearRays, rays, last: MTLRenderPipelineState
     fileprivate let near, all: MTLDepthStencilState
     fileprivate let corners, index, pieces: MTLBuffer, indexCount: Int
     fileprivate static let samples = 4, pieceCount = IntroFilm.pieces.count / 12
@@ -40,6 +40,8 @@ struct IntroKit: @unchecked Sendable {
             bright = try pipe("pageVertex", "brightFragment", CubeKit.hdr)
             small = try pipe("pageVertex", "smallFragment", CubeKit.hdr)
             large = try pipe("pageVertex", "largeFragment", CubeKit.hdr)
+            nearRays = try pipe("pageVertex", "nearRaysFragment", CubeKit.hdr)
+            rays = try pipe("pageVertex", "raysFragment", CubeKit.hdr)
             last = try pipe("pageVertex", "lastFragment", CubeKit.screen)
         } catch {
             Journal.problem(.drawing, error)
@@ -70,11 +72,11 @@ struct IntroKit: @unchecked Sendable {
 /// What one size of the picture is drawn on. Another size needs another one, and it is made aside.
 struct IntroPaper: @unchecked Sendable {
     let w: Int, h: Int
-    fileprivate let many, depth, main, shadow: MTLTexture, down, up: [MTLTexture]
+    fileprivate let many, depth, main, shadow, nearRays, rays: MTLTexture, down, up: [MTLTexture]
 
     init?(_ kit: IntroKit, _ w: Int, _ h: Int) {
-        guard let many = kit.texture(CubeKit.solidFormat, w, h, onTile: true), let depth = kit.texture(.depth32Float, w, h, onTile: true), let main = kit.texture(CubeKit.solidFormat, w, h), let shadow = kit.texture(.depth32Float, 2048, 2048) else { return nil }
-        (self.w, self.h, self.many, self.depth, self.main, self.shadow) = (w, h, many, depth, main, shadow)
+        guard let many = kit.texture(CubeKit.solidFormat, w, h, onTile: true), let depth = kit.texture(.depth32Float, w, h, onTile: true), let main = kit.texture(CubeKit.solidFormat, w, h), let shadow = kit.texture(.depth32Float, 2048, 2048), let nearRays = kit.texture(CubeKit.hdr, w >> 2, h >> 2), let rays = kit.texture(CubeKit.hdr, w >> 2, h >> 2) else { return nil }
+        (self.w, self.h, self.many, self.depth, self.main, self.shadow, self.nearRays, self.rays) = (w, h, many, depth, main, shadow, nearRays, rays)
         down = (1...6).compactMap { kit.texture(CubeKit.hdr, w >> $0, h >> $0) }
         up = (1...5).compactMap { kit.texture(CubeKit.hdr, w >> $0, h >> $0) }
         guard down.count == 6, up.count == 5 else { return nil }
@@ -118,7 +120,7 @@ final class IntroRenderer: @unchecked Sendable {
         all += [Double(paper.w), Double(paper.h), time, m.dark]
         all += [m.run, m.gap, m.joint, m.seam, m.round, m.rest, m.hop, m.plates, m.glow, 0.85, m.bloom, 0]
         all += opening?.values(time, pointer: pointer) ?? [Double](repeating: 0, count: 12)
-        all += [place.window.width / t / 2, place.window.height / t / 2, place.corner / t, home == nil ? 0 : m.climb, way.x, way.y, m.window, isDark ? 0 : 1, m.aim.x, m.aim.y, m.aim.z, 0]
+        all += [place.window.width / t / 2, place.window.height / t / 2, place.corner / t, home == nil ? 0 : m.climb, way.x, way.y, m.window, isDark ? 0 : 1, m.aim.x, m.aim.y, m.aim.z, 0, m.burst, m.wave, m.waves, 0]
         all += opening?.edges(time) ?? [Double](repeating: 0, count: (IntroOpening.most + 1) * 8)
         all += IntroFilm.plates(time, aspect)
         return all.map(Float.init)
@@ -203,6 +205,11 @@ final class IntroRenderer: @unchecked Sendable {
         pass(kit.bright, p.down[0], [p.main])
         for i in 1..<6 { pass(kit.small, p.down[i], [p.down[i - 1]]) }
         for i in (0..<5).reversed() { pass(kit.large, p.up[i], [p.down[i], i == 4 ? p.down[5] : p.up[i + 1]]) }
-        pass(kit.last, target, [p.main, p.up[0], home ?? p.main])
+        // The light of the joints, drawn out away from the middle of the cube. Only the burst has it.
+        if m.burst > 0.004 {
+            pass(kit.nearRays, p.nearRays, [p.down[1]])
+            pass(kit.rays, p.rays, [p.nearRays])
+        }
+        pass(kit.last, target, [p.main, p.up[0], home ?? p.main, p.rays])
     }
 }

@@ -61,4 +61,19 @@ import Testing
         for i in 1...30 where late.add(0.033, at: Double(i) * 0.033) { calls.append(i) }
         #expect(calls == [12, 24])
     }
+
+    @Test func theTuneIsHeardWithItsPicture() {
+        // Sent at the first picture: what is heard after the wait is where the film is by then, and what is still on its way is sent before.
+        for (since, latency) in [(0.0, 0.0), (-0.016, 0.015), (0.2, 0.18), (1.4, 0)] {
+            let s = IntroTune.start(since: since, latency: latency)
+            #expect(s.wait >= IntroTune.lead)
+            #expect(abs(since + s.wait + latency - s.at) < 0.000_001, "since \(since), latency \(latency)")
+        }
+    }
+    @Test func itsCloseMakesRoomForAllElse() {
+        #expect(!IntroTune.hasToGo(isOn: true, isOtherWanted: false, isAlone: true))
+        #expect(IntroTune.hasToGo(isOn: false, isOtherWanted: false, isAlone: true))
+        #expect(IntroTune.hasToGo(isOn: true, isOtherWanted: true, isAlone: true))
+        #expect(IntroTune.hasToGo(isOn: true, isOtherWanted: false, isAlone: false))
+    }
 }

@@ -40,7 +40,7 @@ struct IntroOpening {
 
     /// The drop, the ring and the pointer, and then the edges, as `Scene` in the shader has them.
     func values(_ time: Double, pointer: SIMD3<Double>) -> [Double] {
-        let hit = Self.hits, isHit = time >= hit, isThere = time > Self.falls && time < IntroFilm.parts + 0.9, since = time - hit, sm = IntroFilm.sm
+        let hit = Self.hits, isHit = time >= hit, isThere = time > Self.falls && time < IntroFilm.whole + 1, since = time - hit, sm = IntroFilm.sm
         var all = [at.x, at.y, isHit ? 1 : IntroFilm.cl((time - Self.falls) / (hit - Self.falls)) * 0.9998, isHit ? exp(-since * 5) : 0]
         all += [isThere ? 1 : 0, isHit ? far * since / Self.reach : -1, isHit ? (1 - 0.45 * IntroFilm.cl(since / Self.reach)) * (1 - sm((since - Self.reach) / 0.45)) : 0, isHit ? 1 - sm((time - IntroFilm.parts - 0.1) / 0.7) : 0]
         all += [pointer.x, pointer.y, pointer.z, time * IntroFilm.bar]

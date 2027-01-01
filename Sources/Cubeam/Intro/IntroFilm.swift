@@ -44,18 +44,20 @@ enum IntroFilm {
         var isCube = false, hop = 0.0, round = 0.0, gap = 0.0
         /// The light along the lanes, in the joints, between the halves, behind the cube and around everything bright, and how far it has climbed.
         var run = 0.0, joint = 0.0, seam = 0.0, glow = 0.0, bloom = 0.0, climb = 0.0
+        /// The burst, how far its wave has run in heights of the screen, and how strong that is.
+        var burst = 0.0, wave = -1.0, waves = 0.0
         /// How dark the glass is, how much of the plates is there, and how much of the room the cube mirrors.
         var dark = 0.0, plates = 0.0, mirrors = 0.0
     }
     static func at(_ time: Double, _ place: Place) -> Moment {
         var m = Moment()
-        let b = time - parts, after = max(0, time - whole), done = s5((b - 1.7) / 1.25), climb = 29.5 * deg * s5((b - 1.55) / 1.6)
+        let b = time - parts, after = max(0, time - whole), done = s5((b - 1.7) / 1.25), climb = 29.5 * deg * s5((b - 1.55) / 1.6), burst = burst(b)
         m.window = s5((b - 4.15) / 0.95)
         m.zoom = mix(1, place.window.height / place.tall, m.window)
         m.rest = s5((b - 4.2) / 0.75)
         m.climb = cl((time - climbs) / (over - climbs))
         let near = mix(5 / tan(12 * deg), 20.5, s5((b - 1.5) / 1.55)) - 0.7 * sm((b - 2.5) / 0.8) * (1 - sm(after / 0.9)) + 2.6 * sm((b - 1) / 0.8) * (1 - sm((b - 2.3) / 0.95))
-        let far = near + (place.far - 20.5) * m.window
+        let far = near + (place.far - 20.5) * m.window - 0.9 * burst
         m.aim = V3(0, -0.05 * done * (1 - m.window), -2.8284 * done)
         m.eye = m.aim + V3(0, sin(climb) * far, cos(climb) * far)
         m.ahead = simd_normalize(m.aim - m.eye)
@@ -63,22 +65,29 @@ enum IntroFilm {
         m.up = simd_cross(m.right, m.ahead)
         m.isCube = time >= whole
         m.hop = m.isCube ? -0.055 * exp(-after * 4) * sin(after * 11) : 0
-        m.round = m.isCube ? 0.03 + 0.97 * sm((after - 0.10) / 0.38) : sm((b - 1.05) / 0.4)
-        m.gap = after > 0.42 ? s5((after - 0.42) / 0.38) : 0
+        m.round = m.isCube ? 0.03 + 0.97 * sm(after / 0.40) : sm((b - 1.05) / 0.4)
+        // The blow drives the pieces a little apart at once, and then they open as in the app.
+        m.gap = m.isCube ? mix(0.24 * (1 - exp(-after * 26)), 1, s5((after - 0.40) / 0.42)) : 0
+        m.burst = burst
+        if m.isCube { (m.wave, m.waves) = (1.3 * (1 - exp(-after * 2.9)), 1 - sm((after - 0.50) / 0.40)) }
         m.run = 12 * pow(cl((b - 0.10) / 0.95), 1.25)
         m.joint = joint(b)
-        m.seam = after > 0.42 ? 1.25 * (1 - m.rest) : 0
-        m.glow = 0.05 * done + 0.42 * pulse(b) + 0.12 * sm((after - 0.45) / 0.4) * (1 - m.window)
-        m.bloom = 0.9 * sm((time - 0.6) / 0.3)
+        m.seam = m.isCube ? 1.25 * (1 - m.rest) + 2.4 * burst + 0.9 * beat(b) : 0
+        m.glow = 0.05 * done + 0.75 * burst + 0.10 * beat(b) + 0.12 * sm((after - 0.45) / 0.4) * (1 - m.window)
+        m.bloom = (0.9 + 0.12 * burst) * sm((time - 0.6) / 0.3) * (1 - 0.35 * (1 - breath(b)))
         m.dark = 0.94 * s5((b - 1.0) / 1.5) + 0.06 * sm((b - 4.05) / 0.2)
         m.plates = sm((b + 0.5) / 0.9)
         m.mirrors = sm((b - 1.0) / 0.5)
         return m
     }
 
-    /// The light in the joints is brightest with the entry of the tune, and goes before the pieces part.
-    private static func pulse(_ b: Double) -> Double { let x = (b - 3.28) / (b < 3.28 ? 0.17 : 0.26); return exp(-x * x) }
-    private static func joint(_ b: Double) -> Double { (1.05 * s5((b - 2.45) / 0.75) + 1.25 * pulse(b)) * (1 - sm((b - 3.55) / 0.4)) }
+    /// With the entry of the tune all light bursts out of the cube: nothing before it, all of it within a twentieth of a second, and then it goes slowly.
+    private static func burst(_ b: Double) -> Double { let x = b - 3.25; return x <= 0 ? 0 : (1 - exp(-x * 80)) * exp(-x * 2.3) * 1.1 * (1 - sm((x - 1.1) / 0.5)) }
+    /// A breath before that everything grows dim.
+    private static func breath(_ b: Double) -> Double { 1 - 0.72 * sm((b - 2.97) / 0.2) * (1 - sm((b - 3.25) / 0.05)) }
+    /// The second bar of it begins as the glass starts to draw together, and only the light within the cube answers.
+    private static func beat(_ b: Double) -> Double { let x = b - 4.25; return x <= 0 ? 0 : (1 - exp(-x * 60)) * exp(-x * 3) * 1.2 * (1 - sm((x - 0.25) / 0.4)) }
+    private static func joint(_ b: Double) -> Double { (1.05 * s5((b - 2.45) / 0.75) * breath(b) + 2.9 * burst(b)) * (1 - sm((b - 3.55) / 0.55)) }
 
     /// From the farthest to the nearest: column and row on the screen, its corner of the cube, where it waits, when it is home, and whether it is cut in two.
     static let plates: [(column: Int, row: Int, at: V3, wait: V3, home: Double, isCut: Bool)] = [

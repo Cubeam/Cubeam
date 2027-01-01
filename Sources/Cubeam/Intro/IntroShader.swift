@@ -26,6 +26,7 @@ struct Scene {
     float4 window;        // half size and corner of the window, w how far the light has climbed over it
     float4 way;           // xy the middle of the window on the way there, z how far the glass has become it, w 1 in the light look
     float4 aim;           // the middle of the room
+    float4 burst;         // x how strong it is, y how far its wave has run, z how strong that is
     Edge edges[13];
     Plate plates[7];
 };
@@ -125,6 +126,12 @@ static float4 opening(constant Scene& s, float2 p) {
         c += float3(0.30, 0.42, 0.72) * g * past * 0.24;
         c += float3(0.20, 0.40, 1.10) * exp(-dot(p - s.hand.xy, p - s.hand.xy) * 70.0) * past * (0.10 + 0.5 * s.hand.z);
     }
+    // The burst: one wide wave that leaves the cube and wakes every edge it passes, those of all windows at once.
+    float from = s.burst.y - length(p), wave = s.burst.z;
+    if (wave > 0.0) {
+        float k = dot(p / (length(p) + 0.00001), float2(-0.5, 0.866));
+        c += (float3(0.30, 0.62, 2.3) * exp(-abs(from) * 26.0) * 0.55 + float3(0.55, 0.8, 1.5) * exp(-abs(from) * 120.0) * (0.5 + 0.3 * k) + float3(0.02, 0.09, 0.55) * exp(-max(from, 0.0) * 3.2) * smoothstep(-0.03, 0.05, from) * 0.5) * wave * (1.0 - 0.45 * sat(s.burst.y));
+    }
     // From front to back: what lies under another window stays dark.
     float open = 1.0;
     for (int i = 0; i < 13; i++) {
@@ -132,6 +139,10 @@ static float4 opening(constant Scene& s, float2 p) {
         if (r.z <= 0.0) break;
         float2 h = r.zw, o = p - r.xy;
         float e = off(o, h, t.x);
+        if (wave > 0.0 && abs(e) < 0.14 && open > 0.0) {
+            float px = 1.0 / s.screen.y, thin = 1.0 - smoothstep(px * 0.8, px * 2.6, abs(e));
+            c += (float3(0.35, 0.75, 2.6) * thin * 1.7 + float3(0.05, 0.18, 1.1) * exp(-abs(e) * 42.0) * 0.55) * smoothstep(-0.01, 0.03, from) * (0.45 + 1.3 * exp(-max(from, 0.0) * 5.0)) * wave * open;
+        }
         if (t.w > 0.0 && abs(e) < 0.14 && open > 0.0) {
             float whole = 2.0 * (h.x + h.y), z = abs(along(o, h) - t.y);
             z = min(z, 2.0 * whole - z) / whole;
@@ -247,18 +258,18 @@ vertex Speck dustVertex(uint v [[vertex_id]], uint i [[instance_id]], constant G
     float2 z1 = z0 / max(far, 0.001) * 0.80 * pow(by.x, 0.72) * mix(min(h.x, h.y) / h, float2(1.0), t.how.z), z = mix(z0, z1, e5);
     z = float2(z.x * ca - z.y * sa, z.x * sa + z.y * ca);
     z = mix(z, clamp(z, -1.0, 1.0), t.how.z);
-    float after = max(0.0, b - 3.25), out = sat((after - 0.40) / 0.45), lies = s5(t.how.x * 1.5 - 0.5 * by.z), side = o.at.w * 2.0 - 1.0;
+    float after = max(0.0, b - 3.25), out = 1.0 - exp(-max(0.0, after - 0.05 * by.z) * (1.5 + 2.6 * by.z)), lies = s5(t.how.x * 1.5 - 0.5 * by.z), side = o.at.w * 2.0 - 1.0;
     float3 p = float3(z, side * 0.7 * t.how.z) * mix(1.0, 1.25, t.how.z);
     float edge = floor(fract(by.y * 97.0) * 12.0), axis = floor(edge / 4.0), which = edge - 4.0 * floor(edge / 4.0);
     float3 on = float3(side, (which - 2.0 * floor(which / 2.0)) * 2.0 - 1.0, floor(which / 2.0) * 2.0 - 1.0);
     on = axis < 0.5 ? on : axis < 1.5 ? on.zxy : on.yzx;
-    p = mix(p, on, lies) * t.half_.xyz + out * (0.4 + 0.6 * out) * 2.2 * (float3(side * 0.5 + 0.5, by.z, fract(by.z * 57.0)) * 2.0 - 1.0);
+    p = mix(p, on, lies) * t.half_.xyz + out * 5.4 * (float3(side * 0.5 + 0.5, by.z, fract(by.z * 57.0)) * 2.0 - 1.0);
     float3 w = (t.place * float4(p, 1.0)).xyz;
     float there = sat((bar - o.at.z) / 0.10), flash = exp(-max(0.0, bar - o.at.z) * 5.0);
     float a = there * (0.50 + 0.30 * sin(time * (2.0 + 3.0 * by.z) + by.x * 40.0) + 1.8 * flash + 1.1 * sin(half_turn * f));
-    // What the hardening walls hide, and what the edges take over. When the cube opens, it flies out of the joints.
+    // What the hardening walls hide, and what the edges take over. With the burst it flies out of the joints.
     float faces = smoothstep(-0.05, 0.35, dot(normalize(w - s.aim.xyz + float3(0.0001)), normalize(s.eye.xyz - s.aim.xyz)));
-    a *= (1.0 - out) * mix(1.0, 0.72, t.how.z) * mix(1.0, faces * max(1.0 - s5(t.how.w * 2.6 - 1.6), s5((after - 0.32) / 0.12)), t.how.x);
+    a *= (1.0 - sat((after - 0.30 * by.z) / 0.62)) * (1.0 + 5.0 * s.burst.x) * mix(1.0, 0.72, t.how.z) * mix(1.0, faces * max(1.0 - s5(t.how.w * 2.6 - 1.6), smoothstep(0.03, 0.13, after)), t.how.x);
     float big = by.z * by.z * by.z;
     Speck o_;
     o_.pos = s.view * float4(w, 1.0);
@@ -338,6 +349,8 @@ fragment float4 boxFragment(Solid i [[stage_in]], constant Scene& s [[buffer(2)]
         float3 b = abs(p);
         float most = max(b.x, max(b.y, b.z)), least = min(b.x, min(b.y, b.z)), d = min(abs(1.0 - (b.x + b.y + b.z - most - least)), abs(isTile ? joint(b, own) : edge));
         c += (float3(0.10, 0.38, 2.4) * line(d, 0.012, px) * 1.5 + float3(0.03, 0.13, 0.95) * exp(-d * 9.0) * 0.45) * s.act.z;
+        // In the burst they are white with light, and the faces are full of it.
+        c += (float3(2.6, 2.3, 1.6) * line(d, 0.016, px) + float3(0.20, 0.34, 0.9) * exp(-d * 16.0) + float3(0.05, 0.13, 0.60)) * s.burst.x;
         c += float3(0.02, 0.10, 0.75) * exp(-edge * 11.0) * parts * 0.22 * s.act.w * (isTile ? 0.0 : 1.0);
         c += float3(0.03, 0.15, 0.95) * exp(-abs(abs(p.y) - 0.5) * 9.0) * parts * 0.8 * (i.isHalf > 0.5 && own.y < 0.6 ? 1.0 : 0.0);
     }
@@ -356,10 +369,27 @@ fragment float4 brightFragment(Page i [[stage_in]], constant Scene& s [[buffer(2
 fragment float4 smallFragment(Page i [[stage_in]], texture2d<float> t [[texture(0)]]) { return float4(nine(t, i.uv, 0.0), 1.0); }
 fragment float4 largeFragment(Page i [[stage_in]], texture2d<float> t [[texture(0)]], texture2d<float> wide [[texture(1)]]) { return float4(mix(seen(t, i.uv), nine(wide, i.uv, 0.0), 0.62), 1.0); }
 
+/// The light of the joints drawn out away from the middle of the cube, in two strides: each step of the second goes 0.0787 of what is left of the way, and the first fills the way between two of them, so that no step is ever seen.
+static float2 inwards(constant Scene& s, float2 uv) { float4 k = s.view * float4(s.aim.xyz, 1.0); return k.xy / k.w * 0.5 + 0.5 - uv; }
+fragment float4 nearRaysFragment(Page i [[stage_in]], constant Scene& s [[buffer(2)]], texture2d<float> t [[texture(0)]]) {
+    float2 by = inwards(s, i.uv) * 0.0787 / 24.0;
+    float3 sum = float3(0.0);
+    for (int j = 0; j < 24; j++) sum += min(seen(t, i.uv + by * float(j)), float3(5.0));
+    return float4(sum / 24.0, 1.0);
+}
+fragment float4 raysFragment(Page i [[stage_in]], constant Scene& s [[buffer(2)]], texture2d<float> t [[texture(0)]]) {
+    float2 by = inwards(s, i.uv);
+    float3 sum = float3(0.0);
+    float w = 1.0, all = 0.0, left = 1.0;
+    for (int j = 0; j < 24; j++) { sum += seen(t, i.uv + by * (1.0 - left)) * w; all += w; w *= 0.879; left *= 0.9213; }
+    return float4(sum / all, 1.0);
+}
+
 static float3 soft(float3 x) { return mix(x, 0.72 + 0.28 * (1.0 - exp(-(x - 0.72) / 0.28)), step(float3(0.72), x)); }
-fragment float4 lastFragment(Page i [[stage_in]], constant Scene& s [[buffer(2)]], texture2d<float> t [[texture(0)]], texture2d<float> wide [[texture(1)]], texture2d<float> home [[texture(2)]]) {
+fragment float4 lastFragment(Page i [[stage_in]], constant Scene& s [[buffer(2)]], texture2d<float> t [[texture(0)]], texture2d<float> wide [[texture(1)]], texture2d<float> home [[texture(2)]], texture2d<float> rays [[texture(3)]]) {
     float4 m = t.sample(smooth_, float2(i.uv.x, 1.0 - i.uv.y), level(0.0));
     float3 c = m.rgb + seen(wide, i.uv) * s.glow.z;
+    if (s.burst.x > 0.004) c += seen(rays, i.uv) * float3(0.55, 0.8, 1.0) * s.burst.x * 2.3;
     // Light needs cover of its own, or it would vanish over a white window.
     float a = 1.0 - (1.0 - m.a) * exp(-max(c.r, max(c.g, c.b)) * 1.6);
     c = pow(max(soft(c / max(a, 0.0001)), float3(0.0)), float3(1.0 / 2.2)) + (chance(i.pos.xy * 0.37 + s.screen.z * 3.1) - 0.5) * 0.008;
