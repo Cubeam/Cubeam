@@ -117,7 +117,7 @@ These sections appear only on Macs that need them.
 
 1. Download and open [Cubeam.dmg](https://github.com/Cubeam/Cubeam/releases/latest/download/Cubeam.dmg).
 2. In the window that opens, drag Cubeam onto the Applications folder.
-3. Open it and press “First check”.
+3. Open it and press “Scan”.
 
 The app tells you when a new version is out. For Macs with an Intel processor there is [version 0.8.2](https://github.com/Cubeam/Cubeam/releases/download/v0.8.2/Cubeam-0.8.2-Intel.zip) without further updates.
 

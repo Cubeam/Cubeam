@@ -1,0 +1,3 @@
+An opening scene is added: “Welcome to Cubeam” on the home page plays it
+If Git or Docker does not answer, Cubeam waits no longer than the set time
+The page for the AI key states in full what is sent to the AI
