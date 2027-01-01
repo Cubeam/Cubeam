@@ -54,8 +54,11 @@ import QuartzCore
 
     func begin() {
         let stop: NSEvent.EventTypeMask = [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown]
-        // The press was meant for it, and nothing below gets it.
-        if let m = NSEvent.addLocalMonitorForEvents(matching: stop, handler: { [weak self] _ in MainActor.assumeIsolated { self?.end("press") }; return nil }) { monitors.append(m) }
+        // The press was meant for it, and nothing below gets it. Only whoever wants to quit is not held up.
+        if let m = NSEvent.addLocalMonitorForEvents(matching: stop, handler: { [weak self] e in
+            MainActor.assumeIsolated { self?.end("press") }
+            return Self.isQuit(e) ? e : nil
+        }) { monitors.append(m) }
         // Where nothing is drawn yet a click goes through to what lies below. macOS counts the presses of the whole Mac, without telling which, and nobody has to allow that.
         let watch = IntroWatch(layer) { [weak self] why in self?.end(why) }
         self.watch = watch
@@ -78,8 +81,14 @@ import QuartzCore
         link = nil
         watch?.end()
         watch = nil
-        for m in monitors { NSEvent.removeMonitor(m) }
-        monitors = []
+        // The watch may hear of a press before the press itself arrives here, and that one must not land on a button of the page.
+        let monitors = monitors
+        self.monitors = []
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { for m in monitors { NSEvent.removeMonitor(m) } }
+    }
+    /// The key itself, or the letter where that lies elsewhere or the letters are not Latin.
+    private nonisolated static func isQuit(_ e: NSEvent) -> Bool {
+        e.type == .keyDown && e.modifierFlags.intersection([.command, .option, .control]) == .command && (e.charactersIgnoringModifiers?.lowercased() == "q" || e.characters?.lowercased() == "q")
     }
     private func end(_ why: String?) {
         guard !isOver else { return }

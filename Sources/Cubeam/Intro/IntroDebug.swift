@@ -16,19 +16,30 @@ import simd
     }
 
     /// In the app itself: `CUBEAM_INTRO=1` plays it behind everything and in a small window, for which the start counts as the first. Only with a sandbox.
-    /// `key`, `click`, `hang`, `close` do that after a second; `late` makes every picture late; `hold` leaves the last picture and the window of the app side by side. `CUBEAM_INTRO_SLOW=2.5`: as on a chip so much slower.
+    /// `key`, `click`, `hang`, `close` do that after a second, `quit` and `shut` press ⌘Q and ⌘W, `away`, `screens`, `sleep`, `dark` and `space` tell this copy of it; `late` makes every picture late; `hold` leaves the last picture and the window of the app side by side. `CUBEAM_INTRO_SLOW=2.5`: as on a chip so much slower.
     nonisolated static let word = ProcessInfo.processInfo.environment["CUBEAM_SANDBOX"] == nil ? nil : ProcessInfo.processInfo.environment["CUBEAM_INTRO"]
     nonisolated static let slow = ProcessInfo.processInfo.environment["CUBEAM_INTRO_SLOW"].flatMap(Double.init) ?? 1
     nonisolated static func say(_ s: String) { FileHandle.standardError.write(Data("Intro \(String(format: "%.2f", ProcessInfo.processInfo.systemUptime)): \(s)\n".utf8)) }
     /// A screen only a little larger than the window, which does not stand in its middle.
     static func place(_ window: CGRect) -> CGRect { CGRect(x: window.minX - 40, y: window.minY - 90, width: window.width + 180, height: window.height + 130) }
+    private static func press(_ letter: String, _ code: UInt16, _ with: NSEvent.ModifierFlags, _ window: NSWindow) {
+        NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: with, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, characters: letter, charactersIgnoringModifiers: letter, isARepeat: false, keyCode: code).map { NSApp.postEvent($0, atStart: true) }
+    }
     private static var hasActed = false
     static func act(_ window: NSWindow) {
         guard !hasActed, let word else { return }
         hasActed = true
         let time = ProcessInfo.processInfo.systemUptime
         switch word {
-        case "key": NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: time, windowNumber: window.windowNumber, context: nil, characters: " ", charactersIgnoringModifiers: " ", isARepeat: false, keyCode: 49).map { NSApp.postEvent($0, atStart: true) }
+        case "key": press(" ", 49, [], window)
+        case "quit": press("q", 12, .command, window)
+        case "shut": press("w", 13, .command, window)
+        // Told only to this copy: nothing happens to the screen or to the Mac.
+        case "away": NotificationCenter.default.post(name: NSApplication.didResignActiveNotification, object: NSApp)
+        case "screens": NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: NSApp)
+        case "sleep": NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.willSleepNotification, object: NSWorkspace.shared)
+        case "dark": NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.screensDidSleepNotification, object: NSWorkspace.shared)
+        case "space": NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.activeSpaceDidChangeNotification, object: NSWorkspace.shared)
         case "click": NSEvent.mouseEvent(with: .leftMouseDown, location: CGPoint(x: 50, y: 50), modifierFlags: [], timestamp: time, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1).map { NSApp.postEvent($0, atStart: true) }
         case "hang": Thread.sleep(forTimeInterval: 4)
         case "close": NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true }?.close()
