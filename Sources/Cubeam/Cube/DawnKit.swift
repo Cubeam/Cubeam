@@ -194,5 +194,5 @@ final class DawnKit: @unchecked Sendable {
 
 extension AppModel {
     /// Nothing is under way, and the cube waits on its page or could.
-    var isCalm: Bool { working == 0 && [.start, .found, .free].contains(cubeStage) && !isWelcome && !updates.isShown && !feedback.isShown && !NSApp.windows.contains { $0.attachedSheet != nil } }
+    var isCalm: Bool { working == 0 && [.start, .found, .free].contains(cubeStage) && !updates.isShown && !feedback.isShown && !NSApp.windows.contains { $0.attachedSheet != nil } }
 }

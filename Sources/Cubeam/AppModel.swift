@@ -511,29 +511,22 @@ final class AppModel {
             if oldValue != current { inside.enter(current, forFolder: self[current].spot != nil) }
             // The folder somebody came for is on top only until they leave.
             if oldValue != current { self[oldValue].look(at: nil); lookAtSnapshots() }
-            // A notification, an address or a menu leads somewhere: the greeting gives way, and so does the page of a new version.
-            if isWelcome { leaveWelcome() }
+            // A notification, an address or a menu leads somewhere, and the page of a new version gives way.
             updates.leave()
         }
     }
-    /// The page for a new person covers everything until it is answered.
-    private(set) var isWelcome = UserDefaults.standard.bool(forKey: WelcomeView.due)
-    func showWelcome() { current = .home; withAnimation(.easeInOut(duration: 0.4)) { isWelcome = true } }
-    func leaveWelcome(looking: Bool = false) {
-        UserDefaults.standard.removeObject(forKey: WelcomeView.due)
-        withAnimation(.easeInOut(duration: 0.5)) { isWelcome = false }
-        if looking, [.intro, .results].contains(self[.home].phase) { scan(.home) }
-    }
+    /// Nobody has opened Cubeam on this Mac before.
+    let isNew = UserDefaults.standard.bool(forKey: LanguageChoice.due)
     var disk: DiskSpace? { didSet { map.free = disk?.free } }
     private(set) var fullAccess = true
     /// macOS refuses. Not the same as not having it: where nothing can be known, nobody is asked for anything.
     private(set) var asksForAccess = false
     /// The big button of the list on screen.
     var cleaning: CleanCommand?
-    /// "Umumiy" is the cube, except while a new person is greeted.
-    var isAtCube: Bool { current == .home && !isWelcome && !updates.isShown }
+    /// "Umumiy" is the cube.
+    var isAtCube: Bool { current == .home && !updates.isShown }
     /// One of its pieces is open.
-    var isInside: Bool { !isWelcome && !updates.isShown && current != .history && CubePart(current) != nil }
+    var isInside: Bool { !updates.isShown && current != .history && CubePart(current) != nil }
     let inside = InsideModel()
     let search = SearchModel()
     let map = MapModel()
@@ -599,7 +592,7 @@ final class AppModel {
         }
         assistant.app = self
         updates.isAppBusy = { [weak self] in (self?.working ?? 0) > 0 }
-        updates.settle = { [weak self] in if let self, !isWelcome, current != .home { current = .home } }
+        updates.settle = { [weak self] in if let self, current != .home { current = .home } }
         ledger = TrashLedger.load(in: workspace, id: BarControl.mainID)
         Task { await listTheUnlisted() }
         // macOS tells of every program that comes or goes this way, also of one without a window.
@@ -991,6 +984,15 @@ final class AppModel {
     func hasLooked(_ section: Section) -> Bool { section == .home ? parts.contains { self[$0].readAt != nil } : self[section].readAt != nil }
     func lookedAt(_ section: Section) -> Date? { section == .home ? parts.compactMap { self[$0].readAt }.min() : self[section].readAt }
 
+    /// The home page has been checked at least once. While that goes on for the first time, it has not.
+    var hasChecked: Bool { lookedAt(.home) != nil && !(isFirstCheck && self[.home].phase == .scanning) }
+    private var isFirstCheck = false
+    /// The panel has just come to the menu bar by itself, and the home page says so until that is closed.
+    private(set) var tellsOfBar = BarStore().isNews
+    /// The panel waits for whoever is new until the home page has all of its lists.
+    func bringBar() { if cubeStage == .found, unlooked.isEmpty, BarControl.endWaiting() { tellsOfBar = true } }
+    func closeBarNote() { BarStore().isNews = false; tellsOfBar = false }
+
     func scan(_ section: Section) {
         let model = self[section]
         // Somebody is reading it already, and the list comes up here as well.
@@ -1000,7 +1002,7 @@ final class AppModel {
         letGo(of: model)
         model.progress = ScanProgress()
         // The count of the last look is over, and this one may first have to wait for the panel.
-        if section == .home { counted = Survey(all: parts) }
+        if section == .home { counted = Survey(all: parts); isFirstCheck = lookedAt(.home) == nil }
         // Without full access some folders stay closed, and nobody knows how far the line would come.
         if section == .map, let disk = DiskSpace.current(at: workspace.home) { map.begin(whole: disk.total, entries: Self.hasFullAccess() ? Rising.entries(beside: workspace.home.path) : nil) }
         model.phase = .scanning
@@ -1350,7 +1352,7 @@ final class AppModel {
     }
 
     /// ⌘R.
-    var canRescan: Bool { !isWelcome && !updates.isShown && ![.search, .assistant].contains(current) && filling[current] == nil && [.intro, .results].contains(self[current].phase) }
+    var canRescan: Bool { !updates.isShown && ![.search, .assistant].contains(current) && filling[current] == nil && [.intro, .results].contains(self[current].phase) }
     func rescan() {
         guard canRescan else { return }
         if current == .history, self[.history].phase == .results { refreshHistory(always: true) } else { scan(current) }

@@ -3,13 +3,12 @@ import SwiftUI
 
 /// Every page stands in the one room of the cube, and this is which one it is.
 enum CubePage: Hashable {
-    case update, welcome, home, part(CubePart), search, assistant, history
+    case update, home, part(CubePart), search, assistant, history
 }
 
 extension AppModel {
     var page: CubePage {
         if updates.isShown { return .update }
-        if isWelcome { return .welcome }
         switch current {
         case .home: return .home
         case .search: return .search
@@ -22,7 +21,6 @@ extension AppModel {
     /// Where the cube of the Mac stands on this page.
     var stand: CubeFacts.Stand {
         switch page {
-        case .welcome: return .aside
         case .search:
             guard [.intro, .scanning, .results].contains(self[.search].phase) else { return .middle }
             return search.isBlank ? .aside : .beside
@@ -86,7 +84,7 @@ struct Pane: ViewModifier {
 
 /// Where a page of questions has its words, and where its list stands once there is an answer.
 extension CubeLayout {
-    /// Beside a large cube, as on the greeting.
+    /// Beside a large cube.
     var words: (left: CGFloat, width: CGFloat) { (size.width * 0.06, max(380, size.width * 0.40)) }
     /// Beside a small one.
     var list: (left: CGFloat, right: CGFloat) { (InsideList.left(size.width), 26) }

@@ -30,7 +30,7 @@ final class CubeTouch {
     func forget() { (overCube, overName, key) = (nil, nil, nil) }
 }
 
-/// The one room of the cube. It is the same cube beside the greeting, on "Umumiy" and on the page of each of its pieces, and only the words around it change.
+/// The one room of the cube. It is the same cube on "Umumiy" and on the page of each of its pieces, and only the words around it change.
 struct CubeRoom: View {
     @Environment(AppModel.self) private var app
     @State private var hand = CubeHand()
@@ -40,7 +40,7 @@ struct CubeRoom: View {
 
     var body: some View {
         // What is moved or erased is counted by the work itself, so the screen asks it a few times a second.
-        let page = app.page, model = app[app.isWelcome ? .home : app.current]
+        let page = app.page, model = app[app.current]
         TimelineView(.animation(minimumInterval: 0.2, paused: model.phase != .cleaning && !model.isErasing && app.openPart.map { ![.cleaning, .erasing].contains(app.stage($0)) } ?? true)) { _ in
             GeometryReader { geo in
                 // Asked here once more: a page that opened in the very moment the window came was now and then not passed on.
@@ -54,7 +54,6 @@ struct CubeRoom: View {
                     Group {
                         switch page {
                         case .update: UpdatePage(at: at)
-                        case .welcome: WelcomeView()
                         case .home: CubeHome(touch: touch, at: at)
                         case .part(let part): InsideView(part: part, open: app.inside.list, touch: touch, at: at)
                         case .history: HistoryView(at: at)
@@ -69,7 +68,7 @@ struct CubeRoom: View {
             }
         }
         .ignoresSafeArea()
-        .background { SwipeBack { if ![.home, .welcome, .update].contains(app.page) { app.goBack() } }.accessibilityHidden(true) }
+        .background { SwipeBack { if ![.home, .update].contains(app.page) { app.goBack() } }.accessibilityHidden(true) }
         .modifier(FollowedByMusic())
         .modifier(SpokenPage())
         .onChange(of: page) {

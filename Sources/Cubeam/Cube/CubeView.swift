@@ -183,7 +183,9 @@ class CubeSurface: NSView {
         wake()
     }
 
-    var canBeSeen: Bool { CubeSurface.drawsWhenCovered || window?.occlusionState.contains(.visible) == true }
+    /// While the intro is played it draws the cube of the main window, and nobody else does.
+    static var isHeld = false
+    var canBeSeen: Bool { !CubeSurface.isHeld && (CubeSurface.drawsWhenCovered || window?.occlusionState.contains(.visible) == true) }
 
     final func wake() {
         touched = CACurrentMediaTime()

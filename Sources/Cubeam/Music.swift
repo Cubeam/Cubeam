@@ -30,6 +30,9 @@ final class Music {
     @ObservationIgnored private var hadOthers = false
     @ObservationIgnored private var watch: Task<Void, Never>?
     @ObservationIgnored private let player = MusicPlayer()
+    /// The close of the intro's tune, which still rings over the home page.
+    @ObservationIgnored private var tail: IntroSound?
+    @ObservationIgnored private var isTailFading = false
 
     private init() {
         for name in [NSApplication.didBecomeActiveNotification, NSApplication.didResignActiveNotification, NSWindow.didChangeOcclusionStateNotification] {
@@ -141,6 +144,44 @@ final class Music {
         settle()
     }
 
+    // MARK: The close of the intro
+
+    /// It goes out by itself. Nothing waits for it, and whatever ends it lets it fade.
+    func ringOut(_ sound: IntroSound) {
+        let left = sound.left
+        guard left > 0 else { return }
+        endTail()
+        // Nobody else was heard when it began, and a short ping since then does not count.
+        (tail, isAlone, hadOthers) = (sound, true, false)
+        settle()
+        Task {
+            try? await Task.sleep(for: .seconds(left + 0.2))
+            guard tail === sound else { return }
+            tail = nil
+            settle()
+        }
+    }
+    func endTail() {
+        guard let old = tail else { return }
+        tail = nil
+        old.end(0.6)
+        isTailFading = true
+        Task {
+            try? await Task.sleep(for: .seconds(0.65))
+            isTailFading = false
+        }
+        settle()
+    }
+    /// The app goes with its last window, but not in the middle of that fade. True when it has to wait, and then it is told.
+    func waits(_ silent: @escaping @MainActor () -> Void) -> Bool {
+        guard isTailFading else { return false }
+        Task {
+            try? await Task.sleep(for: .seconds(0.75))
+            silent()
+        }
+        return true
+    }
+
     // MARK: Whether it may be heard
 
     private var isHere: Bool {
@@ -152,9 +193,13 @@ final class Music {
     }
 
     private func settle() {
+        if let tail {
+            if IntroTune.hasToGo(isOn: isOn, isOtherWanted: work != nil || hope != nil || isListening || isDawning, isAlone: isAlone) { return endTail() }
+            tail.turn(level)
+        }
         // The picture goes on without it, and coming back later the music would be behind.
         if isDawning, isSounding, !isHere { return endDawn() }
-        let isBusy = work != nil || hope != nil || isSounding || isDawning, isHere = isHere, wanted = isBusy && isOn && !isListening && isHere, looks = wanted || isDawnNear && isOn && isHere
+        let isBusy = work != nil || hope != nil || isSounding || isDawning, isHere = isHere, wanted = isBusy && isOn && !isListening && isHere, looks = wanted || isDawnNear && isOn && isHere || tail != nil
         if looks, watch == nil { watch = Task { [weak self] in while !Task.isCancelled, let self { await self.look(); try? await Task.sleep(for: .seconds(2), tolerance: .seconds(0.3)) } } }
         if !looks {
             watch?.cancel()
@@ -525,7 +570,7 @@ final class MusicPlayer: @unchecked Sendable {
         t.resume()
     }
 
-    private static func file(_ name: String) -> URL? {
+    static func file(_ name: String) -> URL? {
         if let url = Bundle.main.url(forResource: name, withExtension: "m4a") { return url }
         #if DEBUG
         return URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Resources/Music/\(name).m4a").standardizedFileURL

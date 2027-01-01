@@ -17,6 +17,7 @@ import SwiftUI
         if args.contains("--inside") { measureInside() }
         if args.contains("--names") { nameDisk() }
         if let i = args.firstIndex(of: "--cube"), args.count > i + 1 { CubeDebug.draw(to: URL(filePath: args[i + 1]), args.dropFirst(i + 2).map { $0 }) }
+        if let i = args.firstIndex(of: "--intro"), args.count > i + 1 { IntroDebug.run(URL(filePath: args[i + 1]), args.dropFirst(i + 2).map { $0 }) }
         if let i = args.firstIndex(of: "--orbit-film"), args.count > i + 1 { OrbitFilm.run(URL(filePath: args[i + 1]), args.dropFirst(i + 2).map { $0 }) }
         if let i = args.firstIndex(of: "--orbits"), args.count > i + 2 { OrbitDebug.run(URL(filePath: args[i + 1]), URL(filePath: args[i + 2]), args.dropFirst(i + 3).map { $0 }) }
         SpokenDebug.readIfAsked()
@@ -439,7 +440,7 @@ import SwiftUI
             }
         }
         let env = ProcessInfo.processInfo.environment
-        guard let walk = env["CUBEAM_WALK"]?.split(separator: ":"), let section = walk.first.flatMap({ $0 == "welcome" ? .home : Section(rawValue: String($0)) }) else { return }
+        guard let walk = env["CUBEAM_WALK"]?.split(separator: ":"), let section = walk.first.flatMap({ Section(rawValue: String($0)) }) else { return }
         if let look = env["CUBEAM_LOOK"] { NSApp.appearance = NSAppearance(named: look == "dark" ? .darkAqua : .aqua) }
         // Stays behind the person's own windows while pictures are taken.
         // In a copy with an id of its own nobody has put it on the screen yet: such a one cannot become main, and nothing on it moves.
@@ -465,7 +466,6 @@ import SwiftUI
                 }
             }
         }
-        if walk.first == "welcome" { model.showWelcome(); return }
         if section == .search {
             await driveSearch(model, step: String(step), sentence: env["CUBEAM_QUERY"] ?? "")
             return

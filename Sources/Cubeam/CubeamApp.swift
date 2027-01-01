@@ -58,6 +58,7 @@ struct CubeamApp: App {
         #if DEBUG
         DebugTools.runIfAsked()
         #endif
+        Intro.shared.ask(isFirst: UserDefaults.standard.bool(forKey: LanguageChoice.due))
     }
 
     var body: some Scene {
@@ -70,7 +71,9 @@ struct CubeamApp: App {
                 .frame(minWidth: 980, minHeight: 660)
                 .task {
                     leaving.model = model
-                    updates.start(isNew: model.isWelcome)
+                    // From the install window it is not in its own place yet, and the first start is still to come.
+                    if model.isNew, InstallNote.due() == nil { UserDefaults.standard.removeObject(forKey: LanguageChoice.due) }
+                    updates.start(isNew: model.isNew)
                     watch.open = { $0 == .filling ? model.showHistory() : model.showWorktrees() }
                     BarControl.show()
                     JournalStart.open(isWindow: true)
@@ -82,7 +85,7 @@ struct CubeamApp: App {
                         if model.working == 0 { await Sharing.sendIfDue(in: model.workspace) }
                     }
                 }
-                .onOpenURL { model.follow($0) }
+                .onOpenURL { Intro.shared.callAway(); model.follow($0) }
                 #if DEBUG
                 .task {
                     if let stage = ProcessInfo.processInfo.environment["CUBEAM_UPDATE"] { updates.pretend(stage) }
@@ -115,7 +118,11 @@ struct CubeamApp: App {
             }
             // macOS would put a help book here that the app does not have.
             CommandGroup(replacing: .help) {
-                Button(model.say("Cubeam bilan tanişiş")) { model.showWelcome() }.disabled(model.working > 0 || model.isWelcome || isHeld)
+                Button(model.say("Cubeam bilan tanişiş")) {
+                    openWindow(id: "main")
+                    Intro.shared.play(model)
+                }
+                .disabled(!Intro.shared.canPlay || model.working > 0 || updates.isShown || model.feedback.isShown)
                 if FeedbackModel.address != nil {
                     Button(model.say("Fikr bildiriş…")) { model.showFeedback() }.disabled(updates.isShown || model.feedback.isShown)
                 }

@@ -126,7 +126,6 @@ extension AppModel {
 
     /// The figures of this Mac, as the cube shows them.
     var cube: CubeFacts {
-        if isWelcome { return .greeting }
         var f = CubeFacts()
         let asked = page == .search || page == .assistant ? self[current] : nil, work = asked.flatMap(work)
         let stage = work ?? cubeStage, gb = { (b: Int64) in Float(Double(b) / 1e9) }

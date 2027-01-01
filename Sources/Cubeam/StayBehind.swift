@@ -7,7 +7,7 @@ import SwiftUI
 /// Nothing is asked of the single window: all of this sits where every window, panel, sheet and popover has to pass, so a new one is held as well.
 /// `CUBEAM_FRONT=1` makes an ordinary app of it, for a person who wants to try it by hand.
 @MainActor enum StayBehind {
-    static let isOn = ProcessInfo.processInfo.environment["CUBEAM_FRONT"] == nil
+    nonisolated static let isOn = ProcessInfo.processInfo.environment["CUBEAM_FRONT"] == nil
     private static let level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.normalWindow)) - 1)
 
     /// Before the app has told macOS that it is there.

@@ -2687,6 +2687,10 @@ Fikr bildiriş
 Оставить отзыв
 Send feedback
 
+Cubeam bilan tanişiş
+Знакомство с Cubeam
+Welcome to Cubeam
+
 Fikr bildiriş…
 Оставить отзыв…
 Send Feedback…
@@ -2951,29 +2955,17 @@ Yuborilmoqda
 Отправляется
 Sending
 
-Diskni keraksiz\nfayllardan tozalaş
-Очистка диска\nот лишних файлов
-Clear your disk\nof junk files
-
-Keraksiz fayllar aniqlanadi
-Поиск лишних файлов
-Junk files are found
-
-Vaqtinça fayllar butunlay öçiriladi
-Временные файлы удаляются навсегда
-Temporary files are deleted for good
-
-Qolgan fayllar Savatga köçiriladi
-Остальные файлы перемещаются в Корзину
-Other files are moved to the Trash
+Diskni keraksiz fayllardan tozalaş
+Очистка диска от лишних файлов
+Clear your disk of junk files
 
 Fayllar mazmuni heç qayerga yuborilmaydi
 Содержимое файлов никуда не отправляется
 What is in your files is never sent anywhere
 
-AI ulansa, unga nom, hajm va sanalar boradi
-Если подключить ИИ, он получает имена, размеры и даты
-If you connect an AI, it gets names, sizes and dates
+AIʼga savol, papka va ilova nomi, hajmi, sanasi va Mac yuklamasi boradi
+ИИ получает вопрос, названия папок и программ, размеры, даты и нагрузку Mac
+The AI gets the question, folder and app names, sizes, dates and the load of the Mac
 
 Menyu qatoridagi panel
 Панель в строке меню
@@ -3231,10 +3223,6 @@ Bölimlar
 Разделы
 Sections
 
-Cubeam bilan tanişiş
-Знакомство с Cubeam
-Welcome to Cubeam
-
 Menyu qatori
 Строка меню
 Menu bar
@@ -3294,14 +3282,6 @@ Next section:
 Nomi, turi, hajmi yoki sanasi böyiça qidiriş mumkin
 Поиск по имени, типу, размеру или дате
 Search by name, kind, size or date
-
-Vaqtinça va bir xil fayllar, ilova qoldiqlari
-Временные файлы, дубликаты, остатки приложений
-Temporary files, duplicates, app leftovers
-
-Töliq tekşiriş uçun kerak
-Нужен для полной проверки
-Needed for a full scan
 
 Harorat
 Температура

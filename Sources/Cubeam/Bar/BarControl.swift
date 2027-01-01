@@ -57,6 +57,15 @@ import ServiceManagement
         }
     }
 
+    /// The first check of somebody new has ended. True when the panel comes now and a word about it is due. From the install window it could not come, so there the waiting goes on.
+    static func endWaiting() -> Bool {
+        let store = BarStore()
+        guard store.waits, !InstallWindow.isTemporary(mainApp) else { return false }
+        (store.waits, store.isNews) = (false, true)
+        show()
+        return true
+    }
+
     /// Always before unregistering: macOS stops by force the one it opened at login.
     private static func quit(_ old: [NSRunningApplication]) async {
         old.forEach { $0.terminate() }

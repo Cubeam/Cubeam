@@ -20,7 +20,11 @@ import CubeamCore
     }
 
     /// With nothing under way the app goes with its window, as it always has. Otherwise it stays in the Dock, where a click brings the window and the result back.
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { (model?.working ?? 0) == 0 }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        guard (model?.working ?? 0) == 0 else { return false }
+        // Opened again in the meantime, it stays.
+        return !Music.shared.waits { if !sender.windows.contains(where: { $0.isVisible && $0.canBecomeMain }) { sender.terminate(nil) } }
+    }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let model, model.working > 0 else { return .terminateNow }
