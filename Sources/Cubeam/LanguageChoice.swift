@@ -10,6 +10,11 @@ enum LanguageChoice {
     /// Before anything is put into words, in the app and in the daily look alike.
     static func apply() {
         #if DEBUG
+        // `CUBEAM_FIRST=1`: a copy made for trying forgets all it knew, so that each start is the first. Never the app itself.
+        if ProcessInfo.processInfo.environment["CUBEAM_FIRST"] != nil, !BarControl.isHelper, let id = Bundle.main.bundleIdentifier, id.contains(".sinov") {
+            UserDefaults.standard.removePersistentDomain(forName: id)
+            if let box = ProcessInfo.processInfo.environment["CUBEAM_SANDBOX"] { try? FileManager.default.removeItem(atPath: "\(box)/home/Library/Application Support/\(id)") }
+        }
         if let word = ProcessInfo.processInfo.environment["CUBEAM_LANG"].flatMap(Language.init) { Language.current = word; return }
         #endif
         // The menu bar speaks whatever the main app speaks.

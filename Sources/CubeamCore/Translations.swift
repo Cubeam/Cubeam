@@ -2687,6 +2687,10 @@ Fikr bildiriş
 Оставить отзыв
 Send feedback
 
+Cubeam bilan tanişiş
+Знакомство с Cubeam
+Welcome to Cubeam
+
 Fikr bildiriş…
 Оставить отзыв…
 Send Feedback…

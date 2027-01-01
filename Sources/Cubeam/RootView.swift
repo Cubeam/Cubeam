@@ -14,6 +14,7 @@ struct RootView: View {
     var body: some View {
         @Bindable var feedback = model.feedback
         CubeRoom()
+        .background { IntroDoor().accessibilityHidden(true) }
         .ignoresSafeArea()
         .onPreferenceChange(CleanCommand.Key.self) { command in MainActor.assumeIsolated { model.cleaning = command } }
         .font(.ui(.body))
@@ -27,7 +28,7 @@ struct RootView: View {
             // Somebody new looks round first, and is asked the next time.
             guard Sharing.isDue, !model.isNew else { return }
             try? await Task.sleep(for: .seconds(2))
-            while !Task.isCancelled, updates.isShown || model.feedback.isShown || advice != nil || model.working > 0 || !NSApp.isActive { try? await Task.sleep(for: .seconds(1)) }
+            while !Task.isCancelled, updates.isShown || Intro.shared.isPlaying || model.feedback.isShown || advice != nil || model.working > 0 || !NSApp.isActive { try? await Task.sleep(for: .seconds(1)) }
             if !Task.isCancelled, Sharing.isDue { asksToShare = true }
         }
         .onChange(of: model.cubeStage) { model.leaveNote(); model.bringBar() }

@@ -9,10 +9,32 @@ import simd
 /// `bare`: no windows are open. `home=`: a picture in place of the live home page. `time`: how long the chip works, at the pace of the screen. `many`: as many windows as will ever light up.
 @MainActor enum IntroDebug {
     /// A made-up desktop, 1920 by 1200.
-    static func sample(_ aspect: Double = 1.6, _ words: [String] = []) -> IntroOpening {
+    nonisolated static func sample(_ aspect: Double = 1.6, _ words: [String] = []) -> IntroOpening {
         func box(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> IntroOpening.Box { .init((x + w / 2 - 960) / 1200, (600 - y - h / 2) / 1200, w / 2400, h / 2400) }
         let some = [box(700, 430, 600, 500), box(1330, 190, 380, 300), box(130, 130, 760, 560)], many = (0..<IntroOpening.most).map { IntroOpening.Box(Double($0) * 0.08 - 0.45, Double($0) * 0.03 - 0.17, 0.3, 0.25) }
         return IntroOpening(aspect: aspect, corner: 16.0 / 1200, at: SIMD2((1085.0 - 960) / 1200, (600.0 - 262) / 1200), windows: words.contains("bare") ? [] : words.contains("many") ? many : some)
+    }
+
+    /// In the app itself: `CUBEAM_INTRO=1` plays it behind everything and in a small window, for which the start counts as the first. Only with a sandbox.
+    /// `key`, `click`, `hang`, `close` do that after a second; `late` makes every picture late; `hold` leaves the last picture and the window of the app side by side. `CUBEAM_INTRO_SLOW=2.5`: as on a chip so much slower.
+    nonisolated static let word = ProcessInfo.processInfo.environment["CUBEAM_SANDBOX"] == nil ? nil : ProcessInfo.processInfo.environment["CUBEAM_INTRO"]
+    nonisolated static let slow = ProcessInfo.processInfo.environment["CUBEAM_INTRO_SLOW"].flatMap(Double.init) ?? 1
+    nonisolated static func say(_ s: String) { FileHandle.standardError.write(Data("Intro \(String(format: "%.2f", ProcessInfo.processInfo.systemUptime)): \(s)\n".utf8)) }
+    /// A screen only a little larger than the window, which does not stand in its middle.
+    static func place(_ window: CGRect) -> CGRect { CGRect(x: window.minX - 40, y: window.minY - 90, width: window.width + 180, height: window.height + 130) }
+    private static var hasActed = false
+    static func act(_ window: NSWindow) {
+        guard !hasActed, let word else { return }
+        hasActed = true
+        let time = ProcessInfo.processInfo.systemUptime
+        switch word {
+        case "key": NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: time, windowNumber: window.windowNumber, context: nil, characters: " ", charactersIgnoringModifiers: " ", isARepeat: false, keyCode: 49).map { NSApp.postEvent($0, atStart: true) }
+        case "click": NSEvent.mouseEvent(with: .leftMouseDown, location: CGPoint(x: 50, y: 50), modifierFlags: [], timestamp: time, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1).map { NSApp.postEvent($0, atStart: true) }
+        case "hang": Thread.sleep(forTimeInterval: 4)
+        case "close": NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true }?.close()
+        default: return
+        }
+        say("tried: \(word)")
     }
 
     static func run(_ folder: URL, _ words: [String]) -> Never {

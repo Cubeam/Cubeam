@@ -17,6 +17,7 @@ struct CubeHome: View {
         let facts = app.cube, stage = app.cubeStage, spots = CubeBody.labels(facts, in: CubeCamera(size: at.size))
         ZStack {
             names(facts, spots, touch.piece)
+                .modifier(AfterIntro(turn: 1))
                 .opacity(touch.isAway ? 0 : 1)
                 .allowsHitTesting(!touch.isAway)
                 .animation(.easeOut(duration: 0.25), value: touch.isAway)
@@ -24,6 +25,7 @@ struct CubeHome: View {
                 CubeTitle(stage: stage, lit: touch.piece, showFailures: { showsFailures = true })
                     .frame(width: min(620, at.size.width - 360))
                     .position(x: at.middle, y: at.title)
+                    .modifier(AfterIntro(turn: 2))
             }
             // Before the names, which stand around the cube.
             .accessibilitySortPriority(1)
@@ -32,6 +34,7 @@ struct CubeHome: View {
                 corners
             }
             .environment(\.isByTheCube, true)
+            .modifier(AfterIntro(turn: 3))
         }
         .animation(.easeInOut(duration: 0.3), value: stage)
         .opacity(touch.isAlone ? 0 : 1)
@@ -256,8 +259,17 @@ private struct CubeTitle: View {
             switch stage {
             case .start:
                 // Said once, on the first page after the restart.
-                let line = m.notice?.text ?? app.updates.arrived.map { tr("Cubeam \($0) örnatildi") } ?? (app.history.forecast.isNear ? String(HistoryText.story(app.history.forecast).dropLast()) : nil)
-                Text(line ?? " ").accessibilityHidden(true, isEnabled: line == nil)
+                let arrived = app.updates.arrived.map { tr("Cubeam \($0) örnatildi") }
+                // Whoever has had Cubeam for longer has never seen how it begins.
+                if m.notice == nil, let arrived, !Intro.shared.wasSeen, Intro.shared.canPlay {
+                    HStack(spacing: 10) {
+                        Text(arrived)
+                        Button(tr("Cubeam bilan tanişiş")) { Intro.shared.play(app) }.buttonStyle(CubeLinkStyle())
+                    }
+                } else {
+                    let line = m.notice?.text ?? arrived ?? (app.history.forecast.isNear ? String(HistoryText.story(app.history.forecast).dropLast()) : nil)
+                    Text(line ?? " ").accessibilityHidden(true, isEnabled: line == nil)
+                }
             case .scanning:
                 Text(m.progress.path.isEmpty ? " " : m.progress.path.replacingOccurrences(of: app.workspace.home.path, with: "~")).truncationMode(.middle)
             case .found:
