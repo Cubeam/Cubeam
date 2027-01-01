@@ -252,9 +252,9 @@ Yuklab olingan faylni oçing.
 Откройте скачанный файл.
 Open the downloaded file.
 
-Oçib, “Birinçi tekşiruv” tugmasini bosing.
-Откройте и нажмите «Первая проверка».
-Open it and press “First check”.
+Oçib, “Tekşiriş” tugmasini bosing.
+Откройте и нажмите «Проверить».
+Open it and press “Scan”.
 
 Apple tekşiruvidan ötgan. Özbekça, rusça va inglizça işlaydi. Yangi versiya çiqsa, ilova özi aytadi. Intel protsessorli Mac uçun
 Прошло проверку Apple. Работает на узбекском, русском и английском. О новой версии сообщит само приложение. Для Mac с процессором Intel есть
@@ -756,9 +756,9 @@ Kerak bölmasa, öçiriladi
 Не нужна? Её можно выключить
 Not needed? It can be turned off
 
-Panel Cubeam birinçi oçilganda paydo böladi, oyna yopilsa ham qoladi. Sozlamalarning “Menyu qatori” bölimida öçirsa böladi
-Панель появляется при первом запуске Cubeam и остаётся, когда окно закрыто. Выключается в настройках, в разделе «Строка меню»
-The panel appears when Cubeam first opens and stays when the window is closed. It is turned off in Settings, under “Menu bar”
+Panel birinçi tekşiruvdan keyin paydo böladi, oyna yopilsa ham qoladi. Sozlamalarning “Menyu qatori” bölimida öçirsa böladi
+Панель появляется после первой проверки и остаётся, когда окно закрыто. Выключается в настройках, в разделе «Строка меню»
+The panel appears after the first scan and stays when the window is closed. It is turned off in Settings, under “Menu bar”
 
 Mac nega qotgani
 Почему Mac завис
