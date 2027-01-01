@@ -1,9 +1,12 @@
 # Tarix
 
 ## Keyingi versiya
+
+## 0.31.0 (2027-01-02)
 - Cubeam birinchi marta ochilganda kirish sahnasi koʻrsatiladi: ekrandagi nurdan kub yigʻiladi va ilova oynasiga aylanadi. Istalgan tugma yoki bosish uni darhol tugatadi. Harakatni kamaytirish yoki VoiceOver yoqilgan boʻlsa, chiqmaydi, sekin Macʼda yengilroq chiziladi. Musiqaning avjida kubdan nur otiladi, oxiri esa bosh sahifa ustida oʻzi soʻnadi. Uni keyin Help menyusidagi "Cubeam bilan tanişiş" orqali, yangilaganlar esa bosh sahifadagi shu soʻz orqali koʻradi.
 - Birinchi ochilishda alohida tanishtiruv sahifasi yoʻq: odam darhol bosh sahifani koʻradi, undagi gaplar kerak boʻlgan joyida aytiladi. Disk ruxsati birinchi tekshiruvdan keyin taklif qilinadi, AIʼga nima borishi kalit kiritiladigan sahifada ham yoziladi.
 - Yangi odamda menyu qatoridagi panel birinchi tekshiruvdan keyin yonadi va bu bir marta, oʻchirish tugmasi bilan aytiladi. Oldin darhol yonardi. Cubeamʼdan foydalanib kelganlarga hech narsa oʻzgarmaydi.
+- Sayt va README da oʻrnatishning uchinchi qadamidagi tugma nomi ilovadagidek: "Tekşiriş". Saytda panel birinchi tekshiruvdan keyin paydo boʻlishi yozilgan.
 - Javob bermagan yordamchi dasturni (git, docker va boshqalar) kutish chegarasi endi doim ishlaydi. Oldin umumiy navbat kutayotgan ishlar bilan toʻlib qolsa, chegara ishlamas va jim qolgan Docker "konteyner yoʻq" deb tushunilishi mumkin edi.
 
 ## 0.30.0 (2027-01-01)
