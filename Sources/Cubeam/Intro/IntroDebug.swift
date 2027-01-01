@@ -1,0 +1,74 @@
+#if DEBUG
+import AppKit
+import CubeamCore
+import ImageIO
+import Metal
+import simd
+
+/// The intro without a window: `Cubeam --intro folder 1920x1200 1.02,3.5,9 [light] [bare] [home=picture.png] [time] [many]`.
+/// `bare`: no windows are open. `home=`: a picture in place of the live home page. `time`: how long the chip works, at the pace of the screen. `many`: as many windows as will ever light up.
+@MainActor enum IntroDebug {
+    /// A made-up desktop, 1920 by 1200.
+    static func sample(_ aspect: Double = 1.6, _ words: [String] = []) -> IntroOpening {
+        func box(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> IntroOpening.Box { .init((x + w / 2 - 960) / 1200, (600 - y - h / 2) / 1200, w / 2400, h / 2400) }
+        let some = [box(700, 430, 600, 500), box(1330, 190, 380, 300), box(130, 130, 760, 560)], many = (0..<IntroOpening.most).map { IntroOpening.Box(Double($0) * 0.08 - 0.45, Double($0) * 0.03 - 0.17, 0.3, 0.25) }
+        return IntroOpening(aspect: aspect, corner: 16.0 / 1200, at: SIMD2((1085.0 - 960) / 1200, (600.0 - 262) / 1200), windows: words.contains("bare") ? [] : words.contains("many") ? many : some)
+    }
+
+    static func run(_ folder: URL, _ words: [String]) -> Never {
+        let size = words.first?.split(separator: "x").compactMap { Int($0) } ?? [], bars = words.dropFirst().first?.split(separator: ",").compactMap { Double($0) } ?? []
+        guard size.count == 2, let cube = CubeKit(), let first = CubeRenderer(kit: cube) else { print("no Metal, or no size"); exit(1) }
+        let began = CACurrentMediaTime(), isDark = !words.contains("light")
+        guard let kit = IntroKit(cube) else { print("the shader is wrong"); exit(1) }
+        let made = CACurrentMediaTime()
+        guard let paper = IntroPaper(kit, size[0], size[1]), let to = kit.texture(CubeKit.screen, size[0], size[1], isShared: true) else { exit(1) }
+        print(String(format: "made in %.0f ms, its paper in %.1f", (made - began) * 1000, (CACurrentMediaTime() - made) * 1000))
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var place = IntroFilm.Place()
+        place.aspect = Double(size[0]) / Double(size[1])
+        let r = IntroRenderer(kit, paper, place, isDark: isDark), o = sample(place.aspect, words)
+        r.meet(o, kit.grains(o))
+        r.pointer = [o.at.x, o.at.y, 0]
+        if let path = words.first(where: { $0.hasPrefix("home=") }) { r.home = picture(URL(filePath: String(path.dropFirst(5))), kit) } else {
+            first.isDark = isDark
+            first.body.facts.full = 0.6
+            first.body.step(0, snap: true)
+            r.home = kit.texture(CubeKit.screen, 2240, 1480)
+            if let home = r.home { first.draw(to: home, size: place.window, waits: true) }
+        }
+        func shoot(_ bar: Double) -> Double {
+            guard let b = kit.queue.makeCommandBuffer() else { exit(1) }
+            r.draw(bar, to: to, with: b)
+            b.commit()
+            b.waitUntilCompleted()
+            if let e = b.error { print(e); exit(1) }
+            return (b.gpuEndTime - b.gpuStartTime) * 1000
+        }
+        if words.contains("time") {
+            var all: [(bar: Double, ms: Double)] = []
+            let start = CACurrentMediaTime()
+            while Double(all.count) / 60 < IntroFilm.over * IntroFilm.bar {
+                let due = start + Double(all.count) / 60, now = CACurrentMediaTime(), bar = Double(all.count) / 60 / IntroFilm.bar
+                if due > now { Thread.sleep(forTimeInterval: due - now) }
+                all.append((bar, shoot(bar)))
+            }
+            let s = all.map(\.ms).sorted(), worst = all.max { $0.ms < $1.ms }!
+            print(String(format: "%d pictures: middle %.1f ms, 95%% %.1f, worst %.1f at bar %.2f, over 16.6 ms: %d", s.count, s[s.count / 2], s[s.count * 95 / 100], worst.ms, worst.bar, s.filter { $0 > 16.6 }.count))
+            exit(0)
+        }
+        for bar in bars {
+            print(bar, String(format: "%.1f ms", shoot(bar)))
+            CubeDebug.save(to, folder.appending(path: String(format: "%.3f.png", bar)))
+        }
+        exit(0)
+    }
+    private static func picture(_ url: URL, _ kit: IntroKit) -> MTLTexture? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil), let to = kit.texture(CubeKit.screen, image.width, image.height, isShared: true) else { return nil }
+        let info = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
+        guard let c = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: info) else { return nil }
+        c.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        to.replace(region: MTLRegionMake2D(0, 0, image.width, image.height), mipmapLevel: 0, withBytes: c.data!, bytesPerRow: image.width * 4)
+        return to
+    }
+}
+#endif

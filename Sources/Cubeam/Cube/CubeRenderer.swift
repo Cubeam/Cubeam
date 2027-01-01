@@ -131,9 +131,10 @@ struct CubeKit: @unchecked Sendable {
     }
 
     /// Everything solid is a box with rounded edges. The corners are kept apart from the size, so that any size keeps the same edge.
-    private static func roundBox() -> (corners: [Float], index: [UInt16]) {
+    /// `isCrossed`: its squares are cut in two the other way.
+    static func roundBox(turns: Int = 4, isCrossed: Bool = false) -> (corners: [Float], index: [UInt16]) {
         var corners: [Float] = [], index: [UInt16] = []
-        let turns = 4, steps = (0...turns).map { tan(Float($0) / Float(turns) * .pi / 4) }
+        let steps = (0...turns).map { tan(Float($0) / Float(turns) * .pi / 4) }
         let line: [(side: Float, slope: Float)] = steps.reversed().map { (-1, -$0) } + steps.map { (1, $0) }
         for face in 0..<6 {
             let axis = face / 2, sign: Float = face % 2 == 0 ? 1 : -1, from = UInt16(corners.count / 7), w = UInt16(line.count)
@@ -149,7 +150,7 @@ struct CubeKit: @unchecked Sendable {
             }
             for i in 0..<w - 1 {
                 for j in 0..<w - 1 {
-                    let p = from + i * w + j, quad = [p, p + w, p + 1, p + 1, p + w, p + w + 1]
+                    let p = from + i * w + j, quad = isCrossed ? [p, p + w, p + w + 1, p, p + w + 1, p + 1] : [p, p + w, p + 1, p + 1, p + w, p + w + 1]
                     index += sign > 0 ? quad : quad.reversed()
                 }
             }
