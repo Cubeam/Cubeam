@@ -1659,10 +1659,20 @@ extension DiskSpace {
         d = BarControl.isHelper ? UserDefaults(suiteName: BarControl.mainID) ?? .standard : .standard
     }
 
-    /// The person wants it in the menu bar.
+    /// The person wants it in the menu bar. Whoever says so themselves waits no longer.
     var wanted: Bool {
-        get { d.object(forKey: "bar.wanted") as? Bool ?? true }
-        nonmutating set { d.set(newValue, forKey: "bar.wanted") }
+        get { !waits && d.object(forKey: "bar.wanted") as? Bool ?? true }
+        nonmutating set { d.set(newValue, forKey: "bar.wanted"); if waits { waits = false } }
+    }
+    /// Somebody new gets to know the app first: for them the panel comes when the first check has ended. Nobody else ever has this mark.
+    nonisolated var waits: Bool {
+        get { d.bool(forKey: "bar.waits") }
+        nonmutating set { d.set(newValue ? true : nil, forKey: "bar.waits") }
+    }
+    /// It has come by itself, and nobody has been told of it yet.
+    var isNews: Bool {
+        get { d.bool(forKey: "bar.news") }
+        nonmutating set { d.set(newValue ? true : nil, forKey: "bar.news") }
     }
     var startsAtLogin: Bool {
         get { d.bool(forKey: "bar.login") }

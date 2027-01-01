@@ -14,7 +14,7 @@ extension AppModel {
         func step(_ title: String, _ go: @escaping () -> Void) -> Crumb { Crumb(title: title) { withAnimation(.easeInOut(duration: 0.35), go) } }
         var all = [step(Section.home.title) { self.current = .home }]
         switch page {
-        case .update, .welcome, .home: break
+        case .update, .home: break
         case .search: all.append(step(Section.search.title) {})
         case .assistant: all.append(step(Section.assistant.title) {})
         case .history:

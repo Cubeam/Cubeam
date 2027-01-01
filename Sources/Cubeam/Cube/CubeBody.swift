@@ -64,7 +64,7 @@ struct CubeFacts: Equatable {
     /// Where it stands in the window.
     enum Stand {
         case middle
-        /// In the right half, beside words such as the greeting.
+        /// In the right half, beside words such as a question.
         case aside
         /// Small at the left edge, beside a list.
         case beside
@@ -74,10 +74,6 @@ struct CubeFacts: Equatable {
     var lone: CubePart?
     /// Out of sight, because something else is shown in its room.
     var isGone = false
-
-    /// For somebody who has not looked for anything yet: how it is going to look, without a single figure.
-    static let greeting = CubeFacts(strips: [.junk: [.init(gb: 6), .init(gb: 2.4, age: 0.3)], .agents: [.init(gb: 4), .init(gb: 1.4, age: 0.5)], .large: [.init(gb: 12)], .developer: [.init(gb: 5, age: 0.2)]],
-                                    holding: [.junk, .agents, .large, .developer], full: 0.62, isChecked: true, stand: .aside)
 
     func sum(_ p: CubePart) -> Float { (strips[p] ?? []).reduce(0) { $0 + $1.gb } }
 

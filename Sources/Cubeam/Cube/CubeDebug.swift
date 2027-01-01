@@ -424,8 +424,8 @@ import simd
         var f = CubeFacts()
         (f.full, f.isChecked) = (0.78, true)
         guard !isClean else { return f }
-        f.strips = CubeFacts.greeting.strips
-        f.holding = CubeFacts.greeting.holding
+        f.strips = [.junk: [.init(gb: 6), .init(gb: 2.4, age: 0.3)], .agents: [.init(gb: 4), .init(gb: 1.4, age: 0.5)], .large: [.init(gb: 12)], .developer: [.init(gb: 5, age: 0.2)]]
+        f.holding = [.junk, .agents, .large, .developer]
         return f
     }
     static func save(_ t: MTLTexture, _ url: URL) {

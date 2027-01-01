@@ -70,7 +70,9 @@ struct CubeamApp: App {
                 .frame(minWidth: 980, minHeight: 660)
                 .task {
                     leaving.model = model
-                    updates.start(isNew: model.isWelcome)
+                    // From the install window it is not in its own place yet, and the first start is still to come.
+                    if model.isNew, InstallNote.due() == nil { UserDefaults.standard.removeObject(forKey: LanguageChoice.due) }
+                    updates.start(isNew: model.isNew)
                     watch.open = { $0 == .filling ? model.showHistory() : model.showWorktrees() }
                     BarControl.show()
                     JournalStart.open(isWindow: true)
@@ -115,7 +117,6 @@ struct CubeamApp: App {
             }
             // macOS would put a help book here that the app does not have.
             CommandGroup(replacing: .help) {
-                Button(model.say("Cubeam bilan tanişiş")) { model.showWelcome() }.disabled(model.working > 0 || model.isWelcome || isHeld)
                 if FeedbackModel.address != nil {
                     Button(model.say("Fikr bildiriş…")) { model.showFeedback() }.disabled(updates.isShown || model.feedback.isShown)
                 }

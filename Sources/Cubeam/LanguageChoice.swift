@@ -3,6 +3,8 @@ import Foundation
 
 /// Which language the app opens in, and how the choice is kept.
 enum LanguageChoice {
+    /// Set where the app has never been opened before, and gone again with the first start from its own place.
+    static let due = "welcome.due"
     private static let key = "language", followsMac = "auto"
 
     /// Before anything is put into words, in the app and in the daily look alike.
@@ -21,7 +23,8 @@ enum LanguageChoice {
         case nil:
             d.set(followsMac, forKey: key)
             // Nobody has opened Cubeam here before.
-            d.set(true, forKey: WelcomeView.due)
+            d.set(true, forKey: due)
+            BarStore().waits = true
             Language.current = .matching(macLanguages)
         }
     }

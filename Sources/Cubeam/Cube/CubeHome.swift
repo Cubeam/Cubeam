@@ -28,7 +28,7 @@ struct CubeHome: View {
             // Before the names, which stand around the cube.
             .accessibilitySortPriority(1)
             Group {
-                InTurn(2) { CubeFoot(stage: stage, at: at, isBesideNotes: updates.isWaiting || app.asksForAccess && !noteIsHidden, look: { plan = (false, app.planned()) }, clean: clean) }
+                InTurn(2) { CubeFoot(stage: stage, at: at, isBesideNotes: updates.isWaiting || asksForAccess || app.tellsOfBar, look: { plan = (false, app.planned()) }, clean: clean) }
                 corners
             }
             .environment(\.isByTheCube, true)
@@ -83,6 +83,9 @@ struct CubeHome: View {
         #endif
     }
 
+    /// Whoever has checked nothing yet is not asked for anything.
+    private var asksForAccess: Bool { app.asksForAccess && !noteIsHidden && app.hasChecked }
+
     /// The one press. It asks only where the line above it could not say what it does.
     private func clean() {
         if app.asksFirst(app.pending(.home)) { plan = (true, app.planned()) } else { app.cleanUp(.home) }
@@ -122,15 +125,18 @@ struct CubeHome: View {
             .frame(height: 30)
             Spacer()
             HStack(alignment: .bottom) {
-                if app.asksForAccess, !noteIsHidden { AccessNote().frame(width: 216).transition(.opacity) }
+                if asksForAccess { AccessNote().frame(width: 216).transition(.opacity) }
                 Spacer()
                 if updates.isWaiting { UpdateNote(version: updates.version) { updates.open() }.frame(width: 216).disabled(app.working > 0).transition(.opacity) }
+                // That one has the corner first, and this one waits for it.
+                else if app.tellsOfBar { BarNote().frame(width: 216).transition(.opacity) }
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 8)
         }
         .animation(.spring(duration: 0.5), value: updates.isWaiting)
-        .animation(.spring(duration: 0.5), value: app.asksForAccess && !noteIsHidden)
+        .animation(.spring(duration: 0.5), value: asksForAccess)
+        .animation(.spring(duration: 0.5), value: app.tellsOfBar)
     }
 
     private func walk(_ step: Int) -> KeyPress.Result {
@@ -231,7 +237,7 @@ private struct CubeTitle: View {
         let pending = app.pendingSize
         switch stage {
         case .start:
-            return app.lookedWhen(.home)
+            return app.hasChecked ? app.lookedWhen(.home) : tr("Diskni keraksiz fayllardan tozalaş")
         case .scanning: return pending > 0 ? tr("\(Format.size(pending)) keraksiz fayl") : tr("Tekşirilmoqda")
         case .found:
             if pending > 0 { return tr("\(Format.size(pending)) keraksiz fayl") }
@@ -339,7 +345,9 @@ private struct CubeFoot: View {
         case .scanning: if let survey = app.survey { CubeSurvey(survey: survey) }
         case .found where app.pendingSize > 0: PlanLine(plan: app.homePlan, look: look)
         // What earlier clean-ups left still takes up room.
-        case .start, .found: if !app.waiting.isEmpty { TrashLine(size: app.waitingSize) { app.trashSheet = .home } }
+        case .start, .found:
+            if !app.waiting.isEmpty { TrashLine(size: app.waitingSize) { app.trashSheet = .home } }
+            else if stage == .start, !app.hasChecked { Text(tr("Fayllar mazmuni heç qayerga yuborilmaydi")).font(.ui(.body)).foregroundStyle(CubeInk.soft) }
         case .trash, .asking, .free: ResultLines(app: app, watch: watch, model: m).line
         }
     }

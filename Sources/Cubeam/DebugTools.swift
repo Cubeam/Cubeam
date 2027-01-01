@@ -439,7 +439,7 @@ import SwiftUI
             }
         }
         let env = ProcessInfo.processInfo.environment
-        guard let walk = env["CUBEAM_WALK"]?.split(separator: ":"), let section = walk.first.flatMap({ $0 == "welcome" ? .home : Section(rawValue: String($0)) }) else { return }
+        guard let walk = env["CUBEAM_WALK"]?.split(separator: ":"), let section = walk.first.flatMap({ Section(rawValue: String($0)) }) else { return }
         if let look = env["CUBEAM_LOOK"] { NSApp.appearance = NSAppearance(named: look == "dark" ? .darkAqua : .aqua) }
         // Stays behind the person's own windows while pictures are taken.
         // In a copy with an id of its own nobody has put it on the screen yet: such a one cannot become main, and nothing on it moves.
@@ -465,7 +465,6 @@ import SwiftUI
                 }
             }
         }
-        if walk.first == "welcome" { model.showWelcome(); return }
         if section == .search {
             await driveSearch(model, step: String(step), sentence: env["CUBEAM_QUERY"] ?? "")
             return

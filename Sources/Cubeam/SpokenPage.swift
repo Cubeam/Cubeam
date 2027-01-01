@@ -42,8 +42,8 @@ struct SpokenPage: ViewModifier {
         Task {
             try? await Task.sleep(for: Self.settled)
             guard place == now else { return }
-            // The greeting and the news have no way back that names them.
-            let name = [.welcome, .update].contains(now.page) ? nil : app.crumbs(now.page, now.list).last?.title
+            // The news has no way back that names it.
+            let name = now.page == .update ? nil : app.crumbs(now.page, now.list).last?.title
             Spoken.say(Spoken.joined([name, Spoken.heading(in: NSApp.mainWindow)]))
         }
     }

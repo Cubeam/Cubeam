@@ -25,12 +25,12 @@ struct RootView: View {
         .task { advice = InstallNote.due() }
         .task {
             // Somebody new looks round first, and is asked the next time.
-            guard Sharing.isDue, !model.isWelcome else { return }
+            guard Sharing.isDue, !model.isNew else { return }
             try? await Task.sleep(for: .seconds(2))
-            while !Task.isCancelled, updates.isShown || model.feedback.isShown || advice != nil || model.isWelcome || model.working > 0 || !NSApp.isActive { try? await Task.sleep(for: .seconds(1)) }
+            while !Task.isCancelled, updates.isShown || model.feedback.isShown || advice != nil || model.working > 0 || !NSApp.isActive { try? await Task.sleep(for: .seconds(1)) }
             if !Task.isCancelled, Sharing.isDue { asksToShare = true }
         }
-        .onChange(of: model.cubeStage) { model.leaveNote() }
+        .onChange(of: model.cubeStage) { model.leaveNote(); model.bringBar() }
         // The panel does not make this app step back, so it has to know of a tick at once.
         .task(id: model.pendingSize) {
             try? await Task.sleep(for: .milliseconds(250))
@@ -158,6 +158,43 @@ struct AccessNote: View {
         }
         // Whoever comes back from the settings sees it go, without a restart when macOS allows that.
         .task(id: hasAsked) { if hasAsked { await model.waitForAccess() } }
+        .padding(.bottom, 8)
+    }
+}
+
+/// Said once to somebody new, when the panel has come to the menu bar: what it is, and the switch that takes it away again.
+struct BarNote: View {
+    @Environment(AppModel.self) private var model
+    @State private var isOn = BarStore().wanted
+    @State private var hovering = false
+    var body: some View {
+        // The words have the whole width under the switch: two lines in each language, so the note is always as high.
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                Text(tr("Menyu qatoridagi panel")).font(.ui(.note, .semibold)).lineLimit(1).minimumScaleFactor(0.85)
+                Spacer(minLength: 0)
+                Toggle(tr("Menyu qatoridagi panel"), isOn: Binding(get: { isOn }, set: { isOn = $0; BarControl.set($0) })).labelsHidden().toggleStyle(.switch).controlSize(.mini).tint(Palette.glaze)
+            }
+            .frame(height: 16)
+            .padding(.trailing, 18)
+            Text(tr("Mac holatini körsatadi, oyna yopilsa ham qoladi")).font(.ui(.small)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 10).padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(alignment: .topTrailing) {
+            Button { model.closeBarNote() } label: {
+                Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(hovering ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft))
+                    .frame(width: 28, height: 28).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .onHover { hovering = $0 }
+            .help(tr("Yopiş"))
+            .accessibilityLabel(tr("Yopiş"))
+        }
+        // Once: whoever has had it on the screen does not find it there again at the next start.
+        .onAppear { BarStore().isNews = false }
+        .onReceive(DistributedNotificationCenter.default().publisher(for: BarControl.changed).receive(on: DispatchQueue.main)) { _ in isOn = BarStore().wanted }
         .padding(.bottom, 8)
     }
 }

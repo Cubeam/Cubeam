@@ -1,6 +1,8 @@
 # Tarix
 
 ## Keyingi versiya
+- Birinchi ochilishda alohida tanishtiruv sahifasi yoʻq: odam darhol bosh sahifani koʻradi, undagi gaplar kerak boʻlgan joyida aytiladi. Disk ruxsati birinchi tekshiruvdan keyin taklif qilinadi, AIʼga nima borishi kalit kiritiladigan sahifada ham yoziladi.
+- Yangi odamda menyu qatoridagi panel birinchi tekshiruvdan keyin yonadi va bu bir marta, oʻchirish tugmasi bilan aytiladi. Oldin darhol yonardi. Cubeamʼdan foydalanib kelganlarga hech narsa oʻzgarmaydi.
 - Javob bermagan yordamchi dasturni (git, docker va boshqalar) kutish chegarasi endi doim ishlaydi. Oldin umumiy navbat kutayotgan ishlar bilan toʻlib qolsa, chegara ishlamas va jim qolgan Docker "konteyner yoʻq" deb tushunilishi mumkin edi.
 
 ## 0.30.0 (2027-01-01)

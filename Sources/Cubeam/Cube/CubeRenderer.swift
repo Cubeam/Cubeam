@@ -337,7 +337,7 @@ struct CubeKit: @unchecked Sendable {
         let sw = min(w, Int(Double(h) * 0.757)) & ~1, sh = min(h, Int(Double(h) * 0.92)) & ~1
         return ((w - sw) / 2, (h - sh) / 2, sw, sh)
     }
-    /// Beside a list the cube stands at the edge of the window, beside the greeting in the right half, and its part of the picture goes there with it.
+    /// Beside a list the cube stands at the edge of the window, beside words in the right half, and its part of the picture goes there with it.
     private func follow(_ stage: inout (x: Int, y: Int, w: Int, h: Int), _ camera: CubeCamera, _ scale: Double) {
         let from = camera.point(of: .zero), middle = CubeCamera(size: camera.size).point(of: .zero)
         stage.x += Int((from.x - middle.x) * scale)
