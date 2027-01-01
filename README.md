@@ -117,7 +117,7 @@ Bu bölimlar faqat kerak bölgan Macʼda çiqadi.
 
 1. [Cubeam.dmg](https://github.com/Cubeam/Cubeam/releases/latest/download/Cubeam.dmg) ni yuklab olib, oçing.
 2. Oçilgan oynada Cubeamʼni Applications papkasiga sudrang.
-3. Oçib, “Birinçi tekşiruv” tugmasini bosing.
+3. Oçib, “Tekşiriş” tugmasini bosing.
 
 Yangi versiya çiqsa, ilova özi aytadi. Intel protsessorli Mac uçun [0.8.2 versiyasi](https://github.com/Cubeam/Cubeam/releases/download/v0.8.2/Cubeam-0.8.2-Intel.zip) bor, u endi yangilanmaydi.
 

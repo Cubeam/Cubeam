@@ -117,7 +117,7 @@
 
 1. Скачайте и откройте [Cubeam.dmg](https://github.com/Cubeam/Cubeam/releases/latest/download/Cubeam.dmg).
 2. В открывшемся окне перетащите Cubeam на папку «Программы».
-3. Откройте и нажмите «Первая проверка».
+3. Откройте и нажмите «Проверить».
 
 О новой версии сообщит само приложение. Для Mac с процессором Intel есть [версия 0.8.2](https://github.com/Cubeam/Cubeam/releases/download/v0.8.2/Cubeam-0.8.2-Intel.zip) без новых обновлений.
 

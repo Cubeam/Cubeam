@@ -1,0 +1,3 @@
+Kiriş sahnasi qöşildi, uni boş sahifadagi “Cubeam bilan tanişiş” körsatadi
+Git yoki Docker javob bermasa, Cubeam uni belgilangan vaqtdan ortiq kutmaydi
+AI kaliti kiritiladigan sahifada AIʼga nima yuborilişi töliq yozilgan
