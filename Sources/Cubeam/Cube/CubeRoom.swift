@@ -276,22 +276,29 @@ struct CubeProgress: View {
 /// How many of the sections have been read, above the button that stops it.
 struct CubeSurvey: View {
     let survey: AppModel.Survey
-    @Environment(\.colorScheme) private var scheme
     var body: some View {
         VStack(spacing: 6) {
             Text(survey.line).font(.ui(.note, digits: true)).foregroundStyle(CubeInk.soft).lineLimit(1).minimumScaleFactor(0.8)
                 // Two sentences fading into each other could not be read.
                 .transaction { $0.animation = nil }
-            HStack(spacing: 4) {
-                ForEach(survey.all.indices, id: \.self) { i in
-                    Capsule().fill(i < survey.done.count ? AnyShapeStyle(Palette.mark(scheme)) : AnyShapeStyle(.primary.opacity(0.10)))
-                }
-            }
-            .frame(width: 300, height: 5)
+            SurveyBar(survey: survey)
         }
         .padding(.bottom, CubeProgress.lift)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.updatesFrequently)
+    }
+}
+
+struct SurveyBar: View {
+    let survey: AppModel.Survey
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(survey.all.indices, id: \.self) { i in
+                Capsule().fill(i < survey.done.count ? AnyShapeStyle(Palette.mark(scheme)) : AnyShapeStyle(.primary.opacity(0.10)))
+            }
+        }
+        .frame(width: 300, height: 5)
     }
 }
 

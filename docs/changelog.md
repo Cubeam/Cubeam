@@ -1,6 +1,11 @@
 # Tarix
 
 ## Keyingi versiya
+- Bosh sahifadagi tekshiruv jonli: topilgan narsa boʻlim tugashini kutmasdan darhol raqamga, kub nuriga va "Köriş" roʻyxatiga qoʻshiladi. Oldin raqam faqat butun boʻlim oʻqilgach oʻzgarardi.
+- "Tozalaş" birinchi xavfsiz natija bilan yonadi, qolgan boʻlimlar orqada tekshirilaveradi. Oldin eng sekin boʻlim (odatda Ilovalar) kutilardi. Faqat bosish paytida raqamda turgan narsa tozalanadi, keyin topilgani natijadan soʻng koʻrinadi.
+- Birinchi raqam ancha erta chiqadi: tez oʻqiladigan vaqtincha fayllar qolgan boʻlimlardan oldin tekshiriladi. Shu Macʼda 12 soniya oʻrniga 0,2 soniya.
+- Tekshiruv tugamaguncha sarlavhada "Hozirça" deb turadi, ilovalar esa topilgani sayin sanaladi.
+- Toʻxtatilgan tekshiruvda topilgani yoʻqolmaydi, sahifada "Tekşiruv yakunlanmagan" deb yoziladi.
 - Ilova oʻchirilganda undan hech narsa jim qolmaydi. Faqat shu ilovaniki boʻlgan papka mayda va boʻsh fayllari bilan butun ketadi. Ichida odamning ishi boʻlishi mumkin boʻlgani alohida, belgilanmagan qatorda turadi: istasa, odam oʻzi belgilaydi va u ham faqat Savatga oʻtadi. Oldin bunday fayl faqat 10 MB dan oshsa aytilardi.
 - Ilova oʻchgach, Cubeam uning joylarini yana bir marta koʻrib chiqadi va nechta fayl qolganini sababi bilan aytadi, hech narsa qolmagan boʻlsa, shuni aytadi.
 - GIMP, Anki va DBeaver kabi ilovalarning papkasi endi taniladi. Firefox va Developer Edition birga turganda har biri oʻz profili bilan ketadi.

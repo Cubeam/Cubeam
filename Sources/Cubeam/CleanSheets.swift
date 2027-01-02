@@ -238,11 +238,11 @@ struct PlanSheet: View {
         _rows = State(initialValue: rows)
     }
 
-    private func isOn(_ r: Row) -> Bool { r.lists.first?.isGoing(r.item) ?? false }
+    private func isOn(_ r: Row) -> Bool { r.lists.first.map { app.isGoing(r.item, in: $0) } ?? false }
     /// An app is spared as a whole, like in its own list.
     private func toggle(_ r: Row) {
         let on = !isOn(r), here = Set(rows.map(\.id))
-        for m in r.lists where m.selection.contains(r.id) != on { m.press(r.id, among: here) }
+        for m in r.lists where (app.awaited.contains(m.section) ? app.isGoing(r.item, in: m) : m.selection.contains(r.id)) != on { app.turn(r.item, in: m, among: here) }
     }
 
     var body: some View {
@@ -441,5 +441,5 @@ extension AppModel {
             return PlanSheet.Row(item: i, why: Reason.of(i)?.title.text ?? owner ?? (s == .apps ? "" : s.rowTitle), lists: lists[i.id] ?? [])
         }
     }
-    func planned() -> [PlanSheet.Row] { planned(parts.map { ($0, self[$0].selected) }) }
+    func planned() -> [PlanSheet.Row] { planned(parts.map { ($0, going($0)) }) }
 }

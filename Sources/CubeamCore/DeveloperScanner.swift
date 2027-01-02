@@ -138,13 +138,13 @@ public struct DeveloperScanner: Sendable {
         self.runningApps = runningApps
     }
 
-    public func scan(progress: @escaping ProgressHandler) async throws -> [CleanItem] {
+    public func scan(progress: @escaping ProgressHandler, found: @escaping FoundHandler = { _ in }) async throws -> [CleanItem] {
         let meter = ProgressMeter(progress)
-        async let folders = folders(meter), devices = devices(meter), direct = direct(meter)
+        async let folders = folders(meter, found), devices = devices(meter, found), direct = direct(meter, found)
         return try await (folders + devices + direct).sorted { $0.size > $1.size }
     }
 
-    private func folders(_ meter: ProgressMeter) async throws -> [CleanItem] {
+    private func folders(_ meter: ProgressMeter, _ found: @escaping FoundHandler) async throws -> [CleanItem] {
         var jobs: [(URL, Place)] = []
         for place in Self.places(in: workspace) {
             if place.each {
@@ -152,6 +152,8 @@ public struct DeveloperScanner: Sendable {
                 jobs += children.filter { !place.except.contains($0.lastPathComponent) && $0.lastPathComponent.hasPrefix(place.prefix) }.map { ($0, place) }
             } else { jobs.append((place.url, place)) }
         }
+        // What may go comes first: the home page counts it from the first moment on.
+        jobs = jobs.filter { $0.1.verdict == .safe } + jobs.filter { $0.1.verdict != .safe }
         let running = runningApps, open = OpenFiles.now()
         return try await concurrentMap(jobs) { url, place -> CleanItem? in
             var st = stat()
@@ -165,7 +167,9 @@ public struct DeveloperScanner: Sendable {
                                  note: place.notes[url.lastPathComponent] ?? place.note,
                                  size: measure.size, lastUsed: measure.newest == .distantPast ? nil : measure.newest,
                                  verdict: place.verdict, preselected: place.verdict == .safe)
-            return Self.hold(on: url, place.owners, running, open).map { item.waiting($0) } ?? item
+            let row = Self.hold(on: url, place.owners, running, open).map { item.waiting($0) } ?? item
+            found([row])
+            return row
         }.compactMap { $0 }
     }
     /// Why it has to wait, if it has to.
@@ -182,7 +186,7 @@ public struct DeveloperScanner: Sendable {
         return place.label.map { "\($0): \(name)" } ?? name
     }
 
-    private func devices(_ meter: ProgressMeter) async throws -> [CleanItem] {
+    private func devices(_ meter: ProgressMeter, _ found: @escaping FoundHandler) async throws -> [CleanItem] {
         let tools = workspace.tools, folder = Self.simulatorFolder(in: workspace)
         guard let all = tools.simulators() else { return [] }
         return try await concurrentMap(all) { s -> CleanItem? in
@@ -195,12 +199,14 @@ public struct DeveloperScanner: Sendable {
                              note: s.isAvailable ? "Içida sinov ilovalari va maʼlumotlari bor" : "\(s.system) örnatilmagan, bu simulyator oçilmaydi",
                              size: measure.size, lastUsed: s.booted ?? (measure.newest == .distantPast ? nil : measure.newest),
                              verdict: .review)
-            return s.isBooted ? item.waiting("Hozir işlamoqda. Avval öçiriş kerak", .blocked) : item
+            let row = s.isBooted ? item.waiting("Hozir işlamoqda. Avval öçiriş kerak", .blocked) : item
+            found([row])
+            return row
         }.compactMap { $0 }
     }
 
     /// Things without a folder of their own to move, deleted by the tool that made them.
-    private func direct(_ meter: ProgressMeter) async throws -> [CleanItem] {
+    private func direct(_ meter: ProgressMeter, _ found: FoundHandler) async throws -> [CleanItem] {
         let tools = workspace.tools
         func row(_ id: String, _ job: ToolJob, _ name: String, _ group: Phrase, _ note: Phrase, _ size: Int64, _ used: Date? = nil) -> CleanItem {
             CleanItem(url: URL(filePath: "/tool/\(id)"), kind: .tool(job), name: name, group: group, note: "Savatga tuşmaydi, butunlay öçiriladi. \(note)", size: size, lastUsed: used, verdict: .review)
@@ -214,6 +220,7 @@ public struct DeveloperScanner: Sendable {
         }
         rows.removeAll { $0.size < 1_000_000 }
         for r in rows { meter.note(path: r.name, bytes: r.size, items: 1) }
+        found(rows)
         return rows
     }
 }

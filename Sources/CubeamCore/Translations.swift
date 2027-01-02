@@ -3691,6 +3691,14 @@ A new file is in its place
 %1 лишних файлов
 %1 of junk files
 
+Hozirça %@ keraksiz fayl
+Пока %1 лишних файлов
+%1 of junk files so far
+
+Qoldiq fayllari aniqlanmoqda
+Определяются остаточные файлы
+Looking for leftover files
+
 %@ kundan beri tekşirilmagan
 Без проверки %1 {1:день|дня|дней}
 Not scanned for %1 {1:day|days}

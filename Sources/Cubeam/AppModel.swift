@@ -172,6 +172,15 @@ final class SectionModel: Identifiable {
     var progress = ScanProgress()
     /// When its list was read last, today or before the app was closed. nil when it never was.
     var readAt: Date?
+    /// The first reading was stopped halfway, and this is what it had found by then.
+    var isPartial = false
+    /// What the reading under way has found. `items` stay as they were until it is over.
+    var arrivals = Arrivals() { didSet { arrived += 1 } }
+    /// Goes up with them, as `stamp` does with the rows.
+    private(set) var arrived = 0
+    /// Apps are only counted meanwhile: what one of them leaves behind is known when all have been read, so none can be ticked before.
+    var appsSeen = 0
+    func arrive(_ new: [CleanItem]) { arrivals.add(new, old: items, ticks: selection) }
     private(set) var groups: [RowGroup] = []
     private(set) var apps: [InstalledApp] = []
     private(set) var found: Int64 = 0
@@ -212,7 +221,7 @@ final class SectionModel: Identifiable {
     }
     /// Told when the files of this list are others than before.
     @ObservationIgnored var arranged: ((SectionModel) -> Void)?
-    var selection: Set<String> = [] { didSet { ticks += 1; recount() } }
+    var selection: Set<String> = [] { didSet { ticks += 1; recount(); if !arrivals.isEmpty { arrivals.weigh(items, selection) } } }
     /// Goes up with every tick, as `stamp` does with the rows.
     private(set) var ticks = 0
     /// What the cube shows of this list, see `AppModel.sums`.
@@ -539,6 +548,10 @@ final class AppModel {
     let freezer = FreezerModel()
     let feedback = FeedbackModel()
     let updates = Updates()
+    /// The parts the home page still waits for. What they have found so far is told and can be cleaned already, see `SectionModel.arrivals`.
+    private(set) var awaited: Set<Section> = []
+    /// Goes on while the page cleans or shows what came of it, so it is not the task of the page.
+    @ObservationIgnored private var homeLook: Task<Void, Never>?
     /// Parts read at least once since the app opened.
     private(set) var read: Set<Section> = []
     /// Clean-ups, erasures and freezings under way. The app must not quit or restart for an update until this is zero.
@@ -985,11 +998,11 @@ final class AppModel {
     /// Its list is being read, from its own page or from another.
     func isLooking(_ section: Section) -> Bool { self[section].phase == .scanning || filling[section] != nil }
     /// There is a list to show, even if an empty one.
-    func hasLooked(_ section: Section) -> Bool { section == .home ? parts.contains { self[$0].readAt != nil } : self[section].readAt != nil }
+    func hasLooked(_ section: Section) -> Bool { section == .home ? parts.contains(where: hasLooked) : self[section].readAt != nil || self[section].isPartial }
     func lookedAt(_ section: Section) -> Date? { section == .home ? parts.compactMap { self[$0].readAt }.min() : self[section].readAt }
 
     /// The home page has been checked at least once. While that goes on for the first time, it has not.
-    var hasChecked: Bool { lookedAt(.home) != nil && !(isFirstCheck && self[.home].phase == .scanning) }
+    var hasChecked: Bool { lookedAt(.home) != nil && !(isFirstCheck && (self[.home].phase == .scanning || !awaited.isEmpty)) }
     private var isFirstCheck = false
     /// The panel has just come to the menu bar by itself, and the home page says so until that is closed.
     private(set) var tellsOfBar = BarStore().isNews
@@ -998,6 +1011,7 @@ final class AppModel {
     func closeBarNote() { BarStore().isNews = false; tellsOfBar = false }
 
     func scan(_ section: Section) {
+        if section == .home { return scanAll() }
         let model = self[section]
         // Somebody is reading it already, and the list comes up here as well.
         if let now = filling[section], now.by != section { return }
@@ -1005,24 +1019,13 @@ final class AppModel {
         model.notice = nil
         letGo(of: model)
         model.progress = ScanProgress()
-        // The count of the last look is over, and this one may first have to wait for the panel.
-        if section == .home { counted = Survey(all: parts); isFirstCheck = lookedAt(.home) == nil }
         // Without full access some folders stay closed, and nobody knows how far the line would come.
         if section == .map, let disk = DiskSpace.current(at: workspace.home) { map.begin(whole: disk.total, entries: Self.hasFullAccess() ? Rising.entries(beside: workspace.home.path) : nil) }
         model.phase = .scanning
         model.task = Task {
             let began = ContinuousClock.now
             do {
-                if section == .home {
-                    // The panel may be reading the same at this moment, and then its lists will do.
-                    let asked = Date.now, turn = try await QuickClean.readingTurn(in: workspace, id: BarControl.mainID)
-                    defer { turn?.end() }
-                    if let at = BarStore().quickAt, at > asked { await takeFromPanel() }
-                    let left = parts.filter { self[$0].readAt ?? .distantPast < asked }
-                    if !left.isEmpty { try await fill(left, reportingTo: model) }
-                } else {
-                    try await fill(section, reportingTo: model)
-                }
+                try await fill(section, reportingTo: model)
                 // Long enough for the eye to follow the plate even when there is little to read.
                 try await Task.sleep(until: began + .seconds(1.6))
                 model.phase = .results
@@ -1036,6 +1039,70 @@ final class AppModel {
                 if section == .map { map.stopFollowing() }
             }
         }
+    }
+
+    /// The look of the home page at all of its parts.
+    private func scanAll() {
+        let model = self[.home]
+        homeLook?.cancel()
+        model.task?.cancel()
+        model.notice = nil
+        letGo(of: model)
+        model.progress = ScanProgress()
+        // The count of the last look is over, and this one may first have to wait for the panel.
+        counted = Survey(all: parts)
+        isFirstCheck = lookedAt(.home) == nil
+        awaited = Set(parts)
+        model.phase = .scanning
+        homeLook = Task {
+            let began = ContinuousClock.now
+            do {
+                // The panel may be reading the same at this moment, and then its lists will do.
+                let asked = Date.now, turn = try await QuickClean.readingTurn(in: workspace, id: BarControl.mainID)
+                defer { turn?.end() }
+                if let at = BarStore().quickAt, at > asked { await takeFromPanel() }
+                let left = parts.filter { self[$0].readAt ?? .distantPast < asked }
+                awaited.formIntersection(left)
+                if !left.isEmpty { try await fill(left, reportingTo: model) }
+                // Long enough for the eye to follow the plate even when there is little to read.
+                try await Task.sleep(until: began + .seconds(1.6))
+            } catch is CancellationError {
+                // Whoever cancelled already chose the next phase.
+                return
+            } catch {
+                guard !Task.isCancelled else { return }
+                Journal.problem(.reading, error, ["section home"])
+                model.notice = .plain(error.localizedDescription)
+                keepArrivals()
+            }
+            // A clean-up begun meanwhile, or its result, keeps the page.
+            if model.phase == .scanning { model.phase = hasLooked(.home) ? .results : .intro } else { leaveNote() }
+        }
+    }
+    /// Nobody waits for the rest any more. What was found by now is not lost.
+    private func keepArrivals() {
+        for section in awaited where !self[section].arrivals.isEmpty {
+            let list = self[section]
+            settle(section, list.arrivals.merged(into: list.items), apps: list.apps)
+            if list.readAt == nil { list.isPartial = true }
+            if list.phase == .intro { list.phase = .results }
+        }
+        awaited = []
+        refreshSearch()
+    }
+    /// The new list takes the place of the old one and of what had arrived of it, all in one moment: the figure on the home page never falls in between.
+    private func settle(_ section: Section, _ items: [CleanItem], apps: [InstalledApp]) {
+        let list = self[section], gone = list.arrivals.gone, turned = list.arrivals.turned
+        list.arrivals.clear()
+        list.renew(items, apps: apps)
+        if !turned.isEmpty { list.selection.formSymmetricDifference(turned.intersection(list.items.map(\.id))) }
+        awaited.remove(section)
+        // Seen by the reading before a clean-up took it away.
+        guard !gone.isEmpty else { return }
+        let was = list.copy
+        list.drop(gone)
+        guard list.items != was.items else { return }
+        for (page, before) in befores where gone.isSubset(of: before.gone.union(before.emptied)) { befores[page]?.lists[section] = (was, Set(list.items.map(\.id))) }
     }
 
     /// How far a look at several sections has come. Counted in whole sections: nobody knows how much there is in one before it has been read.
@@ -1057,8 +1124,11 @@ final class AppModel {
     private func fill(_ parts: [Section], reportingTo model: SectionModel) async throws {
         counted = Survey(all: parts)
         try await withThrowingTaskGroup(of: Void.self) { group in
+            let ahead = HeadStart()
             for part in parts {
                 group.addTask {
+                    if parts.contains(.junk), part != .junk, part != .developer { try await ahead.wait() }
+                    defer { if part == .junk { Task { await ahead.end() } } }
                     try await self.fill(part, reportingTo: model)
                     await self.count(part)
                 }
@@ -1066,7 +1136,18 @@ final class AppModel {
             try await group.waitForAll()
         }
     }
-    private func count(_ part: Section) { withAnimation(.easeOut(duration: 0.3)) { _ = counted?.done.insert(part) } }
+    private func count(_ part: Section) {
+        // Read by somebody else meanwhile.
+        awaited.remove(part)
+        withAnimation(.easeOut(duration: 0.3)) { _ = counted?.done.insert(part) }
+    }
+
+    #if DEBUG
+    /// A pretend Mac is read in no time. `CUBEAM_LAG=2` lets every section begin two seconds after the one before it, and takes a moment over each thing it finds.
+    @ObservationIgnored var lag = ProcessInfo.processInfo.environment["CUBEAM_LAG"].flatMap(Double.init)
+    /// Lets a test keep a section open after everything in it was found.
+    @ObservationIgnored var hold: (@Sendable (Section) async -> Void)?
+    #endif
 
     private func fill(_ section: Section, reportingTo model: SectionModel) async throws {
         let target = self[section], workspace = workspace, running = Self.runningApps()
@@ -1097,9 +1178,16 @@ final class AppModel {
         let mine = Filling(by: model.section)
         filling[section] = mine
         defer { if filling[section] == mine { filling[section] = nil } }
+        target.arrivals = Arrivals()
+        target.appsSeen = 0
+        let feed = ArrivalFeed { [weak self, weak target] new in
+            // Late ones are in the list already.
+            guard let self, let target, self.filling[section] == mine else { return }
+            withAnimation(.snappy(duration: 0.3)) { if section == .apps { target.appsSeen += new.count } else { target.arrive(new) } }
+        }
         #if DEBUG
-        // A pretend Mac is read in no time. `CUBEAM_LAG=2` lets every section end two seconds after the one before it.
-        if let lag = ProcessInfo.processInfo.environment["CUBEAM_LAG"].flatMap(Double.init) { try await Task.sleep(for: .seconds(lag * Double((parts.firstIndex(of: section) ?? 0) + 1))) }
+        let lag = lag
+        if let lag { try await Task.sleep(for: .seconds(lag * Double((parts.firstIndex(of: section) ?? 0) + 1))) }
         #endif
         switch section {
         case .home, .search, .assistant: return
@@ -1115,8 +1203,18 @@ final class AppModel {
             freezer.reload(workspace)
             return
         case .agents, .developer, .junk, .large, .apps:
-            let look = try await Reading(workspace, git: git, running: running).look(at: section, progress: report, also: counter())
-            target.renew(look.items, apps: look.apps)
+            let look = try await Reading(workspace, git: git, running: running).look(at: section, progress: report, also: counter()) {
+                #if DEBUG
+                if let lag { Thread.sleep(forTimeInterval: lag / 5) }
+                #endif
+                feed.add($0)
+            }
+            #if DEBUG
+            await hold?(section)
+            #endif
+            try Task.checkCancellation()
+            settle(section, look.items, apps: look.apps)
+            if target.isPartial { target.isPartial = false }
             if section == .agents, git == nil { target.notice = "Git örnatilmagan. Loyiha nusxalari tekşirilmadi" }
         }
         read.insert(section)
@@ -1234,7 +1332,7 @@ final class AppModel {
     var unread: [Section] { parts.filter { !read.contains($0) } }
     /// Without any list, even an old one.
     var unlooked: [Section] { parts.filter { self[$0].readAt == nil } }
-    var isReading: Bool { ([.home, .search, .assistant] + parts).contains { self[$0].phase == .scanning } }
+    var isReading: Bool { !awaited.isEmpty || ([.home, .search, .assistant] + parts).contains { self[$0].phase == .scanning } }
 
     func ask(_ sentence: String) {
         search.text = sentence
@@ -1364,7 +1462,11 @@ final class AppModel {
 
     func cancel(_ section: Section) {
         let model = self[section]
-        model.task?.cancel()
+        // Its clean-up is no part of this.
+        if section == .home {
+            homeLook?.cancel()
+            keepArrivals()
+        } else { model.task?.cancel() }
         if section == .search { return }
         if section == .map { map.stopFollowing() }
         // What was found before stays, and of "Umumiy" the parts that were read by now.
@@ -1379,7 +1481,7 @@ final class AppModel {
     @ObservationIgnored private var befores: [Section: Before] = [:]
     /// What the one press on the home page would do. Its line is drawn far more often than a tick changes.
     var homePlan: CleanPlan {
-        let key = parts.flatMap { [self[$0].stamp, self[$0].ticks] }
+        let key = parts.flatMap { [self[$0].stamp, self[$0].ticks] + (awaited.contains($0) ? [self[$0].arrived] : []) }
         if let planKept, planKept.key == key { return planKept.plan }
         let plan = CleanPlan(pending(.home))
         planKept = (key, plan)
@@ -1389,8 +1491,16 @@ final class AppModel {
 
     /// Home cleans whatever is ticked in its rows: the safe things by themselves, the rest where the person ticked it.
     func pending(_ section: Section) -> [CleanItem] {
-        section == .home ? CleanItem.once(parts.flatMap { self[$0].selected }) : self[section].selected
+        section == .home ? CleanItem.once(parts.flatMap(going)) : self[section].selected
     }
+    /// What the home page takes of one part: of one that is still being read, what has arrived.
+    func going(_ part: Section) -> [CleanItem] { awaited.contains(part) ? self[part].arrivals.going : self[part].selected }
+    func isGoing(_ item: CleanItem, in list: SectionModel) -> Bool { awaited.contains(list.section) ? list.arrivals.ticked.contains(item.id) : list.isGoing(item) }
+    func turn(_ item: CleanItem, in list: SectionModel, among: Set<String>) {
+        if awaited.contains(list.section) { list.arrivals.turn(item.id, old: list.items, ticks: list.selection) } else { list.press(item.id, among: among) }
+    }
+    /// The home page cleans what has been found also while the rest is still being read.
+    private func canClean(_ section: Section) -> Bool { self[section].phase == .results || section == .home && self[.home].phase == .scanning }
 
     /// Those that stayed where they were, once more. The result page then speaks of both tries.
     func retry(_ section: Section) {
@@ -1400,21 +1510,21 @@ final class AppModel {
     }
 
     func clean(_ section: Section) {
-        guard self[section].phase == .results else { return }
+        guard canClean(section) else { return }
         clean(section, pending(section), again: false)
     }
 
     /// One yes for the whole way: to the Trash, and what of this very clean-up comes back by itself is then erased from it. For whoever needs the room now.
     /// `Remover.eraseAtOnce` decides what that is. Everything else stays in the Trash until a second yes, like after any other clean-up.
     func makeRoom(_ section: Section) {
-        guard self[section].phase == .results else { return }
+        guard canClean(section) else { return }
         clean(section, pending(section), again: false, forGood: true)
     }
 
     /// The one press of the home page and of a section: caches are erased, everything else goes to the Trash, and the line above the button has said how much of each.
     /// `only` these, whatever else is ticked there. Copies are cleaned from the page of large files, even when those have not been read.
     func cleanUp(_ section: Section, only items: [CleanItem]? = nil) {
-        guard self[section].phase == .results || items != nil && self[section].phase == .intro else { return }
+        guard canClean(section) || items != nil && self[section].phase == .intro else { return }
         let all = items ?? pending(section)
         clean(section, all, again: false, forGood: CleanPlan(all).makesRoom)
     }
@@ -1467,8 +1577,9 @@ final class AppModel {
                         notes.add(r)
                     } else {
                         // Written down there too: on a slow disk the window would stand still with every line.
+                        let isBesideReading = !filling.isEmpty
                         r = try await Task.detached(priority: .userInitiated) {
-                            let r = try await remover.moveToTrash(item)
+                            let r = isBesideReading ? try await OwnReading.passing(item) { try await remover.moveToTrash(item) } : try await remover.moveToTrash(item)
                             notes.add(r)
                             return r
                         }.value
@@ -1501,6 +1612,9 @@ final class AppModel {
             // The same file can be listed in several sections.
             var before = (again ? befores[section] : nil) ?? Before(gone: [], search: search.remembered, ticks: self[.search].selection)
             before.gone.formUnion(gone)
+            before.emptied.formUnion(emptied)
+            // Whoever is reading may have seen these in their place.
+            for s in filling.keys { self[s].arrivals.leave(gone.union(emptied), old: self[s].items, ticks: self[s].selection) }
             for a in self[.apps].apps.isEmpty ? model.apps : self[.apps].apps where outcome.removed.contains(where: { $0.item.id == a.id }) {
                 // Not what the list said before, but what is there now: an app may have written something on its way out.
                 let isRead = a.roots?.isEmpty == false, left = !isRead ? a.staying ?? [] : await Task.detached(priority: .userInitiated) { Remainder.of(a) }.value
@@ -1557,7 +1671,7 @@ final class AppModel {
     private struct Before {
         /// And what the clean-up left, to tell a list that was read anew meanwhile.
         var lists: [Section: (was: SectionModel.Copy, left: Set<String>)] = [:]
-        var gone: Set<String>
+        var gone: Set<String>, emptied: Set<String> = []
         let search: SearchModel.Remembered?, ticks: Set<String>
     }
 
@@ -1592,6 +1706,10 @@ final class AppModel {
                 }
                 if let was = before.search { search.remember(was, without: lost) }
                 self[.search].selection = before.ticks.subtracting(lost)
+                // All of it is back, and so is what had lain in these places.
+                let there = before.gone.isEmpty ? back.union(before.emptied) : back
+                if before.gone.isEmpty { before.emptied = [] }
+                for s in filling.keys { self[s].arrivals.comeBack(there, old: self[s].items, ticks: self[s].selection) }
                 befores[section] = before
             }
             refreshSearch()
@@ -1605,7 +1723,7 @@ final class AppModel {
                 return
             }
             letGo(of: model, keeping: back)
-            model.phase = isOld && !hasLooked(section) ? .intro : .results
+            model.phase = isOld && !hasLooked(section) ? .intro : section == .home && !awaited.isEmpty ? .scanning : .results
             refresh()
             await tell(given.words(back.count), on: model, for: given.isWhole ? 6 : 20)
         }
@@ -1730,7 +1848,8 @@ final class AppModel {
             assistant.goOn()
             return
         }
-        model.phase = hasLooked(section) ? .results : .intro
+        // The reading has gone on meanwhile, and what it found since is there.
+        model.phase = section == .home && !awaited.isEmpty ? .scanning : hasLooked(section) ? .results : .intro
     }
     /// "Tayyor" on the page of one piece. Where nothing is left to clean the home page comes up: an empty page leads nowhere.
     func close(_ p: CubePart) {
