@@ -35,7 +35,7 @@ public struct Trace: Sendable, Equatable, Codable {
         let now = OriginContents.read(url.path, owner: owner, home: w.home.path, isPlace: false, engines: engines ?? []).pieces
         if isAlone, !now.allSatisfy(\.reason.goesAlone) { throw SafetyError.changedSinceScan(Self.onlyWithItsApp) }
         // Whoever ticked this row was told that it may be their work. What another program keeps there stays all the same.
-        if sort == .yours { guard !now.isEmpty, now.allSatisfy({ $0.reason != .guest }) else { throw SafetyError.changedSinceScan("Boşqa ilovaga ham kerak bölişi mumkin") }; return }
+        if sort == .yours { guard !now.isEmpty, !OriginContents.holdsGuest(url.path, owner) else { throw SafetyError.changedSinceScan("Boşqa ilovaga ham kerak bölişi mumkin") }; return }
         guard !now.isEmpty, now.allSatisfy({ $0.kind == .renewable || sort == .inner && $0.kind == .inner || sort == .guarded && !isGone && $0.reason == .signIn }) else { throw SafetyError.changedSinceScan("Içida qayta tiklab bölmaydigan fayllar bor") }
     }
     /// What has to go together or stay together: a database, and the files beside it with its newest entries.
@@ -56,13 +56,15 @@ public struct Staying: Sendable, Equatable, Codable {
     public enum Why: String, Sendable, Codable, CaseIterable {
         /// Projects, documents and keys of the person; somebody else may need the place; nothing proves that it comes back.
         /// `unticked`: it was offered, and nobody ticked it or macOS did not let it go.
-        case work, shared, unknown, unticked
+        /// `yours`: that row, when nobody ticked it. Some of it may be nobody's work, so it is not called that.
+        case work, shared, unknown, unticked, yours
         public var title: Phrase {
             switch self {
             case .work: "Loyiha, hujjat va kalitlar"
             case .shared: "Boşqa ilovaga ham kerak bölişi mumkin"
             case .unknown: "Vazifasi aniqlanmagan fayllar"
             case .unticked: "Köçirilmagan qoldiqlar"
+            case .yours: "Sizniki bölişi mumkin bölgan fayllar"
             }
         }
     }
@@ -101,6 +103,8 @@ public struct OriginLeaving: Sendable {
         let places: [(path: String, isIts: Bool)]
         /// Of those that are not its: the databases and disks of the person in a folder that is otherwise proved to be this program's.
         var works: Set<String> = []
+        /// Of those that are not its: what the judge says several programs use.
+        var common: Set<String> = []
     }
     struct Look: Sendable { let path: String, isIts: Bool, pieces: [OriginContents.Piece], seen: OriginWitness? }
 
@@ -114,15 +118,16 @@ public struct OriginLeaving: Sendable {
             func up(_ r: OriginRuling) -> String { (r.path as NSString).deletingLastPathComponent }
             // Folders of which the program certainly has a part. A doubtful part of one is told too, or it would be missing from the sum.
             let its = Set(all.filter { [.app, .leftover, .person].contains($0.verdict) }.map(up)).intersection(units)
-            var places: [(String, Bool)] = [], works: Set<String> = []
+            var places: [(String, Bool)] = [], works: Set<String> = [], common: Set<String> = []
             for r in all where !places.contains(where: { r.path == $0.0 || r.path.hasPrefix($0.0 + "/") }) {
                 guard [.app, .leftover, .person, .kept, .shared].contains(r.verdict) || r.verdict == .unknown && its.contains(up(r)) else { continue }
                 places.append((r.path, [.app, .leftover].contains(r.verdict)))
+                if r.verdict == .shared { common.insert(r.path) }
                 if r.verdict == .person, judge.isInProgramsPlace(r.path) { works.insert(r.path) }
             }
             let strangers = judge.strangers(to: id)
             return Errand(trace: Trace(bundleID: id, sort: .all, isGone: all.contains { $0.verdict == .leftover }, team: p?.team, ids: (p?.ids ?? []).union([id]).sorted(), packages: (p?.packages ?? []).sorted(), talks: p?.kind == "public.app-category.social-networking", strangers: strangers.isEmpty ? nil : strangers, parts: [], was: all.compactMap { $0.owner!.was }.first),
-                          name: p?.name ?? AppNames.spelled(id, all[0].owner!.name, in: places.map(\.0)), isHere: here.contains(id), places: places, works: works)
+                          name: p?.name ?? AppNames.spelled(id, all[0].owner!.name, in: places.map(\.0)), isHere: here.contains(id), places: places, works: works, common: common)
         }.sorted { $0.trace.bundleID < $1.trace.bundleID }
         var whose: [String: Int] = [:]
         for (n, e) in errands.enumerated() { for p in e.places where p.isIts { whose[p.path] = n } }
@@ -156,14 +161,16 @@ public struct OriginLeaving: Sendable {
     static func weigh(_ e: Errand, _ looks: [Look], _ judge: OriginJudge) -> OriginLeaving {
         var l = OriginLeaving(id: e.trace.bundleID, name: e.name, isGone: e.trace.isGone, trace: e.trace)
         l.roots = looks.map(\.path)
+        let owner = e.trace.owner()
         for x in looks {
             let isWork = e.works.contains(x.path)
             // Where somebody else may need it not even a cache goes.
             let isFree = (x.isIts || isWork) && x.seen.map { (judge.objection(to: x.path, going: l.id, seen: $0, ofPerson: false)?.bits ?? 0) < OriginObjection.doubts } == true
             for p in x.pieces {
                 if isFree, !isWork, p.kind == .renewable || p.kind == .inner { l.goes.append(p) } else {
-                    if isFree, p.reason != .guest { l.mine.append(p) }
-                    if p.kind != .work, x.isIts && !isFree || p.reason == .guest { l.shared.insert(p.path) }
+                    let isGuest = p.reason == .guest || isFree && OriginContents.holdsGuest(p.path, owner)
+                    if isFree, !isGuest { l.mine.append(p) }
+                    if isGuest || p.kind != .work && (x.isIts && !isFree || e.common.contains(x.path)) { l.shared.insert(p.path) }
                     l.stays.append(OriginContents.Piece(path: p.path, kind: p.kind == .work ? .work : .unknown, reason: p.kind == .work ? p.reason : .none, bytes: p.bytes, files: p.files))
                 }
             }
@@ -183,10 +190,11 @@ public struct OriginLeaving: Sendable {
     /// What stays, a line for each reason, the largest first.
     public func staying() -> [Staying] {
         let offered = Set(yours?.places ?? [])
-        return Dictionary(grouping: stays.filter { !offered.contains($0.path) }) { p -> Staying.Why in p.kind == .work ? .work : shared.contains(p.path) ? .shared : .unknown }.compactMap { why, all in
+        return Dictionary(grouping: stays.filter { !offered.contains($0.path) }) { p -> Staying.Why in shared.contains(p.path) ? .shared : p.kind == .work ? .work : .unknown }.compactMap { why, all in
             guard let first = all.max(by: { ($0.bytes, $1.path) < ($1.bytes, $0.path) }) else { return nil }
             // Clones of one file are each as large as it, and hold its room only once.
-            let size = (try? TreeWalker.measure(together: all.map { URL(filePath: $0.path) }))?.reduce(0, +) ?? 0
+            // Of what is small nobody asks that, and there are many of these.
+            let sum = all.reduce(0) { $0 + $1.bytes }, size = sum < Staying.least ? sum : (try? TreeWalker.measure(together: all.map { URL(filePath: $0.path) }))?.reduce(0, +) ?? sum
             return Staying(why: why, size: size, path: first.path, places: all.map(\.path).sorted(), files: all.reduce(0) { $0 + $1.files })
         }.sorted { ($1.size, $0.why.rawValue) < ($0.size, $1.why.rawValue) }
     }

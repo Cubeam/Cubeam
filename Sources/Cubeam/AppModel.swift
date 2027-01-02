@@ -91,7 +91,9 @@ struct Outcome: Equatable {
     /// What the apps that went have left behind, and why.
     var stayed: [Staying] = []
     /// Every place of the apps that went was looked into once more, and nothing is there.
-    var isAllGone = false
+    var isAllGone: Bool { emptied > 0 && emptied == lookedInto && back == 0 }
+    /// Apps that went, and those of them whose places were really read and hold nothing.
+    var lookedInto = 0, emptied = 0
     /// Worth a word: a few megabytes among many are not.
     var tellsHeld: Bool { held.bytes >= max(50_000_000, cleared / 10) }
     var bytes: Int64 { removed.reduce(0) { $0 + $1.item.size } }
@@ -1499,13 +1501,11 @@ final class AppModel {
             // The same file can be listed in several sections.
             var before = (again ? befores[section] : nil) ?? Before(gone: [], search: search.remembered, ticks: self[.search].selection)
             before.gone.formUnion(gone)
-            var looked = 0
             for a in self[.apps].apps.isEmpty ? model.apps : self[.apps].apps where outcome.removed.contains(where: { $0.item.id == a.id }) {
                 // Not what the list said before, but what is there now: an app may have written something on its way out.
-                let left = a.roots == nil ? a.staying ?? [] : await Task.detached(priority: .userInitiated) { Remainder.of(a) }.value
+                let isRead = a.roots?.isEmpty == false, left = !isRead ? a.staying ?? [] : await Task.detached(priority: .userInitiated) { Remainder.of(a) }.value
                 outcome.stayed += left
-                outcome.isAllGone = a.roots != nil && left.isEmpty && (outcome.isAllGone || looked == 0)
-                looked += 1
+                outcome.lookedInto += 1; outcome.emptied += isRead && left.isEmpty ? 1 : 0
                 if gone.contains(a.id) { Journal.left(a.app.fullName, app: a.bundleID, left) }
             }
             for (section, list) in sections where section != .search && !list.items.isEmpty {

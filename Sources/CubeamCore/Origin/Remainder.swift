@@ -6,7 +6,7 @@ public enum Remainder {
     public static func of(_ app: InstalledApp) -> [Staying] {
         var whose: [String: Staying.Why] = [:]
         for i in [app.app] + app.leftovers { if case .trace(let t) = i.kind { for p in t.parts { whose[p.path] = .unticked }; for g in t.guests ?? [] { whose[g] = .shared } } }
-        for p in app.yours?.places ?? [] { whose[p] = .work }
+        for p in app.yours?.places ?? [] { whose[p] = .yours }
         for s in app.staying ?? [] { for p in s.places ?? [s.path] { whose[p] = s.why } }
         var found: [Staying.Why: (size: Int64, files: Int, places: [String], most: (Int64, String))] = [:]
         func add(_ path: String, _ bytes: Int64, _ why: Staying.Why) {

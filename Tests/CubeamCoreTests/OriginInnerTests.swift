@@ -152,6 +152,9 @@ import Testing
         f.apps = [later]; #expect(Choice.of(f, now: .now).isEmpty)
         let went = try await s.remover().moveToTrash(later.app)
         #expect(went.refused == nil && Self.memory.allSatisfy { !exists(s, $0) } && Self.work.allSatisfy { exists(s, $0) })
+        // What may be theirs still has its row then, as long as Cubeam remembers the app.
+        let last = try await look()
+        #expect(last.isGone && last.app.mayBeYours && last.app.needsOwnTick && last.parts.isEmpty)
     }
     /// A note came into the base after the list was made: the base stays, and the entries beside it stay with it.
     @Test func aBaseGoesWholeOrNotAtAll() async throws {

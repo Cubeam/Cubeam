@@ -25,7 +25,7 @@ enum LeftText {
         let title = back.apps.count == 1 ? tr("\(back.apps[0].name) qaytarildi") : tr("\(back.apps.count) ta ilova qaytarildi")
         return (title, back.isPartial ? tr("Fayllarning bir qismi Savatda qoldi") : tr("Fayllari ham joyiga qaytdi"))
     }
-    static func staying(_ s: Staying) -> String { s.why == .work ? tr("Loyiha va hujjatlar") : s.why.title.text }
+    static func staying(_ s: Staying) -> String { s.why == .work ? tr("Loyiha va hujjatlar") : s.why == .shared ? tr("Umumiy fayllar") : s.why.title.text }
 }
 
 /// Which app it was, what it left, and the answers.

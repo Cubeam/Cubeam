@@ -21,10 +21,16 @@ import Testing
     /// Homebrew puts a script among the tools that only starts the app.
     @Test func aToolThatOnlyStartsAnAppIsThatApp() throws {
         let s = try Sandbox(), home = s.workspace.home
-        func put(_ n: String, _ text: String) throws { let u = home.appending(path: ".local/bin/\(n)"); try s.fm.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true); try Data(text.utf8).write(to: u) }
-        try put("fakepaint", "#!/bin/sh\nexec '/Applications/Fakepaint.app/Contents/MacOS/fakepaint' \"$@\"\n"); try put("other", "#!/bin/sh\necho salom\n")
+        func put(_ n: String, _ text: String, from cask: String? = nil) throws {
+            let tool = home.appending(path: ".local/bin/\(n)"), u = cask.map { home.appending(path: "Caskroom/\($0)/\(n).wrapper.sh") } ?? tool
+            defer { if cask != nil { try? s.fm.createSymbolicLink(at: tool, withDestinationURL: u) } }
+            try s.fm.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true); try Data(text.utf8).write(to: u)
+        }
+        try put("other", "#!/bin/sh\necho salom\n"); try put("fakepaint", "#!/bin/sh\nexec '/Applications/Fakepaint.app/Contents/MacOS/fakepaint' \"$@\"\n", from: "fakepaint")
+        // One the person wrote may do much more than start the app.
+        try put("notes", "#!/bin/sh\ncp ~/a ~/b\nexec '/Applications/Fakenotes.app/Contents/MacOS/fakenotes'\n")
         let t = Surroundings.tools(home: home).here
-        #expect(t["fakepaint"] == "/Applications/Fakepaint.app/Contents/MacOS/fakepaint" && t["other"]?.hasSuffix(".local/bin/other") == true)
+        #expect(t["fakepaint"] == "/Applications/Fakepaint.app/Contents/MacOS/fakepaint" && t["other"]?.hasSuffix(".local/bin/other") == true && t["notes"]?.hasSuffix(".local/bin/notes") == true)
     }
 
     // MARK: One folder, two editions
@@ -91,12 +97,32 @@ import Testing
         #expect(app.total == app.parts.reduce(0) { $0 + $1.size })
         for i in app.parts { _ = try await s.remover().moveToTrash(i) }
         let left = Remainder.of(app), names = Set(left.flatMap { $0.places ?? [] }.map { ($0 as NSString).lastPathComponent })
-        #expect(names.isSuperset(of: ["hisobot.csv", "xyz.bin"]) && left.allSatisfy { $0.why == .work }, "\(left)")
+        #expect(names.isSuperset(of: ["hisobot.csv", "xyz.bin"]) && left.allSatisfy { $0.why == .yours }, "\(left)")
         // Now they tick it. It goes to the Trash and comes back from there byte for byte.
         let went = try await s.remover().moveToTrash(row)
         #expect(went.refused == nil && Remainder.of(app) == [] && went.moves.allSatisfy { s.fm.fileExists(atPath: $0.to.path) })
         try s.remover().putBack(went)
         #expect(s.fm.contents(atPath: s.workspace.home.appending(path: Self.place + "/xyz.bin").path) == Data("????".utf8))
+    }
+    /// What another program put among them has its own answer, and a folder told as one piece is asked all through before it goes.
+    @Test func aGuestIsNeverHiddenAmongThem() async throws {
+        let s = try Sandbox(), home = s.workspace.home.path, plugins = Self.place + "/plugins", guest = "\(home)/\(plugins)/begona"
+        try put(s, plugins + "/data.bin", String(repeating: "?", count: 50_000)); try put(s, plugins + "/begona/a.bin", "??"); try put(s, plugins + "/bosh", "")
+        try put(s, Self.place + "/repo/.git/HEAD", "x"); try put(s, Self.place + "/repo/begona/a.bin", "??")
+        var owner = OriginContents.Owner(team: nil, ids: [Self.id]); owner.guests = [guest, "\(home)/\(Self.place)/repo/begona"]
+        let pieces = OriginContents.read("\(home)/\(Self.place)", owner: owner, home: home).pieces
+        #expect(pieces.first { $0.path == guest }?.reason == .guest && pieces.contains { $0.path == "\(home)/\(plugins)/data.bin" } && !pieces.contains { $0.path == "\(home)/\(plugins)" }, "\(pieces)")
+        let t = Trace(bundleID: Self.id, sort: .yours, isGone: false, team: nil, ids: [Self.id], packages: [], parts: [])
+        for x in [plugins, Self.place + "/repo"] { #expect(throws: SafetyError.self) { try t.confirm(URL(filePath: "\(home)/\(x)"), of: owner, in: s.workspace) } }
+        try t.confirm(URL(filePath: "\(home)/\(plugins)/data.bin"), of: owner, in: s.workspace)
+    }
+    /// What an older version wrote down is read anew, but what it knew of apps that are gone by now is nowhere else.
+    @Test func anUpdateForgetsNoAppThatIsGone() async throws {
+        let s = try Sandbox(), first = try await OriginReader(s.workspace).read(after: nil)
+        var old = first; old.facts.departed = [.init(program: Town.app(Self.id, "Fakestudio"), since: .now.addingTimeInterval(-9000))]
+        var j = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(old)) as? [String: Any]); j["form"] = nil
+        let was = try JSONDecoder().decode(OriginMemory.self, from: JSONSerialization.data(withJSONObject: j)), now = try await OriginReader(s.workspace).read(after: was)
+        #expect(was.form == nil && now.form == OriginMemory.form && now.work.isWhole && now.facts.departed?.map(\.program.id) == [Self.id])
     }
     /// What the app wrote on its way out is told too.
     @Test func aByteWrittenAfterwardsIsTold() async throws {

@@ -31,7 +31,7 @@ public struct OriginReader: Sendable {
         facts.home = workspace.home.path
         facts.system = ProcessInfo.processInfo.operatingSystemVersionString
         // A new macOS brings new marks and new names of its own, so it is a new beginning.
-        var before = old.flatMap { $0.disk == new.disk && $0.facts.system == facts.system && $0.facts.home == facts.home && $0.fullAccess == fullAccess ? $0 : nil }
+        var before = old.flatMap { $0.form == OriginMemory.form && $0.disk == new.disk && $0.facts.system == facts.system && $0.facts.home == facts.home && $0.fullAccess == fullAccess ? $0 : nil }
         var changed: Set<String> = []
         if let b = before { if let c = FileEvents.folders(under: roots, since: b.event) { changed = c } else { before = nil } }
         new.work.isWhole = before == nil; new.work.changes = changed.count; new.whole = before?.whole ?? .now
@@ -245,7 +245,8 @@ enum Surroundings {
     /// Homebrew puts a few lines of script among the tools that only start an app. The tool is that app then.
     private static func started(by script: String) -> String? {
         var st = stat()
-        guard lstat(script, &st) == 0, st.st_size < 2000, let text = try? String(contentsOfFile: script, encoding: .utf8), text.hasPrefix("#!") else { return nil }
+        // What somebody wrote for themselves may do much more than that.
+        guard script.contains("/Caskroom/"), lstat(script, &st) == 0, st.st_size < 2000, let text = try? String(contentsOfFile: script, encoding: .utf8), text.hasPrefix("#!") else { return nil }
         let all = Set(text.matches(of: /\/Applications\/[^"'\n]+?\.app\/Contents\/MacOS\/[^"'\n\s]+/).map { String($0.0) })
         return all.count == 1 ? all.first : nil
     }

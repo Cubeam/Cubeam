@@ -283,7 +283,8 @@ extension Trace {
         for x in Self.programs { #expect(s.exists(s.workspace.home.appending(path: x)) == x.hasPrefix(kind), "\(x)") }
         let last = try await s.remover().moveToTrash(signIns)
         for x in Self.programs { #expect(!s.exists(s.workspace.home.appending(path: x)), "left behind: \(x)") }
-        #expect(try await apps(s).first { $0.bundleID == Self.id }?.app.mayBeYours != false)
+        // Nothing of the app itself is there to tell whose the rest is, and without a memory of it none of that is offered.
+        #expect(try await apps(s).first { $0.bundleID == Self.id }.map { $0.app.mayBeYours } ?? true)
         try s.remover().putBack(last); try s.remover().putBack(went)
         #expect(contents(s, kept + Self.programs) == before)
         // Put in again between the list and the click: it wants its files.

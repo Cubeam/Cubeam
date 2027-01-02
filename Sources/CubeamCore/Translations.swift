@@ -3760,8 +3760,12 @@ Içida hujjat yoki saqlanmagan fayl bölişi mumkin
 May hold a document or an unsaved file
 
 Vazifasi aniqlanmagan fayllar
-Файлы неизвестного назначения
+Неопознанные файлы
 Files of unknown purpose
+
+Umumiy fayllar
+Общие файлы
+Shared files
 
 Köçirilmagan qoldiqlar
 Не перемещённые остатки

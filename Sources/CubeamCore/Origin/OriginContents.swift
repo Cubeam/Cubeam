@@ -63,6 +63,15 @@ public struct OriginContents: Sendable {
         var c = OriginContents(); let r = Reader(owner: owner, home: home, isPlace: isPlace, known: Set(engines))
         c.pieces = r.read(path); return c
     }
+    /// Something of another program, however deep. A folder that is told as one piece does not say so, and whoever takes it whole has to ask.
+    static func holdsGuest(_ path: String, _ owner: Owner) -> Bool {
+        var queue = [path], st = stat()
+        while let p = queue.popLast() {
+            if autoreleasepool(invoking: { Reader.isGuest(p, owner) }) { return true }
+            if lstat(p, &st) == 0, st.st_mode & S_IFMT == S_IFDIR { queue += autoreleasepool { ((try? FileManager.default.contentsOfDirectory(atPath: p)) ?? []).map { p + "/" + $0 } } }
+        }
+        return false
+    }
     /// The folders above these places in which a browser engine works.
     static func engines(above paths: [String]) -> [String] {
         var seen: [String: Bool] = [:]
@@ -90,6 +99,8 @@ public struct OriginContents: Sendable {
     fileprivate struct Reader {
         let owner: Owner, home: String, isPlace: Bool, known: Set<String>
         var asksWhose = true
+
+        static func isGuest(_ path: String, _ owner: Owner) -> Bool { owner.guests.contains(path) || !owner.strangers.isEmpty && Marks.origin(path).map(owner.strangers.contains) == true || InnerData.isGuest(path, owner) }
 
         func read(_ path: String) -> [Piece] {
             var st = stat()
@@ -190,15 +201,16 @@ public struct OriginContents: Sendable {
                 return [Piece(path: path, kind: work == nil ? .unknown : .work, reason: work?.reason ?? .none, bytes: pieces.reduce(bare) { $0 + $1.bytes }, files: pieces.reduce(bareCount) { $0 + $1.files })]
             }
             // What holds nothing would be all that is left of the folder. Beside the person's work an empty file may belong to it, and has the same answer.
-            if bareCount > 0, Set(pieces.map(\.kind)).count > 1 {
+            // What another program put there is never told together with the rest.
+            let hasGuest = pieces.contains { $0.reason == .guest }, isMixed = Set(pieces.map(\.kind)).count > 1 || hasGuest && pieces.contains { $0.reason != .guest }
+            if bareCount > 0, isMixed {
                 let told = Set(pieces.map(\.path)), isPlain = Set(pieces.map(\.kind)).isSubset(of: [.renewable, .inner])
                 for (n, isFolder) in inside where !isFolder && ![".DS_Store", ".localized"].contains(n) && stats[n]!.st_mode & S_IFMT != S_IFLNK && !told.contains(path + "/" + n) {
                     pieces.append(Piece(path: path + "/" + n, kind: isPlain || stats[n]!.st_mode & S_IFMT != S_IFREG ? .renewable : .unknown, reason: .empty, bytes: Int64(stats[n]!.st_blocks) * 512, files: 1))
                 }
             }
             // All of one kind: the folder itself is.
-            let kinds = Set(pieces.map(\.kind))
-            guard kinds.count <= 1 else {
+            guard !isMixed else {
                 // Whole sets of tools live there, and half of one is worse than none for an app that stays. macOS's own caches may lose any part at any time.
                 guard given == .cache, path.hasPrefix(home + "/.cache/") else { return pieces }
                 return pieces.map { var p = $0; if p.reason == given { p.reason = .cacheByName }; return p }
@@ -349,7 +361,7 @@ public struct OriginContents: Sendable {
         }
         /// Nothing in it but the number of this installation, a version or an empty list: nobody writes that, and every program does.
         static func isBareMark(_ path: String, _ name: String, _ st: stat) -> Bool {
-            guard st.st_size <= 64, !HandMade.isNamed(name), !["licen", "serial", "key", "token", "secret", "code"].contains(where: name.lowercased().contains), ["", "json", "id", "dat"].contains((name as NSString).pathExtension.lowercased()), let d = FileManager.default.contents(atPath: path), let text = String(data: d, encoding: .utf8) else { return false }
+            guard st.st_size <= 64, !HandMade.isNamed(name), !["licen", "serial", "key", "token", "secret", "code", "activ", "regist", "purchase"].contains(where: name.lowercased().contains), ["", "json", "id", "dat"].contains((name as NSString).pathExtension.lowercased()), let d = FileManager.default.contents(atPath: path), let text = String(data: d, encoding: .utf8) else { return false }
             let t = text.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\"")))
             return ["{}", "[]", "null"].contains(t) || UUID(uuidString: t) != nil || t.wholeMatch(of: /v?\d+\.\d+\.\d+/) != nil
         }
