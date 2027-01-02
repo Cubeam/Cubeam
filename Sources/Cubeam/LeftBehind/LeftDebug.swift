@@ -61,7 +61,7 @@ enum LeftDebug {
         func app(_ name: String, _ stand: String) -> ThrownApp { ThrownApp(id: "x." + name, name: name, from: stand, to: stand, mark: FileMark(URL(filePath: stand))!, at: .now) }
         let one = app("Telegram", "/System/Applications/Messages.app")
         func part(_ n: String, _ size: Double, _ places: Int) -> LeftOffer.Part { .init(item: n, size: mb(size), places: places) }
-        func offer(_ a: ThrownApp, _ size: Double, _ places: Int, inner: Double = 0, staying: [Staying] = []) -> LeftOffer { LeftOffer(app: a, files: part(a.name, size, places), inner: inner > 0 ? part(a.name + "/", inner, 4) : nil, staying: staying) }
+        func offer(_ a: ThrownApp, _ size: Double, _ places: Int, inner: Double = 0, yours: Double = 0, staying: [Staying] = []) -> LeftOffer { LeftOffer(app: a, files: part(a.name, size, places), inner: inner > 0 ? part(a.name + "/", inner, 4) : nil, yours: yours > 0 ? part(a.name + "//", yours, 3) : nil, staying: staying) }
         let three = [offer(app("Figma", "/System/Applications/Notes.app"), 620, 31), offer(app("Spotify", "/System/Applications/Music.app"), 388, 12), offer(app("Zoom", "/System/Applications/FaceTime.app"), 92, 17)]
         var done = LeftOutcome(), partly = LeftOutcome(), back = LeftReturn(), some = LeftReturn()
         (done.apps, done.size) = ([one], mb(412)); partly = done; partly.stayed = 3
@@ -69,7 +69,7 @@ enum LeftDebug {
         let long = app("Adobe Photoshop Elements 2026 Editor", "/System/Applications/Photos.app")
         // Made anew for each language: a reason is a finished sentence.
         var scenes: [(String, LeftScene)] { [
-            ("1-taklif", .ask([offer(one, 412, 23)])), ("2-ichki", .ask([offer(one, 412, 23, inner: 1300, staying: [Staying(why: .work, size: mb(96), path: "/x")])])), ("3-uchta", .ask(three)),
+            ("1-taklif", .ask([offer(one, 412, 23)])), ("2-ichki", .ask([offer(one, 412, 23, inner: 1300, yours: 96, staying: [Staying(why: .shared, size: mb(14), path: "/x"), Staying(why: .unknown, size: 812, path: "/y")])])), ("3-uchta", .ask(three)),
             ("4-kochirildi", .done(done)), ("5-qisman", .done(partly)), ("6-qaytdi", .returned(back)), ("7-qisman-qaytdi", .returned(some)), ("8-ortga", .undone(back)),
             ("9-kochirilmoqda", .busy(isBack: false)), ("10-kochmadi", .trouble(isBack: false, SafetyError.appIsRunning.localizedDescription)), ("11-uzun", .ask([offer(long, 2140, 48)]))] }
         var pictures: [FileMark: CGImage] = [:]

@@ -13,12 +13,16 @@ public struct InstalledApp: Identifiable, Sendable, Equatable, Codable {
     public var isGone = false
     /// What stays when it goes, and why. nil in a list from before this was told.
     public var staying: [Staying]?
+    /// Every place of it that was looked into.
+    public var roots: [String]?
     public var stays: Int64 { staying?.reduce(0) { $0 + $1.size } ?? 0 }
-    public var total: Int64 { app.size + leftovers.reduce(0) { $0 + $1.size } }
+    public var total: Int64 { app.size + leftovers.reduce(0) { $0 + ($1.mayBeYours ? 0 : $1.size) } }
     /// What goes when somebody says yes to the whole of it.
     public var parts: [CleanItem] { ([app] + leftovers).filter { !$0.needsOwnTick } }
     /// Nothing is left of it but what it remembered.
     public var isOnlyMemory: Bool { app.needsOwnTick }
+    /// What may be the person's own work.
+    public var yours: CleanItem? { leftovers.first(where: \.mayBeYours) ?? (app.mayBeYours ? app : nil) }
     /// Whether its list has a row of passing files, which may go while the app stays, with something from one of these places.
     public func keepsPassing(in places: [String]) -> Bool {
         leftovers.contains { row in
@@ -27,7 +31,7 @@ public struct InstalledApp: Identifiable, Sendable, Equatable, Codable {
         }
     }
     /// In how many places there is something of it.
-    public var places: Int { ([app] + leftovers).reduce(0) { if case .trace(let t) = $1.kind { $0 + t.count } else { $0 } } }
+    public var places: Int { ([app] + leftovers.filter { !$0.mayBeYours }).reduce(0) { if case .trace(let t) = $1.kind { $0 + t.count } else { $0 } } }
 }
 
 public struct AppScanner: Sendable {
@@ -79,15 +83,17 @@ public struct AppScanner: Sendable {
             // Judging one app goes over a great many paths, and macOS lends memory for each of them.
             try autoreleasepool {
                 let l = OriginLeaving.weigh(e, look, judge)
+                // Clones of one file are each as large as it, and hold its room only once.
+                let yours = try l.yours.map { try Self.weighed([$0]) } ?? []
                 if let n = at.removeValue(forKey: l.id) {
-                    apps[n].leftovers = l.items(); apps[n].staying = l.staying()
+                    apps[n].leftovers = l.items() + yours; apps[n].staying = l.staying(); apps[n].roots = l.roots
                     // Its own size holds only what nobody shares with it. What it shares with things that go along comes back too.
-                    if own[n].1 > 0 || apps[n].leftovers.contains(where: \.holdsClones) { apps[n].leftovers = try Self.weighed(apps[n].leftovers, beside: apps[n].app.url).sorted { $0.size > $1.size } }
+                    if own[n].1 > 0 || apps[n].leftovers.contains(where: \.holdsClones) { apps[n].leftovers = try Self.weighed(apps[n].leftovers, beside: apps[n].app.url).sorted { ($0.mayBeYours ? 1 : 0, $1.size) < ($1.mayBeYours ? 1 : 0, $0.size) } }
                 } else if l.isGone {
                     // The first of these speaks for the app, the others are its rows.
-                    var rows = [l.whole, l.guarded(), l.memory].compactMap { $0 }
+                    var rows = [l.whole, l.guarded(), l.memory].compactMap { $0 } + yours
                     if rows.contains(where: \.holdsClones) { rows = try Self.weighed(rows) }
-                    if let first = rows.first { apps.append(InstalledApp(app: first.named(l.name), leftovers: Array(rows.dropFirst()), bundleID: l.id, isGone: true, staying: l.staying())) }
+                    if let first = rows.first { apps.append(InstalledApp(app: first.named(l.name), leftovers: Array(rows.dropFirst()), bundleID: l.id, isGone: true, staying: l.staying(), roots: l.roots)) }
                 }
             }
         }

@@ -286,7 +286,7 @@ extension OriginTrace.Reason {
     /// What told it, for somebody who never heard of inner names and signatures.
     var words: Phrase {
         switch self {
-        case .runsFrom: "Ilova şu yerdan işlagan"
+        case .runsFrom, .lastRunBy: "Ilova şu yerdan işlagan"
         case .innerName, .partName, .siblingName, .helperName, .longerName: "Papka ilovaning içki nomi bilan atalgan"
         case .crashReport: "Bu uning xato hisoboti"
         case .container: "macOS bu papkani unga açgan"

@@ -210,7 +210,7 @@ import Testing
         let gone = try await t.thrown(a, own, apple), look = try await t.desk().look(gone)
         #expect(gone.count == 3 && look.offers.isEmpty && look.later.isEmpty)
     }
-    /// The memory of the app is a thing of its own, and the person's work is only told.
+    /// The memory of the app is a thing of its own, and the person's work is one that is never ticked by us.
     @Test func innerDataIsApartAndWorkStays() async throws {
         let t = try Town(), a = try t.app("Fakestudio", Self.id), w = t.watch(), place = "Library/Application Support/\(Self.id)"
         defer { w.stop() }
@@ -218,9 +218,11 @@ import Testing
         for f in ["CURRENT", "LOCK", "MANIFEST-000001", "000003.log"] { try t.s.file(place + "/Local Storage/leveldb/" + f, bytes: 700_000) }
         let work = try t.s.file(place + "/Exports/hisobot.docx", bytes: 12_000_000)
         let look = try await t.desk().look(try await t.thrown(a)), offer = try #require(look.offers.first)
-        #expect(offer.staying.contains { $0.why == .work || $0.why == .unknown } && offer.size > (offer.files?.size ?? 0))
+        #expect((offer.yours?.size ?? 0) >= 12_000_000 && offer.size > (offer.files?.size ?? 0))
         _ = await t.desk().move(t.order(look.offers))
         #expect(t.files(Self.id) == 0 && t.s.exists(work))
+        let out = await t.desk().move(LeftOrder(apps: [offer.app], items: [try #require(offer.yours).item]))
+        #expect(out.stayed == 0 && !t.s.exists(work))
         #expect(try #require(offer.inner).item != offer.files?.item && t.s.exists(t.s.workspace.home.appending(path: place + "/Local Storage/leveldb/CURRENT")))
     }
 

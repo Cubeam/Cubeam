@@ -573,7 +573,8 @@ import SwiftUI
         // Two ticked rows beside the piece of the section.
         if step == "two", env["CUBEAM_SANDBOX"] != nil { model[section].selection = Set(model[section].items.filter { $0.verdict != .blocked }.sorted { $0.size > $1.size }.prefix(2).map(\.id)) }
         // `apps:one` ticks one app with all it keeps, the way a press on its row does.
-        if step == "one", env["CUBEAM_SANDBOX"] != nil, let app = model[section].apps.first(where: { !$0.parts.isEmpty && $0.app.verdict != .blocked }) { model[section].toggle(app) }
+        // `apps:rows` opens its rows too, and `apps:away` removes it: what nobody ticked stays and is told.
+        if ["one", "rows", "away"].contains(step), env["CUBEAM_SANDBOX"] != nil, let app = model[section].apps.first(where: { !$0.parts.isEmpty && !$0.isGone && $0.app.verdict != .blocked }) { model[section].toggle(app); if step == "rows" { model[section].unfold(app.id, true) } }
         openList(model, env)
         // `CUBEAM_HAND=1` pulls the cube, throws it and presses things meanwhile, with events of its own window only.
         // `CUBEAM_HAND=dawn` presses the version in the settings.
@@ -593,7 +594,7 @@ import SwiftUI
                 }
             }.value
         }
-        guard ["clean", "done", "ask", "erase", "halt", "emptied", "close", "closeall"].contains(step), env["CUBEAM_SANDBOX"] != nil else { return }
+        guard ["clean", "away", "done", "ask", "erase", "halt", "emptied", "close", "closeall"].contains(step), env["CUBEAM_SANDBOX"] != nil else { return }
         if step == "closeall" { model[section].selection = Set(model[section].items.filter { $0.verdict != .blocked }.map(\.id)) }
         // Nothing is ticked by itself in these two.
         if step == "clean", section == .large || section == .apps { model[section].selection = Set(model[section].items.filter { $0.verdict != .blocked }.map(\.id)) }

@@ -477,14 +477,14 @@ struct AppRow: View {
     /// Whether it is open now goes away by itself as soon as it is closed.
     private var line: String {
         let isOpen = all.isOpen(app)
-        if app.isGone { return app.isOnlyMemory ? tr("Ilova öçirilgan, içki maʼlumotlari qolgan") : tr("Ilova öçirilgan, \(app.places) ta qoldiq aniqlandi") }
+        if app.isGone { return app.app.mayBeYours ? tr("Ilova öçirilgan, sizniki bölişi mumkin bölgan fayllar qolgan") : app.isOnlyMemory ? tr("Ilova öçirilgan, içki maʼlumotlari qolgan") : tr("Ilova öçirilgan, \(app.places) ta qoldiq aniqlandi") }
         let left = app.places == 0 ? nil : tr("\(app.places) ta qoldiq, \(Format.size(app.total - app.app.size))")
         let what = isOpen ? [tr("Hozir oçiq"), left].compactMap { $0 }.joined(separator: ", ") : left ?? tr("Ilovaning özi")
-        return app.stays == 0 ? what : what + ", " + tr("\(Format.size(app.stays)) qoladi")
+        return app.stays < Staying.least ? what : what + ", " + tr("\(Format.size(app.stays)) qoladi")
     }
 
     var body: some View {
-        let on = model.selection.contains(app.app.id), open = model.unfolded.contains(app.id), hasMore = !app.leftovers.isEmpty || app.stays > 0
+        let on = model.selection.contains(app.app.id), open = model.unfolded.contains(app.id), hasMore = !app.leftovers.isEmpty || app.staying?.isEmpty == false
         VStack(spacing: 0) {
             HStack(spacing: 13) {
                 Tick(isOn: on)
@@ -542,6 +542,8 @@ struct LeftoverRow: View {
             Text(item.fullName).font(.ui(.note)).lineLimit(1).truncationMode(.middle)
             Text([item.note.text, item.goesOnlyWith == nil ? nil : tr("faqat ilova bilan"), item.asksPassword ? tr("parol söraladi") : nil].compactMap { $0 }.joined(separator: ", ")).font(.ui(.small)).foregroundStyle(.soft).lineLimit(1)
             Spacer()
+            // Whoever ticks their own work looks at it first.
+            if item.mayBeYours { RevealButton(url: item.url) }
             Text(Format.size(item.size)).font(.ui(.note, digits: true)).foregroundStyle(.soft)
         }
         .padding(.leading, inset).padding(.trailing, 12)
@@ -585,7 +587,7 @@ struct StayedLine: View {
     var body: some View {
         if let most = stayed.max(by: { $0.size < $1.size }) {
             HStack(spacing: 8) {
-                Text(tr("\(Format.size(stayed.reduce(0) { $0 + $1.size })) qoldi") + ". " + most.why.title.text).foregroundStyle(.soft)
+                Text(tr("\(stayed.reduce(0) { $0 + ($1.files ?? 1) }) ta fayl qoldi, \(Format.size(stayed.reduce(0) { $0 + $1.size }))") + ". " + most.why.title.text).foregroundStyle(.soft)
                 Button(tr("Finderʼda körsatiş")) { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: most.path)]) }.buttonStyle(.words)
             }
             .font(.ui(.body))

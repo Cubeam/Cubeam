@@ -339,12 +339,12 @@ private struct GoneLine: View {
     @Environment(AppModel.self) private var all
 
     var body: some View {
-        let model = all[.apps], on = model.selection.contains(app.app.id), isOpen = model.unfolded.contains(app.id), hasMore = !app.leftovers.isEmpty || app.stays > 0
+        let model = all[.apps], on = model.selection.contains(app.app.id), isOpen = model.unfolded.contains(app.id), hasMore = !app.leftovers.isEmpty || app.staying?.isEmpty == false
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 Tick(isOn: on)
                 Text(app.app.name).font(.ui(.note)).lineLimit(1).truncationMode(.middle)
-                Text(app.isOnlyMemory ? app.app.fullName : tr("\(app.places) ta qoldiq")).font(.ui(.small)).foregroundStyle(.soft).lineLimit(1)
+                Text(app.isOnlyMemory ? (app.app.mayBeYours ? tr("Sizniki bölişi mumkin bölgan fayllar") : app.app.fullName) : tr("\(app.places) ta qoldiq")).font(.ui(.small)).foregroundStyle(.soft).lineLimit(1)
                 Spacer(minLength: 12)
                 if hasMore { UnfoldButton(isOpen: isOpen) { model.unfold(app.id, !isOpen) }.accessibilityHidden(true) }
                 Text(Format.size(app.total)).font(.ui(.note, digits: true)).foregroundStyle(.soft).frame(minWidth: 84, alignment: .trailing)

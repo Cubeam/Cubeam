@@ -110,7 +110,9 @@ extension CleanItem {
     public var goesOnlyWith: String? { if case .trace(let t) = kind, !t.isGone, !t.sort.goesAlone { t.bundleID.lowercased() } else { nil } }
 
     /// The memory of an app that is not here any more. Whoever puts the app in again finds everything as it was, so nothing ticks this row but the person's own hand on it.
-    public var needsOwnTick: Bool { if case .trace(let t) = kind { t.isGone && t.sort == .inner } else { false } }
+    public var needsOwnTick: Bool { if case .trace(let t) = kind { t.isGone && t.sort == .inner || t.sort == .yours } else { false } }
+    /// May be the person's own work in the folder of an app.
+    public var mayBeYours: Bool { if case .trace(let t) = kind { t.sort == .yours } else { false } }
 
     /// Only an administrator may take it from its folder, so macOS asks for the password.
     public var asksPassword: Bool { switch kind { case .application: OriginLeaving.isLocked(url.path); case .trace(let t): t.sort == .guarded; default: false } }

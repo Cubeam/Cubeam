@@ -86,23 +86,20 @@ extension Trace {
         for r in removed.reversed() { try s.remover().putBack(r) }
         #expect(contents(s, kept + Self.programs) == before)
     }
-    /// Ten gigabytes that stay are told in the row of the app, with the reason. Until now only what goes was.
+    /// Ten gigabytes of the person's are a row of their own, never ticked and never counted with what goes.
     @Test(arguments: [true, false]) func whatStaysIsToldWithItsReason(isHere: Bool) async throws {
         let s = try town(isHere: isHere), place = "Library/Application Support/\(Self.id)", mb = 1_000_000
         try put(s, place + "/Exports/katta.docx", String(repeating: "a;b;c\n", count: 2 * mb)); try put(s, place + "/xyz.bin", String(repeating: "?", count: 20 * mb)); try age(s)
-        let app = try #require(try await apps(s).first { $0.bundleID == Self.id }), told = try #require(app.staying)
-        #expect(Set(told.map(\.why)) == [.work, .unknown] && told.allSatisfy { $0.size >= 10 * Int64(mb) && s.fm.fileExists(atPath: $0.path) } && app.stays == told.reduce(0) { $0 + $1.size }, "\(told)")
+        let app = try #require(try await apps(s).first { $0.bundleID == Self.id }), told = try #require(app.staying), yours = try #require(app.yours)
+        #expect(yours.size >= 30 * Int64(mb) && yours.needsOwnTick && ["/Exports", "/xyz.bin"].allSatisfy { x in yours.places.contains { $0.contains(place + x) } } && app.stays == told.reduce(0) { $0 + $1.size } && app.stays < Staying.least, "\(told)")
         #expect(told.map(\.size) == told.map(\.size).sorted(by: >))
         // It is told, never offered, and not counted with what goes.
         let offered = ([app.app] + app.leftovers).flatMap(\.places)
-        #expect(told.allSatisfy { t in !offered.contains { t.path == $0 || t.path.hasPrefix($0 + "/") } } && app.total == ([app.app] + app.leftovers).reduce(0) { $0 + $1.size })
+        #expect(told.allSatisfy { t in !offered.contains { t.path == $0 || t.path.hasPrefix($0 + "/") } } && app.total == app.parts.reduce(0) { $0 + $1.size } + (isHere ? 0 : app.leftovers.filter { $0.needsOwnTick && !$0.mayBeYours }.reduce(0) { $0 + $1.size }))
         // Clones of what stays hold no room of their own.
         for n in 1...5 { #expect(clonefile(s.workspace.home.appending(path: place + "/xyz.bin").path, s.workspace.home.appending(path: place + "/xyz-\(n).bin").path, 0) == 0) }
         try age(s)
-        #expect(try await apps(s).first { $0.bundleID == Self.id }?.staying?.first { $0.why == .unknown }.map { $0.size < 30 * Int64(mb) } == true)
-        // A few files are not worth a line.
-        let small = try town(isHere: isHere)
-        #expect(try await apps(small).first { $0.bundleID == Self.id }?.staying == [])
+        #expect(try await apps(s).first { $0.bundleID == Self.id }?.yours.map { $0.size < 50 * Int64(mb) } == true)
     }
     /// A project made in the folder of a program stays, and then with its libraries, its lock file and its empty files.
     @Test(arguments: [true, false]) func aProjectThatStaysStaysWhole(isHere: Bool) async throws {
@@ -130,7 +127,7 @@ extension Trace {
         let s = try town(isHere: true), place = "Library/Application Support/\(Self.id)"
         try put(s, place + "/Cache/data_9", String(repeating: "x", count: 30_000_000))
         try put(s, "Library/Preferences/net.othermaker.other.helper.plist", #"<?xml version="1.0"?><plist version="1.0"><dict><key>path</key><string>\#(s.workspace.home.path)/\#(place)/Cache</string></dict></plist>"#); try age(s)
-        #expect(try await apps(s).first { $0.bundleID == Self.id }?.staying?.map(\.why) == [.shared])
+        #expect(try await apps(s).first { $0.bundleID == Self.id }?.staying?.first?.why == .shared)
     }
     /// Chrome weighed 0 MB: every start leaves a clone of it behind, and what clones share belongs to none of them alone.
     @Test func anAppAndItsClonesWeighWhatComesBack() async throws {
@@ -260,11 +257,11 @@ extension Trace {
         let s = try town(isHere: true), kept = Self.persons.map(\.path) + Self.neighbours, before = contents(s, kept + Self.programs)
         let app = try #require(try await apps(s).first { $0.bundleID == Self.id })
         #expect(!app.isGone && app.leftovers.allSatisfy { $0.verdict == .review && !$0.preselected } && app.places >= 6 && app.total > app.app.size)
-        // Only what goes is shown.
-        #expect(app.leftovers.flatMap(\.places).allSatisfy { p in !Self.persons.contains { s.workspace.home.appending(path: $0.path).path == p } })
+        // What is theirs is in the row that nothing ticks, and in no other.
+        #expect(app.yours != nil && app.parts.allSatisfy { !$0.mayBeYours } && app.leftovers.filter { !$0.mayBeYours }.flatMap(\.places).allSatisfy { p in !Self.persons.contains { s.workspace.home.appending(path: $0.path).path == p } })
         var removed: [Removed] = []
         // In the order the app removes them: itself first, then what it left.
-        for i in [app.app] + app.leftovers { removed.append(try await s.remover().moveToTrash(i)) }
+        for i in app.parts { removed.append(try await s.remover().moveToTrash(i)) }
         #expect(!s.exists(app.app.url) && contents(s, kept) == contents(s, kept).merging(before.filter { kept.contains($0.key) }) { _, b in b })
         for x in Self.programs { #expect(!s.exists(s.workspace.home.appending(path: x)), "left behind: \(x)") }
         // Looked at once more, nothing of it that could go is left, and nobody else has lost anything.
@@ -280,13 +277,14 @@ extension Trace {
         let app = try #require(try await apps(s).first { $0.bundleID == Self.id })
         // One row, and its sign-ins in the one that is never ticked for the person.
         let signIns = try #require(app.leftovers.first), kind = "Library/HTTPStorages/"
-        #expect(app.isGone && app.leftovers.count == 1 && signIns.needsOwnTick && app.parts == [app.app] && signIns.places == [s.workspace.home.path + "/" + kind + Self.id] && app.app.verdict == .review && !app.app.preselected && app.places >= 6 && app.app.name == "Fakestudio", "\(app.app.name)")
+        #expect(app.isGone && app.leftovers.count == 2 && app.leftovers[1].mayBeYours && signIns.needsOwnTick && app.parts == [app.app] && signIns.places == [s.workspace.home.path + "/" + kind + Self.id] && app.app.verdict == .review && !app.app.preselected && app.places >= 6 && app.app.name == "Fakestudio", "\(app.app.name)")
         let went = try await s.remover().moveToTrash(app.app)
         #expect(went.refused == nil && contents(s, kept).allSatisfy { before[$0.key] == $0.value })
         for x in Self.programs { #expect(s.exists(s.workspace.home.appending(path: x)) == x.hasPrefix(kind), "\(x)") }
         let last = try await s.remover().moveToTrash(signIns)
         for x in Self.programs { #expect(!s.exists(s.workspace.home.appending(path: x)), "left behind: \(x)") }
-        #expect(try await !apps(s).contains { $0.bundleID == Self.id })
+        // Nothing of the app itself is there to tell whose the rest is, and without a memory of it none of that is offered.
+        #expect(try await apps(s).first { $0.bundleID == Self.id }.map { $0.app.mayBeYours } ?? true)
         try s.remover().putBack(last); try s.remover().putBack(went)
         #expect(contents(s, kept + Self.programs) == before)
         // Put in again between the list and the click: it wants its files.

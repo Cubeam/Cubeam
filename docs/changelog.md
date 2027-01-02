@@ -6,6 +6,9 @@
 - Birinchi raqam ancha erta chiqadi: tez oʻqiladigan vaqtincha fayllar qolgan boʻlimlardan oldin tekshiriladi. Shu Macʼda 12 soniya oʻrniga 0,2 soniya.
 - Tekshiruv tugamaguncha sarlavhada "Hozirça" deb turadi, ilovalar esa topilgani sayin sanaladi.
 - Toʻxtatilgan tekshiruvda topilgani yoʻqolmaydi, sahifada "Tekşiruv yakunlanmagan" deb yoziladi.
+- Ilova oʻchirilganda undan hech narsa jim qolmaydi. Faqat shu ilovaniki boʻlgan papka mayda va boʻsh fayllari bilan butun ketadi. Ichida odamning ishi boʻlishi mumkin boʻlgani alohida, belgilanmagan qatorda turadi: istasa, odam oʻzi belgilaydi va u ham faqat Savatga oʻtadi. Oldin bunday fayl faqat 10 MB dan oshsa aytilardi.
+- Ilova oʻchgach, Cubeam uning joylarini yana bir marta koʻrib chiqadi va nechta fayl qolganini sababi bilan aytadi, hech narsa qolmagan boʻlsa, shuni aytadi.
+- GIMP, Anki va DBeaver kabi ilovalarning papkasi endi taniladi. Firefox va Developer Edition birga turganda har biri oʻz profili bilan ketadi.
 
 ## 0.31.0 (2027-01-02)
 - Cubeam birinchi marta ochilganda kirish sahnasi koʻrsatiladi: ekrandagi nurdan kub yigʻiladi va ilova oynasiga aylanadi. Istalgan tugma yoki bosish uni darhol tugatadi. Harakatni kamaytirish yoki VoiceOver yoqilgan boʻlsa, chiqmaydi, sekin Macʼda yengilroq chiziladi. Musiqaning avjida kubdan nur otiladi, oxiri esa bosh sahifa ustida oʻzi soʻnadi. Uni keyin Help menyusidagi "Cubeam bilan tanişiş" orqali, yangilaganlar esa bosh sahifadagi shu soʻz orqali koʻradi.
