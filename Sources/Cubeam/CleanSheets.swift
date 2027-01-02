@@ -50,7 +50,7 @@ struct TrashLine: View {
         if model.notice != nil { return nil }
         if o.hasService { return .service }
         if watch.hasOffer, o.failures.isEmpty, o.removed.contains(where: { if case .worktree = $0.item.kind { true } else { false } }) { return .offer }
-        return o.stayed.isEmpty ? nil : .stayed
+        return o.stayed.isEmpty && !o.isAllGone ? nil : .stayed
     }
 
     /// Under the figure. `said` is what the page has to tell of itself, " " when nothing.
@@ -71,7 +71,7 @@ struct TrashLine: View {
                 if !o.stayed.isEmpty { StayedLine(stayed: o.stayed) }
             }
         case .offer: WatchOffer()
-        case .stayed: StayedLine(stayed: o.stayed)
+        case .stayed: if o.stayed.isEmpty { Text(tr("Tekşirilgan joylarda heç narsa qolmadi")).font(.ui(.body)).foregroundStyle(CubeInk.soft) } else { StayedLine(stayed: o.stayed) }
         case nil:
             if trash > 0 { TrashLine(size: trash, open: open) }
             else if o.back > 0, !o.removed.isEmpty { Text(tr("\(o.back) ta fayl joyiga qaytarildi")).font(.ui(.body)).foregroundStyle(CubeInk.soft) }

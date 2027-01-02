@@ -327,7 +327,7 @@ final class FinishedGuard {
         queue = queue.compactMap { s in if case .left(.ask(let o)) = s { let rest = o.filter { !isOver($0) }; return rest.isEmpty ? nil : .left(.ask(rest)) } else { return s } }
         guard case .left(.ask(let o)) = scene else { return }
         let rest = o.filter { !isOver($0) }
-        if rest.isEmpty { close(scene: nil) } else if rest.count < o.count { scene = .left(.ask(rest)); chosen.formIntersection(rest.flatMap { [$0.files, $0.inner].compactMap { $0?.item } }) }
+        if rest.isEmpty { close(scene: nil) } else if rest.count < o.count { scene = .left(.ask(rest)); chosen.formIntersection(rest.flatMap { [$0.files, $0.inner, $0.yours].compactMap { $0?.item } }) }
     }
     /// The question was answered.
     func leave() { close(scene: nil) }

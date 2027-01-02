@@ -4,6 +4,8 @@ import Foundation
 /// The facts as they were read last, kept on this Mac, so that next time only what changed since is read.
 public struct OriginMemory: Codable, Sendable {
     public var facts = OriginFacts()
+    /// What is read of each thing. One kept in an older form is not taken, and all is read anew.
+    var form2 = true
     /// The last change on the disk that is in the facts. macOS counts and keeps them by itself, also while Cubeam is closed.
     public var event: UInt64 = 0, disk = ""
     /// Whether the data of other apps could be looked into. When that changes, everything is read anew.

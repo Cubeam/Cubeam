@@ -189,8 +189,13 @@ public struct OriginContents: Sendable {
                 let work = pieces.first { $0.kind == .work }
                 return [Piece(path: path, kind: work == nil ? .unknown : .work, reason: work?.reason ?? .none, bytes: pieces.reduce(bare) { $0 + $1.bytes }, files: pieces.reduce(bareCount) { $0 + $1.files })]
             }
-            // What holds nothing would be all that is left of the folder.
-            if bareCount > 0, Set(pieces.map(\.kind)) == [.renewable, .inner] { let told = Set(pieces.map(\.path)); for (n, isFolder) in inside where !isFolder && stats[n]!.st_mode & S_IFMT == S_IFREG && stats[n]!.st_size == 0 && !told.contains(path + "/" + n) { pieces.append(Piece(path: path + "/" + n, kind: .renewable, reason: .empty, bytes: 0, files: 1)) } }
+            // What holds nothing would be all that is left of the folder. Beside the person's work an empty file may belong to it, and has the same answer.
+            if bareCount > 0, Set(pieces.map(\.kind)).count > 1 {
+                let told = Set(pieces.map(\.path)), isPlain = Set(pieces.map(\.kind)).isSubset(of: [.renewable, .inner])
+                for (n, isFolder) in inside where !isFolder && ![".DS_Store", ".localized"].contains(n) && stats[n]!.st_mode & S_IFMT != S_IFLNK && !told.contains(path + "/" + n) {
+                    pieces.append(Piece(path: path + "/" + n, kind: isPlain || stats[n]!.st_mode & S_IFMT != S_IFREG ? .renewable : .unknown, reason: .empty, bytes: Int64(stats[n]!.st_blocks) * 512, files: 1))
+                }
+            }
             // All of one kind: the folder itself is.
             let kinds = Set(pieces.map(\.kind))
             guard kinds.count <= 1 else {
@@ -246,6 +251,7 @@ public struct OriginContents: Sendable {
             if st.st_size > 4096, st.st_mode & 0o111 != 0 || ["dylib", "so", "node"].contains(ending), Self.isCode(path), let s = Signature.read(URL(filePath: path)), owner.made(s) { return say(.renewable, .ownCode) }
             if ending == "pkg" && Published.isInstaller(path, of: owner.team) || ending == "tgz" && Published.isPackage(path, of: owner.ids) { return say(.renewable, .ownPackage) }
             if !isClosed, let memory = InnerData.reason(path, st, home: home, owner) { return say(.inner, memory) }
+            if !isClosed, Self.isBareMark(path, name, st) { return say(.inner, .innerState) }
             return say(.unknown, .none)
         }
         /// Settings come back as they were at first. A key the person paid for does not, and what is too long for settings holds something else.
@@ -340,6 +346,12 @@ public struct OriginContents: Sendable {
                 }
             }
             return false
+        }
+        /// Nothing in it but the number of this installation, a version or an empty list: nobody writes that, and every program does.
+        static func isBareMark(_ path: String, _ name: String, _ st: stat) -> Bool {
+            guard st.st_size <= 64, !HandMade.isNamed(name), !["licen", "serial", "key", "token", "secret", "code"].contains(where: name.lowercased().contains), ["", "json", "id", "dat"].contains((name as NSString).pathExtension.lowercased()), let d = FileManager.default.contents(atPath: path), let text = String(data: d, encoding: .utf8) else { return false }
+            let t = text.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\"")))
+            return ["{}", "[]", "null"].contains(t) || UUID(uuidString: t) != nil || t.wholeMatch(of: /v?\d+\.\d+\.\d+/) != nil
         }
         static func isLog(_ low: String) -> Bool { low.hasSuffix(".log") || low.contains(".log.") }
         /// Programs to talk with keep the talks in files of the same ending.

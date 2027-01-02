@@ -28,7 +28,7 @@ public struct OriginOwner: Sendable, Hashable {
 public struct OriginTrace: Sendable {
     public enum Kind: Int, Sendable, CaseIterable { case proof, inside, trace, name, code, open, time, maker, up }
     public enum Reason: String, Sendable {
-        case runsFrom, innerName, partName, siblingName, helperName, longerName, crashReport, container, declared, launches, onlyServes, samePackage, signedPart
+        case runsFrom, innerName, partName, siblingName, helperName, longerName, crashReport, container, declared, launches, lastRunBy, onlyServes, samePackage, signedPart
         case namedInside, partsAgree, teamInside, saysAddress
         case mark, agent, markAgainst
         case sameName, nameAndVersion, likeName, makerName
@@ -44,7 +44,7 @@ public final class OriginJudge {
     /// Bits a trace is worth.
     enum Weight {
         static let own = 22.0, helper = 18.0, part = 14.0, sibling = 4.0, borrowed = 4.0, group = 18.0, launch = 16.0, master = 16.0, package = 16.0, declared = 16.0, signer = 14.0
-        static let team = 6.0, said = 9.0, spoken = 9.0, word = 5.0, name = 12.0, nameLike = 3.0, maker = 4.0, open = 10.0, trace = 9.0, time = 10.0, inherit = 14.0
+        static let team = 6.0, said = 9.0, spoken = 9.0, word = 5.0, name = 12.0, called = 8.0, nameLike = 3.0, maker = 4.0, open = 10.0, trace = 9.0, time = 10.0, inherit = 14.0
     }
     typealias Kind = OriginTrace.Kind
     typealias Reason = OriginTrace.Reason
@@ -468,7 +468,7 @@ public final class OriginJudge {
             switch why {
             // Several programs of a maker sign for one container. Whose name it bears, that one's it is.
             case .container: if isNamedContainer(u, of: p) { all[i].isTold = true }
-            case .runsFrom, .innerName, .helperName, .longerName, .crashReport, .declared, .launches, .onlyServes, .samePackage, .signedPart, .namedInside, .saysAddress, .openNow, .sameName, .nameAndVersion: if b >= 3 { all[i].isTold = true }
+            case .runsFrom, .lastRunBy, .innerName, .helperName, .longerName, .crashReport, .declared, .launches, .onlyServes, .samePackage, .signedPart, .namedInside, .saysAddress, .openNow, .sameName, .nameAndVersion: if b >= 3 { all[i].isTold = true }
             case .teamInside: if b >= Weight.team { all[i].isTold = true }
             default: break
             }
@@ -522,6 +522,8 @@ public final class OriginJudge {
                 if all[i].said[.trace] == nil, all[i].said[.proof] == nil { all[i].said[.trace] = (isBare ? log2((1 - q + 0.05) / 0.5) : -3, .markAgainst, 1) }
             }
         }
+        // Firefox writes into every profile which of its editions opened it last.
+        if let by = opener(u) { for p in everyone where p.end.path == by || p.end.was == by { add(p, .proof, Weight.launch, .lastRunBy) } }
         weighName(u, everyone, add)
         if let k = placeCount[u.place] { for p in apps where p.spoken.contains(u.place) { add(p, .code, min(Weight.spoken, n - log2(Double(k)) + 2), .speaksPlace) } }
         // While another app that keeps things there is here, the list says nothing about who is gone.
@@ -543,6 +545,10 @@ public final class OriginJudge {
         // A folder with the app's name and no trace of it: anybody may have made it.
         for i in all.indices where all[i].said[.name]?.why == .sameName && ![.speaksPlace, .listed].contains(all[i].said[.code]?.why) && !Kind.allCases.contains(where: { $0 != .name && $0 != .code && all[i][$0] > 0 }) { all[i].isTold = false }
         for i in all.indices where [.speaksPlace, .listed].contains(all[i].said[.code]?.why) && all[i][.code] >= 4 && all[i][.trace] >= 4 { all[i].isTold = true }
+        // The list says it keeps a folder there, and the folder goes by its name, however short that is or whatever stands behind it: GIMP, Anki2, DBeaverData.
+        for p in listed where listed.count == 1 && u.depth < 2 && (p.isHere || !isKept(u, beside: p)) && p.names.contains(where: { $0.count > 2 && !InnerName.common.contains($0) && InnerName.plain(u.name).hasPrefix($0) }) {
+            let i = place(p.end); if all[i][.name] < Weight.called { all[i].said[.name] = (Weight.called, p.names.contains(InnerName.plain(u.name)) ? .sameName : .likeName, 1) }; all[i].isTold = true
+        }
         for i in all.indices { all[i].score = -n - 1 + Kind.allCases.reduce(0) { $0 + all[i][$1] } }
         u.claims = all.sorted { ((-$0.score * 1e6).rounded(), $0.who.id) < ((-$1.score * 1e6).rounded(), $1.who.id) }
         return u.claims!
@@ -851,8 +857,18 @@ public final class OriginJudge {
     }
     private func isKeeping(_ o: Owner, _ u: Node) -> Bool { o.isOneOfThem || o.spoken.contains(u.place) }
     private func isStaying(_ o: Owner, beside p: Owner) -> Bool { o.end !== p.end && o.end.standing != .ghost }
+    /// The app that opened this profile last. The caches of a profile lie in another folder, under the same name.
+    private func opener(_ u: Node) -> String? {
+        if let by = u.unit.lastBy { return by }
+        guard u.up?.name == "Profiles", u.place.hasPrefix("Library/Caches/") else { return nil }
+        return profiles["Library/Application Support/" + u.place.dropFirst("Library/Caches/".count)]
+    }
+    private lazy var profiles: [String: String] = Dictionary(units.compactMap { u in u.unit.lastBy.map { (u.place, $0) } }, uniquingKeysWith: { a, _ in a })
+
     /// Such a folder goes with none of them, and of what lies in it only what bears the name of the one that goes.
     private func isAnothers(_ u: Node, than p: Owner) -> Bool {
+        // Each edition has profiles of its own, and its name stands in them.
+        if let by = opener(u) { return by != p.path && by != p.was }
         var at: Node? = u
         while let x = at {
             // By its inner name a folder is one app's, whoever else its maker has here. Only who is said to keep that very folder has a word: ChatGPT writes into "com.openai.codex".
@@ -949,6 +965,8 @@ public final class OriginJudge {
         return !InnerName.hosts.contains(a.who.maker) && a.said[.name] == nil && s.dropFirst().contains { $0.who.maker == a.who.maker && $0[.trace] >= max(a[.trace], 2) }
     }
 
+    /// Not in a folder the person keeps themselves.
+    func isInProgramsPlace(_ path: String) -> Bool { path.hasPrefix(facts.home + "/Library/") }
     /// Where a person keeps their own work no mark of a program makes it the program's.
     private func isPersons(_ u: Node) -> Bool {
         if u.place == u.path { return !["/Library", "/private/var/folders", "/Users/Shared", "/usr/local", "/opt"].contains { u.path.hasPrefix($0) } }

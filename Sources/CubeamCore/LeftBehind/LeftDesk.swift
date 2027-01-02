@@ -13,11 +13,13 @@ public struct LeftOffer: Codable, Sendable, Equatable, Identifiable {
     public let files: Part?
     /// The memory of the app: talks, history, profile. Never ticked by us.
     public let inner: Part?
+    /// What may be the person's own work. Never ticked by us.
+    public var yours: Part?
     /// Never offered, only told.
     public let staying: [Staying]
     public var id: FileMark { app.mark }
-    public var size: Int64 { (files?.size ?? 0) + (inner?.size ?? 0) + staying.reduce(0) { $0 + $1.size } }
-    public init(app: ThrownApp, files: Part?, inner: Part?, staying: [Staying]) { self.app = app; self.files = files; self.inner = inner; self.staying = staying }
+    public var size: Int64 { (files?.size ?? 0) + (inner?.size ?? 0) + (yours?.size ?? 0) + staying.reduce(0) { $0 + $1.size } }
+    public init(app: ThrownApp, files: Part?, inner: Part?, yours: Part? = nil, staying: [Staying]) { self.yours = yours; self.app = app; self.files = files; self.inner = inner; self.staying = staying }
 }
 
 /// The person said yes. `items`: what was ticked.
@@ -156,9 +158,9 @@ public struct LeftDesk: Sendable {
             guard let found, sort(app) else { continue }
             func row(_ s: Trace.Sort) -> CleanItem? { ([found.app] + found.leftovers).first { if case .trace(let t) = $0.kind { t.sort == s && t.isGone } else { false } } }
             func part(_ i: CleanItem?) -> LeftOffer.Part? { i.flatMap { i in if case .trace(let t) = i.kind { .init(item: i.id, size: i.size, places: t.count) } else { nil } } }
-            let files = row(.all), inner = row(.inner), offer = LeftOffer(app: app, files: part(files), inner: part(inner), staying: found.staying ?? [])
+            let files = row(.all), inner = row(.inner), yours = row(.yours), offer = LeftOffer(app: app, files: part(files), inner: part(inner), yours: part(yours), staying: found.staying ?? [])
             guard (files?.size ?? 0) + (inner?.size ?? 0) >= Self.least else { continue }
-            lines.append(Line(app: app, items: [files, inner].compactMap { $0 }))
+            lines.append(Line(app: app, items: [files, inner, yours].compactMap { $0 }))
             look.offers.append(offer)
         }
         write(lines, to: offersFile)

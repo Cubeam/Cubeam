@@ -3763,6 +3763,30 @@ Vazifasi aniqlanmagan fayllar
 Файлы неизвестного назначения
 Files of unknown purpose
 
+Köçirilmagan qoldiqlar
+Не перемещённые остатки
+Leftovers that were not moved
+
+Sizniki bölişi mumkin bölgan fayllar
+Файлы, которые могут быть вашими
+Files that may be yours
+
+Sizniki bölişi mumkin
+Могут быть вашими
+May be yours
+
+Ilova öçirilgan, sizniki bölişi mumkin bölgan fayllar qolgan
+Приложение удалено, остались файлы, которые могут быть вашими
+The app is gone, files that may be yours are left
+
+Tekşirilgan joylarda heç narsa qolmadi
+В проверенных местах ничего не осталось
+Nothing is left in the places checked
+
+%@ ta fayl qoldi, %@
+Осталось файлов: %1, %2
+%1 {1:file|files} left, %2
+
 %@ ta loyiha
 %1 {1:проект|проекта|проектов}
 %1 {1:project|projects}
