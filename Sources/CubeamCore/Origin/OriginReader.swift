@@ -31,7 +31,7 @@ public struct OriginReader: Sendable {
         facts.home = workspace.home.path
         facts.system = ProcessInfo.processInfo.operatingSystemVersionString
         // A new macOS brings new marks and new names of its own, so it is a new beginning.
-        var before = old.flatMap { $0.disk == new.disk && $0.facts.system == facts.system && $0.facts.home == facts.home && $0.fullAccess == fullAccess ? $0 : nil }
+        var before = old.flatMap { $0.form == OriginMemory.form && $0.disk == new.disk && $0.facts.system == facts.system && $0.facts.home == facts.home && $0.fullAccess == fullAccess ? $0 : nil }
         var changed: Set<String> = []
         if let b = before { if let c = FileEvents.folders(under: roots, since: b.event) { changed = c } else { before = nil } }
         new.work.isWhole = before == nil; new.work.changes = changed.count; new.whole = before?.whole ?? .now
@@ -157,6 +157,15 @@ public struct OriginReader: Sendable {
         return found
     }
 
+    /// "LastPlatformDir=/Applications/Firefox.app/Contents/Resources".
+    static func lastBy(_ profile: String) -> String? {
+        guard let text = try? String(contentsOfFile: profile + "/compatibility.ini", encoding: .utf8) else { return nil }
+        return text.split(whereSeparator: \.isNewline).lazy.compactMap { l -> String? in
+            guard l.hasPrefix("LastPlatformDir="), let end = l.range(of: ".app/Contents/") else { return nil }
+            return String(l[l.index(l.startIndex, offsetBy: 16)..<end.lowerBound]) + ".app"
+        }.first
+    }
+
     func unit(_ url: URL, depth: Int, packages: Packages, open: [String: Set<String>], bundles: [String], before: OriginFacts.Unit? = nil, touched: Touched? = nil, only: Int? = nil) -> OriginFacts.Unit {
         var u = OriginFacts.Unit(path: url.path), st = stat()
         guard lstat(url.path, &st) == 0 else { return u }
@@ -177,7 +186,7 @@ public struct OriginReader: Sendable {
             switch st.st_mode & S_IFMT {
             case S_IFDIR:
                 let names = ((try? FileManager.default.contentsOfDirectory(atPath: path)) ?? []).filter { $0 != ".DS_Store" }
-                if level == 0 { children = names }
+                if level == 0 { children = names; if names.contains("compatibility.ini"), InnerData.isGeckoPlace(path) { u.lastBy = Self.lastBy(path) } }
                 let ending = (path as NSString).pathExtension
                 if signed < 6, ["app", "framework", "bundle", "appex", "xpc", "plugin", "driver", "systemextension"].contains(ending) {
                     if let s = Signature.read(URL(filePath: path)) { u.signers.formUnion(s.marks); signed += 1 }
@@ -233,12 +242,20 @@ enum Surroundings {
         }
         return names
     }
+    /// Homebrew puts a few lines of script among the tools that only start an app. The tool is that app then.
+    private static func started(by script: String) -> String? {
+        var st = stat()
+        // What somebody wrote for themselves may do much more than that.
+        guard script.contains("/Caskroom/"), lstat(script, &st) == 0, st.st_size < 2000, let text = try? String(contentsOfFile: script, encoding: .utf8), text.hasPrefix("#!") else { return nil }
+        let all = Set(text.matches(of: /\/Applications\/[^"'\n]+?\.app\/Contents\/MacOS\/[^"'\n\s]+/).map { String($0.0) })
+        return all.count == 1 ? all.first : nil
+    }
     static func tools(home: URL) -> (here: [String: String], lost: [String: String]) {
         var found: [String: String] = [:], lost: [String: String] = [:]
         for f in ["/opt/homebrew/bin", "/opt/homebrew/opt", "/usr/local/bin", "/usr/local/go/bin", home.path + "/.local/bin", home.path + "/.cargo/bin", home.path + "/.bun/bin", home.path + "/.pub-cache/bin", home.path + "/.composer/vendor/bin", home.path + "/.volta/bin"] {
             for name in (try? FileManager.default.contentsOfDirectory(atPath: f)) ?? [] {
                 let place = Workspace.real(URL(filePath: f + "/" + name)).path
-                if FileManager.default.fileExists(atPath: f + "/" + name) { found[name.lowercased()] = place } else if let to = try? FileManager.default.destinationOfSymbolicLink(atPath: f + "/" + name) { lost[f + "/" + name] = to }
+                if FileManager.default.fileExists(atPath: f + "/" + name) { found[name.lowercased()] = started(by: place) ?? place } else if let to = try? FileManager.default.destinationOfSymbolicLink(atPath: f + "/" + name) { lost[f + "/" + name] = to }
             }
         }
         return (found, lost)

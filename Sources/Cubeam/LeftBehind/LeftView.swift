@@ -25,7 +25,7 @@ enum LeftText {
         let title = back.apps.count == 1 ? tr("\(back.apps[0].name) qaytarildi") : tr("\(back.apps.count) ta ilova qaytarildi")
         return (title, back.isPartial ? tr("Fayllarning bir qismi Savatda qoldi") : tr("Fayllari ham joyiga qaytdi"))
     }
-    static func staying(_ s: Staying) -> String { s.why == .work ? tr("Loyiha va hujjatlar") : s.why.title.text }
+    static func staying(_ s: Staying) -> String { s.why == .work ? tr("Loyiha va hujjatlar") : s.why == .shared ? tr("Umumiy fayllar") : s.why.title.text }
 }
 
 /// Which app it was, what it left, and the answers.
@@ -57,8 +57,8 @@ struct LeftView: View {
     }
 
     private func ask(_ all: [LeftOffer]) -> some View {
-        let chosen = window.chosen, parts = all.flatMap { [$0.files, $0.inner].compactMap(\.self) }, size = parts.filter { chosen.contains($0.item) }.reduce(0) { $0 + $1.size }
-        let isPlain = all.count == 1 && all[0].inner == nil && all[0].staying.isEmpty
+        let chosen = window.chosen, parts = all.flatMap { [$0.files, $0.inner, $0.yours].compactMap(\.self) }, size = parts.filter { chosen.contains($0.item) }.reduce(0) { $0 + $1.size }
+        let isPlain = all.count == 1 && all[0].inner == nil && all[0].yours == nil && all[0].staying.isEmpty
         return page(LeftText.ask(all), all.map(\.app)) {
             if !isPlain { OfferRows(count: all.count == 1 ? parts.count + all[0].staying.count : all.count) { rows(all) } }
             SmallDeeds {
@@ -72,6 +72,7 @@ struct LeftView: View {
         if all.count == 1, let o = all.first {
             if let f = o.files { row(f, tr("Vaqtinça fayl va sozlamalar"), tr("\(f.places) ta joyda")) }
             if let i = o.inner { row(i, tr("Içki maʼlumoti"), tr("Kiriş, yozişmalar, tarix")) }
+            if let y = o.yours { row(y, tr("Loyiha va hujjatlar"), tr("Sizniki bölişi mumkin")) }
             ForEach(o.staying, id: \.why) { s in OfferRow(isLocked: true, name: LeftText.staying(s), detail: tr("Joyida qoladi"), size: s.size) }
         } else {
             ForEach(all) { o in if let f = o.files { row(f, o.app.name, tr("\(f.places) ta joyda")) } }

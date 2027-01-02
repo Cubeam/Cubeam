@@ -64,15 +64,17 @@ import Testing
         #expect(rows.count == 1 && row.verdict == .review && !row.preselected && app.isGone == !isHere)
         func covers(_ i: CleanItem, _ x: String) -> Bool { i.places.contains { s.workspace.home.appending(path: x).path.isAt($0) } }
         for x in Self.memory { #expect(covers(row, x), "not in the row: \(x)") }
-        for x in all { #expect(!([app.app] + app.leftovers).contains { $0.id != row.id && covers($0, x) }, "in another row: \(x)") }
+        for x in all { #expect(!([app.app] + app.leftovers.filter { !$0.mayBeYours }).contains { $0.id != row.id && covers($0, x) }, "in another row: \(x)") }
         for x in Self.work { #expect(!covers(row, x), "the person's: \(x)") }
         // Only through the Trash, and never by the one yes that erases caches.
         #expect(!row.comesBack && !s.remover().comesBack(row))
         #expect(isHere ? row.goesOnlyWith == Self.id && !row.needsOwnTick && app.parts.contains(row) : row.needsOwnTick && !app.parts.contains(row) && app.parts == [app.app])
         // While the app stands there it keeps its memory, whatever was ticked.
         if isHere { await #expect(throws: SafetyError.changedSinceScan(Trace.onlyWithItsApp)) { try await s.remover().moveToTrash(row) } }
+        // Theirs has a row that waits for their own hand.
+        #expect(app.yours.map { $0.needsOwnTick && !app.parts.contains($0) } == true)
         var removed: [Removed] = []
-        for i in [app.app] + app.leftovers { let r = try await s.remover().moveToTrash(i); #expect(r.refused == nil, "\(i.name) \(r.refused?.item.places ?? [])"); removed.append(r) }
+        for i in [app.app] + app.leftovers where !i.mayBeYours { let r = try await s.remover().moveToTrash(i); #expect(r.refused == nil, "\(i.name) \(r.refused?.item.places ?? [])"); removed.append(r) }
         #expect(try removed.allSatisfy { try !s.remover().eraseAtOnce($0) } && removed.allSatisfy(\.isThere))
         for x in Self.memory { #expect(!exists(s, x), "left behind: \(x)") }
         for (x, b) in zip(all, before) where Self.work.contains(x) { #expect(s.fm.contents(atPath: s.workspace.home.appending(path: x).path) == b, "lost: \(x)") }
@@ -144,12 +146,15 @@ import Testing
         let app = try await look(); #expect(app.isGone)
         _ = try await s.remover().moveToTrash(app.app)
         let later = try await look()
-        #expect(later.isGone && later.isOnlyMemory && later.leftovers.isEmpty && later.parts.isEmpty && !later.app.preselected && later.app.name == app.app.name)
+        #expect(later.isGone && later.isOnlyMemory && later.leftovers.allSatisfy(\.mayBeYours) && later.parts.isEmpty && !later.app.preselected && later.app.name == app.app.name)
         // The assistant that looks for room proposes the rest, and never this.
         var f = Finding.Source(home: s.workspace.home); f.apps = [app]; #expect(Choice.of(f, now: .now).map(\.items) == [[app.app]])
         f.apps = [later]; #expect(Choice.of(f, now: .now).isEmpty)
         let went = try await s.remover().moveToTrash(later.app)
         #expect(went.refused == nil && Self.memory.allSatisfy { !exists(s, $0) } && Self.work.allSatisfy { exists(s, $0) })
+        // What may be theirs still has its row then, as long as Cubeam remembers the app.
+        let last = try await look()
+        #expect(last.isGone && last.app.mayBeYours && last.app.needsOwnTick && last.parts.isEmpty)
     }
     /// A note came into the base after the list was made: the base stays, and the entries beside it stay with it.
     @Test func aBaseGoesWholeOrNotAtAll() async throws {
@@ -227,14 +232,14 @@ import Testing
         try put(s, "\(Self.place)/app-0.0.429/Fake.app/Contents/x.nib", "x"); try s.fm.setAttributes([.modificationDate: Date()], ofItemAtPath: core); #expect(kinds("com.apple.true") == [.renewable])
         try put(s, "\(Self.place)/app-0.0.429/Diplom.docx", "PK"); #expect(kinds("com.apple.true") != [.renewable])
     }
-    /// Cleaned once already, a profile is still one; an empty file beside a database that is gone goes with it.
+    /// Cleaned once already, a profile is still one; an empty file beside a database that is gone goes with it, and one beside the person's own has the answer of that.
     @Test func whatACleaningLeftOfAProfile() throws {
         let s = try Sandbox(), home = s.workspace.home.path, p = "\(Self.place)/Default"
         for f in ["History", "Login Data", "Web Data", "Favicons"] { try base(s, "\(p)/\(f)", ["zz"]) }
         try put(s, "\(p)/Trust Tokens-journal", ""); try put(s, "\(p)/empty", ""); try put(s, "\(p)/essay", "mine")
         let pieces = OriginContents.read("\(home)/\(Self.place)", owner: .init(team: nil, ids: [Self.id]), home: home).pieces
         func kind(_ x: String) -> OriginContents.Kind? { pieces.first { "\(home)/\(p)/\(x)".isAt($0.path) }?.kind }
-        #expect(kind("History") == .inner && kind("Web Data") == .inner && kind("Trust Tokens-journal") == .inner && kind("empty") == nil && kind("essay") == .unknown)
+        #expect(kind("History") == .inner && kind("Web Data") == .inner && kind("Trust Tokens-journal") == .inner && kind("empty") == .unknown && kind("essay") == .unknown)
     }
     /// Added to a program and to be had from everybody again. Written there by the person, it is not.
     @Test func whatWasDelivered() throws {

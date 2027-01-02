@@ -94,6 +94,8 @@ public struct OriginFacts: Codable, Sendable {
         public var packages: Set<String> = [], masters: Set<String> = []
         /// What a link or a launch entry leads to.
         public var leadsTo: Set<String> = []
+        /// The app that opened this profile of Firefox last, as the profile itself says.
+        public var lastBy: String?
         /// Those of them that are not there any more.
         public var lost: Set<String> = []
         public var parts: [Unit] = []

@@ -118,7 +118,7 @@ final class LeftGuard {
     func yes() {
         guard case .left(.ask(let all)) = window.scene else { return }
         // All of them are answered now, those left unticked as well.
-        let going = all.filter { o in [o.files, o.inner].contains { $0.map { window.chosen.contains($0.item) } == true } }
+        let going = all.filter { o in [o.files, o.inner, o.yours].contains { $0.map { window.chosen.contains($0.item) } == true } }
         guard !going.isEmpty else { return keep() }
         note(all.filter { !going.contains($0) })
         window.put(.busy(isBack: false))
