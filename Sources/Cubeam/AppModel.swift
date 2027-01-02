@@ -174,6 +174,8 @@ final class SectionModel: Identifiable {
     var arrivals = Arrivals() { didSet { arrived += 1 } }
     /// Goes up with them, as `stamp` does with the rows.
     private(set) var arrived = 0
+    /// Apps are only counted meanwhile: what one of them leaves behind is known when all have been read, so none can be ticked before.
+    var appsSeen = 0
     func arrive(_ new: [CleanItem]) { arrivals.add(new, old: items, ticks: selection) }
     private(set) var groups: [RowGroup] = []
     private(set) var apps: [InstalledApp] = []
@@ -1118,8 +1120,11 @@ final class AppModel {
     private func fill(_ parts: [Section], reportingTo model: SectionModel) async throws {
         counted = Survey(all: parts)
         try await withThrowingTaskGroup(of: Void.self) { group in
+            let ahead = HeadStart()
             for part in parts {
                 group.addTask {
+                    if parts.contains(.junk), part != .junk, part != .developer { try await ahead.wait() }
+                    defer { if part == .junk { Task { await ahead.end() } } }
                     try await self.fill(part, reportingTo: model)
                     await self.count(part)
                 }
@@ -1170,10 +1175,11 @@ final class AppModel {
         filling[section] = mine
         defer { if filling[section] == mine { filling[section] = nil } }
         target.arrivals = Arrivals()
+        target.appsSeen = 0
         let feed = ArrivalFeed { [weak self, weak target] new in
             // Late ones are in the list already.
             guard let self, let target, self.filling[section] == mine else { return }
-            withAnimation(.snappy(duration: 0.3)) { target.arrive(new) }
+            withAnimation(.snappy(duration: 0.3)) { if section == .apps { target.appsSeen += new.count } else { target.arrive(new) } }
         }
         #if DEBUG
         let lag = lag

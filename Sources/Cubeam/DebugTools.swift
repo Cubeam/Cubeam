@@ -361,7 +361,9 @@ import SwiftUI
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try? FileManager.default.copyItem(at: OriginKeeper.file(in: w, id: BarControl.mainID), to: memory)
         final class Sum: @unchecked Sendable { let lock = NSLock(); var steps: [(at: Double, size: Int64)] = [], all: Int64 = 0 }
-        let sum = Sum()
+        let sum = Sum(), ahead = HeadStart()
+        // `junk,agents` after the folder reads only these, to see what each costs by itself.
+        let only = CommandLine.arguments.last.flatMap { $0.contains("/") ? nil : Set($0.split(separator: ",").map(String.init)) }
         @Sendable func found(_ items: [CleanItem]) {
             let size = items.reduce(0) { $0 + ($1.preselected ? $1.size : 0) }
             sum.lock.withLock { guard size > 0 else { return }; sum.all += size; sum.steps.append((-began.timeIntervalSinceNow, sum.all)) }
@@ -369,16 +371,17 @@ import SwiftUI
         @Sendable func end(_ name: String, _ items: [CleanItem]) { print("\(name): \(String(format: "%.1f", -began.timeIntervalSinceNow)) s, \(items.count) rows, ticked \(Format.size(items.reduce(0) { $0 + ($1.preselected ? $1.size : 0) }))"); fflush(stdout) }
         Task.detached {
             await withTaskGroup(of: Void.self) { group in
-                group.addTask { end("junk", (try? await JunkScanner(w, runningApps: running, ownBundleID: BarControl.mainID).scan(progress: { _ in }, found: found)) ?? []) }
-                group.addTask { end("developer", (try? await DeveloperScanner(w, runningApps: running).scan(progress: { _ in }, found: found)) ?? []) }
-                group.addTask { end("large", (try? await LargeFileScanner(w).scan(progress: { _ in }, found: found)) ?? []) }
-                group.addTask {
+                if only?.contains("junk") ?? true { group.addTask { end("junk", (try? await JunkScanner(w, runningApps: running, ownBundleID: BarControl.mainID).scan(progress: { _ in }, found: found)) ?? []); await ahead.end() } }
+                if only?.contains("developer") ?? true { group.addTask { end("developer", (try? await DeveloperScanner(w, runningApps: running).scan(progress: { _ in }, found: found)) ?? []) } }
+                if only?.contains("large") ?? true { group.addTask { try? await ahead.wait(); end("large", (try? await LargeFileScanner(w).scan(progress: { _ in }, found: found)) ?? []) } }
+                if only?.contains("agents") ?? true { group.addTask {
+                    try? await ahead.wait()
                     async let traces = AgentScanner(w, runningApps: running).scan(progress: { _ in }, found: found)
                     var rows: [CleanItem] = []
                     if let git = Git.locate() { rows = (try? await WorktreeScanner(w, git: git).scan(known: FinishedStore().settledPulls, progress: { _ in }, found: found)) ?? [] }
                     end("agents", rows + ((try? await traces) ?? []))
-                }
-                group.addTask { end("apps", ((try? await AppScanner(w, runningApps: running, memory: memory, fullAccess: AppModel.hasFullAccess()).scan { _ in }) ?? []).map(\.app)) }
+                } }
+                if only?.contains("apps") ?? true { group.addTask { try? await ahead.wait(); end("apps", ((try? await AppScanner(w, runningApps: running, memory: memory, fullAccess: AppModel.hasFullAccess()).scan { _ in }) ?? []).map(\.app)) } }
             }
             for s in sum.steps where s.at < 3 || s.size == sum.all { print("  \(String(format: "%.2f", s.at)) s  \(Format.size(s.size))") }
             for mark in [0.25, 0.5, 0.75, 0.9] { if let s = sum.steps.first(where: { Double($0.size) >= mark * Double(sum.all) }) { print("  \(Int(mark * 100))%: \(String(format: "%.1f", s.at)) s") } }
@@ -532,13 +535,24 @@ import SwiftUI
         // `home:early` cleans while the rest is still being read, `home:half` stops there. With `CUBEAM_LAG`.
         if section == .home, step == "early" || step == "half" {
             while model.pendingSize == 0 { try? await Task.sleep(for: .milliseconds(50)) }
-            try? await Task.sleep(for: .seconds(1.5))
+            try? await Task.sleep(for: .seconds(model.lag == nil ? 0.9 : 1.5))
             guard step == "early" else { return model.cancel(.home) }
-            guard model.workspace.trashOverride != nil else { return }
+            func tell(_ word: String) { print("\(word): waits for \(model.awaited.count) of \(model.parts.count), \(model.pending(.home).count) things, \(Format.size(model.pendingSize))"); fflush(stdout) }
+            tell("press")
+            let seen = Set(model.pending(.home).map(\.id))
+            guard env["CUBEAM_SANDBOX"] != nil else { return }
             model.cleanUp(.home)
             while model[.home].phase != .done || model[.home].isErasing { try? await Task.sleep(for: .milliseconds(50)) }
+            tell("cleaned")
+            let o = model[.home].outcome, gone = Set(o.removed.map(\.item.id))
+            print("removed \(o.removed.count), of them not seen at the press \(gone.subtracting(seen).count), failed \(o.failures.map { "\($0.item.name): \($0.reason)" })")
             try? await Task.sleep(for: .seconds(2))
-            return model.finish(.home)
+            model.finish(.home)
+            tell("closed")
+            while !model.awaited.isEmpty { try? await Task.sleep(for: .milliseconds(50)) }
+            tell("read")
+            print("cleaned ones that came up again: \(model.parts.flatMap { model[$0].items }.count { gone.contains($0.id) })"); fflush(stdout)
+            return
         }
         while model[section].phase == .scanning { try? await Task.sleep(for: .milliseconds(50)) }
         // The page of the large files has two lists.

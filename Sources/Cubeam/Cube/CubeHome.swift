@@ -243,7 +243,8 @@ private struct CubeTitle: View {
         switch stage {
         case .start:
             return app.hasChecked ? app.lookedWhen(.home) : tr("Diskni keraksiz fayllardan tozalaş")
-        case .scanning: return pending > 0 ? tr("\(Format.size(pending)) keraksiz fayl") : tr("Tekşirilmoqda")
+        // Still growing, and whoever presses now should know it.
+        case .scanning: return pending > 0 ? tr("Hozirça \(Format.size(pending)) keraksiz fayl") : tr("Tekşirilmoqda")
         case .found:
             if pending > 0 { return tr("\(Format.size(pending)) keraksiz fayl") }
             guard app.unlooked.isEmpty else { return tr("Tekşiruv yakunlanmagan") }
@@ -363,7 +364,12 @@ private struct CubeFoot: View {
             if let p = m.meter?.progress {
                 CubeProgress(name: p.name, done: p.done)
             }
-        case .scanning where app.pendingSize > 0: PlanLine(plan: app.homePlan, look: look)
+        case .scanning where app.pendingSize > 0:
+            VStack(spacing: 6) {
+                PlanLine(plan: app.homePlan, look: look)
+                if let survey = app.survey { SurveyBar(survey: survey).accessibilityHidden(true) }
+            }
+            .padding(.bottom, CubeProgress.lift)
         case .scanning: if let survey = app.survey { CubeSurvey(survey: survey) }
         case .found where app.pendingSize > 0: PlanLine(plan: app.homePlan, look: look)
         // What earlier clean-ups left still takes up room.

@@ -155,6 +155,23 @@ import Testing
         #expect(model[.home].phase == .intro && model.awaited.isEmpty && model.pendingSize == 0)
     }
 
+    /// Apps are counted as they are seen, and none can be taken before all that belongs to it is known.
+    @Test func appsAreOnlyCountedMeanwhile() async throws {
+        let mac = try PretendMac(), gate = Gate()
+        for n in ["Eskiz", "Taqvim"] {
+            let inside = mac.root.appending(path: "Applications/\(n).app/Contents")
+            try FileManager.default.createDirectory(at: inside, withIntermediateDirectories: true)
+            try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": "uz.sinov.\(n.lowercased())"], format: .xml, options: 0).write(to: inside.appending(path: "Info.plist"))
+        }
+        let model = try start(mac, gate)
+        model.scan(.home)
+        try await wait { model[.apps].appsSeen == 2 }
+        #expect(model.awaited.contains(.apps) && model.figure(.apps) == tr("\(2) ta ilova") && model[.apps].arrivals.isEmpty && model.going(.apps).isEmpty)
+        gate.all = true
+        try await wait { model[.home].phase == .results }
+        #expect(model[.apps].apps.count == 2)
+    }
+
     /// The panel reads at this moment: the page waits for its turn.
     @Test func waitsForThePanel() async throws {
         let mac = try PretendMac(), gate = Gate()

@@ -152,6 +152,8 @@ public struct DeveloperScanner: Sendable {
                 jobs += children.filter { !place.except.contains($0.lastPathComponent) && $0.lastPathComponent.hasPrefix(place.prefix) }.map { ($0, place) }
             } else { jobs.append((place.url, place)) }
         }
+        // What may go comes first: the home page counts it from the first moment on.
+        jobs = jobs.filter { $0.1.verdict == .safe } + jobs.filter { $0.1.verdict != .safe }
         let running = runningApps, open = OpenFiles.now()
         return try await concurrentMap(jobs) { url, place -> CleanItem? in
             var st = stat()

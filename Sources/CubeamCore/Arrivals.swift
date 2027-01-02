@@ -72,3 +72,15 @@ public final class ArrivalFeed: @unchecked Sendable {
         }
     }
 }
+
+/// Caches are read in a moment, but only as long as nobody else keeps the disk busy: side by side with everything else they came after ten seconds and more.
+/// So the long readings begin when the short one is over, or after a while on a slow disk.
+public actor HeadStart {
+    private var isOver = false
+    public init() {}
+    public func end() { isOver = true }
+    public func wait(most: Duration = .seconds(2)) async throws {
+        let end = ContinuousClock.now + most
+        while !isOver, .now < end { try await Task.sleep(for: .milliseconds(20)) }
+    }
+}

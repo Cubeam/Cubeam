@@ -3,6 +3,8 @@
 ## Keyingi versiya
 - Bosh sahifadagi tekshiruv jonli: topilgan narsa boʻlim tugashini kutmasdan darhol raqamga, kub nuriga va "Köriş" roʻyxatiga qoʻshiladi. Oldin raqam faqat butun boʻlim oʻqilgach oʻzgarardi.
 - "Tozalaş" birinchi xavfsiz natija bilan yonadi, qolgan boʻlimlar orqada tekshirilaveradi. Oldin eng sekin boʻlim (odatda Ilovalar) kutilardi. Faqat bosish paytida raqamda turgan narsa tozalanadi, keyin topilgani natijadan soʻng koʻrinadi.
+- Birinchi raqam ancha erta chiqadi: tez oʻqiladigan vaqtincha fayllar qolgan boʻlimlardan oldin tekshiriladi. Shu Macʼda 12 soniya oʻrniga 0,2 soniya.
+- Tekshiruv tugamaguncha sarlavhada "Hozirça" deb turadi, ilovalar esa topilgani sayin sanaladi.
 - Toʻxtatilgan tekshiruvda topilgani yoʻqolmaydi, sahifada "Tekşiruv yakunlanmagan" deb yoziladi.
 
 ## 0.31.0 (2027-01-02)

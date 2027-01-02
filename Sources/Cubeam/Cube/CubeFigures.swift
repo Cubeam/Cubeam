@@ -228,6 +228,7 @@ extension AppModel {
         // Another page of this section is at work.
         if m.phase == .cleaning || m.meter != nil { return tr("Jarayon davom etmoqda") }
         if awaited.contains(s) {
+            if p == .apps, m.appsSeen > 0 { return tr("\(m.appsSeen) ta ilova") }
             let size = p == .large ? SectionModel.total(arrived(s)) : going(s).reduce(0) { leaving.contains($1.id) ? $0 : $0 + $1.size }
             return size > 0 ? Format.size(size) : tr("Tekşirilmoqda")
         }
@@ -269,6 +270,7 @@ extension AppModel {
         default: break
         }
         if awaited.contains(s) {
+            if p == .apps, m.appsSeen > 0 { return tr("Qoldiq fayllari aniqlanmoqda") }
             let count = arrived(s).count { $0.parentID == nil }
             return count == 0 ? tr("Tekşirilmoqda") : p == .large ? tr("\(count) ta katta fayl") : tr("\(count) ta topildi")
         }

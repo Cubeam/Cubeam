@@ -47,7 +47,7 @@ public struct AppScanner: Sendable {
 
     /// `only`: one program, by its inner name. The same judgement in seconds, for somebody who asks about one folder.
     /// `facts`: those that told whose the folder is, so that they are not read a second time.
-    public func scan(only: String? = nil, facts known: OriginFacts? = nil, progress: @escaping ProgressHandler) async throws -> [InstalledApp] {
+    public func scan(only: String? = nil, facts known: OriginFacts? = nil, progress: @escaping ProgressHandler, found tell: @escaping FoundHandler = { _ in }) async throws -> [InstalledApp] {
         let meter = ProgressMeter(progress), running = runningApps, home = workspace.home.path
         let found = Self.bundles(in: workspace).filter { !$0.1.hasPrefix("com.apple.") && $0.1 != ownBundleID }
         let wanted = only.map { id in found.filter { $0.1.lowercased() == id } } ?? found
@@ -61,6 +61,8 @@ public struct AppScanner: Sendable {
             let app = CleanItem(url: url, kind: .application(bundleID: id), name: name, group: "Ilovalar",
                                 note: .plain(id), size: m.size, lastUsed: opened ?? (worksUnopened ? nil : used), verdict: .review)
             meter.note(path: url.path, bytes: m.size, items: 1)
+            // Only that it is there. What it leaves behind is known when all of them have been read.
+            tell([app])
             return (InstalledApp(app: app, leftovers: [], bundleID: id, opened: opened), m.shared)
         }
         let facts = if let known { known } else { try await OriginKeeper.shared.facts(in: workspace, file: memory, fullAccess: fullAccess) { meter.note(path: $0) } }

@@ -6,7 +6,7 @@ struct Reading: Sendable {
     let workspace: Workspace, git: Git?, running: Set<String>
     init(_ w: Workspace, git: Git?, running: Set<String>) { workspace = w; self.git = git; self.running = running }
 
-    /// `also` hears the second of two readers that work side by side. `found` hears of each thing as soon as it is judged; an app is judged only when all of them have been read.
+    /// `also` hears the second of two readers that work side by side. `found` hears of each thing as soon as it is judged; an app is only counted, for it is judged when all of them have been read.
     func look(at section: Section, progress: @escaping ProgressHandler, also: @escaping ProgressHandler, found: @escaping FoundHandler = { _ in }) async throws -> LastLook {
         try await Journal.reading(section.rawValue) { try await read(section, progress: progress, also: also, found: found) } sum: { ($0.apps.isEmpty ? $0.items.count : $0.apps.count, $0.items.reduce(0) { $0 + $1.size }) }
     }
@@ -27,7 +27,7 @@ struct Reading: Sendable {
             return .init(at: .now, items: worktrees + (try await traces))
         case .apps:
             let apps = try await AppScanner(w, runningApps: running, ownBundleID: Bundle.main.bundleIdentifier, memory: OriginKeeper.file(in: w, id: BarControl.mainID),
-                                            fullAccess: w.trashOverride != nil || AppModel.hasFullAccess()).scan(progress: progress)
+                                            fullAccess: w.trashOverride != nil || AppModel.hasFullAccess()).scan(progress: progress, found: found)
             return .init(at: .now, items: apps.flatMap { [$0.app] + $0.leftovers }, apps: apps)
         case .search, .assistant, .home, .copies, .freezer, .map, .history: return .init(at: .now, items: [])
         }
